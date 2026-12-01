@@ -8402,8 +8402,11 @@ function normUrgentRequest(v: unknown): UrgentRequest {
     }),
     scheduledAt: asStr(pick("scheduled_at")),
     meetingNote: asStr(p.meeting_note ?? p.note),
-    secureChatRoomId: asStr(pick("secure_chat_room_id") ?? pick("room_id")),
-    callId: asStr(p.meeting_call_id ?? pick("call_id")),
+    // 2026-11-27 §4: a group's one shared room and meeting; `call_session`
+    // is null until the meeting exists. Its join URLs are API endpoints used
+    // through the existing call flow, never opened as browser links.
+    secureChatRoomId: asStr(pick("secure_chat_room_id") ?? pick("room_id")) || asStr(asDict(pick("call_session")).room_id),
+    callId: asStr(p.meeting_call_id ?? pick("call_id")) || asStr(asDict(pick("call_session")).id),
     note: asStr(p.status_note ?? p.note),
     resultSummary: asStr(p.result_summary ?? p.summary),
     resultFiles: asArr(p.result_files).map(normUrgentAttachment).filter((x): x is UrgentAttachment => x !== null),
@@ -8414,7 +8417,7 @@ function normUrgentRequest(v: unknown): UrgentRequest {
     slaBreached: Boolean(pick("sla_breached")),
     // "calling" while the on-duty advocate's phone is still ringing, then the
     // call's own state. Distinct from `status`, which is the request's.
-    callStatus: asStr(p.call_status),
+    callStatus: asStr(p.call_status) || asStr(asDict(pick("call_session")).status),
     // "audio" on the express and YTX flows even though the service is sold as
     // a video consultation — the honest label for the row.
     callChannel: asStr(p.call_channel),
