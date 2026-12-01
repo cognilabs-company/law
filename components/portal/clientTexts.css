@@ -1,0 +1,8 @@
+/* A client's situation and the professional's internal note (ClientDetailModal). */
+.cdet__texts { display: grid; gap: 10px; min-width: 0; }
+.cdet__text { display: grid; gap: 4px; min-width: 0; }
+.cdet__text > b { font-size: .8rem; font-weight: 700; color: var(--gray); }
+.cdet__text > p { margin: 0; overflow-wrap: anywhere; }
+.cdet__editbtn { justify-self: start; }
+.cdet__edit textarea { width: 100%; min-width: 0; resize: vertical; }
+.cdet__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

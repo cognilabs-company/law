@@ -17,6 +17,7 @@ import type { ProfessionalProfile } from "@/lib/types";
 import { verificationStatusOf } from "@/lib/services/advocatePractice";
 import { IconAward, IconBell, IconBriefcase, IconClock, IconCopy, IconDownload, IconExternal, IconHistory, IconLock, IconSend, IconShieldCheck, IconSun, IconTrash, IconUser } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
+import AccountClosureDialog from "@/components/account/AccountClosureDialog";
 import { App, Avatar, Btn, Check, Empty, Field, Group, Input, Loading, Progress, Select, SettingRow, Sidebar, Tag, TextArea, Toggle, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
 import { TimeField } from "../kit/pickers";
 import type { NativeProps } from "../native";
@@ -49,6 +50,10 @@ export default function ProfileApp(_props: NativeProps) {
   const tcg = useTranslations("common.contactGuard");
   const [vacation, setVacation] = useState(false);
   const [deadlines, setDeadlines] = useState<ResponseDeadlines>(DEFAULT_DEADLINES);
+  // 24/7 and the server's date exceptions: PUT replaces the whole
+  // definition, so both are sent back as read (2026-11-27 §3).
+  const [always, setAlways] = useState(false);
+  const [avail, setAvail] = useState<{ always: boolean; timezone: string; exceptions: Record<string, unknown>[] }>({ always: false, timezone: "Asia/Tashkent", exceptions: [] });
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, say] = useToast();
@@ -75,6 +80,8 @@ export default function ProfileApp(_props: NativeProps) {
         setSaved((x) => (x ? { ...x, ...hours } : x));
         setDraft((x) => (x ? { ...x, ...hours } : x));
         setDeadlines(a.deadlines);
+        setAlways(a.alwaysAvailable);
+        setAvail({ always: a.alwaysAvailable, timezone: a.timezone, exceptions: a.exceptions });
       })
       .catch(() => undefined);
     return () => {
@@ -82,7 +89,7 @@ export default function ProfileApp(_props: NativeProps) {
     };
   }, [uid]);
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved) || vacation !== readVacationSafe(uid);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved) || vacation !== readVacationSafe(uid) || always !== avail.always;
   const set = (p: Partial<Draft>) =>
     setDraft((x) => {
       if (!x) return x;
@@ -101,7 +108,10 @@ export default function ProfileApp(_props: NativeProps) {
     try {
       await upsertMyLawyer(draft, isAdvocate ? "advokat" : "yurist");
       if (draft.name !== saved.name || draft.email !== saved.email) await updateClientProfile({ ...(draft.name !== saved.name ? { name: draft.name } : {}), ...(draft.email !== saved.email ? { email: draft.email || "" } : {}) });
-      if (draft.workDays.join() !== saved.workDays.join() || draft.workFrom !== saved.workFrom || draft.workTo !== saved.workTo) await putMyAvailability({ weekly: weeklyFrom(draft.workDays, draft.workFrom, draft.workTo), deadlines }).catch(() => undefined);
+      if (always !== avail.always || draft.workDays.join() !== saved.workDays.join() || draft.workFrom !== saved.workFrom || draft.workTo !== saved.workTo) {
+        const a = await putMyAvailability({ timezone: avail.timezone, alwaysAvailable: always, weekly: weeklyFrom(draft.workDays, draft.workFrom, draft.workTo), exceptions: avail.exceptions, deadlines }).catch(() => null);
+        if (a) setAvail({ always: a.alwaysAvailable, timezone: a.timezone, exceptions: a.exceptions });
+      }
       writeVacation(uid, vacation);
       setSaved(draft);
       update({ completeness: pct, profile: draft, ...(draft.name ? { name: draft.name } : {}) });
@@ -130,7 +140,7 @@ export default function ProfileApp(_props: NativeProps) {
 
   return (
     <App name="profile" sidebar={<Sidebar label={t("title")} header={header} sections={sections} value={sec} onChange={(s) => setSec(s as Sec)} />}>
-      <Toolbar title={label(sec)} end={(sec === "account" || sec === "pro" || sec === "hours") && dirty ? <span className="dxq-save"><Btn small onClick={() => (setDraft(saved), setVacation(readVacationSafe(uid)))}>{t("cancel")}</Btn><Btn small kind="primary" busy={busy} onClick={() => void save()}>{t("save")}</Btn></span> : undefined} />
+      <Toolbar title={label(sec)} end={(sec === "account" || sec === "pro" || sec === "hours") && dirty ? <span className="dxq-save"><Btn small onClick={() => (setDraft(saved), setVacation(readVacationSafe(uid)), setAlways(avail.always))}>{t("cancel")}</Btn><Btn small kind="primary" busy={busy} onClick={() => void save()}>{t("save")}</Btn></span> : undefined} />
       <div className="dxq dx-scroll">
         {sec === "security" ? (
           <Security say={say} />
@@ -153,7 +163,7 @@ export default function ProfileApp(_props: NativeProps) {
             bioRefused={bioRefused}
           />
         ) : sec === "hours" ? (
-          <Hours draft={draft} set={set} vacation={vacation} setVacation={setVacation} deadlines={deadlines} />
+          <Hours draft={draft} set={set} vacation={vacation} setVacation={setVacation} deadlines={deadlines} always={always} setAlways={setAlways} />
         ) : sec === "security" ? (
           <Security say={say} />
         ) : (
@@ -346,12 +356,17 @@ function Pro({ draft, set, isAdvocate, bioRefused }: { draft: Draft; set: (p: Pa
   );
 }
 
-function Hours({ draft, set, vacation, setVacation, deadlines }: { draft: Draft; set: (p: Partial<Draft>) => void; vacation: boolean; setVacation: (v: boolean) => void; deadlines: ResponseDeadlines }) {
+function Hours({ draft, set, vacation, setVacation, deadlines, always, setAlways }: { draft: Draft; set: (p: Partial<Draft>) => void; vacation: boolean; setVacation: (v: boolean) => void; deadlines: ResponseDeadlines; always: boolean; setAlways: (v: boolean) => void }) {
   const tf = useTranslations("portal.advocate.profile.form");
   const d = useTranslations("portal.desk.profile");
   return (
     <>
       <Group title={tf("hours")}>
+        <SettingRow icon={<IconClock />} title={tf("alwaysLabel")} desc={always ? tf("alwaysHint") : tf("alwaysOffHint")}>
+          <Toggle checked={always} onChange={setAlways} label={tf("alwaysLabel")} />
+        </SettingRow>
+        {always ? null : (
+        <>
         <div className="dxq-days">
           {DAYS.map((k) => (
             <button key={k} type="button" aria-pressed={draft.workDays.includes(k)} className={draft.workDays.includes(k) ? "is-on" : ""} onClick={() => set({ workDays: draft.workDays.includes(k) ? draft.workDays.filter((x) => x !== k) : [...draft.workDays, k] })}>
@@ -367,6 +382,8 @@ function Hours({ draft, set, vacation, setVacation, deadlines }: { draft: Draft;
             <TimeField value={draft.workTo} onChange={(v) => set({ workTo: v })} ariaLabel={d("to")} />
           </Field>
         </div>
+        </>
+        )}
       </Group>
       <Group>
         <SettingRow icon={<IconSun />} title={tf("vacation")} desc={tf("vacationHint")}>
@@ -395,6 +412,8 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
   const ta = useTranslations("portal.accountAudit");
   const d = useTranslations("portal.desk.profile");
   const tdata = useTranslations("accountData");
+  const tclose = useTranslations("accountClosure");
+  const [closing, setClosing] = useState(false);
   const locale = useLocale();
   const { session, update } = useAuth();
   const on = !!session?.twoFactorEnabled;
@@ -595,9 +614,9 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
           events.map((e) => <SettingRow key={e.id} icon={<IconHistory />} title={e.titleUz || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : e.action)} desc={[e.descriptionUz || e.detail, e.ip, e.createdAt ? dateOnly(e.createdAt, locale) : ""].filter(Boolean).join(" · ")} />)
         )}
       </Group>
-      {/* Your data: no self-service export or deletion endpoint yet, so the
-          copy is honestly "not available yet" with the way to ask support,
-          and deletion opens the published deletion page. */}
+      {/* Your data: no self-service export yet, so the copy is honestly "not
+          available yet" with the way to ask support; closing the account is
+          the in-app request with its notice and confirmation. */}
       <Group title={tdata("title")}>
         <SettingRow icon={<IconDownload />} title={tdata("download.title")} desc={tdata("download.text")}>
           <Tag tone="warn">{tdata("soon")}</Tag>
@@ -605,12 +624,13 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
             <span>{tdata("download.ask")}</span>
           </Link>
         </SettingRow>
-        <SettingRow icon={<IconTrash />} title={tdata("delete.title")} desc={tdata("delete.text")}>
-          <Link href="/legal/account-deletion" target="_blank" rel="noopener noreferrer" className="dx-btn dx-btn--danger dx-btn--sm">
-            <span>{tdata("delete.button")}</span>
-          </Link>
+        <SettingRow icon={<IconTrash />} title={tclose("card.title")} desc={tclose("card.text")}>
+          <button type="button" onClick={() => setClosing(true)} className="dx-btn dx-btn--danger dx-btn--sm">
+            <span>{tclose("card.button")}</span>
+          </button>
         </SettingRow>
       </Group>
+      <AccountClosureDialog open={closing} onClose={() => setClosing(false)} />
       <p className="dxq-note">{d("securityNote")}</p>
     </>
   );

@@ -4536,10 +4536,24 @@ export type LawyerClient = {
 };
 // T1B-05: a client outside Tezkor Himoya, kept in the seller's own base (used by the
 // conflict check together with real orders/cases).
-export type LawyerClientInput = { name: string; phone?: string; pinfl?: string; company?: string; opponents?: string[]; representatives?: string[]; notes?: string };
+// `situation` (what happened, when, and the help needed; ≤ 4000 chars) and
+// `notes` (the professional's own follow-up note) are separate fields since
+// 2026-11-27 §2 — never combined into one text.
+export type LawyerClientInput = { name: string; phone?: string; pinfl?: string; company?: string; opponents?: string[]; representatives?: string[]; notes?: string; situation?: string };
+export const CLIENT_SITUATION_MAX = 4000;
 export async function createLawyerClient(input: LawyerClientInput): Promise<void> {
-  await http("/lawyers/me/clients", { method: "POST", body: JSON.stringify(input) });
+  const body: LawyerClientInput = { ...input };
+  if (!body.situation?.trim()) delete body.situation;
+  await http("/lawyers/me/clients", { method: "POST", body: JSON.stringify(body) });
 }
+// PATCH /lawyers/me/clients/{id}: a manual client of this professional.
+// Omitted fields are kept; `situation: ""` clears the situation.
+export async function updateLawyerClient(id: string, patch: Partial<LawyerClientInput>): Promise<void> {
+  await http(`/lawyers/me/clients/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
+// 422 client_situation_invalid (max_length 4000), shown next to the field.
+export const isSituationInvalid = (e: unknown): boolean =>
+  e instanceof ApiError && e.status === 422 && (e.code === "client_situation_invalid" || Object.keys(e.fieldErrors).includes("situation"));
 export type ConflictMatch = { caseId?: string; caseNumber?: string; clientRecordId?: string; title: string; reason: string };
 export type ConflictResult = { status: "clear" | "potential_conflict"; matches: ConflictMatch[] };
 export async function checkConflict(input: { phone?: string; pinfl?: string; opponent?: string; representatives?: string[]; clientUserId?: string }): Promise<ConflictResult> {
@@ -4560,7 +4574,7 @@ export async function runCaseAiTool(caseId: string, tool: CaseAiTool, fileVersio
 // client never worked with this seller.
 export type LawyerClientDetail = {
   type: "user" | "manual";
-  client: { id: string; name: string; phone: string; region: string; company: string; notes: string; createdAt: string; phoneVisible?: boolean | null; phoneHiddenReason?: string };
+  client: { id: string; name: string; phone: string; region: string; company: string; notes: string; situation: string; createdAt: string; phoneVisible?: boolean | null; phoneHiddenReason?: string };
   cases: BackendCase[];
   orders: BackendOrder[];
   chats: { id: string; status: string; orderId?: string; caseId?: string; createdAt: string }[];
@@ -4574,7 +4588,7 @@ export async function getLawyerClientDetail(id: string): Promise<LawyerClientDet
   const phoneGate = phoneGateOf([c, d], [d]);
   return {
     type: asStr(d.type) === "manual" ? "manual" : "user",
-    client: { id: asStr(c.id), name: asStr(c.name), phone: gatedPhone(phoneGate, c.phone), region: asStr(c.region), company: asStr(c.company), notes: asStr(c.notes), createdAt: asStr(c.created_at), phoneVisible: phoneGate.visible, phoneHiddenReason: phoneGate.reason },
+    client: { id: asStr(c.id), name: asStr(c.name), phone: gatedPhone(phoneGate, c.phone), region: asStr(c.region), company: asStr(c.company), notes: asStr(c.notes), situation: asStr(c.situation), createdAt: asStr(c.created_at), phoneVisible: phoneGate.visible, phoneHiddenReason: phoneGate.reason },
     cases: asArr(d.cases).map(normCase),
     orders: asArr(d.orders).map(normOrder),
     chats: asArr(d.chats).map((x) => { const r = asDict(x); return { id: asStr(r.id), status: asStr(r.status), orderId: asStr(r.order_id) || undefined, caseId: asStr(r.case_id) || undefined, createdAt: asStr(r.created_at) }; }),
@@ -8388,8 +8402,11 @@ function normUrgentRequest(v: unknown): UrgentRequest {
     }),
     scheduledAt: asStr(pick("scheduled_at")),
     meetingNote: asStr(p.meeting_note ?? p.note),
-    secureChatRoomId: asStr(pick("secure_chat_room_id") ?? pick("room_id")),
-    callId: asStr(p.meeting_call_id ?? pick("call_id")),
+    // 2026-11-27 §4: a group's one shared room and meeting; `call_session`
+    // is null until the meeting exists. Its join URLs are API endpoints used
+    // through the existing call flow, never opened as browser links.
+    secureChatRoomId: asStr(pick("secure_chat_room_id") ?? pick("room_id")) || asStr(asDict(pick("call_session")).room_id),
+    callId: asStr(p.meeting_call_id ?? pick("call_id")) || asStr(asDict(pick("call_session")).id),
     note: asStr(p.status_note ?? p.note),
     resultSummary: asStr(p.result_summary ?? p.summary),
     resultFiles: asArr(p.result_files).map(normUrgentAttachment).filter((x): x is UrgentAttachment => x !== null),
@@ -8400,7 +8417,7 @@ function normUrgentRequest(v: unknown): UrgentRequest {
     slaBreached: Boolean(pick("sla_breached")),
     // "calling" while the on-duty advocate's phone is still ringing, then the
     // call's own state. Distinct from `status`, which is the request's.
-    callStatus: asStr(p.call_status),
+    callStatus: asStr(p.call_status) || asStr(asDict(pick("call_session")).status),
     // "audio" on the express and YTX flows even though the service is sold as
     // a video consultation — the honest label for the row.
     callChannel: asStr(p.call_channel),

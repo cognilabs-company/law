@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { checkConflict, createLawyerClient, getLawyerClientDetail, getLawyerClients, type ConflictResult, type LawyerClient, type LawyerClientDetail } from "@/lib/services/backend";
+import { checkConflict, createLawyerClient, getLawyerClientDetail, getLawyerClients, isSituationInvalid, CLIENT_SITUATION_MAX, type ConflictResult, type LawyerClient, type LawyerClientDetail } from "@/lib/services/backend";
 import { ApiError } from "@/lib/http";
 import { dateOnly } from "@/lib/date";
 import { statusLabel } from "@/lib/labels";
@@ -264,6 +264,12 @@ function Card({ c, onChat, onOrder, onCopy }: { c: LawyerClient; onChat: (roomId
           <dt>{d("work")}</dt>
           <dd>{[tl("casesCount", { n: c.casesCount }), tl("ordersCount", { n: c.ordersCount }), c.activeCaseIds.length ? tl("activeCases", { n: c.activeCaseIds.length }) : ""].filter(Boolean).join(" · ")}</dd>
         </div>
+        {det?.client.situation ? (
+          <div>
+            <dt>{t("situation")}</dt>
+            <dd style={{ whiteSpace: "pre-line" }}>{det.client.situation}</dd>
+          </div>
+        ) : null}
         {det?.client.notes ? (
           <div>
             <dt>{d("notes")}</dt>
@@ -312,7 +318,7 @@ const split = (s: string) =>
 function AddClient({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
   const tc = useTranslations("portal.clientsTools");
   const d = useTranslations("portal.desk.clients");
-  const empty = { name: "", phone: "", pinfl: "", company: "", opponents: "", representatives: "", notes: "" };
+  const empty = { name: "", phone: "", pinfl: "", company: "", opponents: "", representatives: "", situation: "", notes: "" };
   const [f, setF] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -325,11 +331,11 @@ function AddClient({ open, onClose, onSaved }: { open: boolean; onClose: () => v
     try {
       const c = await checkConflict({ phone: f.phone, pinfl: f.pinfl, opponent: split(f.opponents)[0], representatives: split(f.representatives) }).catch(() => null);
       setConflict(c && c.status === "potential_conflict" ? c : null);
-      await createLawyerClient({ name: f.name.trim(), phone: f.phone.trim(), pinfl: f.pinfl.trim(), company: f.company.trim(), opponents: split(f.opponents), representatives: split(f.representatives), notes: f.notes.trim() });
+      await createLawyerClient({ name: f.name.trim(), phone: f.phone.trim(), pinfl: f.pinfl.trim(), company: f.company.trim(), opponents: split(f.opponents), representatives: split(f.representatives), situation: f.situation.trim(), notes: f.notes.trim() });
       setF(empty);
       onSaved();
-    } catch {
-      setErr(tc("saveError"));
+    } catch (e) {
+      setErr(isSituationInvalid(e) ? tc("situationTooLong", { max: CLIENT_SITUATION_MAX }) : tc("saveError"));
     } finally {
       setBusy(false);
     }
@@ -373,8 +379,11 @@ function AddClient({ open, onClose, onSaved }: { open: boolean; onClose: () => v
           <Input value={f.representatives} onChange={(v) => set({ representatives: v })} />
         </Field>
       </div>
-      <Field label={tc("notes")}>
-        <TextArea value={f.notes} onChange={(v) => set({ notes: v })} rows={3} maxLength={2000} />
+      <Field label={tc("situation")} hint={`${tc("situationHint")} · ${tc("situationCount", { n: f.situation.length, max: CLIENT_SITUATION_MAX })}`}>
+        <TextArea value={f.situation} onChange={(v) => set({ situation: v })} rows={4} maxLength={CLIENT_SITUATION_MAX} placeholder={tc("situationPh")} />
+      </Field>
+      <Field label={tc("notes")} hint={tc("notesHint")}>
+        <TextArea value={f.notes} onChange={(v) => set({ notes: v })} rows={3} maxLength={2000} placeholder={tc("notesPh")} />
       </Field>
       {conflict ? <ConflictView r={conflict} /> : null}
       {err ? <Banner tone="err" title={err} /> : null}
