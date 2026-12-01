@@ -123,10 +123,12 @@ describe("§4 personal activity journal", () => {
     expect(page.items[0]).toMatchObject({ title: "Ma'lumot o'zgartirildi", section: "Kasbiy profil", changes: [{ field: "region", label: "Hudud", before: "Toshkent", after: null }] });
   });
   it("keeps a title or description per language when the server sends one", async () => {
-    serve({ body: { items: [{ id: "a1", action: "x", title: "Ma'lumot o'zgartirildi", title_uz: "Ma'lumot o'zgartirildi", title_ru: "Данные изменены", description_en: "Region changed", created_at: "2026-12-01T10:00:00Z" }], has_more: false } });
+    serve({ body: { items: [{ id: "a1", action: "x", title: "Ma'lumot o'zgartirildi", title_uz: "Ma'lumot o'zgartirildi", title_ru: "Данные изменены", description_en: "Region changed", section: "Kasbiy profil", section_ru: "Профессиональный профиль", changes: [{ field: "region", label: "Hudud", label_en: "Region", before: null, after: "Samarqand" }], created_at: "2026-12-01T10:00:00Z" }], has_more: false } });
     const [a] = (await listMyActivityPage()).items;
     expect(a.titles).toEqual({ uz: "Ma'lumot o'zgartirildi", ru: "Данные изменены" });
     expect(a.descriptions).toEqual({ en: "Region changed" });
+    expect(a.sections).toEqual({ ru: "Профессиональный профиль" });
+    expect(a.changes?.[0].labels).toEqual({ en: "Region" });
   });
 });
 

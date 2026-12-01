@@ -633,7 +633,7 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
                   return (
                     <>
                       <b>{w.title}</b>
-                      <small>{[e.createdAt ? shortDateTime(e.createdAt, locale) : "", e.section, w.text].filter(Boolean).join(" · ")}</small>
+                      <small>{[e.createdAt ? shortDateTime(e.createdAt, locale) : "", e.sections?.[locale as "uz" | "ru" | "en"] || e.section, w.text].filter(Boolean).join(" · ")}</small>
                     </>
                   );
                 })()}

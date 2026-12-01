@@ -67,6 +67,7 @@ export function activityValueText(v: unknown, t: T): string {
 /** The field changes of one activity row, folded: "3 changes" → Before / After. */
 export function ActivityChanges({ changes }: { changes?: ActivityChange[] }) {
   const t = useTranslations("portal.accountAudit");
+  const locale = useLocale() as Lang;
   if (!changes?.length) return null;
   return (
     <details className="aud-chg">
@@ -79,7 +80,7 @@ export function ActivityChanges({ changes }: { changes?: ActivityChange[] }) {
         </div>
         {changes.map((c, i) => (
           <div className="aud-chg__row" role="row" key={`${c.field}-${i}`}>
-            <b role="cell">{c.label || c.field}</b>
+            <b role="cell">{c.labels?.[locale] || c.label || c.field}</b>
             <span role="cell" className="aud-chg__old" data-k={t("before")}>{activityValueText(c.before, t)}</span>
             <span role="cell" className="aud-chg__new" data-k={t("after")}>{activityValueText(c.after, t)}</span>
           </div>
@@ -194,7 +195,7 @@ export default function AccountAudit({ withSessions = true }: { withSessions?: b
   const known = (a: string) => (t.has(`types.${a}`) ? t(`types.${a}`) : tl.has(a) ? tl(a) : tx.has(a) ? tx(a) : "");
   // The section the server names is where it happened ("Kasbiy profil");
   // an older row without one falls back to our rough group of its action.
-  const sectionOf = (a: ActivityEntry) => a.section || t(`groups.${groupOf(a.action)}`);
+  const sectionOf = (a: ActivityEntry) => a.sections?.[locale as Lang] || a.section || t(`groups.${groupOf(a.action)}`);
   // A few pages of rows at most: filtering on every render is cheap.
   const needle = q.trim().toLowerCase();
   const found = !needle
