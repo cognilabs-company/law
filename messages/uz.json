@@ -4884,7 +4884,7 @@
         "title": "Tariflar: AI so'rovlari limiti va qo'shimcha imkoniyatlar.",
         "current": "Joriy tarifingiz, keyingi to'lov sanasi va bog'langan karta.",
         "period": "Muddatni tanlang — uzoqroq muddatga chegirma kattaroq.",
-        "pro": "Pro tarif — ko'proq AI so'rovlari va hujjat tahlili.",
+        "pro": "Premium tarif — ko'proq imkoniyatlar. Nimalar kirishi kartada yozilgan.",
         "buy": "Tarifni tanlash uchun shu tugmani o'zingiz bosasiz — to'lov faqat sizning tasdig'ingiz bilan."
       },
       "seller_promotion": {
@@ -5292,7 +5292,7 @@
         "period": "Muddatni tanlang — qancha uzoq bo'lsa, chegirma shuncha katta.",
         "current": "Joriy tarifingiz, keyingi to'lov sanasi va kartangiz shu yerda.",
         "title": "Tariflar sahifasi — AI so'rovlari va hujjat tahlili limitlari shu yerda.",
-        "pro": "Pro tarif: oyiga 1000 ta AI so'rovi, hujjat tahlili va sud amaliyoti qidiruvi.",
+        "pro": "Premium tarif: unga nimalar kirishi va narxi kartada ko'rsatilgan.",
         "buy": "Tarifni tanlash uchun shu tugmani o'zingiz bosasiz — to'lov faqat sizning tasdig'ingiz bilan."
       },
       "client_lawyers": {
@@ -8721,7 +8721,7 @@
     "upgradePlan": "Tarifni yangilash",
     "fileError": "Faylni ochib bo'lmadi",
     "lastFreeTitle": "Bu oxirgi bepul savolingiz edi",
-    "lastFreeText": "Oyiga {limit} ta bepul savol. Davom etish uchun Tezkor Himoya AI Lite yoki Pro tarifini tanlang — limit har oyning 1-sanasida yangilanadi."
+    "lastFreeText": "Oyiga {limit} ta bepul savol. Davom etish uchun Standart yoki Premium tarifini tanlang — limit har oyning 1-sanasida yangilanadi."
   },
   "portal": {
     "sellerSlot": {"locDenied": "Brauzer joylashuvga ruxsatni o'chirdi, shuning uchun ulashish to'xtatildi.", "rules":"Yangi qoidalar","rulesLabel":"{n, plural, other {# ta qoida qabul qilinmagan}}. Qoidalarni ochish","locMenu":"Joylashuvni ulashish","locTitle":"Joylashuv ulashilmoqda","locLeft":"Yana {time}","locManual":"O'chirmaguningizcha","locEvery":"Sahifa ochiq turganda har {time} yangilanadi","locStop":"Ulashishni to'xtatish","locManage":"Sozlash","locStopped":"Joylashuv ulashish to'xtatildi","locExpired":"Joylashuv ulashish muddati tugadi","locStopFailed":"To'xtatishni serverga yetkazib bo'lmadi. Bu qurilma joylashuvni yubormaydi; qayta urinib ko'ring.","locPermission":"Yangilash uchun joylashuvga ruxsat kerak","locPill":"Joylashuv ulashilmoqda, yana {time}","locPillManual":"Joylashuv o'chirmaguningizcha ulashilmoqda","locDeskStopped":"Ish stoli ko'rinishida joylashuv ulashilmaydi, shuning uchun u to'xtatildi. Klassik ko'rinishda qayta yoqishingiz mumkin."},
@@ -9398,8 +9398,8 @@
         "targets": {
           "launcher": "AI yordamchini ochish tugmasi",
           "planFree": "Tezkor Himoya AI Free tarifi",
-          "planLite": "Tezkor Himoya AI Lite tarifi",
-          "planPro": "Tezkor Himoya AI Pro tarifi",
+          "planLite": "Standart tarifi",
+          "planPro": "Premium tarifi",
           "planStandard": "Shaxsiy advokat Standard tarifi",
           "planPremium": "Shaxsiy advokat Premium tarifi",
           "docCreate": "Yangi hujjat buyurtma qilish tugmasi",
@@ -14178,7 +14178,7 @@
     "subtitlePersonal": "Shaxsiy advokat obunasi — doimiy yuridik yordam, konsultatsiyalar va chegirmalar.",
     "ai": {
       "title": "Tezkor Himoya AI tariflari",
-      "subtitle": "Free, Lite va Pro. Har bir kartada tarifga nima kirishi ko'rsatilgan; narx va limitlar tarifning o'ziniki, limitlar har 30 kunda yangilanadi.",
+      "subtitle": "Har bir kartada tarifga nima kirishi ko'rsatilgan; narx va limitlar tarifning o'ziniki, limitlar har 30 kunda yangilanadi.",
       "subtitleSeller": "Tasdiqlangan advokat va yuristlarga Tezkor Himoya AI −{pct}% avtomatik qo'llanadi.",
       "term": "Muddat",
       "term1": "1 oy",

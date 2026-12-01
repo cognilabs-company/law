@@ -4,13 +4,12 @@ import { useMemo } from "react";
 import { useLocale } from "next-intl";
 import { getMySubscription, getSubscriptionPlans } from "@/lib/services/backend";
 import { useResource, useResourceOne } from "@/lib/useResource";
+import { isAiTierPlan, isFreeTier } from "@/lib/planTiers";
 
-const AI_SLUG = /^lexgo-ai-(free|lite|pro)$/;
-
-// Whether the client is on the free Tezkor Himoya AI tier (Lite/Pro get raw-template
-// downloads for free; Free is shown the document but must upgrade) — GM's
-// rule. No dedicated "my AI plan" endpoint exists, so this matches the
-// client's subscription against the three lexgo-ai-* plans by id/name, the
+// Whether the client has no paid Tezkor Himoya AI tier (Standart/Premium get
+// raw-template downloads for free; without one the document is shown but an
+// upgrade is needed) — GM's rule. No dedicated "my AI plan" endpoint exists,
+// so this matches the client's subscription against the AI tiers by id/name, the
 // same resolution PlansPanel.tsx and the services catalog both already use —
 // pulled out here so every surface that needs the same check (the catalog's
 // download button, DocPaper's toolbar) shares one implementation.
@@ -21,7 +20,7 @@ export function useIsFreeAiTier(): boolean {
   const myAiPlan = useMemo(() => {
     const s = sub.data;
     if (!s) return null;
-    return aiPlans.data.filter((p) => AI_SLUG.test(p.slug)).find((p) => (s.planId && p.id === s.planId) || (s.planName && p.name === s.planName)) ?? null;
+    return aiPlans.data.filter(isAiTierPlan).find((p) => (s.planId && p.id === s.planId) || (s.planName && p.name === s.planName)) ?? null;
   }, [sub.data, aiPlans.data]);
-  return !myAiPlan || myAiPlan.slug === "lexgo-ai-free";
+  return !myAiPlan || isFreeTier(myAiPlan);
 }

@@ -61,18 +61,18 @@ import ClickPayDialog from "@/components/payments/ClickPay";
 import { PROVIDER_LIST_STALE, clickErrorOf, purchasePlanWithClick, type ClickPayment } from "@/lib/services/clickCheckout";
 import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckoutProviders";
 import { purchasePlanVia } from "@/lib/services/planCheckout";
+import { featuredTierSlug, isAiTierPlan } from "@/lib/planTiers";
 import { PAYMENT_PROVIDER_ERRORS, PROVIDER_LIST_ERRORS, marketErrorCode } from "@/lib/services/marketplace";
 
 type Term = 1 | 6 | 12;
 type Variant = "personal" | "all";
 
-// GM T1-03: the client's Tezkor Himoya AI plans are exactly Free / Lite / Pro; the
-// "Shaxsiy advokatim" plans are Standart / Premium (audience personal).
+// The client's Tezkor Himoya AI tiers are whatever the catalog lists in that
+// family (lib/planTiers — today Standart and Premium, 2026-11-28 §1); the
+// "Shaxsiy advokatim" plans are their own family (audience personal).
 // Business subscriptions belong to the B2B module. Sellers additionally see
 // every active tariff whose audience covers their role (planForRole), so an
 // admin-created yurist/advokat tariff shows up without a slug rule.
-const AI_SLUG = /^lexgo-ai-(free|lite|pro)$/;
-const FEATURED_SLUG = "lexgo-ai-pro";
 // The terms the backend sells (billing_period monthly / six_month / yearly /
 // prepaid_yearly). Every amount on the cards is the backend's — its quote
 // for the period, or the plan's own price for it while the quote loads —
@@ -272,15 +272,16 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
   const byOrder = (a: BackendPlan, b: BackendPlan) => mine(a) - mine(b) || a.sortOrder - b.sortOrder || a.monthlyPrice - b.monthlyPrice;
   const sellable = active.filter((p) => !isGift(p)).sort(byOrder);
   // Everything else is shown. The old rule kept a plan out of the page unless
-  // its slug matched /lexgo-ai-(free|lite|pro)/ or its audience string covered
+  // its slug matched the old three-tier AI slug rule or its audience string covered
   // the viewer's role — and the backend canonicalizes audience by slug, so
   // "lexgo-ai-jismoniy-shaxs" (an individual's tariff) and the three
   // "biznes-abonent-*" tariffs came back as audience "seller" and were visible
   // to nobody at all.
-  const aiPlans = sellable.filter((p) => AI_SLUG.test(p.slug));
+  const aiPlans = sellable.filter(isAiTierPlan);
   const quotes = usePlanQuotes(aiPlans, asBillingPeriod(billingPeriod(aiTerm, aiUpfront)));
-  const otherPlans = sellable.filter((p) => !AI_SLUG.test(p.slug));
+  const otherPlans = sellable.filter((p) => !isAiTierPlan(p));
   const giftPlan = active.find(isGift);
+  const featuredSlug = featuredTierSlug(aiPlans);
   const planName = (plan: BackendPlan) => plan.name;
   // The subscriber's own tariff, for its picture in "Mening tarifim" and the
   // overview card (matched by id, then by name for an older /clients/me).
@@ -456,7 +457,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
 
       {/* ── ATMOS monthly auto-pay (clients and sellers alike) ─────────── */}
 
-      {/* ── Tezkor Himoya AI: Free / Lite / Pro ─────────────────────────────── */}
+      {/* ── Tezkor Himoya AI tiers (from the catalog) ───────────────────────── */}
       {/* Headed like the dashboard's "Xizmatlar": the title and its line on
           the left, the term as a segmented control on the right (only while
           there are plans to price). */}
@@ -490,11 +491,10 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
         <div className="lx-card plx-emptycard"><EmptyState icon={<IconSparkle />} title={tl("emptyTitle")} text={tl("emptyText")} /></div>
       ) : (
         <div className="plans__grid" data-ai-id="pricing.ai-plans" data-ai-type="list">
-          {aiPlans.map((plan, i) => {
+          {aiPlans.map((plan) => {
             const quote = quotes.get(plan.id);
             const pr = aiPricing(plan, aiTerm, aiUpfront, quote);
-            const hasPro = aiPlans.some((p) => p.slug === FEATURED_SLUG);
-            const featured = hasPro ? plan.slug === FEATURED_SLUG : aiPlans.length > 1 && i === aiPlans.length - 1;
+            const featured = !!featuredSlug && plan.slug === featuredSlug;
             const isCurrent = !!currentPlanName && planName(plan) === currentPlanName;
             const free = plan.monthlyPrice === 0;
             const promo = quote && quote.discountAmount > 0 ? quote : null;

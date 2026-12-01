@@ -4884,7 +4884,7 @@
         "title": "Plans: your AI request limit and extra features.",
         "current": "Your current plan, the next charge date and your linked card.",
         "period": "Pick a term — longer terms get a bigger discount.",
-        "pro": "The Pro plan — more AI requests and document analysis.",
+        "pro": "The Premium plan — more features. The card lists what it includes.",
         "buy": "To pick a plan, press this button yourself — payment happens only with your confirmation."
       },
       "seller_promotion": {
@@ -5292,7 +5292,7 @@
         "period": "Pick a term — the longer it is, the bigger the discount.",
         "current": "Your current plan, next charge date and card are shown here.",
         "title": "The plans page — AI request and document analysis limits.",
-        "pro": "Pro plan: 1000 AI requests a month, document analysis and case-law search.",
+        "pro": "Premium plan: the card shows what it includes and what it costs.",
         "buy": "To pick a plan, press this button yourself — payment happens only with your confirmation."
       },
       "client_lawyers": {
@@ -8715,7 +8715,7 @@
     "upgradePlan": "Upgrade plan",
     "fileError": "Couldn't open the file",
     "lastFreeTitle": "That was your last free question",
-    "lastFreeText": "{limit} free questions a month. To continue, pick the Tezkor Himoya AI Lite or Pro tariff — the limit resets on the 1st."
+    "lastFreeText": "{limit} free questions a month. To continue, pick the Standart or Premium plan — the limit resets on the 1st."
   },
   "portal": {
     "sellerSlot": {"locDenied": "The browser blocked location access, so location sharing was stopped.", "rules":"New rules","rulesLabel":"{n, plural, one {# rule not accepted} other {# rules not accepted}}. Open the rules","locMenu":"Location sharing","locTitle":"Sharing your location","locLeft":"{time} left","locManual":"Until you turn it off","locEvery":"Updates every {time} while this page is open","locStop":"Stop sharing","locManage":"Manage","locStopped":"Location sharing stopped","locExpired":"Location sharing has ended","locStopFailed":"Couldn't tell the server to stop. This device no longer sends your location; try again.","locPermission":"Location access is needed to keep updating","locPill":"Sharing your location, {time} left","locPillManual":"Sharing your location until you turn it off","locDeskStopped":"Location sharing does not run in the desktop view, so it was stopped. You can turn it on again in the classic view."},
@@ -9392,8 +9392,8 @@
         "targets": {
           "launcher": "Open the AI assistant button",
           "planFree": "Tezkor Himoya AI Free plan",
-          "planLite": "Tezkor Himoya AI Lite plan",
-          "planPro": "Tezkor Himoya AI Pro plan",
+          "planLite": "Standart plan",
+          "planPro": "Premium plan",
           "planStandard": "Personal advocate Standard plan",
           "planPremium": "Personal advocate Premium plan",
           "docCreate": "Order a new document button",
@@ -14172,7 +14172,7 @@
     "subtitlePersonal": "Personal advocate subscription — ongoing legal help, consultations and discounts.",
     "ai": {
       "title": "Tezkor Himoya AI tariffs",
-      "subtitle": "Free, Lite and Pro. Each card shows what the plan includes; prices and limits are the plan's own, and limits reset every 30 days.",
+      "subtitle": "Each card shows what the plan includes; prices and limits are the plan's own, and limits reset every 30 days.",
       "subtitleSeller": "Verified advocates and lawyers get Tezkor Himoya AI −{pct}% automatically.",
       "term": "Term",
       "term1": "1 mo",

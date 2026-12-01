@@ -20,13 +20,12 @@ const URGENT = "/portal/client/urgent";
 const WORKS = "/portal/client/works";
 
 const DESTS: Dest[] = [
-  { id: "pricing.plan.lexgo-ai-pro", type: "card", route: SUB, key: "planPro", sellers: true },
+  { id: "pricing.plan.tezkor-himoya-ai-pro", type: "card", route: SUB, key: "planPro", sellers: true },
   { id: "documents.create.open", type: "button", route: DOCS, key: "docCreate" },
   { id: "marketplace.ai-search.input", type: "input", route: MARKET, key: "aiSearch" },
   { id: "support.operator-handoff.button", type: "button", route: SUPPORT, key: "operator", sellers: true },
   { id: "urgent_advokat.services", type: "section", route: URGENT, key: "urgentServices" },
-  { id: "pricing.plan.lexgo-ai-free", type: "card", route: SUB, key: "planFree", sellers: true },
-  { id: "pricing.plan.lexgo-ai-lite", type: "card", route: SUB, key: "planLite", sellers: true },
+  { id: "pricing.plan.tezkor-himoya-ai-lite", type: "card", route: SUB, key: "planLite", sellers: true },
   { id: "pricing.plan.shaxsiy-advokat-standard", type: "card", route: SUB, key: "planStandard", sellers: true },
   { id: "pricing.plan.shaxsiy-advokat-premium", type: "card", route: SUB, key: "planPremium", sellers: true },
   { id: "documents.catalog.search", type: "input", route: DOCS, key: "docSearch" },

@@ -4,6 +4,7 @@ import "./plans1920.css";
 import type { CSSProperties, ReactNode } from "react";
 import { BadgePercent, CircleCheck, Star } from "lucide-react";
 import { IconCheck, IconCrown, IconGem, IconLeaf } from "@/components/icons";
+import { tierRank } from "@/lib/planTiers";
 
 // ── One tariff card for the whole app ──────────────────────────────
 // The GM asked for the Tariflar page's card to appear inside the upgrade
@@ -25,15 +26,16 @@ import { IconCheck, IconCrown, IconGem, IconLeaf } from "@/components/icons";
 // the free plan's usage counter — is left out entirely and simply does not
 // render, rather than being passed a zero that would read as a real "−0%".
 
-// Tier icon shown above the plan name (purely presentational — matches
-// whichever of the three fixed Tezkor Himoya AI slugs the plan is). Moved here from
+// Tier icon shown above the plan name (purely presentational — by the tier's
+// rank in the Tezkor Himoya AI family, see lib/planTiers). Moved here from
 // PlansPanel because it is the CARD's furniture: nothing outside a card ever
 // asks what a slug looks like. The pricing helpers stayed behind for the
 // opposite reason — they are the page's rules, not the card's.
 export function tierIcon(slug: string) {
-  if (slug === "lexgo-ai-pro") return { Icon: IconCrown, cls: "pro" };
-  if (slug === "lexgo-ai-lite") return { Icon: IconGem, cls: "lite" };
-  if (slug === "lexgo-ai-free") return { Icon: IconLeaf, cls: "free" };
+  const rank = tierRank(slug);
+  if (rank === "top") return { Icon: IconCrown, cls: "pro" };
+  if (rank === "base") return { Icon: IconGem, cls: "lite" };
+  if (rank === "free") return { Icon: IconLeaf, cls: "free" };
   return null;
 }
 
@@ -44,9 +46,12 @@ export function tierIcon(slug: string) {
 // the nearest picture by its slug, and "Paketlar" when nothing fits.
 export function planArt(slug: string): string {
   const s = (slug || "").toLowerCase();
-  if (s === "lexgo-ai-free" || /ai.*(free|bepul)/.test(s)) return "Tarif_ai_free";
-  if (s === "lexgo-ai-pro" || /ai.*pro/.test(s)) return "Tarif_ai_pro";
-  if (s === "lexgo-ai-lite" || /lexgo-ai|(^|-)ai(-|$)/.test(s)) return "Tarif_ai_lite";
+  const rank = tierRank(s);
+  if (rank === "top") return "Tarif_ai_pro";
+  if (rank === "base") return "Tarif_ai_lite";
+  if (rank === "free" || /ai.*(free|bepul)/.test(s)) return "Tarif_ai_free";
+  if (/ai.*pro/.test(s)) return "Tarif_ai_pro";
+  if (/(^|-)ai(-|$)/.test(s)) return "Tarif_ai_lite";
   if (/premium/.test(s)) return "Tarif_advokat_premium";
   if (/standart|standard|shaxsiy|personal|advokat|lawyer/.test(s)) return "Tarif_advokat_standart";
   return "Paketlar";
