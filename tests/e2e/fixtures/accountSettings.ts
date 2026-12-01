@@ -132,4 +132,4 @@ export const ACTIVITY = [
   },
 ];
 
-export const activityPage = (items = ACTIVITY, hasMore = false, offset = 0, limit = 50) => ({ items, has_more: hasMore, offset, limit });
+export const activityPage = (items: readonly unknown[] = ACTIVITY, hasMore = false, offset = 0, limit = 50) => ({ items, has_more: hasMore, offset, limit });
