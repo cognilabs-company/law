@@ -1,5 +1,6 @@
 "use client";
 
+import { isAiPlanSlug, isPremiumAiSlug, isSoldAiPlanSlug } from "@/lib/aiPlans";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
@@ -32,7 +33,6 @@ import PlanPurchaseTerms from "../../PlanPurchaseTerms";
 
 type Term = 1 | 6 | 12;
 type Section = "ai" | "other" | "billing";
-const AI_SLUG = /^lexgo-ai-(free|lite|pro)$/;
 const som = (n: number) => fmtUzs(n);
 const periodOf = (term: Term, upfront: boolean) => (term === 6 ? "six_month" : term === 12 ? (upfront ? "prepaid_yearly" : "yearly") : "monthly");
 const asPeriod = (v: string): ManualDocBillingPeriod => (BILLING_PERIODS.includes(v as ManualDocBillingPeriod) ? (v as ManualDocBillingPeriod) : "monthly");
@@ -100,8 +100,8 @@ export default function SubscriptionApp(_props: NativeProps) {
   const isGift = isGiftOnlyPlan;
   const mine = (p: BackendPlan) => ((p.targetRoles?.length ? p.targetRoles.includes(roleKey) : planForRole(p, role)) ? 0 : 1);
   const sellable = all.filter((p) => !isGift(p)).sort((a, b) => mine(a) - mine(b) || a.sortOrder - b.sortOrder || a.monthlyPrice - b.monthlyPrice);
-  const ai = sellable.filter((p) => AI_SLUG.test(p.slug));
-  const other = sellable.filter((p) => !AI_SLUG.test(p.slug));
+  const ai = sellable.filter((p) => isSoldAiPlanSlug(p.slug));
+  const other = sellable.filter((p) => !isAiPlanSlug(p.slug));
   const gift = all.find(isGift);
   const current = autopay?.subscription?.planName || "";
   const card = cards.find((c) => c.isDefault) ?? cards[0];
@@ -232,7 +232,7 @@ export default function SubscriptionApp(_props: NativeProps) {
         ) : free ? (
           <Btn disabled>{t("ai.included")}</Btn>
         ) : (
-          <Btn kind={featured ? "primary" : "default"} icon={featured ? <IconCrown /> : undefined} busy={busy === plan.id} onClick={() => openReview(plan, price.total, AI_SLUG.test(plan.slug) ? periodOf(term, upfront) : periodOf(term === 12 ? 12 : 6, upfront), price.listed ?? price.total)}>
+          <Btn kind={featured ? "primary" : "default"} icon={featured ? <IconCrown /> : undefined} busy={busy === plan.id} onClick={() => openReview(plan, price.total, isAiPlanSlug(plan.slug) ? periodOf(term, upfront) : periodOf(term === 12 ? 12 : 6, upfront), price.listed ?? price.total)}>
             {t("choose")}
           </Btn>
         )}
@@ -285,7 +285,7 @@ export default function SubscriptionApp(_props: NativeProps) {
             {ai.length ? (
               <div className="dxs2-plans">
                 {ai.map((p, i) => {
-                  const feat = ai.some((x) => x.slug === "lexgo-ai-pro") ? p.slug === "lexgo-ai-pro" : i === ai.length - 1;
+                  const feat = ai.some((x) => isPremiumAiSlug(x.slug)) ? isPremiumAiSlug(p.slug) : i === ai.length - 1;
                   return planCard(p, aiPrice(p), feat);
                 })}
               </div>

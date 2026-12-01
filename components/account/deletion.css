@@ -1,0 +1,46 @@
+/* Account deletion: the profile dialog (DeletionDialog) and the
+   /account/deletion status screen (DeletionStatus). */
+.adel { display: grid; gap: 14px; min-width: 0; }
+.adel.cform { max-width: none; }
+.adel__lead { margin: 0; font-size: .92rem; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
+.adel__muted { margin: 0; font-size: .82rem; line-height: 1.5; color: var(--gray); }
+.adel__h { font-size: .9rem; color: var(--ink); }
+.adel__steps { display: grid; gap: 8px; margin: -6px 0 0; padding: 0; list-style: none; counter-reset: adel; }
+.adel__steps li { position: relative; padding-left: 34px; font-size: .86rem; line-height: 1.5; color: var(--ink); counter-increment: adel; overflow-wrap: anywhere; }
+.adel__steps li::before { content: counter(adel); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--dk-tint-blue, #eaf2ff); color: var(--dk-acc, var(--b600)); }
+.adel__note { padding: 12px 14px; border-radius: 12px; background: var(--dk-tint-warn, #fff4dc); color: var(--dk-txt-warn, #92400e); }
+.adel__note b { display: block; margin-bottom: 2px; font-size: .86rem; }
+.adel__note p { margin: 0; font-size: .82rem; line-height: 1.5; overflow-wrap: anywhere; }
+.adel__link { justify-self: start; font-size: .86rem; font-weight: 600; color: var(--dk-acc, var(--b600)); text-decoration: underline; text-underline-offset: 3px; }
+.adel__code { font-size: 1.25rem !important; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.adel__otp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 6px; }
+.adel__otp .rf__otpmsg { margin: 0; }
+.adel__consent { padding: 12px 14px; border-radius: 12px; font-size: .85rem; line-height: 1.5; color: var(--ink); background: var(--dk-surface-2, #f5f8fd); box-shadow: inset 0 0 0 1.5px transparent; }
+.adel__consent.is-on { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #dc2626 45%, transparent); }
+.adel__err { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: .84rem; line-height: 1.45; background: color-mix(in srgb, #dc2626 10%, transparent); color: var(--dk-txt-err, #b91c1c); }
+.adel__blocked { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: color-mix(in srgb, #dc2626 8%, transparent); }
+.adel__blocked b { display: flex; align-items: center; gap: 8px; font-size: .95rem; color: var(--dk-txt-err, #b91c1c); }
+.adel__blocked b svg { width: 18px; height: 18px; flex: none; }
+.adel__blocked p { margin: 0; font-size: .85rem; color: var(--ink); }
+.adel__blocked ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; font-size: .85rem; line-height: 1.5; color: var(--ink); }
+.adel__when { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--dk-surface-2, #f5f8fd); }
+.adel__when-ic { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px; background: color-mix(in srgb, #dc2626 12%, transparent); color: var(--dk-txt-err, #b91c1c); }
+.adel__when-ic svg { width: 18px; height: 18px; }
+.adel__when small { display: block; font-size: .75rem; color: var(--gray); }
+.adel__when b { font-size: 1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.adel__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.adel__foot > * { min-width: 0; }
+.adel__danger { background: #dc2626; color: #fff; border: 0; }
+.adel__danger:hover:not(:disabled) { background: #b91c1c; }
+.adel__danger:disabled { opacity: .5; cursor: not-allowed; }
+.adel__danger svg { width: 16px; height: 16px; }
+
+.adel-page { display: grid; gap: 14px; width: 100%; max-width: 460px; min-width: 0; }
+.adel-page__t { margin: 0; font-size: 1.5rem; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.adel-page__ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: color-mix(in srgb, #dc2626 12%, transparent); color: var(--dk-txt-err, #b91c1c); }
+.adel-page__ic svg { width: 24px; height: 24px; }
+.adel-page__ic--ok { background: color-mix(in srgb, #16a34a 14%, transparent); color: #15803d; }
+.adel__foot--page { justify-content: flex-start; margin-top: 4px; }
+@media (max-width: 420px) {
+  .adel__foot > * { flex: 1 1 100%; justify-content: center; }
+}

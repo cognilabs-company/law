@@ -27,9 +27,10 @@ const COPY: Record<string, Copy> = {
     lead: "Bu sahifada Tezkor Himoya ilovasidagi hisobingizni o'chirishni qanday so'rashingiz va qaysi ma'lumotlar o'chirilishi yoki saqlanishi tushuntirilgan.",
     how: "Hisobni o'chirishni so'rash",
     steps: [
-      `${EMAIL} manziliga «Hisobni o'chirish» mavzusida xat yuboring va hisobingiz ro'yxatdan o'tgan telefon raqamini ko'rsating.`,
-      "Shaxsingiz o'sha telefon raqami orqali tasdiqlanadi — boshqa hech qanday hujjat so'ralmaydi.",
-      `So'rov ${PROCESS_DAYS} kun ichida bajariladi va natija haqida sizga xabar beriladi.`,
+      "Ilovada yoki saytda profil sozlamalarini oching va «Hisobimni o'chirish» ni bosing. Sizga faqat hisobni o'chirish uchun kod yuboriladi.",
+      "Kodni kiriting va roziligingizni belgilang. So'rov tasdiqlangach, barcha qurilmalardan chiqasiz.",
+      "Hisob 3 kundan (72 soatdan) keyin o'chiriladi. Shu muddatda qayta kirib, so'rovni bekor qilishingiz mumkin.",
+      `Hisobga kira olmasangiz, ${EMAIL} manziliga «Hisobni o'chirish» mavzusida xat yuboring va ro'yxatdan o'tgan telefon raqamini ko'rsating. Bunday so'rov ${PROCESS_DAYS} kun ichida bajariladi.`,
     ],
     deleted: "Nima o'chiriladi",
     deletedList: [
@@ -43,17 +44,18 @@ const COPY: Record<string, Copy> = {
       "Xavfsizlik va firibgarlikka qarshi kurash uchun zarur bo'lgan yozuvlar.",
     ],
     open: "Faol obuna yoki tugallanmagan buyurtma",
-    note: "Agar faol obunangiz yoki tugallanmagan buyurtmangiz bo'lsa, so'rovni ko'rib chiqishda ular bilan nima qilish kerakligini aytamiz va yordam beramiz. Hisob o'chirilgach, uni tiklab bo'lmaydi — keyinroq yangi hisob yaratishingiz mumkin.",
-    cta: "Hisobni o'chirish uchun xat yuborish",
+    note: "Faol ishlar, hal qilinmagan to'lovlar yoki faol obuna bo'lsa, hisobni hozircha o'chirib bo'lmaydi: avval ishlarni yakunlang, obunaning avtomatik yangilanishini o'chiring va muddati tugashini kuting. Hisob o'chirilgach, uni tiklab bo'lmaydi — keyinroq yangi hisob yaratishingiz mumkin.",
+    cta: "Hisobga kira olmasangiz: xat yuborish",
   },
   ru: {
     title: "Tezkor Himoya: удаление аккаунта и данных",
     lead: "На этой странице объясняется, как запросить удаление аккаунта в приложении Tezkor Himoya и какие данные удаляются или сохраняются.",
     how: "Как запросить удаление",
     steps: [
-      `Отправьте письмо на ${EMAIL} с темой «Удаление аккаунта» и укажите номер телефона, на который зарегистрирован аккаунт.`,
-      "Личность подтверждается по этому номеру телефона — другие документы не требуются.",
-      `Запрос выполняется в течение ${PROCESS_DAYS} дней, о результате мы сообщим.`,
+      "В приложении или на сайте откройте настройки профиля и нажмите «Удалить аккаунт». Мы отправим код, который действует только для удаления аккаунта.",
+      "Введите код и отметьте своё согласие. После подтверждения вы выйдете со всех устройств.",
+      "Аккаунт удаляется через 3 дня (72 часа). В этот срок можно войти снова и отменить запрос.",
+      `Если войти не получается, отправьте письмо на ${EMAIL} с темой «Удаление аккаунта» и укажите номер телефона, на который зарегистрирован аккаунт. Такой запрос выполняется в течение ${PROCESS_DAYS} дней.`,
     ],
     deleted: "Что удаляется",
     deletedList: [
@@ -67,17 +69,18 @@ const COPY: Record<string, Copy> = {
       "Записи, необходимые для безопасности и борьбы с мошенничеством.",
     ],
     open: "Активная подписка или незавершённый заказ",
-    note: "Если у вас есть активная подписка или незавершённый заказ, при рассмотрении запроса мы подскажем, что с ними делать, и поможем. После удаления аккаунт восстановить нельзя — позже можно создать новый.",
-    cta: "Отправить письмо об удалении аккаунта",
+    note: "Пока есть активные дела, неурегулированные платежи или активная подписка, удалить аккаунт нельзя: сначала завершите дела, отключите автопродление подписки и дождитесь окончания её срока. После удаления аккаунт восстановить нельзя — позже можно создать новый.",
+    cta: "Не получается войти: написать письмо",
   },
   en: {
     title: "Tezkor Himoya: delete your account and data",
     lead: "This page explains how to request deletion of your Tezkor Himoya account and which data is deleted or kept.",
     how: "How to request deletion",
     steps: [
-      `Email ${EMAIL} with the subject “Account deletion” and state the phone number your account is registered with.`,
-      "We verify you through that phone number — no other document is required.",
-      `The request is completed within ${PROCESS_DAYS} days and we will let you know the result.`,
+      "In the app or on the website, open your profile settings and press “Delete account”. We send a code that works only for deleting the account.",
+      "Enter the code and tick your consent. Once confirmed, you're signed out on every device.",
+      "The account is deleted after 3 days (72 hours). Until then you can sign in again and cancel the request.",
+      `If you can't sign in, email ${EMAIL} with the subject “Account deletion” and state the phone number your account is registered with. Such a request is completed within ${PROCESS_DAYS} days.`,
     ],
     deleted: "What is deleted",
     deletedList: [
@@ -91,8 +94,8 @@ const COPY: Record<string, Copy> = {
       "Records needed for security and fraud prevention.",
     ],
     open: "Active subscription or unfinished order",
-    note: "If you have an active subscription or an unfinished order, we will tell you what to do with it while we handle your request and help you through it. A deleted account cannot be restored — you can create a new one later.",
-    cta: "Email us to delete the account",
+    note: "While you have active work, unsettled payments or an active subscription, the account can't be deleted: finish the work first, turn off the subscription's auto-renewal and wait for it to end. A deleted account cannot be restored — you can create a new one later.",
+    cta: "Can't sign in? Email us",
   },
 };
 

@@ -28,7 +28,7 @@ test("plan cards show the backend's quote for the period and no discount of thei
   });
   await mockBackend(page, routes);
   await page.goto("/ru/portal/client/subscription");
-  const card = page.locator('[data-ai-id="pricing.plan.lexgo-ai-pro"]');
+  const card = page.locator('[data-ai-id="pricing.plan.tezkor-himoya-ai-pro"]');
   await expect(card).toContainText(/99[\s  ]000/);
   const terms = page.locator('[data-ai-id="pricing.billing"]');
   // The terms the backend sells; no hard-coded "−5%" chips on them.
@@ -47,8 +47,9 @@ test("plan cards show the backend's quote for the period and no discount of thei
   await page.getByText("Оплатить год сразу", { exact: true }).click();
   await expect(card).toContainText(/80[\s  ]190/);
   expect(asked).toEqual(expect.arrayContaining(["monthly", "six_month", "yearly", "prepaid_yearly"]));
-  // The free card never shows a usage count kept in the browser.
-  await expect(page.locator('[data-ai-id="pricing.plan.lexgo-ai-free"]')).not.toContainText("4 из");
+  // Only Standart and Premium are sold (2026-12-01 §1): the retired free tier
+  // has no card at all, so no usage count kept in the browser either.
+  await expect(page.locator('[data-ai-id="pricing.plan.tezkor-himoya-ai-free"]')).toHaveCount(0);
   // The compare table reads the plan's own limit.
   await expect(page.locator('[data-ai-id="pricing.compare"]')).toContainText("1000");
   if (process.env.PLAN_SHOTS) {

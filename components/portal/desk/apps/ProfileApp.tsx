@@ -7,16 +7,18 @@ import { useLocale, useTranslations } from "next-intl";
 import { requiresTwoFactor, useAuth } from "@/lib/auth";
 import { contactBlockedOf } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
-import { dateOnly, shortDateTime } from "@/lib/date";
+import { shortDateTime } from "@/lib/date";
 import { useRegionOptions } from "@/lib/useRegions";
 import { scoreCompleteness } from "@/lib/services/registration";
-import { disable2fa, enableTotp, getClientProfile, getSellerCabinet, getMyLawyer, getNotificationPreferences, listMyActivity, listSecurityEvents, listSessions, NOTIF_KEYS, requestVerification, revokeSession, setupTotp, start2fa, startTelegramLink, updateClientProfile, updateNotificationPreferences, upsertMyLawyer, verify2fa, type ActivityEntry, type NotifPrefs, type TotpSetup, type UserSession } from "@/lib/services/backend";
+import { disable2fa, enableTotp, getClientProfile, getSellerCabinet, getMyLawyer, getNotificationPreferences, listLoginHistory, listMyActivity, listSessions, NOTIF_KEYS, requestVerification, revokeSession, setupTotp, start2fa, startTelegramLink, updateClientProfile, updateNotificationPreferences, upsertMyLawyer, verify2fa, type ActivityEntry, type LoginEvent, type NotifPrefs, type TotpSetup, type UserSession } from "@/lib/services/backend";
 import { enabledDays, getMyAvailability, putMyAvailability, weeklyFrom, DEFAULT_DEADLINES, type ResponseDeadlines } from "@/lib/services/availability";
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
 import type { ProfessionalProfile } from "@/lib/types";
 import { verificationStatusOf } from "@/lib/services/advocatePractice";
 import { IconAward, IconBell, IconBriefcase, IconClock, IconCopy, IconDownload, IconExternal, IconHistory, IconLock, IconSend, IconShieldCheck, IconSun, IconTrash, IconUser } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
+import { DeletionDialog } from "@/components/account/AccountDeletion";
+import { ActivityChanges, deviceMeta, loginRowText } from "@/components/portal/AccountAudit";
 import { App, Avatar, Btn, Check, Empty, Field, Group, Input, Loading, Progress, Select, SettingRow, Sidebar, Tag, TextArea, Toggle, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
 import { TimeField } from "../kit/pickers";
 import type { NativeProps } from "../native";
@@ -409,13 +411,20 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
   const [err, setErr] = useState("");
   const [link, setLink] = useState("");
   const [sessions, setSessions] = useState<UserSession[] | null>(null);
+  const [delOpen, setDelOpen] = useState(false);
   const [events, setEvents] = useState<ActivityEntry[] | null>(null);
+  const [logins, setLogins] = useState<LoginEvent[] | null>(null);
   useEffect(() => {
     let alive = true;
     listSessions()
       .then((l) => alive && setSessions(l))
       .catch(() => alive && setSessions([]));
-    Promise.all([listSecurityEvents().catch(() => [] as ActivityEntry[]), listMyActivity().catch(() => [] as ActivityEntry[])]).then(([a, b]) => alive && setEvents([...a, ...b].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, 40)));
+    listLoginHistory()
+      .catch(() => [] as LoginEvent[])
+      .then((l) => alive && setLogins(l.slice(0, 10)));
+    listMyActivity()
+      .catch(() => [] as ActivityEntry[])
+      .then((l) => alive && setEvents(l.slice(0, 40)));
     return () => {
       alive = false;
     };
@@ -570,7 +579,7 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
           <SettingRow title={ta("noSessions")} />
         ) : (
           sessions.map((s) => (
-            <SettingRow key={s.id} icon={<IconBriefcase />} title={`${s.deviceLabel || ta("device")}${s.current ? ` · ${ta("thisDevice")}` : ""}`} desc={[s.ip, s.lastUsedAt ? shortDateTime(s.lastUsedAt, locale) : ""].filter(Boolean).join(" · ")}>
+            <SettingRow key={s.id} icon={<IconBriefcase />} title={`${s.deviceName || ta("device")}${s.current ? ` · ${ta("thisDevice")}` : ""}`} desc={deviceMeta(s, ta, locale)}>
               {s.current ? null : (
                 <Btn
                   small
@@ -586,18 +595,45 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
           ))
         )}
       </Group>
+      <Group title={ta("security")} footer={ta("securityLead")}>
+        {logins === null ? (
+          <Loading label={ta("security")} />
+        ) : !logins.length ? (
+          <SettingRow title={ta("noSecurity")} />
+        ) : (
+          logins.map((e, i) => {
+            const row = loginRowText(e, ta, locale);
+            return (
+              <SettingRow key={e.id || i} icon={<IconShieldCheck />} title={row.title} desc={row.meta}>
+                <Tag tone={e.failed ? "err" : "ok"}>{e.failed ? ta("failedTag") : ta("okTag")}</Tag>
+              </SettingRow>
+            );
+          })
+        )}
+      </Group>
       <Group title={ta("activity")}>
         {events === null ? (
           <Loading label={ta("activity")} />
         ) : !events.length ? (
           <SettingRow title={ta("noActivity")} desc={ta("noActivityText")} />
         ) : (
-          events.map((e) => <SettingRow key={e.id} icon={<IconHistory />} title={e.titleUz || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : e.action)} desc={[e.descriptionUz || e.detail, e.ip, e.createdAt ? dateOnly(e.createdAt, locale) : ""].filter(Boolean).join(" · ")} />)
+          events.map((e) => (
+            <div className="dx-srow dxq-act" key={e.id}>
+              <span className="dx-srow__ic">
+                <IconHistory />
+              </span>
+              <div className="dx-srow__t">
+                <b>{(locale === "uz" && e.titleUz) || e.title || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : e.action)}</b>
+                <small>{[e.createdAt ? shortDateTime(e.createdAt, locale) : "", e.section, (locale === "uz" && e.descriptionUz) || e.detail].filter(Boolean).join(" · ")}</small>
+                <ActivityChanges changes={e.changes} />
+              </div>
+            </div>
+          ))
         )}
       </Group>
-      {/* Your data: no self-service export or deletion endpoint yet, so the
-          copy is honestly "not available yet" with the way to ask support,
-          and deletion opens the published deletion page. */}
+      {/* Your data: no self-service export yet, so the copy is honestly "not
+          available yet" with the way to ask support; deletion is the
+          self-service flow (code, consent, 72 hours to cancel). */}
       <Group title={tdata("title")}>
         <SettingRow icon={<IconDownload />} title={tdata("download.title")} desc={tdata("download.text")}>
           <Tag tone="warn">{tdata("soon")}</Tag>
@@ -606,11 +642,12 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
           </Link>
         </SettingRow>
         <SettingRow icon={<IconTrash />} title={tdata("delete.title")} desc={tdata("delete.text")}>
-          <Link href="/legal/account-deletion" target="_blank" rel="noopener noreferrer" className="dx-btn dx-btn--danger dx-btn--sm">
-            <span>{tdata("delete.button")}</span>
-          </Link>
+          <Btn small kind="danger" onClick={() => setDelOpen(true)}>
+            {tdata("delete.button")}
+          </Btn>
         </SettingRow>
       </Group>
+      <DeletionDialog open={delOpen} onClose={() => setDelOpen(false)} />
       <p className="dxq-note">{d("securityNote")}</p>
     </>
   );

@@ -4,7 +4,7 @@ import { verifiedAdvocateYears } from "./tenure";
 // Every function talks to the same-origin proxy with the bearer token attached.
 // UI callers wrap reads in `withFallback(...)` so the app keeps working on local
 // mock data until the backend is reachable.
-import { http, httpBlob, asDict, asStr, asNum, asArr, API_BASE, ApiError, absUrl, errDetail, errorCode, backendOrigin, backendUrl, parseServerTime, toApiError, type Dict } from "@/lib/http";
+import { http, httpBlob, asDict, asStr, asNum, asArr, API_BASE, ApiError, absUrl, errDetail, errorCode, backendOrigin, backendUrl, isRouteMissing, parseServerTime, toApiError, type Dict } from "@/lib/http";
 import { LEGAL_LANG_REFUSED, type LegalLang } from "@/lib/legal";
 import { cleanDocTitle, cleanDocText } from "@/lib/docTitle";
 import { mimeFromName } from "@/lib/download";
@@ -20,6 +20,7 @@ import { attributionDetails } from "@/lib/attribution";
 import { applyCategoryOverrides, categoryOverridesFrom, sellablePlans } from "@/lib/catalogOverlay";
 import { stripContacts } from "@/lib/contactGuard";
 import { clickPaymentOf, type ClickPayment } from "./clickCheckout";
+import { deviceIdentity } from "@/lib/device";
 
 // ── Auth ──────────────────────────────────────────────────────────
 export type BackendRole =
@@ -159,20 +160,39 @@ export async function apiLogout(refreshToken?: string, accessToken?: string): Pr
     /* offline — nothing more to do */
   }
 }
+// One row per device (contract 2026-12-01 §2): `id` is the representative
+// session whose DELETE revokes the whole device. deviceName is what the UI
+// shows; the IP is secondary and never the identity. identitySource
+// "session_family" = an old session without a device id.
 // current: undefined when the row carries no "this device" flag at all.
-export type UserSession = { id: string; deviceLabel: string; ip: string; status: string; lastUsedAt: string; expiresAt: string; current?: boolean };
+export type UserSession = {
+  id: string;
+  deviceName: string;
+  deviceLabel: string;
+  ip: string;
+  status: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  current?: boolean;
+  sessionCount: number;
+  identitySource: string;
+};
 export async function listSessions(): Promise<UserSession[]> {
   return listFrom(await http("/auth/sessions"), "items", "data", "sessions").map((x) => {
     const d = asDict(x);
     const cur = d.current ?? d.is_current ?? d.this_device ?? d.is_this_device;
+    const label = asStr(d.device_label ?? d.device) || "";
     return {
       id: asStr(d.id),
-      deviceLabel: asStr(d.device_label ?? d.device) || "",
+      deviceName: asStr(d.device_name) || label,
+      deviceLabel: label,
       ip: asStr(d.ip ?? d.ip_address),
       status: asStr(d.status, "active"),
       lastUsedAt: asStr(d.last_used_at ?? d.last_active),
       expiresAt: asStr(d.expires_at),
       current: cur == null ? undefined : Boolean(cur),
+      sessionCount: Math.max(1, asNum(d.session_count, 1)),
+      identitySource: asStr(d.identity_source),
     };
   });
 }
@@ -293,7 +313,7 @@ export async function registerVerify(verificationId: string, code: string): Prom
   try {
     raw = await http("/auth/register/verify", {
       method: "POST",
-      body: JSON.stringify({ verification_id: verificationId, code }),
+      body: JSON.stringify({ verification_id: verificationId, code, ...deviceIdentity() }),
     });
   } catch (e) {
     if (e instanceof ApiError && e.status === 428) return { loginRequired: true, message: errDetail(e) };
@@ -355,7 +375,8 @@ export async function apiLogin(phone: string, password: string): Promise<LoginRe
     res = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, password }),
+      // This browser as one device across logins (contract 2026-12-01 §2).
+      body: JSON.stringify({ phone, password, ...deviceIdentity() }),
     });
   } catch {
     throw new ApiError(0, "network_error");
@@ -370,7 +391,7 @@ export async function apiLogin(phone: string, password: string): Promise<LoginRe
 // Second step of a 2FA login: exchange the challenge code for tokens.
 export async function loginVerify2fa(verificationId: string, code: string): Promise<AuthResult> {
   return normAuth(
-    await http("/auth/login/2fa", { method: "POST", body: JSON.stringify({ verification_id: verificationId, code }) }),
+    await http("/auth/login/2fa", { method: "POST", body: JSON.stringify({ verification_id: verificationId, code, ...deviceIdentity() }) }),
   );
 }
 
@@ -5190,7 +5211,27 @@ export type ActivityEntry = {
   targetId?: string;
   outcome?: string;
   meta?: Record<string, unknown>;
+  // Personal journal (contract 2026-12-01 §4): readable title, the section
+  // the user was in, and field-level Before/After changes.
+  title?: string;
+  section?: string;
+  location?: string;
+  method?: string;
+  changes?: ActivityChange[];
 };
+// A value is any JSON (string, number, boolean, array, null, object); the UI
+// renders it as plain text (activityValueText), never as HTML or raw JSON.
+export type ActivityChange = { field: string; label: string; before: unknown; after: unknown };
+function normChanges(v: unknown): ActivityChange[] | undefined {
+  const list = asArr(v)
+    .map((x) => {
+      const c = asDict(x);
+      const field = asStr(c.field ?? c.key);
+      return { field, label: asStr(c.label) || field, before: c.before ?? c.old ?? null, after: c.after ?? c.new ?? null };
+    })
+    .filter((c) => c.field || c.label);
+  return list.length ? list : undefined;
+}
 function normActivity(v: unknown): ActivityEntry {
   const d = asDict(v);
   const chain = asDict(d.chain ?? d.integrity);
@@ -5213,10 +5254,24 @@ function normActivity(v: unknown): ActivityEntry {
     targetId: asStr(d.target_id) || undefined,
     outcome: asStr(d.outcome) || undefined,
     meta: d.meta && typeof d.meta === "object" && !Array.isArray(d.meta) ? (d.meta as Record<string, unknown>) : undefined,
+    title: asStr(d.title) || undefined,
+    section: asStr(d.section) || undefined,
+    location: asStr(d.location) || undefined,
+    method: asStr(d.method) || undefined,
+    changes: normChanges(d.changes),
   };
 }
+// GET /users/me/activity?limit&offset (limit 1..200): only the signed-in
+// user's own events, newest first; hasMore says whether to offer "more".
+export type ActivityPage = { items: ActivityEntry[]; hasMore: boolean };
+export async function listMyActivityPage(offset = 0, limit = 50): Promise<ActivityPage> {
+  const lim = Math.min(200, Math.max(1, Math.floor(limit)));
+  const raw = await http(`/users/me/activity?limit=${lim}&offset=${Math.max(0, Math.floor(offset))}`);
+  const items = listFrom(raw, "items", "data", "logs").map(normActivity);
+  return { items, hasMore: asDict(raw).has_more === true };
+}
 export async function listMyActivity(): Promise<ActivityEntry[]> {
-  return listFrom(await http("/users/me/activity"), "items", "data", "logs").map(normActivity);
+  return (await listMyActivityPage()).items;
 }
 
 // ── SOS / emergency legal help ────────────────────────────────────
@@ -6326,6 +6381,123 @@ export async function listB2bTasks(): Promise<WorkTask[]> {
 // ── Security events / 2FA ─────────────────────────────────────────
 export async function listSecurityEvents(): Promise<ActivityEntry[]> {
   return listFrom(await http("/auth/security-events"), "items", "data", "events").map(normActivity);
+}
+
+// Login history (contract 2026-12-01 §3): readable sign-ins of the current
+// user — successful (type "login") and failed password attempts
+// ("login_failed", status "failed"). Token refreshes are not events, and an
+// IP change alone is never flagged. /auth/security-events is the older
+// alias with the same rows.
+export type LoginEvent = {
+  id: string;
+  type: string;
+  title: string;
+  status: string;
+  failed: boolean;
+  deviceName: string;
+  ip: string;
+  method: string;
+  createdAt: string;
+};
+function normLoginEvent(v: unknown): LoginEvent {
+  const d = asDict(v);
+  const type = asStr(d.type ?? d.action ?? d.event);
+  const status = asStr(d.status ?? d.outcome);
+  return {
+    id: asStr(d.id),
+    type,
+    title: asStr(d.title ?? d.title_uz),
+    status,
+    failed: /fail|denied|blocked|error/i.test(`${type} ${status}`),
+    deviceName: asStr(d.device_name ?? d.device_label ?? d.device),
+    ip: asStr(d.ip ?? d.ip_address),
+    method: asStr(d.authentication_method ?? d.auth_method),
+    createdAt: asStr(d.created_at ?? d.timestamp),
+  };
+}
+export async function listLoginHistory(): Promise<LoginEvent[]> {
+  let raw: unknown;
+  try {
+    raw = await http("/auth/login-history");
+  } catch (e) {
+    if (!isRouteMissing(e)) throw e;
+    raw = await http("/auth/security-events");
+  }
+  return listFrom(raw, "items", "data", "events").map(normLoginEvent);
+}
+
+// ── Account deletion (contract 2026-12-01 §5) ─────────────────────
+// 1) POST …/otp sends a deletion-only code (202) — or 409
+//    account_deletion_blocked with the blockers; sending schedules nothing.
+// 2) POST …/deletion-request with the code AND explicit consent → pending,
+//    deleted at `scheduled_for` (72 h) unless cancelled. Submitting revokes
+//    every session, so the client signs out right after.
+// GET = current request (404 = none); DELETE = cancel before the deadline.
+export type DeletionOtp = OtpChallenge & { consentRequired: boolean; cancellationWindowHours: number };
+export type DeletionRequest = {
+  id: string;
+  status: string;
+  scheduledFor: string;
+  cancellationWindowHours: number;
+  notice: string;
+  createdAt: string;
+};
+export type DeletionBlocker = { code: string; text: string };
+export const DELETION_WINDOW_HOURS = 72;
+
+function normDeletion(v: unknown): DeletionRequest {
+  const d = asDict(asDict(v).request ?? v);
+  return {
+    id: asStr(d.id),
+    status: asStr(d.status, "pending"),
+    scheduledFor: asStr(d.scheduled_for),
+    cancellationWindowHours: asNum(d.cancellation_window_hours, DELETION_WINDOW_HOURS),
+    notice: asStr(d.notice ?? d.message),
+    createdAt: asStr(d.created_at ?? d.requested_at),
+  };
+}
+export async function requestDeletionOtp(): Promise<DeletionOtp> {
+  const raw = await http("/users/me/deletion-request/otp", { method: "POST" });
+  const d = asDict(raw);
+  return {
+    ...normOtp(raw),
+    consentRequired: d.consent_required !== false,
+    cancellationWindowHours: asNum(d.cancellation_window_hours, DELETION_WINDOW_HOURS),
+  };
+}
+export async function submitDeletionRequest(input: { verificationId: string; code: string; consent: boolean; reason?: string }): Promise<DeletionRequest> {
+  const reason = input.reason?.trim();
+  return normDeletion(
+    await http("/users/me/deletion-request", {
+      method: "POST",
+      body: JSON.stringify({ verification_id: input.verificationId, code: input.code, consent: input.consent, ...(reason ? { reason } : {}) }),
+    }),
+  );
+}
+export async function getDeletionRequest(): Promise<DeletionRequest | null> {
+  try {
+    return normDeletion(await http("/users/me/deletion-request"));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+export async function cancelDeletionRequest(): Promise<void> {
+  await http("/users/me/deletion-request", { method: "DELETE" });
+}
+// The blockers of a 409 account_deletion_blocked (null for any other error):
+// strings or {code, message|title|label} items, from detail.blockers or the
+// top level.
+export function deletionBlockersOf(e: unknown): DeletionBlocker[] | null {
+  if (!(e instanceof ApiError) || errorCode(e) !== "account_deletion_blocked") return null;
+  const dd = asDict(e.data.detail);
+  return asArr(dd.blockers ?? e.data.blockers)
+    .map((x) => {
+      if (typeof x === "string") return { code: x, text: "" };
+      const b = asDict(x);
+      return { code: asStr(b.code ?? b.type), text: asStr(b.message ?? b.title ?? b.label ?? b.detail) };
+    })
+    .filter((b) => b.code || b.text);
 }
 // SMS/OTP-based 2FA. start → OTP to phone; verify → enable. DELETE → disable.
 export type TwoFactorStart = OtpChallenge;

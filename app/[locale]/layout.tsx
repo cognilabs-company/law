@@ -31,6 +31,7 @@ import ReferralCapture from "@/components/ReferralCapture";
 import ProductAnalytics from "@/components/ProductAnalytics";
 import Toaster from "@/components/Toaster";
 import RoleNavHost, { RoleRouteGuard } from "@/components/RoleNavHost";
+import DeletionPendingHost from "@/components/account/DeletionPendingHost";
 import ConfirmHost from "@/components/ui/ConfirmDialog";
 import GuideHost from "@/components/guide/GuideHost";
 import OnboardingHost from "@/components/onboarding/OnboardingHost";
@@ -118,6 +119,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           </ChromeGate>
           <AuthProvider>
             <RoleNavHost />
+            <DeletionPendingHost />
             <ChromeGate>
               <SessionExpiryWatcher />
               <IncomingCallWatcher />

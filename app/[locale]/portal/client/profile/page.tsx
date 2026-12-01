@@ -5,7 +5,7 @@ import { Suspense, useId, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { dateOnly, dateTimeFull } from "@/lib/date";
+import { dateOnly } from "@/lib/date";
 import { useAuth, hasStoredSession } from "@/lib/auth";
 import {
   getClientProfile,
@@ -58,7 +58,7 @@ import TwoFactorCard from "@/components/portal/TwoFactorCard";
 import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
-import AccountAudit, { DeviceIcon } from "@/components/portal/AccountAudit";
+import AccountAudit, { DeviceIcon, deviceMeta } from "@/components/portal/AccountAudit";
 import AccountDataCard from "@/components/portal/AccountDataCard";
 import ClientPayments from "@/components/portal/ClientPayments";
 import ClientComplaints from "@/components/complaints/ClientComplaints";
@@ -515,6 +515,7 @@ function PaymentsTab({ reloadKey, sub, loading }: { reloadKey: number; sub?: MyS
 
 function SecurityTab() {
   const t = useTranslations("portal.client.profile");
+  const ta = useTranslations("portal.accountAudit");
   const locale = useLocale();
   const { logout } = useAuth();
   const [key, setKey] = useState(0);
@@ -563,6 +564,7 @@ function SecurityTab() {
             {sessions.data.length ? <span className="cx-count">{sessions.data.length}</span> : null}
           </b>
         </div>
+        <p className="ppanel__note">{ta("devicesLead")}</p>
         {sessions.status === "loading" ? (
           <Skeleton rows={2} />
         ) : sessions.status === "error" ? (
@@ -574,14 +576,19 @@ function SecurityTab() {
             {sessions.data.map((s) => (
               <div className={`creq pf-row${s.current ? " is-current" : ""}`} key={s.id}>
                 <span className="pf-row__ic" aria-hidden="true">
-                  <DeviceIcon label={s.deviceLabel || ""} />
+                  <DeviceIcon label={`${s.deviceName} ${s.deviceLabel}`} />
                 </span>
                 <div className="creq__m">
                   <b>
-                    {s.deviceLabel || s.ip || t("device")}
+                    {s.deviceName || t("device")}
                     {s.current ? <em className="csess__now">{t("thisDevice")}</em> : null}
+                    {s.identitySource === "session_family" ? (
+                      <em className="aud-tag" title={ta("legacyHint")}>
+                        {ta("legacy")}
+                      </em>
+                    ) : null}
                   </b>
-                  <span>{[s.ip, s.lastUsedAt ? dateTimeFull(s.lastUsedAt, locale) : ""].filter(Boolean).join(" · ")}</span>
+                  <span>{deviceMeta(s, ta, locale)}</span>
                 </div>
                 <div className="pf-row__end">
                   <button className="btn btn--line btn--sm" type="button" onClick={() => revoke(s.id)}>

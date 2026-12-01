@@ -109,7 +109,7 @@ for (const locale of LOCALES) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/${locale}/portal/client/subscription`);
     await hideDev(page);
-    await page.locator('[data-ai-id="pricing.plan.lexgo-ai-pro"]').getByRole("button").last().click();
+    await page.locator('[data-ai-id="pricing.plan.tezkor-himoya-ai-pro"]').getByRole("button").last().click();
     await page.locator('[data-ai-id="pricing.checkout-review.pay"]').click();
     await expect(page.locator(".plx-review__notice")).toBeVisible();
     expect(await sweep(page, `${locale} plan review`, ".plx-review", [".mk-pay__m b"])).toEqual([]);

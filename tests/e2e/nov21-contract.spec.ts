@@ -31,7 +31,7 @@ test("plans: Click or ATMOS in the checkout, ATMOS opens its own page; no Telegr
   await page.goto("/uz/portal/client/subscription");
   await hideDev(page);
   await expect(page.locator('[data-ai-id="pricing.plan.shaxsiy-advokat-gift"]')).toHaveCount(0);
-  await page.locator('[data-ai-id="pricing.plan.lexgo-ai-pro"]').getByRole("button").last().click();
+  await page.locator('[data-ai-id="pricing.plan.tezkor-himoya-ai-pro"]').getByRole("button").last().click();
   const review = page.locator('[data-ai-id="pricing.checkout-review.provider"]');
   await expect(review.getByRole("button", { name: /^Click/ })).toHaveAttribute("aria-pressed", "true");
   await expect(review.getByRole("button", { name: /^Telegram/ })).toHaveCount(0);
@@ -48,7 +48,7 @@ test("plans: Click cannot take it — the notice names ATMOS and picks it, nothi
   await mockBackend(page, await signIn(page, CLIENT, planRoutes(bodies, (b) => (b.provider === "click" ? { status: 503, json: { detail: { code: "payment_provider_unavailable" } } } : { status: "approved", amount: 0, provider: "atmos" }))));
   await page.goto("/uz/portal/client/subscription");
   await hideDev(page);
-  await page.locator('[data-ai-id="pricing.plan.lexgo-ai-pro"]').getByRole("button").last().click();
+  await page.locator('[data-ai-id="pricing.plan.tezkor-himoya-ai-pro"]').getByRole("button").last().click();
   await page.locator('[data-ai-id="pricing.checkout-review.pay"]').click();
   await expect(page.getByRole("alert").filter({ hasText: "ATMOS orqali to'lashingiz mumkin" })).toBeVisible();
   await expect(page.locator('[data-ai-id="pricing.checkout-review.provider"]').getByRole("button", { name: /^ATMOS/ })).toHaveAttribute("aria-pressed", "true");

@@ -1,5 +1,6 @@
 "use client";
 
+import { isPremiumAiSlug, isSoldAiPlanSlug } from "@/lib/aiPlans";
 import "./plans1920.css";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -37,10 +38,8 @@ import { goToPaymentPage } from "@/lib/services/paymentProviders";
 // component (PlanCard), not a copy of its markup — so the two can never drift
 // apart. Free is deliberately absent: this dialog only ever opens because the
 // client is already on Free.
-const AI_UPGRADE_SLUG = /^lexgo-ai-(lite|pro)$/;
 // The plan the Tariflar page calls "recommended"; the ribbon and the gradient
 // CTA follow it here too, so the same tariff is the loud one in both places.
-const FEATURED_SLUG = "lexgo-ai-pro";
 type Period = "monthly" | "six_month" | "yearly" | "prepaid_yearly";
 const PERIODS: Period[] = ["monthly", "six_month", "yearly", "prepaid_yearly"];
 // How many months each period actually covers — the card quotes a per-month
@@ -82,7 +81,7 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
   const locale = useLocale();
   const plans = useResource<BackendPlan>(() => getSubscriptionPlans(locale), [locale]);
   // Gift-only plans (billing_type "gift", 2026-11-21 §9) are bought in the gift flow only.
-  const qualifying = plans.data.filter((p) => p.isActive !== false && !isGiftOnlyPlan(p) && AI_UPGRADE_SLUG.test(p.slug));
+  const qualifying = plans.data.filter((p) => p.isActive !== false && !isGiftOnlyPlan(p) && isSoldAiPlanSlug(p.slug));
   const [planId, setPlanId] = useState("");
   const [period, setPeriod] = useState<Period>("monthly");
   const [busy, setBusy] = useState(false);
@@ -211,7 +210,7 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
               <div className="plans__grid pgate__grid">
                 {qualifying.map((p) => {
                   const pr = periodPricing(p, period);
-                  const featured = p.slug === FEATURED_SLUG;
+                  const featured = isPremiumAiSlug(p.slug);
                   const picked = planId === p.id;
                   return (
                     <PlanCard

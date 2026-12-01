@@ -2,19 +2,19 @@
 
 import "./accountData.css";
 import "./profile1920.css";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { IconDownload, IconFolder, IconTrash } from "@/components/icons";
+import { DeletionDialog } from "@/components/account/AccountDeletion";
 
 // The user's own data from the profile: a copy of it, and deleting the
-// account. The backend has no self-service export or deletion endpoint yet
-// (launch compliance 2026-11-01, asked for in the backend requests), so the
-// download says so plainly and points to support, and deletion opens the
-// published deletion page, which explains what is deleted and kept and how
-// the request is sent. Nothing here pretends to export or delete.
+// account. There is no self-service export yet, so the download says so
+// plainly and points to support. Deletion is self-service (contract
+// 2026-12-01 §5): code, explicit consent, 72 hours to cancel.
 export default function AccountDataCard({ supportHref }: { supportHref: string }): ReactElement {
   const t = useTranslations("accountData");
+  const [del, setDel] = useState(false);
   return (
     <section className="ppanel accdata" aria-labelledby="accdata-t" data-ai-id="profile.account-data" data-ai-type="section">
       <div className="ppanel__h">
@@ -56,13 +56,17 @@ export default function AccountDataCard({ supportHref }: { supportHref: string }
           <b>{t("delete.title")}</b>
           <p>{t("delete.text")}</p>
           <div className="accdata__acts">
-            <Link href="/legal/account-deletion" className="btn btn--line btn--sm accdata__del" data-ai-id="profile.account-data.delete">
+            <button type="button" className="btn btn--line btn--sm accdata__del" onClick={() => setDel(true)} data-ai-id="profile.account-data.delete">
               <IconTrash />
               {t("delete.button")}
+            </button>
+            <Link href="/legal/account-deletion" className="btn btn--ghost btn--sm" target="_blank" rel="noopener noreferrer">
+              {t("delete.info")}
             </Link>
           </div>
         </div>
       </div>
+      <DeletionDialog open={del} onClose={() => setDel(false)} />
     </section>
   );
 }

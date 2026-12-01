@@ -1,0 +1,36 @@
+/* Account audit extras (AccountAudit): small status tags, failed rows,
+   the folded Before/After list of an activity row and "Load more". */
+.aud-tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-style: normal; font-weight: 700; line-height: 1.6; white-space: nowrap; background: var(--lx-card, #fff); color: var(--lx-gray, var(--gray)); box-shadow: inset 0 0 0 1px var(--lx-line, var(--line)); }
+.aud-tag--ok { background: color-mix(in srgb, #16a34a 12%, transparent); color: #15803d; box-shadow: none; }
+.aud-tag--bad { background: color-mix(in srgb, #dc2626 12%, transparent); color: var(--lx-err, #b91c1c); box-shadow: none; }
+.aud-failed .pf-row__ic { color: var(--lx-err, #b91c1c); }
+html[data-theme="dark"] .aud-tag--ok { color: #4ade80; }
+html[data-theme="dark"] .aud-tag--bad { color: #f87171; }
+
+.aud-chg { margin-top: 4px; font-size: .82rem; }
+.aud-chg > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--lx-blue, var(--b600)); list-style: none; }
+.aud-chg > summary::-webkit-details-marker { display: none; }
+.aud-chg > summary::before { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.aud-chg[open] > summary::before { transform: rotate(45deg); }
+.aud-chg > summary:focus-visible { outline: 2px solid var(--lx-blue, var(--b600)); outline-offset: 2px; border-radius: 4px; }
+.aud-chg__list { display: grid; gap: 1px; margin-top: 8px; border-radius: 12px; overflow: hidden; background: var(--lx-line, var(--line)); }
+.aud-chg__row { display: grid; grid-template-columns: minmax(90px, .8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 8px 12px; background: var(--lx-card, #fff); min-width: 0; }
+.aud-chg__row > * { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.aud-chg__row--h { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--lx-gray, var(--gray)); }
+.aud-chg__row > b, .portal.lx .pf-row .creq__m .aud-chg__row > b { display: block; font-size: .82rem; font-weight: 600; line-height: 1.45; color: var(--lx-ink, var(--ink)); }
+/* A row with its changes open grows tall: icon and tag stay at the top. */
+.portal.lx .creq.pf-row.aud-act { align-items: start; }
+.portal.lx .creq.pf-row.aud-act > .pf-row__end { padding-top: 8px; }
+.aud-chg__old { color: var(--lx-gray, var(--gray)); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.aud-chg__new { color: var(--lx-ink, var(--ink)); font-weight: 600; }
+.aud-more { display: flex; justify-content: center; margin-top: 12px; }
+@container pflist (max-width: 520px) {
+  .aud-chg__row--h { display: none; }
+  .aud-chg__row { grid-template-columns: 1fr; gap: 2px; }
+  .aud-chg__old::before, .aud-chg__new::before { content: attr(data-k) ": "; font-weight: 600; text-decoration: none; display: inline-block; margin-right: 4px; color: var(--lx-gray, var(--gray)); }
+}
+@media (max-width: 520px) {
+  .aud-chg__row--h { display: none; }
+  .aud-chg__row { grid-template-columns: 1fr; gap: 2px; }
+  .aud-chg__old::before, .aud-chg__new::before { content: attr(data-k) ": "; font-weight: 600; text-decoration: none; display: inline-block; margin-right: 4px; color: var(--lx-gray, var(--gray)); }
+}

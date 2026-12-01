@@ -83,7 +83,7 @@ test("plans: a running promotion shows on the card from the backend's quote", as
   });
   await mockBackend(page, routes);
   await page.goto("/uz/portal/client/subscription");
-  const card = page.locator('[data-ai-id="pricing.plan.lexgo-ai-pro"]');
+  const card = page.locator('[data-ai-id="pricing.plan.tezkor-himoya-ai-pro"]');
   await expect(card).toContainText("Aksiya −30 000");
   await expect(card).toContainText("Kuzgi chegirma: 69 000");
   expect(quotes[0]).toBe("monthly");

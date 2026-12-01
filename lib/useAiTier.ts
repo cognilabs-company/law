@@ -1,11 +1,11 @@
 "use client";
 
+import { isAiPlanSlug, isFreeAiSlug } from "@/lib/aiPlans";
 import { useMemo } from "react";
 import { useLocale } from "next-intl";
 import { getMySubscription, getSubscriptionPlans } from "@/lib/services/backend";
 import { useResource, useResourceOne } from "@/lib/useResource";
 
-const AI_SLUG = /^lexgo-ai-(free|lite|pro)$/;
 
 // Whether the client is on the free Tezkor Himoya AI tier (Lite/Pro get raw-template
 // downloads for free; Free is shown the document but must upgrade) — GM's
@@ -21,7 +21,7 @@ export function useIsFreeAiTier(): boolean {
   const myAiPlan = useMemo(() => {
     const s = sub.data;
     if (!s) return null;
-    return aiPlans.data.filter((p) => AI_SLUG.test(p.slug)).find((p) => (s.planId && p.id === s.planId) || (s.planName && p.name === s.planName)) ?? null;
+    return aiPlans.data.filter((p) => isAiPlanSlug(p.slug)).find((p) => (s.planId && p.id === s.planId) || (s.planName && p.name === s.planName)) ?? null;
   }, [sub.data, aiPlans.data]);
-  return !myAiPlan || myAiPlan.slug === "lexgo-ai-free";
+  return !myAiPlan || isFreeAiSlug(myAiPlan.slug);
 }

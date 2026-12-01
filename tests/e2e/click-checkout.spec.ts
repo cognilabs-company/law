@@ -190,7 +190,7 @@ test("plan: the server prices it, Click pays it, the subscription is re-read onc
   );
   await page.goto("/uz/portal/client/subscription");
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
-  await page.locator('[data-ai-id="pricing.plan.lexgo-ai-pro"]').getByRole("button").last().click();
+  await page.locator('[data-ai-id="pricing.plan.tezkor-himoya-ai-pro"]').getByRole("button").last().click();
   await page.locator('[data-ai-id="pricing.checkout-review.pay"]').click();
   const dialog = page.getByRole("dialog", { name: "Click orqali to'lov" });
   await expect(dialog.locator(".ckp")).toContainText("99 000");

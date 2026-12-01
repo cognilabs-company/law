@@ -1,5 +1,6 @@
 "use client";
 
+import { aiPlanKey, isAiPlanSlug, isPremiumAiSlug, isSoldAiPlanSlug } from "@/lib/aiPlans";
 import "./plans1920.css";
 import { useEffect, useId, useState, type CSSProperties, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -71,8 +72,6 @@ type Variant = "personal" | "all";
 // Business subscriptions belong to the B2B module. Sellers additionally see
 // every active tariff whose audience covers their role (planForRole), so an
 // admin-created yurist/advokat tariff shows up without a slug rule.
-const AI_SLUG = /^lexgo-ai-(free|lite|pro)$/;
-const FEATURED_SLUG = "lexgo-ai-pro";
 // The terms the backend sells (billing_period monthly / six_month / yearly /
 // prepaid_yearly). Every amount on the cards is the backend's — its quote
 // for the period, or the plan's own price for it while the quote loads —
@@ -277,9 +276,11 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
   // "lexgo-ai-jismoniy-shaxs" (an individual's tariff) and the three
   // "biznes-abonent-*" tariffs came back as audience "seller" and were visible
   // to nobody at all.
-  const aiPlans = sellable.filter((p) => AI_SLUG.test(p.slug));
+  // Tezkor Himoya AI: the two plans on sale (Standart, Premium); the retired
+  // free tier is never offered.
+  const aiPlans = sellable.filter((p) => isSoldAiPlanSlug(p.slug));
   const quotes = usePlanQuotes(aiPlans, asBillingPeriod(billingPeriod(aiTerm, aiUpfront)));
-  const otherPlans = sellable.filter((p) => !AI_SLUG.test(p.slug));
+  const otherPlans = sellable.filter((p) => !isAiPlanSlug(p.slug));
   const giftPlan = active.find(isGift);
   const planName = (plan: BackendPlan) => plan.name;
   // The subscriber's own tariff, for its picture in "Mening tarifim" and the
@@ -493,8 +494,8 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
           {aiPlans.map((plan, i) => {
             const quote = quotes.get(plan.id);
             const pr = aiPricing(plan, aiTerm, aiUpfront, quote);
-            const hasPro = aiPlans.some((p) => p.slug === FEATURED_SLUG);
-            const featured = hasPro ? plan.slug === FEATURED_SLUG : aiPlans.length > 1 && i === aiPlans.length - 1;
+            const hasPro = aiPlans.some((p) => isPremiumAiSlug(p.slug));
+            const featured = hasPro ? isPremiumAiSlug(plan.slug) : aiPlans.length > 1 && i === aiPlans.length - 1;
             const isCurrent = !!currentPlanName && planName(plan) === currentPlanName;
             const free = plan.monthlyPrice === 0;
             const promo = quote && quote.discountAmount > 0 ? quote : null;
@@ -504,7 +505,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
             return (
               <PlanCard
                 key={plan.id}
-                aiId={aiId("pricing.plan", plan.slug)}
+                aiId={aiId("pricing.plan", aiPlanKey(plan.slug))}
                 planId={plan.id}
                 slug={plan.slug}
                 name={planName(plan)}

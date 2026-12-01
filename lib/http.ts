@@ -325,6 +325,15 @@ let forbiddenHandler: ForbiddenHandler | null = null;
 export function setForbiddenHandler(fn: ForbiddenHandler | null): void {
   forbiddenHandler = fn;
 }
+// An account waiting for deletion (contract 2026-12-01 §5): every route but
+// the deletion status answers account_deletion_pending. components/account/
+// DeletionPendingHost.tsx registers the handler that opens the status screen.
+export const DELETION_PENDING = "account_deletion_pending";
+type DeletionPendingHandler = () => void;
+let deletionPendingHandler: DeletionPendingHandler | null = null;
+export function setDeletionPendingHandler(fn: DeletionPendingHandler | null): void {
+  deletionPendingHandler = fn;
+}
 export const isRoleDenied = (e: unknown): boolean => e instanceof ApiError && e.status === 403 && e.code === "role_page_access_denied";
 
 // Build an ApiError from a failed response. detail = a string `detail`, else
@@ -360,7 +369,14 @@ export async function toApiError(res: Response): Promise<ApiError> {
       /* the caller still gets its ApiError */
     }
   }
-  if (res.status === 403 && !denied && forbiddenHandler) {
+  if (code === DELETION_PENDING && deletionPendingHandler) {
+    try {
+      deletionPendingHandler();
+    } catch {
+      /* the caller still gets its ApiError */
+    }
+  }
+  if (res.status === 403 && !denied && code !== DELETION_PENDING && forbiddenHandler) {
     try {
       forbiddenHandler(code ?? "");
     } catch {

@@ -1,5 +1,6 @@
 "use client";
 
+import { aiPlanKey, aiTierOf } from "@/lib/aiPlans";
 import "./plans1920.css";
 import type { CSSProperties, ReactNode } from "react";
 import { BadgePercent, CircleCheck, Star } from "lucide-react";
@@ -31,9 +32,10 @@ import { IconCheck, IconCrown, IconGem, IconLeaf } from "@/components/icons";
 // asks what a slug looks like. The pricing helpers stayed behind for the
 // opposite reason — they are the page's rules, not the card's.
 export function tierIcon(slug: string) {
-  if (slug === "lexgo-ai-pro") return { Icon: IconCrown, cls: "pro" };
-  if (slug === "lexgo-ai-lite") return { Icon: IconGem, cls: "lite" };
-  if (slug === "lexgo-ai-free") return { Icon: IconLeaf, cls: "free" };
+  const tier = aiTierOf(slug);
+  if (tier === "premium") return { Icon: IconCrown, cls: "pro" };
+  if (tier === "standard") return { Icon: IconGem, cls: "lite" };
+  if (tier === "free") return { Icon: IconLeaf, cls: "free" };
   return null;
 }
 
@@ -44,9 +46,10 @@ export function tierIcon(slug: string) {
 // the nearest picture by its slug, and "Paketlar" when nothing fits.
 export function planArt(slug: string): string {
   const s = (slug || "").toLowerCase();
-  if (s === "lexgo-ai-free" || /ai.*(free|bepul)/.test(s)) return "Tarif_ai_free";
-  if (s === "lexgo-ai-pro" || /ai.*pro/.test(s)) return "Tarif_ai_pro";
-  if (s === "lexgo-ai-lite" || /lexgo-ai|(^|-)ai(-|$)/.test(s)) return "Tarif_ai_lite";
+  const tier = aiTierOf(s);
+  if (tier === "free" || /ai.*(free|bepul)/.test(s)) return "Tarif_ai_free";
+  if (tier === "premium" || /ai.*pro/.test(s)) return "Tarif_ai_pro";
+  if (tier === "standard" || /lexgo-ai|(^|-)ai(-|$)/.test(s)) return "Tarif_ai_lite";
   if (/premium/.test(s)) return "Tarif_advokat_premium";
   if (/standart|standard|shaxsiy|personal|advokat|lawyer/.test(s)) return "Tarif_advokat_standart";
   return "Paketlar";
@@ -145,7 +148,7 @@ export default function PlanCard({
     <div
       className={`splan plx-plan${frame}${pick}`}
       onClick={onSelect}
-      data-ai-target={`plan:${slug}`}
+      data-ai-target={`plan:${aiPlanKey(slug)}`}
       data-ai-id={aiId}
       data-ai-type={aiId ? "card" : undefined}
       data-ai-entity-type={entityType}
@@ -208,7 +211,7 @@ export default function PlanCard({
         <button
           type="button"
           className={`btn ${CTA_CLASS[cta.variant ?? "line"]} btn--full`}
-          data-ai-target={`button:buy-plan:${slug}`}
+          data-ai-target={`button:buy-plan:${aiPlanKey(slug)}`}
           data-ai-id={aiId ? `${aiId}.buy` : undefined}
           data-ai-entity-type={entityType}
           data-ai-entity-id={entityId}

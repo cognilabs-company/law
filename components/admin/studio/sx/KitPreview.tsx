@@ -122,7 +122,7 @@ const ALL_GROUPS: readonly (readonly [string, readonly string[]])[] = [
 const ICONS: readonly (readonly [string, SxIcon])[] = Object.entries(iconSet)
   .filter((e): e is [string, SxIcon] => /^[A-Z][A-Za-z]+Icon$/.test(e[0]) && e[1] !== null && (typeof e[1] === "object" || typeof e[1] === "function"))
   .sort((a, b) => a[0].localeCompare(b[0]));
-const PLAN_SLUGS = ["lexgo-ai-lite", "lexgo-ai-pro", "biznes-abonent-basic", "shaxsiy-advokat-standard"] as const;
+const PLAN_SLUGS = ["tezkor-himoya-ai-lite", "tezkor-himoya-ai-pro", "biznes-abonent-basic", "shaxsiy-advokat-standard"] as const;
 const TABLE_VIEWS = ["data", "loading", "empty", "error"] as const;
 const TABLE_VIEW_KEY: Readonly<Record<TableView, string>> = {
   data: "sx.layout.lab.stateData",
