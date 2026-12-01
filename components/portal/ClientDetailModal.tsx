@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { getLawyerClientDetail, type LawyerClientDetail } from "@/lib/services/backend";
+import { getLawyerClientDetail, updateLawyerClient, isSituationInvalid, CLIENT_SITUATION_MAX, type LawyerClientDetail } from "@/lib/services/backend";
+import { notify } from "@/lib/toast";
 import { ApiError } from "@/lib/http";
 import { shortDateTime, fmtInt } from "@/lib/date";
 import { useRouter } from "@/i18n/navigation";
@@ -12,12 +13,14 @@ import ScrollCue from "@/components/ui/ScrollCue";
 import { IconBriefcase, IconFileText, IconChat, IconCard, IconClock, IconUsers, IconLock } from "@/components/icons";
 import { statusLabel, regionLabel } from "@/lib/labels";
 import "./clientPhone.css";
+import "./clientTexts.css";
 
 const fmtNum = (n: number, locale: string) => fmtInt(n, locale);
 
 // GET /lawyers/me/clients/{id}: one client's shared work with this seller —
 // cases, orders, private chats, payments, documents and a timeline. A manual
-// (own-base) client shows only its card and notes.
+// (own-base) client shows its card, the situation and the internal note —
+// two separate fields (2026-11-27 §2), editable here through PATCH.
 export default function ClientDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const t = useTranslations("portal.clientDetail");
   const tc = useTranslations("portal.common");
@@ -75,7 +78,7 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
               {d.client.createdAt ? <small>{t("since", { date: fmt(d.client.createdAt) })}</small> : null}
             </div>
           </div>
-          {d.client.notes ? <p className="cdet__notes">{d.client.notes}</p> : null}
+          <ClientTexts d={d} onSaved={(situation, notes) => setD((x) => (x ? { ...x, client: { ...x.client, situation, notes } } : x))} />
           <div className="cdet__stats">
             <span><IconBriefcase />{t("cases", { n: d.cases.length })}</span>
             <span><IconFileText />{t("orders", { n: d.orders.length })}</span>
@@ -155,5 +158,85 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
         </div>
       )}
     </Modal>
+  );
+}
+
+// The client's situation and the professional's internal note, side by side
+// but never merged. A manual client can edit both; `situation: ""` clears it.
+function ClientTexts({ d, onSaved }: { d: LawyerClientDetail; onSaved: (situation: string, notes: string) => void }) {
+  const t = useTranslations("portal.clientDetail");
+  const tt = useTranslations("portal.clientsTools");
+  const manual = d.type === "manual";
+  const [edit, setEdit] = useState(false);
+  const [sit, setSit] = useState(d.client.situation);
+  const [notes, setNotes] = useState(d.client.notes);
+  const [busy, setBusy] = useState(false);
+  const [sitErr, setSitErr] = useState(false);
+  if (!manual && !d.client.situation && !d.client.notes) return null;
+  const open = () => {
+    setSit(d.client.situation);
+    setNotes(d.client.notes);
+    setSitErr(false);
+    setEdit(true);
+  };
+  async function save() {
+    if (busy) return;
+    if (sit.trim().length > CLIENT_SITUATION_MAX) {
+      setSitErr(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateLawyerClient(d.client.id, { situation: sit.trim(), notes: notes.trim() });
+      onSaved(sit.trim(), notes.trim());
+      notify.success(t("saved"), { id: "client-texts" });
+      setEdit(false);
+    } catch (e) {
+      if (isSituationInvalid(e)) setSitErr(true);
+      else notify.error(t("saveError"), { id: "client-texts", error: e });
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (edit) {
+    return (
+      <div className="cform cdet__edit" style={{ maxWidth: "none" }} data-ai-id="advocate.clients.detail-modal.edit">
+        <div>
+          <label htmlFor="cdet-situation">{t("situation")}</label>
+          <textarea id="cdet-situation" rows={5} value={sit} maxLength={CLIENT_SITUATION_MAX} onChange={(e) => { setSit(e.target.value); setSitErr(false); }} placeholder={tt("situationPh")} aria-invalid={sitErr || undefined} aria-describedby="cdet-situation-h" />
+          <p className={sitErr ? "rf__err" : "rf__hint"} id="cdet-situation-h" role={sitErr ? "alert" : undefined}>
+            {sitErr ? tt("situationTooLong", { max: CLIENT_SITUATION_MAX }) : tt("situationHint")} · {tt("situationCount", { n: sit.length, max: CLIENT_SITUATION_MAX })}
+          </p>
+        </div>
+        <div>
+          <label htmlFor="cdet-notes">{t("notes")}</label>
+          <textarea id="cdet-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tt("notesPh")} aria-describedby="cdet-notes-h" />
+          <p className="rf__hint" id="cdet-notes-h">{tt("notesHint")}</p>
+        </div>
+        <div className="cdet__acts">
+          <button type="button" className="btn btn--line btn--sm" onClick={() => setEdit(false)} disabled={busy}>{t("cancelEdit")}</button>
+          <button type="button" className="btn btn--pri btn--sm" onClick={() => void save()} disabled={busy}>{busy ? t("saving") : t("save")}</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="cdet__texts">
+      {manual || d.client.situation ? (
+        <div className="cdet__text" data-ai-id="advocate.clients.detail-modal.situation">
+          <b>{t("situation")}</b>
+          {d.client.situation ? <p className="cdet__notes">{d.client.situation}</p> : <p className="advmuted">{t("noSituation")}</p>}
+        </div>
+      ) : null}
+      {manual || d.client.notes ? (
+        <div className="cdet__text" data-ai-id="advocate.clients.detail-modal.notes">
+          <b>{t("notes")}</b>
+          {d.client.notes ? <p className="cdet__notes">{d.client.notes}</p> : <p className="advmuted">{t("noNotes")}</p>}
+        </div>
+      ) : null}
+      {manual ? (
+        <button type="button" className="btn btn--line btn--sm cdet__editbtn" onClick={open} data-ai-id="advocate.clients.detail-modal.edit-texts">{t("edit")}</button>
+      ) : null}
+    </div>
   );
 }
