@@ -9,6 +9,7 @@ import { fmtUzs as fmtUzsRaw } from "@/lib/money";
 import { isAborted, logApiError } from "@/lib/http";
 import { getProviderReadiness, getReconciliationV2, type ProviderReadiness, type Readiness, type Reconciliation } from "@/lib/services/paymentProviders";
 import "./payments.css";
+import "@/components/admin/adminQueue.css";
 
 // Status words that mean "clients can pay"; shown only on a ready provider.
 const WORKING = new Set(["enabled", "ready", "healthy", "configured"]);
@@ -62,20 +63,13 @@ export default function PaymentProviders(): ReactElement {
   }, [load, tick]);
 
   const pname = (k: string) => (t.has(`provider.${k}`) ? t(`provider.${k}`) : t("provider.other"));
+  const okCount = ready ? ready.providers.filter((p) => p.tone === "ok").length : 0;
+  const matched = recon && recon.checkedCount ? `${Math.round(((recon.checkedCount - recon.discrepancyCount) / recon.checkedCount) * 100)}%` : "—";
 
+  // Owner's PDF 2026-11-27 (S9): the numbers on top, the reconciliation as
+  // the main column, the providers and the launch checklist beside it.
   return (
     <div className="pmx">
-      <header className="pmx__head">
-        <div>
-          <h2 className="pmx__title">{t("title")}</h2>
-          <p className="pmx__lead">{t("lead")}</p>
-        </div>
-        <button type="button" className="pmx__refresh" onClick={() => setTick((n) => n + 1)} aria-label={t("refresh")}>
-          <IconRefresh aria-hidden="true" />
-          <span>{recon?.generatedAt && now ? t("checked", { ago: fmtAge(recon.generatedAt, locale, now) }) : t("refresh")}</span>
-        </button>
-      </header>
-
       {err && !ready ? (
         <div className="pmx__banner pmx__banner--bad" role="alert">
           <IconAlert aria-hidden="true" />
@@ -95,61 +89,84 @@ export default function PaymentProviders(): ReactElement {
         </div>
       ) : null}
 
-      <section className="pmx__cards" aria-label={t("providersLabel")}>
-        {ready
-          ? ready.providers.map((p, i) => <ProviderCard key={p.key} p={p} name={pname(p.key)} now={now} i={i} />)
-          : [0, 1, 2].map((i) => <div key={i} className="pmx__card pmx__card--sk" aria-hidden="true" />)}
-      </section>
+      <div className="adm-kpis" data-ai-target="payments:stats" data-ai-id="admin.payments.stats" data-ai-type="section" data-ai-label={t("title")}>
+        <div className="adm-kpi adm-kpi--pri"><span>{t("kpiReady")}</span><b className="sx-num">{ready ? `${okCount}/${ready.providers.length}` : "…"}</b></div>
+        <div className="adm-kpi"><span>{t("rec.checked")}</span><b className="sx-num">{recon ? fmtNum(recon.checkedCount, locale) : "…"}</b></div>
+        <div className={`adm-kpi${recon && recon.discrepancyCount ? " adm-kpi--warn" : ""}`}><span>{t("rec.mismatches")}</span><b className="sx-num">{recon ? fmtNum(recon.discrepancyCount, locale) : "…"}</b></div>
+        <div className="adm-kpi"><span>{t("rec.matched")}</span><b className="sx-num">{recon ? matched : "…"}</b></div>
+      </div>
 
-      {ready && ready.requirements.length ? (
-        <section className="pmx__panel" aria-labelledby="pmx-req">
-          <h3 className="pmx__h" id="pmx-req">
-            <IconClipboardCheck aria-hidden="true" />
-            {t("req.title")}
-            <small>{ready.allEnabled ? t("req.allDone") : t("req.needed", { n: ready.requirements.length })}</small>
-          </h3>
-          <ol className="pmx__reqs">
-            {ready.requirements.map((r, i) => {
-              const Icon = REQ_ICON[r] ?? IconCircleCheck;
-              return (
-                <li key={r} data-done={ready.allEnabled || undefined} style={{ ["--i" as string]: i }}>
-                  <span className="pmx__reqi">
-                    <Icon aria-hidden={true} />
-                  </span>
-                  <b>{t.has(`req.k.${r}`) ? t(`req.k.${r}`) : t("req.other")}</b>
-                  {t.has(`req.d.${r}`) ? <small>{t(`req.d.${r}`)}</small> : null}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      ) : null}
-
-      <section className="pmx__panel" aria-labelledby="pmx-rec">
-        <div className="pmx__rechead">
-          <h3 className="pmx__h" id="pmx-rec">
-            <IconScale aria-hidden="true" />
-            {t("rec.title")}
-          </h3>
-          <span className="pmx__sel">
-            <Select
-              value={provider}
-              onChange={setProvider}
-              ariaLabel={t("rec.filter")}
-              options={[{ value: "", label: t("rec.all") }, ...(ready?.providers ?? []).map((p) => ({ value: p.key, label: pname(p.key) }))]}
-            />
-          </span>
-        </div>
-        {!recon ? (
-          <div className="pmx__sk" aria-busy="true">
-            <span />
-            <span />
-            <span />
+      <div className="adm-split">
+        <section className="pmx__panel adm-split__main" aria-labelledby="pmx-rec">
+          <div className="pmx__rechead">
+            <h3 className="pmx__h" id="pmx-rec">
+              <IconScale aria-hidden="true" />
+              {t("rec.title")}
+            </h3>
+            <span className="pmx__tools">
+              <span className="pmx__sel">
+                <Select
+                  value={provider}
+                  onChange={setProvider}
+                  ariaLabel={t("rec.filter")}
+                  options={[{ value: "", label: t("rec.all") }, ...(ready?.providers ?? []).map((p) => ({ value: p.key, label: pname(p.key) }))]}
+                />
+              </span>
+              <button type="button" className="pmx__refresh" onClick={() => setTick((n) => n + 1)} aria-label={t("refresh")}>
+                <IconRefresh aria-hidden="true" />
+                <span>{recon?.generatedAt && now ? t("checked", { ago: fmtAge(recon.generatedAt, locale, now) }) : t("refresh")}</span>
+              </button>
+            </span>
           </div>
-        ) : (
-          <Recon recon={recon} pname={pname} locale={locale} />
-        )}
-      </section>
+          {!recon ? (
+            <div className="pmx__sk" aria-busy="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          ) : (
+            <Recon recon={recon} pname={pname} locale={locale} />
+          )}
+        </section>
+
+        <aside className="adm-split__side aq-side">
+          <section className="pmx__panel" aria-labelledby="pmx-prov">
+            <h3 className="pmx__h" id="pmx-prov">
+              <IconCoins aria-hidden="true" />
+              {t("providersLabel")}
+            </h3>
+            <div className="pmx__cards pmx__cards--col">
+              {ready
+                ? ready.providers.map((p, i) => <ProviderCard key={p.key} p={p} name={pname(p.key)} now={now} i={i} />)
+                : [0, 1, 2].map((i) => <div key={i} className="pmx__card pmx__card--sk" aria-hidden="true" />)}
+            </div>
+          </section>
+
+          {ready && ready.requirements.length ? (
+            <section className="pmx__panel" aria-labelledby="pmx-req">
+              <h3 className="pmx__h" id="pmx-req">
+                <IconClipboardCheck aria-hidden="true" />
+                {t("req.title")}
+                <small>{ready.allEnabled ? t("req.allDone") : t("req.needed", { n: ready.requirements.length })}</small>
+              </h3>
+              <ol className="pmx__reqs pmx__reqs--col">
+                {ready.requirements.map((r, i) => {
+                  const Icon = REQ_ICON[r] ?? IconCircleCheck;
+                  return (
+                    <li key={r} data-done={ready.allEnabled || undefined} style={{ ["--i" as string]: i }}>
+                      <span className="pmx__reqi">
+                        <Icon aria-hidden={true} />
+                      </span>
+                      <b>{t.has(`req.k.${r}`) ? t(`req.k.${r}`) : t("req.other")}</b>
+                      {t.has(`req.d.${r}`) ? <small>{t(`req.d.${r}`)}</small> : null}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ) : null}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -209,26 +226,10 @@ function Recon({ recon, pname, locale }: { recon: Reconciliation; pname: (k: str
       </div>
     );
   }
-  const clean = recon.discrepancyCount === 0;
   const rows = more ? recon.discrepancies : recon.discrepancies.slice(0, 6);
   const statusOf = (s: string) => (tp.has(`pay.${s}`) ? tp(`pay.${s}`) : tp("pay.other"));
   return (
     <>
-      <div className="pmx__tiles">
-        <div className="pmx__tile">
-          <small>{t("checked")}</small>
-          <b>{fmtNum(recon.checkedCount, locale)}</b>
-        </div>
-        <div className="pmx__tile" data-tone={clean ? "ok" : "warn"}>
-          <small>{t("mismatches")}</small>
-          <b>{fmtNum(recon.discrepancyCount, locale)}</b>
-        </div>
-        <div className="pmx__tile">
-          <small>{t("matched")}</small>
-          <b>{recon.checkedCount ? `${Math.round(((recon.checkedCount - recon.discrepancyCount) / recon.checkedCount) * 100)}%` : "—"}</b>
-        </div>
-      </div>
-
       <ul className="pmx__prov">
         {recon.providers.map((p) => {
           const share = p.count ? Math.round((p.paidCount / p.count) * 100) : 0;

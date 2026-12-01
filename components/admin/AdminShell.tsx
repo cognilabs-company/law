@@ -155,6 +155,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
   {
     group: "support",
     items: [
+      // Owner's PDF 2026-11-27 (S10): one overview of every help queue —
+      // waiting and late counts, a way into each page.
+      { href: "/admin/help", key: "helpOverview", Icon: NavOverview, perm: ["callcenter.access", "remote_assist.supervise", "remote_assist.view_audit", "legal_aid.manage", "notifications.manage"] },
       // Supervisors (admin/manager) monitor and emergency-revoke sessions.
       { href: "/admin/remote-assistance", key: "remoteAssist", Icon: NavCallAnalytics, perm: ["remote_assist.supervise", "remote_assist.view_audit"] },
       { href: "/admin/legal-aid", key: "legalAid", Icon: NavLegalAid, perm: "legal_aid.manage" },

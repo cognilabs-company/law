@@ -69,7 +69,8 @@ test("admin: providers' readiness, the road to production and the reconciliation
   await expect(page.getByText("Click va Payme hali yoqilmagan.")).toBeVisible();
   await expect(page.locator(".pmx__reqs li")).toHaveCount(7);
   await expect(page.locator(".pmx__reasons li").first()).toContainText("Provayder tranzaksiya raqami yo'q");
-  await expect(page.locator(".pmx__tile").nth(1)).toContainText("9");
+  // The mismatch count is the third KPI tile since the S9 layout (PDF 2026-11-27).
+  await expect(page.locator(".pmx .adm-kpi").nth(2)).toContainText("9");
   await shot(page, "providers");
   // Six rows, then the rest on request.
   await expect(page.locator(".pmx__rows li")).toHaveCount(6);

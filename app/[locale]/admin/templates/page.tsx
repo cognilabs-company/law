@@ -11,16 +11,20 @@ import { fmtUzs } from "@/lib/money";
 import { notify } from "@/lib/toast";
 import { isForbidden } from "@/lib/http";
 import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
-import { AdminItem, useReload } from "@/components/admin/AdminBits";
+import { useReload } from "@/components/admin/AdminBits";
+import "@/components/admin/adminQueue.css";
 import Modal from "@/components/admin/Modal";
 import TemplateImport from "@/components/admin/TemplateImport";
 import CreateDraftModal from "@/components/admin/templateEditor/CreateDraftModal";
 import FilterBar from "@/components/filters/FilterBar";
-import { IconDocLines, IconPlus, IconSearch, IconEdit, IconTrash, IconUpload, IconPower } from "@/components/icons";
+import { IconDocLines, IconPlus, IconSearch, IconEdit, IconTrash, IconUpload, IconPower, IconFileText } from "@/components/icons";
 import { aiId } from "@/lib/ai/ids";
 import { useAiField, useAiModal } from "@/lib/ai/registry";
 
 const som = (n?: number) => (n ? fmtUzs(n) : "—");
+type Seg = "all" | "active" | "draft" | "inactive";
+const SEGS: Seg[] = ["all", "active", "draft", "inactive"];
+const segOf = (d: TemplateRow): Seg => (d.status === "draft" ? "draft" : d.isActive ? "active" : "inactive");
 
 export default function AdminTemplates() {
   const t = useTranslations("admin");
@@ -32,6 +36,10 @@ export default function AdminTemplates() {
   const [importOpen, setImportOpen] = useState(false);
   const [del, setDel] = useState<TemplateRow | null>(null);
   const [q, setQ] = useState("");
+  // Owner's PDF 2026-11-27 (S8): a status strip and a category filter beside
+  // the search, so a long catalogue is worked in slices.
+  const [seg, setSeg] = useState<Seg>("all");
+  const [cat, setCat] = useState("");
   const [delBusy, setDelBusy] = useState(false);
   const [toggling, setToggling] = useState("");
   // The page itself needs templates.manage (AdminShell). A 403 on a write
@@ -45,14 +53,33 @@ export default function AdminTemplates() {
     setDel(null);
   };
 
-  const list = useMemo(() => {
+  const found = useMemo(() => {
     const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) return tpls.data;
     return tpls.data.filter((d) => {
+      if (cat && d.category !== cat) return false;
+      if (!terms.length) return true;
       const hay = [d.name, d.category, d.slug, d.language, d.sourceFileName].join(" ").toLowerCase();
       return terms.every((w) => hay.includes(w));
     });
-  }, [q, tpls.data]);
+  }, [q, cat, tpls.data]);
+  const list = useMemo(() => (seg === "all" ? found : found.filter((d) => segOf(d) === seg)), [found, seg]);
+  const stats = useMemo(() => {
+    const by: Record<Seg, number> = { all: tpls.data.length, active: 0, draft: 0, inactive: 0 };
+    const cats = new Map<string, number>();
+    const langs = new Map<string, number>();
+    let noFile = 0;
+    for (const d of tpls.data) {
+      by[segOf(d)] += 1;
+      if (!d.hasSourceFile) noFile += 1;
+      cats.set(d.category || "other", (cats.get(d.category || "other") ?? 0) + 1);
+      if (d.language) langs.set(d.language, (langs.get(d.language) ?? 0) + 1);
+    }
+    return { by, noFile, cats: [...cats.entries()].sort((a, b) => b[1] - a[1]), langs: [...langs.entries()].sort((a, b) => b[1] - a[1]) };
+  }, [tpls.data]);
+  const segCount = (x: Seg) => (x === "all" ? found.length : found.filter((d) => segOf(d) === x).length);
+  const catName = (c: string) => (t.has(`templates.import.cats.${c}`) ? t(`templates.import.cats.${c}`) : c);
+  const langName = (l: string) => (t.has(`templates.import.langs.${l}`) ? t(`templates.import.langs.${l}`) : l);
+  const loading = tpls.status === "loading";
   useAiField("admin.templates.search.input", { get: () => q, set: setQ });
   useAiModal("admin.templates.create-modal", () => {
     if (!denied) setOpen(true);
@@ -93,18 +120,24 @@ export default function AdminTemplates() {
   }
 
   const statusTag = (d: TemplateRow) => {
-    const s = d.status || (d.isActive ? "active" : "inactive");
-    return { label: te.has(`status.${s}`) ? te(`status.${s}`) : s, tone: s === "active" ? ("ok" as const) : ("muted" as const) };
+    const st = d.status || (d.isActive ? "active" : "inactive");
+    return { label: te.has(`status.${st}`) ? te(`status.${st}`) : st, tone: st === "active" ? "ok" : st === "draft" ? "warn" : "muted" };
   };
 
   return (
     <>
       <AdminTabs set="documents" />
-    <div className="ppanel">
+      <div className="adm-kpis" data-ai-target="templates:stats" data-ai-id="admin.templates.stats" data-ai-type="section" data-ai-label={t("templates.listTitle")}>
+        <div className="adm-kpi adm-kpi--pri"><span>{t("templates.kpi.total")}</span><b className="sx-num">{loading ? "…" : stats.by.all}</b></div>
+        <div className="adm-kpi"><span>{te("status.active")}</span><b className="sx-num">{loading ? "…" : stats.by.active}</b></div>
+        <div className="adm-kpi"><span>{te("status.draft")}</span><b className="sx-num">{loading ? "…" : stats.by.draft}</b></div>
+        <div className={`adm-kpi${stats.noFile ? " adm-kpi--warn" : ""}`}><span>{t("templates.kpi.noFile")}</span><b className="sx-num">{loading ? "…" : stats.noFile}</b></div>
+      </div>
+      <div className="adm-split">
+    <div className="ppanel adm-split__main">
       <div className="ppanel__h">
         <b>{t("templates.listTitle")}</b>
         <span className="ahdr">
-          <span className="advmuted">{tpls.data.length}</span>
           {denied ? null : (
             <>
               <button className="btn btn--soft btn--sm" type="button" onClick={() => setImportOpen(true)} data-ai-target="button:import-templates" data-ai-id="admin.templates.import">
@@ -120,6 +153,16 @@ export default function AdminTemplates() {
         </span>
       </div>
 
+      <div className="aq-bar">
+        <div className="aq-seg" role="tablist" aria-label={t("templates.kpi.filter")} data-ai-target="templates:status-tabs">
+          {SEGS.map((x) => (
+            <button key={x} type="button" role="tab" aria-selected={seg === x} className={seg === x ? "is-on" : undefined} onClick={() => setSeg(x)}>
+              {x === "all" ? t("templates.kpi.all") : te(`status.${x}`)}
+              <small className="sx-num">{loading ? "" : segCount(x)}</small>
+            </button>
+          ))}
+        </div>
+      </div>
       <FilterBar
         className="tplf"
         fields={[]}
@@ -127,7 +170,7 @@ export default function AdminTemplates() {
         count={tpls.status === "ready" ? list.length : undefined}
       />
 
-      {tpls.status === "loading" ? (
+      {loading ? (
         <Skeleton rows={3} />
       ) : tpls.status === "error" ? (
         <ErrorState error={tpls.error} onRetry={reload} />
@@ -136,12 +179,15 @@ export default function AdminTemplates() {
       ) : !list.length ? (
         <EmptyState icon={<IconSearch />} title={t("templates.noResults")} />
       ) : (
-        <div className="alist" data-ai-target="templates:list" data-ai-id="admin.templates.list" data-ai-type="list" data-ai-label={t("templates.listTitle")}>
-          {list.map((d, i) => {
+        <ul className="aq-list" data-ai-target="templates:list" data-ai-id="admin.templates.list" data-ai-type="list" data-ai-label={t("templates.listTitle")}>
+          {list.map((d) => {
             const draft = d.status === "draft";
+            const tag = statusTag(d);
             return (
-              <div
+              <li
                 key={d.id}
+                className="aq-row aq-row--tpl"
+                data-st={segOf(d)}
                 data-ai-id={aiId("admin.templates.item", d.id)}
                 data-ai-type="list_item"
                 data-ai-entity-type="document_template"
@@ -149,59 +195,50 @@ export default function AdminTemplates() {
                 data-ai-entity-slug={d.slug || undefined}
                 data-ai-label={d.name || d.slug}
               >
-                <AdminItem
-                  index={i + 1}
-                  title={d.name || d.slug}
-                  meta={[
-                    d.category && t.has(`templates.import.cats.${d.category}`) ? t(`templates.import.cats.${d.category}`) : d.category,
-                    d.language && t.has(`templates.import.langs.${d.language}`) ? t(`templates.import.langs.${d.language}`) : d.language,
-                    d.slug,
-                    te("list.counts", { s: d.sectionsCount, f: d.fieldsCount }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  right={d.price ? som(d.price) : undefined}
-                  tags={[
-                    statusTag(d),
-                    ...(d.revision ? [{ label: te("list.revision", { n: d.revision }), tone: "muted" as const }] : []),
-                    d.hasSourceFile ? { label: d.sourceFileName ? te("list.sourceNamed", { name: d.sourceFileName }) : te("list.source"), tone: "ok" as const } : { label: te("list.noSource"), tone: "muted" as const },
-                  ]}
-                  actions={
-                    <>
-                      <Link
-                        className="aitem__act"
-                        href={editorHref(d.id)}
-                        aria-label={te("list.edit")}
-                        title={te("list.edit")}
-                        data-ai-id={aiId("admin.templates.item", d.id, "edit")}
-                      >
-                        <IconEdit />
-                      </Link>
-                      {draft || denied ? null : (
-                        <button
-                          className="aitem__act"
-                          type="button"
-                          aria-label={d.isActive ? te("list.deactivate") : te("list.activate")}
-                          title={d.isActive ? te("list.deactivate") : te("list.activate")}
-                          aria-pressed={d.isActive}
-                          disabled={toggling === d.id}
-                          onClick={() => void toggleActive(d)}
-                        >
-                          <IconPower />
-                        </button>
-                      )}
-                      {denied ? null : (
-                        <button className="aitem__act aitem__act--danger" type="button" aria-label={t("form.delete")} title={t("form.delete")} onClick={() => setDel(d)}>
-                          <IconTrash />
-                        </button>
-                      )}
-                    </>
-                  }
-                />
-              </div>
+                <span className="aq-row__av aq-row__av--doc" aria-hidden="true"><IconFileText /></span>
+                <div className="aq-row__m">
+                  <div className="aq-row__top">
+                    <Link className="aq-row__name" href={editorHref(d.id)}>{d.name || d.slug}</Link>
+                    <span className={`atag atag--${tag.tone}`}>{tag.label}</span>
+                  </div>
+                  <div className="aq-row__meta">
+                    {[d.category ? catName(d.category) : "", d.language ? langName(d.language) : "", te("list.counts", { s: d.sectionsCount, f: d.fieldsCount }), d.revision ? te("list.revision", { n: d.revision }) : ""]
+                      .filter(Boolean)
+                      .map((x, i) => <span key={i}>{x}</span>)}
+                  </div>
+                  <div className="aq-row__meta">
+                    <span className={d.hasSourceFile ? "aq-file" : "aq-file aq-file--none"}>{d.hasSourceFile ? (d.sourceFileName ? te("list.sourceNamed", { name: d.sourceFileName }) : te("list.source")) : te("list.noSource")}</span>
+                    {d.slug ? <span className="aq-slug">{d.slug}</span> : null}
+                  </div>
+                </div>
+                <div className="aq-row__acts">
+                  <b className="aq-row__price sx-num">{d.price ? som(d.price) : t("templates.kpi.free")}</b>
+                  <Link className="aitem__act" href={editorHref(d.id)} aria-label={te("list.edit")} title={te("list.edit")} data-ai-id={aiId("admin.templates.item", d.id, "edit")}>
+                    <IconEdit />
+                  </Link>
+                  {draft || denied ? null : (
+                    <button
+                      className="aitem__act"
+                      type="button"
+                      aria-label={d.isActive ? te("list.deactivate") : te("list.activate")}
+                      title={d.isActive ? te("list.deactivate") : te("list.activate")}
+                      aria-pressed={d.isActive}
+                      disabled={toggling === d.id}
+                      onClick={() => void toggleActive(d)}
+                    >
+                      <IconPower />
+                    </button>
+                  )}
+                  {denied ? null : (
+                    <button className="aitem__act aitem__act--danger" type="button" aria-label={t("form.delete")} title={t("form.delete")} onClick={() => setDel(d)}>
+                      <IconTrash />
+                    </button>
+                  )}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       <TemplateImport open={importOpen && !denied} onClose={() => setImportOpen(false)} onDone={reload} onForbidden={deny} />
@@ -237,6 +274,33 @@ export default function AdminTemplates() {
         ) : null}
       </Modal>
     </div>
+        <aside className="adm-split__side aq-side">
+          <div className="ppanel">
+            <div className="ppanel__h"><b>{t("templates.kpi.cats")}</b>{cat ? <button type="button" className="btn btn--ghost btn--sm" onClick={() => setCat("")}>{t("templates.kpi.allCats")}</button> : null}</div>
+            <ul className="aq-pick">
+              {stats.cats.map(([c, n]) => (
+                <li key={c}>
+                  <button type="button" aria-pressed={cat === c} onClick={() => setCat(cat === c ? "" : c)}>
+                    <span>{catName(c)}</span>
+                    <b className="sx-num">{n}</b>
+                    <i aria-hidden="true"><em style={{ width: `${Math.round((n / Math.max(1, stats.cats[0]?.[1] ?? 1)) * 100)}%` }} /></i>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {stats.langs.length ? (
+            <div className="ppanel">
+              <div className="ppanel__h"><b>{t("templates.language")}</b></div>
+              <ul className="adm-plain aq-plain2">
+                {stats.langs.map(([l, n]) => (
+                  <li key={l}><span>{langName(l)}</span><b className="sx-num">{n}</b></li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </aside>
+      </div>
     </>
   );
 }

@@ -13,6 +13,7 @@ import WarrantyQueue from "@/components/admin/callcenter/WarrantyQueue";
 import { ExperienceQueue } from "@/components/admin/callcenter/ExperienceReview";
 import PayoutQueue from "@/components/admin/callcenter/PayoutQueue";
 import CcFocus from "@/components/admin/callcenter/CcFocus";
+import CcOversight from "@/components/admin/callcenter/CcOversight";
 import { AchievementQueue } from "@/components/admin/callcenter/AchievementReview";
 import { AdvocateLicenseQueue } from "@/components/admin/callcenter/AdvocateLicenseReview";
 import CrmBoardEmbed from "@/components/crm/CrmBoardEmbed";
@@ -84,6 +85,10 @@ function AdminCallCenterConsole() {
   const con = useCcConsole(cc, canReview, { leads: canCrm, clients: canLookup });
 
   return (
+    <>
+    {/* Owner's PDF 2026-11-27 (S17): the superadmin watches the duty
+        service — queue totals and the longest waits — above the console. */}
+    {cc ? null : <CcOversight />}
     <CallCenterConsole con={con}>
       {/* Live cards for new cancellation requests, discussions and
           escalations (contract 2026-10-26 §14). */}
@@ -149,6 +154,7 @@ function AdminCallCenterConsole() {
         ) : null}
       </CcTabPanel>
     </CallCenterConsole>
+    </>
   );
 }
 

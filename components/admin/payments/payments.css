@@ -151,3 +151,27 @@ html[data-theme="dark"] .pmx { --pmx-ok: #4ade80; --pmx-warn: #fbbf24; --pmx-bad
   .pmx__card, .pmx__reqs li { animation: none; }
   .pmx__pill i { animation: none; }
 }
+
+/* Owner's PDF 2026-11-27 (S9): providers and the checklist stack in the
+   side column; the reconciliation header carries the filter and refresh. */
+.pmx .adm-kpis, .pmx .adm-split { margin: 0; }
+.pmx__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.pmx__cards--col { grid-template-columns: minmax(0, 1fr); }
+.pmx__reqs--col { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pmx__reqs--col li { padding: 10px 12px; }
+@media (max-width: 520px) {
+  .pmx__tools { flex: 1 1 100%; flex-wrap: nowrap; }
+}
+/* In the main column the reconciliation rows get the narrow layout as soon
+   as the column itself is narrow, and no line is cut: it wraps instead. */
+.pmx .adm-split__main { container-type: inline-size; }
+.pmx__provn b, .pmx__amt b, .pmx__rowp small, .pmx__rows-why { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+@container (max-width: 760px) {
+  .pmx__rows li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "p amt" "st why"; gap: 6px 10px; }
+  .pmx__rowp { grid-area: p; }
+  .pmx__rows-amt { grid-area: amt; }
+  .pmx__rows-st { grid-area: st; justify-self: start; }
+  .pmx__rows-why { grid-area: why; text-align: right; }
+}
+.pmx__cardtop { flex-wrap: wrap; }
+.pmx__cardname b { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }

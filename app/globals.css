@@ -21440,7 +21440,7 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .adm-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px;padding:4px;border-radius:14px;background:var(--lx-chip,var(--dk-surface-2,#f1f5f9));width:max-content;max-width:100%}
 .adm-tabs__a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:10px;font-size:.88rem;font-weight:600;color:var(--lx-gray,var(--gray));text-decoration:none}
 .adm-tabs__a:hover{color:var(--lx-ink,var(--ink))}
-.adm-tabs__a.is-on{background:var(--lx-card,#fff);color:var(--lx-ink,var(--ink));box-shadow:0 1px 3px rgba(10,21,38,.12)}
+.adm-tabs__a.is-on{background:var(--lx-card,var(--dk-surface,#fff));color:var(--lx-ink,var(--ink));box-shadow:0 1px 3px rgba(10,21,38,.12)}
 
 /* ── Superadmin pages, shared frame (owner's PDF 2026-11-27, S6–S17) ─────
    A KPI row on top and a main column with a narrow side column — the
@@ -21466,11 +21466,11 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .adm-bars{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
 .adm-bars li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:.88rem;color:var(--lx-ink,var(--ink))}
 .adm-bars b{font-weight:700}
-.adm-bars i{grid-column:1 / -1;height:6px;border-radius:999px;background:var(--lx-chip,#eef2f7);overflow:hidden}
+.adm-bars i{grid-column:1 / -1;height:6px;border-radius:999px;background:var(--lx-chip,var(--dk-surface-2,#eef2f7));overflow:hidden}
 .adm-bars em{display:block;height:100%;border-radius:inherit;background:var(--lx-blue,#1668F0)}
 .adm-steps{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;font-size:.88rem;color:var(--lx-ink,var(--ink))}
 .adm-plain{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
-.adm-plain li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--lx-chip,#eef2f7);font-size:.86rem}
+.adm-plain li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--lx-chip,var(--dk-surface-2,#eef2f7));font-size:.86rem}
 .adm-plain small{color:var(--lx-gray,var(--gray))}
 /* Platform rules (S15): rules wide on the left; checklist, pricing and
    unverified sellers in the right column */
