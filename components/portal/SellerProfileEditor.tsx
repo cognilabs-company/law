@@ -111,7 +111,14 @@ export default function SellerProfileEditor({ role }: { role: Role }) {
     );
   }
   if (res.status === "error" || !res.data) {
-    return <EmptyState icon={<IconUser />} title={t("emptyTitle")} text={t("emptyText")} />;
+    // No professional profile yet (e.g. still awaiting verification): the
+    // account can still be closed from here (2026-11-27 §1).
+    return (
+      <div className="cprofile__stack">
+        <EmptyState icon={<IconUser />} title={t("emptyTitle")} text={t("emptyText")} />
+        <AccountDataCard supportHref={`/portal/${role === "advocate" ? "advocate" : "lawyer"}/support`} />
+      </div>
+    );
   }
   const acc = account.data;
   return (

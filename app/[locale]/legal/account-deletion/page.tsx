@@ -27,9 +27,10 @@ const COPY: Record<string, Copy> = {
     lead: "Bu sahifada Tezkor Himoya ilovasidagi hisobingizni o'chirishni qanday so'rashingiz va qaysi ma'lumotlar o'chirilishi yoki saqlanishi tushuntirilgan.",
     how: "Hisobni o'chirishni so'rash",
     steps: [
-      `${EMAIL} manziliga «Hisobni o'chirish» mavzusida xat yuboring va hisobingiz ro'yxatdan o'tgan telefon raqamini ko'rsating.`,
-      "Shaxsingiz o'sha telefon raqami orqali tasdiqlanadi — boshqa hech qanday hujjat so'ralmaydi.",
-      `So'rov ${PROCESS_DAYS} kun ichida bajariladi va natija haqida sizga xabar beriladi.`,
+      "Ilovaga yoki saytga kiring, Profil → Xavfsizlik bo'limida «Hisobni yopish» tugmasini bosing.",
+      "Ogohlantirishni o'qing, tasdiqlang va so'rov yuboring. Sababini yozish ixtiyoriy.",
+      `So'rovdan keyin kutish muddati boshlanadi (hozirda ${PROCESS_DAYS} kun). Aniq yopilish sanasi ilovada ko'rsatiladi; shu vaqtgacha qayta kirib, so'rovni bekor qilishingiz mumkin.`,
+      `Hisobingizga kira olmasangiz, ${EMAIL} manziliga «Hisobni o'chirish» mavzusida xat yuboring va hisob ro'yxatdan o'tgan telefon raqamini ko'rsating.`,
     ],
     deleted: "Nima o'chiriladi",
     deletedList: [
@@ -43,17 +44,18 @@ const COPY: Record<string, Copy> = {
       "Xavfsizlik va firibgarlikka qarshi kurash uchun zarur bo'lgan yozuvlar.",
     ],
     open: "Faol obuna yoki tugallanmagan buyurtma",
-    note: "Agar faol obunangiz yoki tugallanmagan buyurtmangiz bo'lsa, so'rovni ko'rib chiqishda ular bilan nima qilish kerakligini aytamiz va yordam beramiz. Hisob o'chirilgach, uni tiklab bo'lmaydi — keyinroq yangi hisob yaratishingiz mumkin.",
-    cta: "Hisobni o'chirish uchun xat yuborish",
+    note: "Faol buyurtma, ish, hujjat so'rovi, qo'ng'iroq, yakunlanmagan to'lov, qaytarish yoki hisob-kitob bo'lsa, avval ular hal bo'lishi kerak — ilova nima to'sqinlik qilayotganini ko'rsatadi. Faol obuna muddati tugashini kutish kerak; avtomatik yangilanishni alohida o'chirishingiz mumkin. So'rov hech qanday pulni avtomatik qaytarmaydi. Hisob o'chirilgach, uni tiklab bo'lmaydi — keyin ro'yxatdan o'tsangiz, yangi, alohida hisob ochiladi.",
+    cta: "Kira olmasangiz: xat yuborish",
   },
   ru: {
     title: "Tezkor Himoya: удаление аккаунта и данных",
     lead: "На этой странице объясняется, как запросить удаление аккаунта в приложении Tezkor Himoya и какие данные удаляются или сохраняются.",
     how: "Как запросить удаление",
     steps: [
-      `Отправьте письмо на ${EMAIL} с темой «Удаление аккаунта» и укажите номер телефона, на который зарегистрирован аккаунт.`,
-      "Личность подтверждается по этому номеру телефона — другие документы не требуются.",
-      `Запрос выполняется в течение ${PROCESS_DAYS} дней, о результате мы сообщим.`,
+      "Войдите в приложение или на сайт и нажмите «Закрыть аккаунт» в разделе Профиль → Безопасность.",
+      "Прочитайте предупреждение, подтвердите и отправьте запрос. Причину указывать не обязательно.",
+      `После запроса начинается срок ожидания (сейчас ${PROCESS_DAYS} дней). Точная дата закрытия показывается в приложении; до неё можно войти снова и отменить запрос.`,
+      `Если войти в аккаунт не получается, напишите на ${EMAIL} с темой «Удаление аккаунта» и укажите номер телефона, на который зарегистрирован аккаунт.`,
     ],
     deleted: "Что удаляется",
     deletedList: [
@@ -67,17 +69,18 @@ const COPY: Record<string, Copy> = {
       "Записи, необходимые для безопасности и борьбы с мошенничеством.",
     ],
     open: "Активная подписка или незавершённый заказ",
-    note: "Если у вас есть активная подписка или незавершённый заказ, при рассмотрении запроса мы подскажем, что с ними делать, и поможем. После удаления аккаунт восстановить нельзя — позже можно создать новый.",
-    cta: "Отправить письмо об удалении аккаунта",
+    note: "Активный заказ, дело, запрос документа, звонок, незавершённый платёж, возврат или расчёт нужно сначала завершить — приложение покажет, что мешает. Активная подписка должна дойти до даты окончания; автопродление можно отключить отдельно. Запрос не возвращает деньги автоматически. Удалённый аккаунт восстановить нельзя — новая регистрация создаст отдельный аккаунт.",
+    cta: "Не можете войти: написать письмо",
   },
   en: {
     title: "Tezkor Himoya: delete your account and data",
     lead: "This page explains how to request deletion of your Tezkor Himoya account and which data is deleted or kept.",
     how: "How to request deletion",
     steps: [
-      `Email ${EMAIL} with the subject “Account deletion” and state the phone number your account is registered with.`,
-      "We verify you through that phone number — no other document is required.",
-      `The request is completed within ${PROCESS_DAYS} days and we will let you know the result.`,
+      "Sign in to the app or the website and press “Close account” under Profile → Security.",
+      "Read the notice, confirm and send the request. Giving a reason is optional.",
+      `A waiting period starts after the request (currently ${PROCESS_DAYS} days). The exact closing date is shown in the app; until then you can sign in again and cancel the request.`,
+      `If you cannot sign in, email ${EMAIL} with the subject “Account deletion” and state the phone number your account is registered with.`,
     ],
     deleted: "What is deleted",
     deletedList: [
@@ -91,8 +94,8 @@ const COPY: Record<string, Copy> = {
       "Records needed for security and fraud prevention.",
     ],
     open: "Active subscription or unfinished order",
-    note: "If you have an active subscription or an unfinished order, we will tell you what to do with it while we handle your request and help you through it. A deleted account cannot be restored — you can create a new one later.",
-    cta: "Email us to delete the account",
+    note: "An active order, case, document request or call, an unfinished payment, refund or settlement must be resolved first — the app shows what is in the way. An active subscription must reach its end date; auto-renewal can be turned off separately. The request does not refund any money automatically. A deleted account cannot be restored — registering later creates a new, separate account.",
+    cta: "Cannot sign in? Email us",
   },
 };
 

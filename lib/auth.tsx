@@ -101,6 +101,37 @@ function clearTelegramLink(): void {
   }
 }
 
+// Account closure (2026-11-27 §1): the signed-in account asked to close, so
+// only the closure status screen may run (components/auth/AccountClosureGate).
+export const DELETION_PENDING = "deletion_pending";
+export const isClosurePending = (s: Session | null | undefined): boolean => s?.accountStatus === DELETION_PENDING;
+
+// Private browser data of an account whose session the server revoked: the
+// tab's own drafts (sessionStorage), every key naming this account, and the
+// cached call / payment / role-navigation state. Device choices (theme,
+// language, cookie consent, sidebar) stay.
+const PRIVATE_KEYS = ["lexgo_token", "lexgo_active_call", "lexgo.pendingPayment", "lexgo_second_opinion_session", "lexgo_return_to", "lexgo_session_expired_at"];
+const PRIVATE_PREFIXES = ["lexgo_role_nav:", "lexgo-desk:", "lexgo-pv:", "lexgo_tab:"];
+export function clearPrivateBrowserData(s: Pick<Session, "id" | "phone"> | null): void {
+  try {
+    sessionStorage.clear();
+  } catch {
+    /* storage unavailable */
+  }
+  try {
+    const marks = [s?.id, s?.phone, s?.phone?.replace(/\D/g, "")].filter((x): x is string => !!x && x.length >= 3);
+    const drop: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (PRIVATE_KEYS.includes(k) || PRIVATE_PREFIXES.some((p) => k.startsWith(p)) || marks.some((m) => k.includes(m))) drop.push(k);
+    }
+    drop.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 function readStoredMs(key: string): number {
   try {
     const n = Number(localStorage.getItem(key));
@@ -167,6 +198,10 @@ type AuthCtx = {
   ) => Promise<Session | { pending: true; message: string } | { loginRequired: true; message: string }>;
   update: (patch: Partial<Session>) => void;
   logout: () => void;
+  // The server already revoked this session (account closure requested or
+  // cancelled): wipe the tokens, private browser data and account state
+  // here, with no request sent under the old token.
+  endRevokedSession: () => void;
   authNotice: AuthNotice;
   clearAuthNotice: () => void;
   // Re-read roles/permissions from /auth/me into the stored session. Resolves
@@ -372,6 +407,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const stored = readStoredSession();
     if (stored?.token) {
       setToken(stored.token);
+      // A closure-pending token may only read and cancel the request: other
+      // endpoints answer 403 account_deletion_pending.
+      if (isClosurePending(stored)) return;
       // After this commit: refreshPermissions persists (setState) once /auth/me answers.
       void Promise.resolve().then(refreshPermissions);
     } else if (stored) {
@@ -387,7 +425,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const forbiddenAt = useRef(0);
   const tc = useTranslations("common");
   useEffect(() => {
-    setForbiddenHandler(() => {
+    setForbiddenHandler((code) => {
+      // The account asked to close (maybe on another device): only the
+      // closure status screen may run now.
+      if (code === "account_deletion_pending") {
+        const cur = readStoredSession();
+        if (cur && !isClosurePending(cur)) persist({ ...cur, accountStatus: DELETION_PENDING });
+        return;
+      }
       if (Date.now() - forbiddenAt.current < FORBIDDEN_REFRESH_MS) return;
       forbiddenAt.current = Date.now();
       void refreshPermissions().then((changed) => {
@@ -395,7 +440,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     });
     return () => setForbiddenHandler(null);
-  }, [refreshPermissions, tc]);
+  }, [refreshPermissions, tc, persist]);
 
   // Build + persist a session from a successful auth result.
   const sessionFromAuth = useCallback(
@@ -550,11 +595,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void apiLogout(cur?.refreshToken, cur?.token);
   }, [persist]);
 
+  const endRevokedSession = useCallback(() => {
+    const cur = readStoredSession();
+    setAuthNotice(null);
+    persist(null);
+    clearPrivateBrowserData(cur);
+  }, [persist]);
+
   const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
 
   return (
     <Ctx.Provider
-      value={{ session, ready, login, completeLogin2fa, startRegistration, register, update, logout, authNotice, clearAuthNotice, refreshPermissions }}
+      value={{ session, ready, login, completeLogin2fa, startRegistration, register, update, logout, endRevokedSession, authNotice, clearAuthNotice, refreshPermissions }}
     >
       <NavigationActivity />
       {children}

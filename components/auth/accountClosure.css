@@ -1,0 +1,44 @@
+/* Account closure: the request dialog (AccountClosureDialog), its blocker
+   list (ClosureBlockers) and the closure-only screens (AccountClosureGate). */
+.aclose { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--dk-bg, var(--bg, #f4f7fc)); }
+.aclose__card { width: 100%; max-width: 560px; min-width: 0; display: grid; gap: 14px; justify-items: start; padding: 28px; border-radius: var(--rl, 20px); background: var(--dk-surface, #fff); box-shadow: inset 0 0 0 1.5px var(--line); }
+.aclose__logo { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 6px; font-family: var(--fd); font-weight: 800; font-size: 1.15rem; letter-spacing: -.03em; color: var(--ink); }
+.aclose__logo .logo__m { width: 32px; height: 32px; }
+.aclose__ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--dk-tint-blue, #eaf2ff); color: var(--dk-acc, var(--b600)); }
+.aclose__ic svg { width: 22px; height: 22px; }
+.aclose__ic--ok { background: color-mix(in srgb, #16a34a 14%, transparent); color: #15803d; }
+.aclose__ic--warn { background: var(--dk-tint-warn, #fff4dc); color: var(--dk-txt-warn, #92400e); }
+.aclose__h { margin: 0; font-size: 1.35rem; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.aclose__p { margin: 0; font-size: .92rem; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
+.aclose__p--muted { font-size: .85rem; color: var(--gray); }
+.aclose__st { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.aclose__st--wait { background: var(--dk-tint-blue, #eaf2ff); color: var(--dk-acc, var(--b600)); }
+.aclose__st--warn { background: var(--dk-tint-warn, #fff4dc); color: var(--dk-txt-warn, #92400e); }
+.aclose__blk { display: grid; gap: 10px; width: 100%; }
+.aclose__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.aclose__card > .ialert, .aclose__card > [role="alert"] { width: 100%; }
+
+.aclose__dlg { display: grid; gap: 14px; min-width: 0; }
+.aclose__notice { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--dk-surface-2, #f5f8fd); font-size: .86rem; line-height: 1.5; color: var(--ink); }
+.aclose__notice b { font-size: .9rem; }
+.aclose__notice ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.aclose__notice p { margin: 0; color: var(--gray); overflow-wrap: anywhere; }
+.aclose__notice a { color: var(--dk-acc, var(--b600)); text-decoration: underline; }
+.aclose__field { display: grid; gap: 6px; }
+.aclose__field label { font-size: .85rem; font-weight: 600; color: var(--ink); }
+.aclose__field textarea { width: 100%; min-width: 0; resize: vertical; }
+.aclose__count { justify-self: end; font-size: .74rem; color: var(--gray); }
+.aclose__agree { font-size: .88rem; line-height: 1.45; color: var(--ink); }
+.aclose__mfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; width: 100%; }
+.aclose__renew { justify-self: start; }
+
+.aclose__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; }
+.aclose__item { display: grid; gap: 2px; min-width: 0; padding: 10px 14px; border-radius: 12px; background: var(--dk-surface-2, #f5f8fd); box-shadow: inset 3px 0 0 var(--dk-txt-warn, #d97706); }
+.aclose__item b { font-size: .9rem; color: var(--ink); }
+.aclose__item span { font-size: .84rem; color: var(--ink); overflow-wrap: anywhere; }
+.aclose__item small { font-size: .78rem; color: var(--gray); overflow-wrap: anywhere; }
+
+@media (max-width: 480px) {
+  .aclose__card { padding: 20px 16px; }
+  .aclose__acts > .btn, .aclose__mfoot > .btn { flex: 1 1 100%; }
+}

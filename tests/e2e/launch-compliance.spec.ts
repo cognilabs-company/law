@@ -87,7 +87,7 @@ for (const lang of ["uz", "ru", "en"] as const) {
   });
 }
 
-test("profile: download my data says it is not available yet, delete opens the deletion page", async ({ page }) => {
+test("profile: download my data says it is not available yet, closing the account opens the in-app request", async ({ page }) => {
   await mockBackend(page, await signIn(page, CLIENT, { "/clients/me": { id: "u-client", name: "Test Mijoz", phone: CLIENT.phone } }));
   for (const lang of ["uz", "ru", "en"] as const) {
     await page.goto(`/${lang}/portal/client/profile?tab=security`);
@@ -100,11 +100,9 @@ test("profile: download my data says it is not available yet, delete opens the d
   await expect(card.getByRole("button", { name: "Скачать" })).toBeDisabled();
   await expect(card).toContainText("Пока недоступно");
   await expect(card.getByRole("link", { name: /Запросить копию/ })).toHaveAttribute("href", "/ru/portal/client/support");
-  const del = card.getByRole("link", { name: "Удалить аккаунт" });
-  await expect(del).toHaveAttribute("href", "/ru/legal/account-deletion");
-  await del.click();
-  await expect(page).toHaveURL(/\/ru\/legal\/account-deletion$/);
-  await expect(page.locator("h1")).toContainText("удаление аккаунта");
+  await expect(card.getByRole("link", { name: "Что удаляется" })).toHaveAttribute("href", "/ru/legal/account-deletion");
+  await card.getByRole("button", { name: "Закрыть аккаунт" }).click();
+  await expect(page.getByRole("dialog", { name: "Закрыть аккаунт" })).toContainText("Что нужно знать");
 });
 
 const PRO = { id: "p-pro", slug: "lexgo-ai-pro", name: "LexGo.AI Pro", price: 99000, monthly_price: 99000, six_month_price: 564300, yearly_price: 1069200, prepaid_yearly_price: 962280, is_active: true, audiences: ["client"], entitlements: { ai_requests: 1000 } };
