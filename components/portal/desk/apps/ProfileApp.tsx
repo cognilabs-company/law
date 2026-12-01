@@ -17,6 +17,7 @@ import type { ProfessionalProfile } from "@/lib/types";
 import { verificationStatusOf } from "@/lib/services/advocatePractice";
 import { IconAward, IconBell, IconBriefcase, IconClock, IconCopy, IconDownload, IconExternal, IconHistory, IconLock, IconSend, IconShieldCheck, IconSun, IconTrash, IconUser } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
+import AccountClosureDialog from "@/components/account/AccountClosureDialog";
 import { App, Avatar, Btn, Check, Empty, Field, Group, Input, Loading, Progress, Select, SettingRow, Sidebar, Tag, TextArea, Toggle, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
 import { TimeField } from "../kit/pickers";
 import type { NativeProps } from "../native";
@@ -395,6 +396,8 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
   const ta = useTranslations("portal.accountAudit");
   const d = useTranslations("portal.desk.profile");
   const tdata = useTranslations("accountData");
+  const tclose = useTranslations("accountClosure");
+  const [closing, setClosing] = useState(false);
   const locale = useLocale();
   const { session, update } = useAuth();
   const on = !!session?.twoFactorEnabled;
@@ -595,9 +598,9 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
           events.map((e) => <SettingRow key={e.id} icon={<IconHistory />} title={e.titleUz || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : e.action)} desc={[e.descriptionUz || e.detail, e.ip, e.createdAt ? dateOnly(e.createdAt, locale) : ""].filter(Boolean).join(" · ")} />)
         )}
       </Group>
-      {/* Your data: no self-service export or deletion endpoint yet, so the
-          copy is honestly "not available yet" with the way to ask support,
-          and deletion opens the published deletion page. */}
+      {/* Your data: no self-service export yet, so the copy is honestly "not
+          available yet" with the way to ask support; closing the account is
+          the in-app request with its notice and confirmation. */}
       <Group title={tdata("title")}>
         <SettingRow icon={<IconDownload />} title={tdata("download.title")} desc={tdata("download.text")}>
           <Tag tone="warn">{tdata("soon")}</Tag>
@@ -605,12 +608,13 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
             <span>{tdata("download.ask")}</span>
           </Link>
         </SettingRow>
-        <SettingRow icon={<IconTrash />} title={tdata("delete.title")} desc={tdata("delete.text")}>
-          <Link href="/legal/account-deletion" target="_blank" rel="noopener noreferrer" className="dx-btn dx-btn--danger dx-btn--sm">
-            <span>{tdata("delete.button")}</span>
-          </Link>
+        <SettingRow icon={<IconTrash />} title={tclose("card.title")} desc={tclose("card.text")}>
+          <button type="button" onClick={() => setClosing(true)} className="dx-btn dx-btn--danger dx-btn--sm">
+            <span>{tclose("card.button")}</span>
+          </button>
         </SettingRow>
       </Group>
+      <AccountClosureDialog open={closing} onClose={() => setClosing(false)} />
       <p className="dxq-note">{d("securityNote")}</p>
     </>
   );

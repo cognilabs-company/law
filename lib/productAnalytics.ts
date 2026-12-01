@@ -259,8 +259,19 @@ function session(now = Date.now()): string {
   return next.id;
 }
 
+// An account waiting for closure runs only the closure status screen; no
+// analytics are recorded for it (2026-11-27 §1).
+function closurePending(): boolean {
+  try {
+    const raw = localStorage.getItem("lexgo_session");
+    return !!raw && (JSON.parse(raw) as { accountStatus?: unknown }).accountStatus === "deletion_pending";
+  } catch {
+    return false;
+  }
+}
+
 export function track(name: ProductEvent, opts: TrackOptions = {}): void {
-  if (typeof window === "undefined" || !hasConsent("analytics")) return;
+  if (typeof window === "undefined" || !hasConsent("analytics") || closurePending()) return;
   try {
     // app_installed is a store install: the mobile apps send it, the web never does.
     if (name === "app_installed") return;

@@ -11,6 +11,7 @@ import "../globals.css";
 
 import { AuthProvider } from "@/lib/auth";
 import SessionExpiryWatcher from "@/components/auth/SessionExpiryWatcher";
+import AccountClosureGate from "@/components/auth/AccountClosureGate";
 import IncomingCallWatcher from "@/components/portal/IncomingCallWatcher";
 import PaymentReturnWatcher from "@/components/portal/PaymentReturnWatcher";
 import ClickPaymentPrompt from "@/components/payments/ClickPaymentPrompt";
@@ -117,6 +118,9 @@ export default async function LocaleLayout({ children, params }: Props) {
             <ProductAnalytics />
           </ChromeGate>
           <AuthProvider>
+            {/* An account waiting for closure gets only its closure screen:
+                nothing below mounts (shell, chat, calls, watchers). */}
+            <AccountClosureGate>
             <RoleNavHost />
             <ChromeGate>
               <SessionExpiryWatcher />
@@ -139,14 +143,15 @@ export default async function LocaleLayout({ children, params }: Props) {
             </ChromeGate>
             <RevealOnScroll />
             <NavProgress />
-            <Toaster />
-            <ConfirmHost />
             <ChromeGate>
               <GuideHost />
               <OnboardingHost />
               <AiRuntimeHost />
               <CopilotHost />
             </ChromeGate>
+            </AccountClosureGate>
+            <Toaster />
+            <ConfirmHost />
           </AuthProvider>
         </IntlProvider>
         </NextIntlClientProvider>
