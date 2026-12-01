@@ -31,6 +31,12 @@
 .aclose__agree { font-size: .88rem; line-height: 1.45; color: var(--ink); }
 .aclose__mfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; width: 100%; }
 .aclose__renew { justify-self: start; }
+/* the 3-day window, said before anything is sent (2026-11-28 §5) */
+.aclose__window { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--dk-tint-warn, #fff4dc); color: var(--dk-txt-warn, #7c3a0a); font-size: .88rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.aclose__code { justify-items: start; min-width: 0; }
+/* the slots size from the row's width: the row must not shrink to its content */
+.aclose__code > .cslots { justify-self: stretch; width: 100%; max-width: 400px; }
+.aclose__code .rf__otpmsg { margin: 0; }
 
 .aclose__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; }
 .aclose__item { display: grid; gap: 2px; min-width: 0; padding: 10px 14px; border-radius: 12px; background: var(--dk-surface-2, #f5f8fd); box-shadow: inset 3px 0 0 var(--dk-txt-warn, #d97706); }

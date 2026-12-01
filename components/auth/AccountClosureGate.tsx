@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { isClosurePending, useAuth } from "@/lib/auth";
-import { cancelAccountClosure, cannotCancel, getAccountClosure, type ClosureRequest } from "@/lib/services/accountClosure";
+import { canCancelClosure, cancelAccountClosure, cannotCancel, getAccountClosure, type ClosureRequest } from "@/lib/services/accountClosure";
 import { dateTimeFull } from "@/lib/date";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -16,7 +16,10 @@ import ClosureBlockers from "@/components/account/ClosureBlockers";
 // Mounted around the whole app in the locale layout. While the signed-in
 // account waits for closure (`account_status = deletion_pending`) nothing of
 // the normal app is mounted — no shell, chat, calls, watchers or analytics —
-// only the closure status with its cancel action. Right after a request is
+// only the closure status with its cancel action — offered only before the
+// server's scheduled_for (2026-11-28 §5: at or after it the server refuses
+// with account_deletion_cancellation_expired and nothing is restored).
+// Right after a request is
 // accepted or cancelled (the server has revoked the session and it has been
 // wiped here) a short confirmation is shown in place of the app.
 
@@ -79,6 +82,7 @@ function ClosureNoticeScreen({ notice: n }: { notice: Notice }) {
       {requested ? (
         <>
           <p className="aclose__p">{n.scheduledFor ? t.rich("done.text", { date: dateTimeFull(n.scheduledFor, locale), b: (c) => <b>{c}</b> }) : t("done.textNoDate")}</p>
+          <p className="aclose__p aclose__p--muted">{t("done.final")}</p>
           <p className="aclose__p aclose__p--muted">{t("done.signedOut")}</p>
         </>
       ) : (
@@ -106,6 +110,9 @@ function ClosurePendingScreen() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // When the request was last read: the deadline is compared with it.
+  const [readAt, setReadAt] = useState(0);
+  const [expired, setExpired] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -113,6 +120,7 @@ function ClosurePendingScreen() {
       .then((r) => {
         if (!alive) return;
         setLoadErr(false);
+        setReadAt(Date.now());
         setReq(r ?? "none");
       })
       .catch(() => {
@@ -136,7 +144,10 @@ function ClosurePendingScreen() {
       endRevokedSession();
     } catch (e) {
       setErr(cannotCancel(e) ? t("pending.cannotCancel") : t("pending.cancelError"));
-      if (cannotCancel(e)) setAttempt((x) => x + 1);
+      if (cannotCancel(e)) {
+        setExpired(true);
+        setAttempt((x) => x + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -145,6 +156,7 @@ function ClosurePendingScreen() {
   const r = req && req !== "none" ? req : null;
   const status = r?.status ?? "";
   const open = status === "pending" || status === "processing";
+  const late = open && !!r && (expired || !canCancelClosure(r.scheduledFor, readAt || undefined));
   return (
     <Frame label={t("pending.title")}>
       <span className={`aclose__ic${status === "processing" ? " aclose__ic--warn" : ""}`} aria-hidden>
@@ -170,7 +182,7 @@ function ClosurePendingScreen() {
             <p className="aclose__p">{t.rich("pending.text", { date: dateTimeFull(r.scheduledFor, locale), b: (c) => <b>{c}</b> })}</p>
           ) : null}
           {r.requestedAt ? <p className="aclose__p aclose__p--muted">{t("pending.requestedAt", { date: dateTimeFull(r.requestedAt, locale) })}</p> : null}
-          <p className="aclose__p aclose__p--muted">{t("pending.restricted")}</p>
+          {late ? <p className="aclose__p">{t("pending.expiredText")}</p> : <p className="aclose__p aclose__p--muted">{t("pending.restricted")}</p>}
           {status === "processing" && r.blockers.length ? (
             <div className="aclose__blk">
               <p className="aclose__p">{t("pending.processingText")}</p>
@@ -185,7 +197,7 @@ function ClosurePendingScreen() {
         </InlineAlert>
       ) : null}
       <div className="aclose__acts">
-        {open ? (
+        {open && !late ? (
           <button type="button" className="btn btn--pri" onClick={() => void cancel()} disabled={busy} data-ai-id="account.closure.cancel">
             {busy ? t("pending.cancelling") : t("pending.cancel")}
           </button>

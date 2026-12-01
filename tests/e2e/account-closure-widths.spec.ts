@@ -81,6 +81,7 @@ for (const locale of LOCALES) {
     let n = 0;
     const routes: Routes = {
       "/clients/me": { id: "u-client", name: CLIENT.name, phone: CLIENT.phone },
+      "POST /users/me/deletion-request/otp": { status: 202, json: { verification_id: "ver-del-1", expires_in_seconds: 120, delivery_method: "sms", consent_required: true, cancellation_window_hours: 72 } },
       "POST /users/me/deletion-request": () => (++n === 1 ? { status: 409, json: { detail: { code: "account_deletion_blocked", blockers: BLOCKERS } } } : { status: 201, json: { ...REQ, status: "pending" } }),
     };
     await mockBackend(page, await signIn(page, CLIENT, routes));
@@ -93,11 +94,16 @@ for (const locale of LOCALES) {
     const dlg = '[data-ai-id="profile.account-closure"]';
     await page.locator(dlg).waitFor();
     found.push(...(await sweep(page, "dialog", dlg, [".aclose__mfoot .btn"])));
+    await page.locator('[data-ai-id="profile.account-closure.send-code"]').click();
+    await page.locator(".cslots__input").fill("123456");
     await page.locator(".aclose__agree label").click();
+    // The code step itself is swept per width in account-settings-widths.spec.ts.
     await page.locator('[data-ai-id="profile.account-closure.submit"]').click();
     await page.locator(".aclose__list").waitFor();
     found.push(...(await sweep(page, "blocked", dlg, [".aclose__mfoot .btn", ".aclose__renew"])));
     await page.locator(".aclose__mfoot .btn").last().click();
+    await page.locator(".cslots__input").fill("123456");
+    await page.locator('[data-ai-id="profile.account-closure.submit"]').click();
     await page.locator(".aclose__card").waitFor();
     found.push(...(await sweep(page, "done", ".aclose__card", [".aclose__acts .btn"])));
     expect(found).toEqual([]);

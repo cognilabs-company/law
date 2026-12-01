@@ -45,27 +45,30 @@ const BLOCKED = {
   },
 };
 
+// 2026-11-28 §5: every request carries the deletion code and the consent.
+const OK = { verificationId: "ver-1", code: "123456", consent: true };
+
 describe("account closure (§1)", () => {
-  it("sends the optional reason and keeps the server's scheduled date", async () => {
+  it("sends the code, the consent and the optional reason, and keeps the server's scheduled date", async () => {
     answer(201, REQ);
-    const r = await requestAccountClosure("  Endi kerak emas  ");
-    expect(calls[0]).toMatchObject({ method: "POST", body: { reason: "Endi kerak emas" } });
+    const r = await requestAccountClosure({ ...OK, reason: "  Endi kerak emas  " });
+    expect(calls[0]).toMatchObject({ method: "POST", body: { verification_id: "ver-1", code: "123456", consent: true, reason: "Endi kerak emas" } });
     expect(calls[0].url).toMatch(/\/users\/me\/deletion-request$/);
     expect(r.ok && r.request.scheduledFor).toBe("2026-12-27T10:00:00+00:00");
   });
 
-  it("sends an empty body without a reason and cuts a reason to 500 characters", async () => {
+  it("leaves out an empty reason and cuts a reason to 500 characters", async () => {
     answer(200, REQ);
-    await requestAccountClosure("");
-    expect(calls[0].body).toEqual({});
+    await requestAccountClosure({ ...OK, reason: "" });
+    expect(calls[0].body).toEqual({ verification_id: "ver-1", code: "123456", consent: true });
     answer(200, REQ);
-    await requestAccountClosure("x".repeat(600));
+    await requestAccountClosure({ ...OK, reason: "x".repeat(600) });
     expect((calls[0].body as { reason: string }).reason).toHaveLength(500);
   });
 
   it("a 409 is never a sent request: every blocker comes back", async () => {
     answer(409, BLOCKED);
-    const r = await requestAccountClosure();
+    const r = await requestAccountClosure(OK);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.blockers.map((b) => b.kind)).toEqual(["active_order", "active_subscription", "financial_obligation"]);
@@ -75,7 +78,7 @@ describe("account closure (§1)", () => {
 
   it("other failures still throw", async () => {
     answer(500, { detail: "boom" });
-    await expect(requestAccountClosure()).rejects.toBeInstanceOf(ApiError);
+    await expect(requestAccountClosure(OK)).rejects.toBeInstanceOf(ApiError);
     expect(blockedOf(new ApiError(409, "x", undefined, { code: "something_else", data: { detail: { code: "something_else" } } }))).toBeNull();
   });
 

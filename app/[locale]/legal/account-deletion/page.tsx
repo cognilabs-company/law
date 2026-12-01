@@ -3,7 +3,6 @@ import { setRequestLocale } from "next-intl/server";
 
 type Props = { params: Promise<{ locale: string }> };
 
-const PROCESS_DAYS = "30";
 const KEEP_YEARS = "3";
 const EMAIL = "zyovuddnov1@gmail.com";
 
@@ -28,8 +27,8 @@ const COPY: Record<string, Copy> = {
     how: "Hisobni o'chirishni so'rash",
     steps: [
       "Ilovaga yoki saytga kiring, Profil → Xavfsizlik bo'limida «Hisobni yopish» tugmasini bosing.",
-      "Ogohlantirishni o'qing, tasdiqlang va so'rov yuboring. Sababini yozish ixtiyoriy.",
-      `So'rovdan keyin kutish muddati boshlanadi (hozirda ${PROCESS_DAYS} kun). Aniq yopilish sanasi ilovada ko'rsatiladi; shu vaqtgacha qayta kirib, so'rovni bekor qilishingiz mumkin.`,
+      "Ogohlantirishni o'qing va tasdiqlash kodini oling. Kodni kiriting, roziligingizni belgilang va so'rovni yuboring. Sababini yozish ixtiyoriy.",
+      "Hisobingizni o'chirish so'rovi tasdiqlangach, uni 3 kun ichida bekor qilishingiz mumkin. Muddat tugagach, hisobga kirish va uni qayta tiklash imkoni bo'lmaydi. Aniq muddat ilovada ko'rsatiladi.",
       `Hisobingizga kira olmasangiz, ${EMAIL} manziliga «Hisobni o'chirish» mavzusida xat yuboring va hisob ro'yxatdan o'tgan telefon raqamini ko'rsating.`,
     ],
     deleted: "Nima o'chiriladi",
@@ -53,8 +52,8 @@ const COPY: Record<string, Copy> = {
     how: "Как запросить удаление",
     steps: [
       "Войдите в приложение или на сайт и нажмите «Закрыть аккаунт» в разделе Профиль → Безопасность.",
-      "Прочитайте предупреждение, подтвердите и отправьте запрос. Причину указывать не обязательно.",
-      `После запроса начинается срок ожидания (сейчас ${PROCESS_DAYS} дней). Точная дата закрытия показывается в приложении; до неё можно войти снова и отменить запрос.`,
+      "Прочитайте предупреждение и получите код подтверждения. Введите код, отметьте согласие и отправьте запрос. Причину указывать не обязательно.",
+      "После подтверждения запроса на удаление у вас будет 3 дня, чтобы его отменить. По истечении этого срока войти в аккаунт или восстановить его будет невозможно. Точный срок показывается в приложении.",
       `Если войти в аккаунт не получается, напишите на ${EMAIL} с темой «Удаление аккаунта» и укажите номер телефона, на который зарегистрирован аккаунт.`,
     ],
     deleted: "Что удаляется",
@@ -78,8 +77,8 @@ const COPY: Record<string, Copy> = {
     how: "How to request deletion",
     steps: [
       "Sign in to the app or the website and press “Close account” under Profile → Security.",
-      "Read the notice, confirm and send the request. Giving a reason is optional.",
-      `A waiting period starts after the request (currently ${PROCESS_DAYS} days). The exact closing date is shown in the app; until then you can sign in again and cancel the request.`,
+      "Read the notice and get a confirmation code. Enter the code, tick the consent box and send the request. Giving a reason is optional.",
+      "After confirming your account deletion request, you have 3 days to cancel it. After that deadline, you will no longer be able to sign in or restore the account. The exact deadline is shown in the app.",
       `If you cannot sign in, email ${EMAIL} with the subject “Account deletion” and state the phone number your account is registered with.`,
     ],
     deleted: "What is deleted",

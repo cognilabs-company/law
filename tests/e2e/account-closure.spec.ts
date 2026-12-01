@@ -8,6 +8,8 @@ import { ADVOCATE, CLIENT, mockBackend, signIn, type Routes } from "./mock";
 // 1–30 minute response deadlines. Every write is mocked.
 
 const REQ = { id: "req-1", requested: true, status: "pending", created_at: "2026-11-27T10:00:00Z", requested_at: "2026-11-27T10:00:00Z", scheduled_for: "2026-12-27T10:00:00+00:00", blockers: [] };
+// 2026-11-28 §5: the request needs a deletion code first.
+const OTP = { "POST /users/me/deletion-request/otp": { status: 202, json: { verification_id: "ver-del-1", expires_in_seconds: 120, delivery_method: "sms", consent_required: true, cancellation_window_hours: 72 } } };
 const CLIENT_ME = { "/clients/me": { id: "u-client", name: CLIENT.name, phone: CLIENT.phone } };
 
 // After signIn (its init script writes the session on every load).
@@ -21,22 +23,26 @@ const ADV_PROFILE = { "/lawyers/me": { user_id: "u-adv", name: "Test Advokat", s
 
 const storedSession = (page: Page) => page.evaluate(() => localStorage.getItem("lexgo_session"));
 
-test("client: closing asks for confirmation, then signs out and shows the server's date", async ({ page }) => {
-  const mock = await mockBackend(page, await signIn(page, CLIENT, { ...CLIENT_ME, "POST /users/me/deletion-request": { status: 201, json: REQ } }));
+test("client: closing asks for a code and consent, then signs out and shows the server's date", async ({ page }) => {
+  const mock = await mockBackend(page, await signIn(page, CLIENT, { ...CLIENT_ME, ...OTP, "POST /users/me/deletion-request": { status: 201, json: REQ } }));
   await page.goto("/uz/portal/client/profile?tab=security");
   const card = page.locator(".accdata");
   await card.getByRole("button", { name: "Hisobni yopish" }).click();
   const dlg = page.getByRole("dialog", { name: "Hisobni yopish" });
   await expect(dlg).toContainText("Bu so'rov hech qanday pulni avtomatik qaytarmaydi.");
+  await expect(dlg).toContainText("uni 3 kun ichida bekor qilishingiz mumkin");
   await expect(dlg.getByRole("link", { name: "Maxfiylik siyosati" })).toHaveAttribute("href", "/uz/legal/privacy");
-  const submit = dlg.getByRole("button", { name: "Yopishni so'rash" });
-  await expect(submit).toBeDisabled();
   await dlg.getByLabel("Sababi (ixtiyoriy)").fill("Endi kerak emas");
-  await dlg.getByText("Yuqoridagilarni o'qidim").click();
+  await dlg.getByRole("button", { name: "Tasdiqlash kodini yuborish" }).click();
+  const submit = dlg.getByRole("button", { name: "O'chirishni tasdiqlash" });
+  await expect(submit).toBeDisabled();
+  await dlg.locator(".cslots__input").fill("123456");
+  await expect(submit).toBeDisabled();
+  await dlg.getByText("Hisobim o'chirilishiga roziman").click();
   await submit.click();
   await expect(page.getByRole("heading", { name: "So'rovingiz qabul qilindi" })).toBeVisible();
   await expect(page.locator(".aclose")).toContainText("27 Dek 2026");
-  expect(mock.calls.find((c) => c.method === "POST" && c.path === "/users/me/deletion-request")?.body).toEqual({ reason: "Endi kerak emas" });
+  expect(mock.calls.find((c) => c.method === "POST" && c.path === "/users/me/deletion-request")?.body).toEqual({ verification_id: "ver-del-1", code: "123456", consent: true, reason: "Endi kerak emas" });
   expect(await storedSession(page)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("lexgo_token"))).toBeNull();
   // Nothing more goes out under the revoked token.
@@ -62,12 +68,11 @@ test("client: a 409 lists every blocker, renewal is turned off separately, nothi
       },
     },
   };
-  const mock = await mockBackend(page, await signIn(page, CLIENT, { ...CLIENT_ME, "POST /users/me/deletion-request": blocked, "POST /users/me/deletion-request/auto-renew": { auto_renew: false, updated: 1 } }));
+  const mock = await mockBackend(page, await signIn(page, CLIENT, { ...CLIENT_ME, "POST /users/me/deletion-request/otp": blocked, "POST /users/me/deletion-request/auto-renew": { auto_renew: false, updated: 1 } }));
   await page.goto("/ru/portal/client/profile?tab=security");
   await page.locator(".accdata").getByRole("button", { name: "Закрыть аккаунт" }).click();
-  const dlg = page.getByRole("dialog");
-  await dlg.getByText("Я прочитал(а) это").click();
-  await dlg.getByRole("button", { name: "Запросить закрытие" }).click();
+  const dlg = page.locator('[role="dialog"][data-ai-id="profile.account-closure"]');
+  await dlg.getByRole("button", { name: "Отправить код подтверждения" }).click();
   await expect(dlg.getByRole("heading", { name: "Пока закрыть аккаунт нельзя" })).toBeVisible();
   const list = dlg.locator(".aclose__list li");
   await expect(list).toHaveCount(3);
@@ -79,7 +84,8 @@ test("client: a 409 lists every blocker, renewal is turned off separately, nothi
   await page.getByRole("dialog", { name: "Отключить автопродление?" }).getByRole("button", { name: "Да, отключить" }).click();
   await expect(dlg.getByRole("button", { name: "Отключить автопродление" })).toHaveCount(0);
   expect(mock.count("POST", /^\/users\/me\/deletion-request\/auto-renew$/)).toBe(1);
-  // Still signed in, still the profile.
+  // Still signed in, still the profile; no request was sent.
+  expect(mock.count("POST", /^\/users\/me\/deletion-request$/)).toBe(0);
   expect(await storedSession(page)).not.toBeNull();
   await expect(page.getByRole("heading", { name: "Запрос принят" })).toHaveCount(0);
 });
