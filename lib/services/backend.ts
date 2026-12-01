@@ -11,6 +11,7 @@ import { mimeFromName } from "@/lib/download";
 import { sellerTrustOf, type RatingStatus } from "./trust";
 import { gatedPhone, phoneGateOf } from "./clientPhone";
 import { getToken } from "@/lib/client";
+import { deviceFields } from "@/lib/deviceIdentity";
 import { track } from "@/lib/productAnalytics";
 import type { ProfessionalProfile } from "@/lib/types";
 import { DEFAULT_OTP_DELIVERY, otpDeliveryOf, type OtpDeliveryMethod } from "@/lib/otpDelivery";
@@ -293,7 +294,7 @@ export async function registerVerify(verificationId: string, code: string): Prom
   try {
     raw = await http("/auth/register/verify", {
       method: "POST",
-      body: JSON.stringify({ verification_id: verificationId, code }),
+      body: JSON.stringify({ verification_id: verificationId, code, ...deviceFields() }),
     });
   } catch (e) {
     if (e instanceof ApiError && e.status === 428) return { loginRequired: true, message: errDetail(e) };
@@ -355,7 +356,7 @@ export async function apiLogin(phone: string, password: string): Promise<LoginRe
     res = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, password }),
+      body: JSON.stringify({ phone, password, ...deviceFields() }),
     });
   } catch {
     throw new ApiError(0, "network_error");
@@ -367,10 +368,11 @@ export async function apiLogin(phone: string, password: string): Promise<LoginRe
   return normAuth(body);
 }
 
-// Second step of a 2FA login: exchange the challenge code for tokens.
+// Second step of a 2FA login: exchange the challenge code for tokens. The
+// same device fields as the login go along (2026-11-28 §2).
 export async function loginVerify2fa(verificationId: string, code: string): Promise<AuthResult> {
   return normAuth(
-    await http("/auth/login/2fa", { method: "POST", body: JSON.stringify({ verification_id: verificationId, code }) }),
+    await http("/auth/login/2fa", { method: "POST", body: JSON.stringify({ verification_id: verificationId, code, ...deviceFields() }) }),
   );
 }
 
