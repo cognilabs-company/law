@@ -33,7 +33,7 @@ import Select, { type Option } from "@/components/Select";
 import TimePicker from "@/components/TimePicker";
 import { dateOnly } from "@/lib/date";
 import { ApiError, contactBlockedOf } from "@/lib/http";
-import { getMyAvailability, putMyAvailability, enabledDays, weeklyFrom, DEFAULT_DEADLINES, type ResponseDeadlines } from "@/lib/services/availability";
+import { getMyAvailability, putMyAvailability, enabledDays, weeklyFrom, parseDeadline, deadlineErrorField, DEADLINE_KEYS, DEADLINE_MIN, DEADLINE_MAX, DEFAULT_DEADLINES, type DeadlineKey, type ResponseDeadlines } from "@/lib/services/availability";
 import TwoFactorCard from "@/components/portal/TwoFactorCard";
 import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
 import RatingBreakdown from "@/components/marketplace/RatingBreakdown";
@@ -179,6 +179,15 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
   // (GET/PUT /lawyers/me/availability); the browser copy is only a fallback.
   const [deadlines, setDeadlines] = useState<ResponseDeadlines>(DEFAULT_DEADLINES);
   const [availSource, setAvailSource] = useState<"default" | "custom" | "local">("local");
+  // 24/7 and the date exceptions as the server has them: PUT replaces the
+  // whole definition, so the exceptions read here are always sent back.
+  const [alwaysOn, setAlwaysOn] = useState(false);
+  const [savedAlwaysOn, setSavedAlwaysOn] = useState(false);
+  const [availExtra, setAvailExtra] = useState<{ timezone: string; exceptions: Record<string, unknown>[] }>({ timezone: "Asia/Tashkent", exceptions: [] });
+  // Deadlines as typed (validated on save: whole minutes, 1..30) and their errors.
+  const [dlText, setDlText] = useState<Record<DeadlineKey, string>>({ manual: String(DEFAULT_DEADLINES.manual), auto: String(DEFAULT_DEADLINES.auto), sos: String(DEFAULT_DEADLINES.sos) });
+  const [dlErr, setDlErr] = useState<Partial<Record<DeadlineKey, boolean>>>({});
+  const dlFrom = (x: ResponseDeadlines) => ({ manual: String(x.manual), auto: String(x.auto), sos: String(x.sos) });
   useEffect(() => {
     let alive = true;
     const h = setTimeout(() => {
@@ -195,6 +204,10 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
         setD((x) => ({ ...x, ...hours }));
         setSaved((x) => ({ ...x, ...hours }));
         setDeadlines(a.deadlines);
+        setDlText(dlFrom(a.deadlines));
+        setAlwaysOn(a.alwaysAvailable);
+        setSavedAlwaysOn(a.alwaysAvailable);
+        setAvailExtra({ timezone: a.timezone, exceptions: a.exceptions });
         setAvailSource(a.source);
       })
       .catch(() => { /* older backend: keep the browser copy */ });
@@ -238,6 +251,17 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     const won = (d.stats?.fullyWonCases || 0) + (d.stats?.partiallyWonCases || 0);
     if ((d.stats?.totalCases ?? 0) < won) { setNote({ ok: false, msg: t("statsError") }); return; }
     if (d.hourlyPrice && (d.hourlyPrice < quote.min || d.hourlyPrice > quote.max)) { setNote({ ok: false, msg: tp("priceRange", { min: fmtUzs(quote.min), max: fmtUzs(quote.max) }) }); return; }
+    let nextDeadlines = deadlines;
+    if (section === "hours") {
+      const parsed = { manual: parseDeadline(dlText.manual), auto: parseDeadline(dlText.auto), sos: parseDeadline(dlText.sos) };
+      const bad = Object.fromEntries(DEADLINE_KEYS.filter((k) => parsed[k] === null).map((k) => [k, true]));
+      setDlErr(bad);
+      if (Object.keys(bad).length) {
+        setNote({ ok: false, msg: tp("dlInvalid", { min: DEADLINE_MIN, max: DEADLINE_MAX }) });
+        return;
+      }
+      nextDeadlines = { manual: parsed.manual as number, auto: parsed.auto as number, sos: parsed.sos as number };
+    }
     setBusy(true);
     setNote(null);
     try {
@@ -254,9 +278,20 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
       writeVacation(uid, vacation);
       if (section === "hours") {
         try {
-          const a = await putMyAvailability({ weekly: weeklyFrom(d.workDays, d.workFrom, d.workTo), deadlines });
+          const a = await putMyAvailability({ timezone: availExtra.timezone, alwaysAvailable: alwaysOn, weekly: weeklyFrom(d.workDays, d.workFrom, d.workTo), exceptions: availExtra.exceptions, deadlines: nextDeadlines });
           setAvailSource(a.source);
+          setDeadlines(a.deadlines);
+          setDlText(dlFrom(a.deadlines));
+          setAlwaysOn(a.alwaysAvailable);
+          setSavedAlwaysOn(a.alwaysAvailable);
+          setAvailExtra({ timezone: a.timezone, exceptions: a.exceptions });
         } catch (e) {
+          const field = deadlineErrorField(e);
+          if (field) {
+            setDlErr(field === "any" ? { manual: true, auto: true, sos: true } : { [field]: true });
+            setNote({ ok: false, msg: tp("dlInvalid", { min: DEADLINE_MIN, max: DEADLINE_MAX }) });
+            return;
+          }
           if (!(e instanceof ApiError && (e.status === 403 || e.status === 404 || e.status === 405))) throw e;
         }
       }
@@ -274,7 +309,7 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
       setBusy(false);
     }
   }
-  function cancel() { setD(saved); setVacation(readVacation(uid)); setNote(null); setTried(false); setSection(null); }
+  function cancel() { setD(saved); setVacation(readVacation(uid)); setAlwaysOn(savedAlwaysOn); setDlText(dlFrom(deadlines)); setDlErr({}); setNote(null); setTried(false); setSection(null); }
 
   async function verify() {
     if (vbusy) return;
@@ -465,7 +500,7 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
   const pHours = panel("hours", ico(IconClock), tp("hours"),
     <>
       {kv([
-        [tr("advocate.expertise.hours"), <span className="pdays" key="days">{WEEK_DAYS.map((k) => <i key={k} className={d.workDays.includes(k) ? "on" : ""}>{dayLabel(k)}</i>)}<em>{d.workFrom}–{d.workTo}</em></span>],
+        [tr("advocate.expertise.hours"), alwaysOn ? <span className="pdays" key="days"><i className="on">{tp("always")}</i><em>{tp("alwaysShort")}</em></span> : <span className="pdays" key="days">{WEEK_DAYS.map((k) => <i key={k} className={d.workDays.includes(k) ? "on" : ""}>{dayLabel(k)}</i>)}<em>{d.workFrom}–{d.workTo}</em></span>],
         [tp("vacation"), <span key="vac" className={`pstate ${vacation ? "pstate--off" : "pstate--on"}`}>{vacation ? <IconSun /> : <IconCheck />}{vacation ? tp("vacationOn") : tp("vacationOff")}</span>],
         [tp("deadlines"), <span key="dl" className="pdays"><i className="on">{tp("dlManual", { n: deadlines.manual })}</i><i className="on">{tp("dlAuto", { n: deadlines.auto })}</i><i className="on">{tp("dlSos", { n: deadlines.sos })}</i></span>],
       ])}
@@ -473,20 +508,37 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
       {vacation ? <p className="anote anote--err" style={{ marginTop: 10 }}>{tp("vacationNote")}</p> : null}
     </>,
     <div className="cform" style={{ maxWidth: "none" }}>
-      <div>
-        <label>{tr("advocate.expertise.hours")}</label>
-        <ChipMulti options={WEEK_DAYS.map((k) => ({ value: k, label: dayLabel(k) }))} value={d.workDays} onChange={(v) => set({ workDays: v })} />
-      </div>
-      <div className="cform__row2">
-        <div><label>{tr("advocate.expertise.from")}</label><TimePicker value={d.workFrom} onChange={(v) => set({ workFrom: v })} placeholder="09:00" ariaLabel={tr("advocate.expertise.from")} step={15} /></div>
-        <div><label>{tr("advocate.expertise.to")}</label><TimePicker value={d.workTo} onChange={(v) => set({ workTo: v })} placeholder="18:00" ariaLabel={tr("advocate.expertise.to")} step={15} /></div>
-      </div>
+      <label className={`vac${alwaysOn ? " on" : ""}`} style={{ justifySelf: "start" }} data-ai-id="profile.work-hours.always">
+        <input type="checkbox" checked={alwaysOn} onChange={(e) => setAlwaysOn(e.target.checked)} />
+        <IconClock />{tp("alwaysLabel")}
+      </label>
+      <p className="rf__hint" style={{ marginTop: -6 }}>{alwaysOn ? tp("alwaysHint") : tp("alwaysOffHint")}</p>
+      {alwaysOn ? null : (
+        <>
+          <div>
+            <label>{tr("advocate.expertise.hours")}</label>
+            <ChipMulti options={WEEK_DAYS.map((k) => ({ value: k, label: dayLabel(k) }))} value={d.workDays} onChange={(v) => set({ workDays: v })} />
+          </div>
+          <div className="cform__row2">
+            <div><label>{tr("advocate.expertise.from")}</label><TimePicker value={d.workFrom} onChange={(v) => set({ workFrom: v })} placeholder="09:00" ariaLabel={tr("advocate.expertise.from")} step={15} /></div>
+            <div><label>{tr("advocate.expertise.to")}</label><TimePicker value={d.workTo} onChange={(v) => set({ workTo: v })} placeholder="18:00" ariaLabel={tr("advocate.expertise.to")} step={15} /></div>
+          </div>
+        </>
+      )}
+      {availExtra.exceptions.length ? <p className="rf__hint">{tp("exceptionsKept", { n: availExtra.exceptions.length })}</p> : null}
       <div>
         <label>{tp("deadlines")}</label>
         <div className="cform__row3">
-          <div><label>{tp("dlManualLabel")}</label><input type="number" min={1} max={1440} value={deadlines.manual} onChange={(e) => setDeadlines((x) => ({ ...x, manual: Math.max(1, Math.min(1440, parseInt(e.target.value || "30", 10) || 30)) }))} /></div>
-          <div><label>{tp("dlAutoLabel")}</label><input type="number" min={1} max={1440} value={deadlines.auto} onChange={(e) => setDeadlines((x) => ({ ...x, auto: Math.max(1, Math.min(1440, parseInt(e.target.value || "15", 10) || 15)) }))} /></div>
-          <div><label>{tp("dlSosLabel")}</label><input type="number" min={1} max={1440} value={deadlines.sos} onChange={(e) => setDeadlines((x) => ({ ...x, sos: Math.max(1, Math.min(1440, parseInt(e.target.value || "5", 10) || 5)) }))} /></div>
+          {DEADLINE_KEYS.map((k) => {
+            const label = tp(k === "manual" ? "dlManualLabel" : k === "auto" ? "dlAutoLabel" : "dlSosLabel");
+            return (
+              <div key={k}>
+                <label htmlFor={`spe-dl-${k}`}>{label}</label>
+                <input id={`spe-dl-${k}`} type="number" inputMode="numeric" min={DEADLINE_MIN} max={DEADLINE_MAX} step={1} value={dlText[k]} aria-invalid={dlErr[k] || undefined} aria-describedby={dlErr[k] ? `spe-dl-${k}-e` : undefined} onChange={(e) => { const v = e.target.value; setDlText((x) => ({ ...x, [k]: v })); setDlErr((x) => ({ ...x, [k]: false })); }} data-ai-id={`profile.work-hours.deadline.${k}`} />
+                {dlErr[k] ? <p className="rf__err" id={`spe-dl-${k}-e`} role="alert">{tp("dlFieldInvalid", { min: DEADLINE_MIN, max: DEADLINE_MAX })}</p> : null}
+              </div>
+            );
+          })}
         </div>
         <p className="rf__hint">{tp("deadlinesHint")}</p>
       </div>
