@@ -160,25 +160,49 @@ export async function apiLogout(refreshToken?: string, accessToken?: string): Pr
     /* offline — nothing more to do */
   }
 }
-// current: undefined when the row carries no "this device" flag at all.
-export type UserSession = { id: string; deviceLabel: string; ip: string; status: string; lastUsedAt: string; expiresAt: string; current?: boolean };
-export async function listSessions(): Promise<UserSession[]> {
-  return listFrom(await http("/auth/sessions"), "items", "data", "sessions").map((x) => {
-    const d = asDict(x);
-    const cur = d.current ?? d.is_current ?? d.this_device ?? d.is_this_device;
-    return {
-      id: asStr(d.id),
-      deviceLabel: asStr(d.device_label ?? d.device) || "",
-      ip: asStr(d.ip ?? d.ip_address),
-      status: asStr(d.status, "active"),
-      lastUsedAt: asStr(d.last_used_at ?? d.last_active),
-      expiresAt: asStr(d.expires_at),
-      current: cur == null ? undefined : Boolean(cur),
-    };
-  });
+// GET /auth/sessions lists active, unexpired DEVICES (2026-11-28 §2): one
+// row per device the user signed in on, grouped by the device_id the client
+// sent, its `id` the representative session to revoke. deviceLabel is what
+// a row is called (device_name, else device_label); the IP is secondary and
+// never the row's identity. current: undefined when the row carries no
+// "this device" flag at all. identitySource "session_family" marks an older
+// sign-in that never sent a device id.
+export type UserSession = {
+  id: string;
+  deviceLabel: string;
+  ip: string;
+  status: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  createdAt: string;
+  current?: boolean;
+  sessionCount: number;
+  identitySource: string;
+};
+export function normSession(x: unknown): UserSession {
+  const d = asDict(x);
+  const cur = d.is_current ?? d.current ?? d.this_device ?? d.is_this_device;
+  const name = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  return {
+    id: asStr(d.id),
+    deviceLabel: name(d.device_name) || name(d.device_label) || name(d.device),
+    ip: asStr(d.ip ?? d.ip_address),
+    status: asStr(d.status, "active"),
+    lastUsedAt: asStr(d.last_used_at ?? d.last_active),
+    expiresAt: asStr(d.expires_at),
+    createdAt: asStr(d.created_at),
+    current: cur == null ? undefined : Boolean(cur),
+    sessionCount: asNum(d.session_count) || 1,
+    identitySource: asStr(d.identity_source),
+  };
 }
+export async function listSessions(): Promise<UserSession[]> {
+  return listFrom(await http("/auth/sessions"), "items", "data", "sessions").map(normSession);
+}
+// Revokes every active session of that device (its trusted-device access and
+// push registrations too); another user's id answers 404.
 export async function revokeSession(id: string): Promise<void> {
-  await http(`/auth/sessions/${id}`, { method: "DELETE" });
+  await http(`/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 // ── OTP challenges ────────────────────────────────────────────────
@@ -5231,9 +5255,8 @@ function normActivity(v: unknown): ActivityEntry {
     meta: d.meta && typeof d.meta === "object" && !Array.isArray(d.meta) ? (d.meta as Record<string, unknown>) : undefined,
   };
 }
-export async function listMyActivity(): Promise<ActivityEntry[]> {
-  return listFrom(await http("/users/me/activity"), "items", "data", "logs").map(normActivity);
-}
+// The user's own activity journal (paged, with field changes) lives in
+// lib/services/accountActivity.ts (2026-11-28 §4).
 
 // ── SOS / emergency legal help ────────────────────────────────────
 export type SosRequest = {
@@ -6339,10 +6362,9 @@ export async function listB2bTasks(): Promise<WorkTask[]> {
   return listFrom(await http("/b2b/tasks"), "items", "data", "tasks").map(normTask);
 }
 
-// ── Security events / 2FA ─────────────────────────────────────────
-export async function listSecurityEvents(): Promise<ActivityEntry[]> {
-  return listFrom(await http("/auth/security-events"), "items", "data", "events").map(normActivity);
-}
+// ── 2FA ───────────────────────────────────────────────────────────
+// The sign-in history (GET /auth/login-history, formerly "security events")
+// lives in lib/services/accountActivity.ts (2026-11-28 §3).
 // SMS/OTP-based 2FA. start → OTP to phone; verify → enable. DELETE → disable.
 export type TwoFactorStart = OtpChallenge;
 export async function start2fa(): Promise<TwoFactorStart> {

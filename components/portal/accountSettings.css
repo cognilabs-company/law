@@ -1,0 +1,76 @@
+/* Account settings panels (2026-11-28): active devices, login history and
+   the activity journal. They sit in the profile's .ppanel cards and reuse the
+   dashboard's chip rows (.creq.pf-row in profile1920.css); this file only adds
+   what those rows do not have. Fallbacks keep the admin / call-centre
+   profiles (no .portal.lx) readable. */
+
+.acs .ppanel__note{margin:-4px 0 12px;font-size:.88rem;line-height:1.55;color:var(--lx-gray,#5b6578)}
+.acs .acs-list{list-style:none;padding:0}
+.acs .acs-dev__name{min-width:0;overflow-wrap:anywhere}
+.acs .creq__m > .acs-dev__ip{font-size:.76rem;line-height:1.4;color:var(--lx-gray,#5b6578);opacity:.85;overflow-wrap:anywhere}
+.acs .acs-more{margin-top:12px}
+
+/* status pill: ok / failed */
+.acs .acs-st{
+  display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;
+  font-size:.74rem;font-weight:600;font-style:normal;white-space:nowrap;
+  background:var(--lx-ok-bg,#E7F6EE);color:var(--lx-ok,#0E7A55);
+}
+.acs .acs-st--err{background:var(--lx-err-bg,#FDECEC);color:var(--lx-err,#C0362C)}
+.acs .acs-login.is-failed .pf-row__ic{color:var(--lx-err,#C0362C)}
+
+/* ── the journal: day → time → card ──────────────────────── */
+.acs .ajr{display:grid;gap:18px;container:ajr / inline-size}
+.acs .ajr__day{display:grid;gap:10px;margin:0}
+.acs .ajr__dayh{margin:0;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--lx-gray,#5b6578)}
+.acs .ajr__list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.acs .ajr__item{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;min-width:0}
+.acs .ajr__time{padding-top:15px;font-size:.84rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--lx-ink,#0b1b33)}
+.acs .ajr__card{
+  display:grid;gap:4px;min-width:0;padding:14px 16px;border-radius:16px;
+  background:var(--lx-chip,#F1F5FB);color:var(--lx-ink,#0b1b33);
+}
+.acs .ajr__head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.acs .ajr__head:empty{display:none}
+.acs .ajr__sec{
+  display:inline-flex;align-items:center;min-height:24px;max-width:100%;padding:2px 10px;border-radius:999px;
+  background:var(--lx-card,#fff);box-shadow:inset 0 0 0 1px var(--lx-line,#E3E9F2);
+  font-size:.74rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere;
+}
+.acs .ajr__title{font-size:.96rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.acs .ajr__desc{font-size:.82rem;line-height:1.45;color:var(--lx-gray,#5b6578);overflow-wrap:anywhere}
+.acs .ajr__item.is-failed .ajr__title{color:var(--lx-err,#C0362C)}
+
+.acs .ajr__more{
+  justify-self:start;display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:4px 0;border:0;background:none;
+  font:inherit;font-size:.84rem;font-weight:600;color:var(--lx-blue,#1665D8);cursor:pointer;text-align:left;
+}
+.acs .ajr__more svg{width:16px;height:16px;flex:none;transition:transform .15s}
+.acs .ajr__more[aria-expanded="true"] svg{transform:rotate(180deg)}
+.acs .ajr__more:focus-visible{outline:3px solid var(--lx-blue,#1665D8);outline-offset:2px;border-radius:6px}
+
+/* Before / After: label | before | after on a wide card, stacked on a narrow one */
+.acs .ajr__chg{display:grid;gap:8px;margin:6px 0 0;padding:0}
+.acs .ajr__row{
+  display:grid;grid-template-columns:minmax(110px,.8fr) minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:start;
+  padding:10px 12px;border-radius:12px;background:var(--lx-card,#fff);box-shadow:inset 0 0 0 1px var(--lx-line,#E3E9F2);min-width:0;
+}
+.acs .ajr__lbl{font-size:.84rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.acs .ajr__was,.acs .ajr__now{display:grid;gap:2px;margin:0;min-width:0}
+.acs .ajr__was small,.acs .ajr__now small{font-size:.7rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--lx-gray,#5b6578)}
+.acs .ajr__was span,.acs .ajr__now span{font-size:.86rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
+.acs .ajr__was span{color:var(--lx-gray,#5b6578);text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+.acs .ajr__now span{color:var(--lx-ink,#0b1b33);font-weight:600}
+
+.acs .ajr__foot{display:grid;justify-items:center;gap:8px}
+.acs .ajr__err{margin:0;font-size:.84rem;color:var(--lx-err,#C0362C)}
+
+@container ajr (max-width:560px){
+  .acs .ajr__row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .acs .ajr__lbl{grid-column:1 / -1}
+}
+@container ajr (max-width:360px){
+  .acs .ajr__item{grid-template-columns:minmax(0,1fr);gap:4px}
+  .acs .ajr__time{padding:0}
+  .acs .ajr__row{grid-template-columns:minmax(0,1fr)}
+}

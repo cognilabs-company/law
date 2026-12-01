@@ -7,10 +7,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { requiresTwoFactor, useAuth } from "@/lib/auth";
 import { contactBlockedOf } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
-import { dateOnly, shortDateTime } from "@/lib/date";
+import { shortDateTime } from "@/lib/date";
 import { useRegionOptions } from "@/lib/useRegions";
 import { scoreCompleteness } from "@/lib/services/registration";
-import { disable2fa, enableTotp, getClientProfile, getSellerCabinet, getMyLawyer, getNotificationPreferences, listMyActivity, listSecurityEvents, listSessions, NOTIF_KEYS, requestVerification, revokeSession, setupTotp, start2fa, startTelegramLink, updateClientProfile, updateNotificationPreferences, upsertMyLawyer, verify2fa, type ActivityEntry, type NotifPrefs, type TotpSetup, type UserSession } from "@/lib/services/backend";
+import { disable2fa, enableTotp, getClientProfile, getSellerCabinet, getMyLawyer, getNotificationPreferences, listSessions, NOTIF_KEYS, requestVerification, revokeSession, setupTotp, start2fa, startTelegramLink, updateClientProfile, updateNotificationPreferences, upsertMyLawyer, verify2fa, type NotifPrefs, type TotpSetup, type UserSession } from "@/lib/services/backend";
 import { enabledDays, getMyAvailability, putMyAvailability, weeklyFrom, DEFAULT_DEADLINES, type ResponseDeadlines } from "@/lib/services/availability";
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
 import type { ProfessionalProfile } from "@/lib/types";
@@ -18,6 +18,7 @@ import { verificationStatusOf } from "@/lib/services/advocatePractice";
 import { IconAward, IconBell, IconBriefcase, IconClock, IconCopy, IconDownload, IconExternal, IconHistory, IconLock, IconSend, IconShieldCheck, IconSun, IconTrash, IconUser } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
 import AccountClosureDialog from "@/components/account/AccountClosureDialog";
+import { formatChangeValue, isFailedLogin, listLoginHistory, listMyActivityPage, type JournalEntry, type LoginEvent } from "@/lib/services/accountActivity";
 import { App, Avatar, Btn, Check, Empty, Field, Group, Input, Loading, Progress, Select, SettingRow, Sidebar, Tag, TextArea, Toggle, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
 import { TimeField } from "../kit/pickers";
 import type { NativeProps } from "../native";
@@ -427,18 +428,33 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [link, setLink] = useState("");
+  const tdev = useTranslations("accountSettings.devices");
+  const tlog = useTranslations("accountSettings.loginHistory");
+  const tj = useTranslations("accountSettings.journal");
   const [sessions, setSessions] = useState<UserSession[] | null>(null);
-  const [events, setEvents] = useState<ActivityEntry[] | null>(null);
+  const [logins, setLogins] = useState<LoginEvent[] | null>(null);
+  const [events, setEvents] = useState<JournalEntry[] | null>(null);
   useEffect(() => {
     let alive = true;
     listSessions()
       .then((l) => alive && setSessions(l))
       .catch(() => alive && setSessions([]));
-    Promise.all([listSecurityEvents().catch(() => [] as ActivityEntry[]), listMyActivity().catch(() => [] as ActivityEntry[])]).then(([a, b]) => alive && setEvents([...a, ...b].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, 40)));
+    listLoginHistory()
+      .then((l) => alive && setLogins(l.slice(0, 20)))
+      .catch(() => alive && setLogins([]));
+    listMyActivityPage(0, 40)
+      .then((p) => alive && setEvents(p.items))
+      .catch(() => alive && setEvents([]));
     return () => {
       alive = false;
     };
   }, []);
+  // 2026-11-28 §3–4: a sign-in in the reader's words; an activity row as
+  // section · changed fields (before → after) · time, never raw records.
+  const loginTitle = (e: LoginEvent) => (tlog.has(`types.${e.type}`) ? tlog(`types.${e.type}`) : locale === "uz" && e.title ? e.title : isFailedLogin(e) ? tlog("types.login_failed") : e.title || tlog("types.login"));
+  const changeWords = { yes: tj("yes"), no: tj("no") };
+  const changeLine = (e: JournalEntry) => e.changes.map((c) => `${c.label || c.field}: ${formatChangeValue(c.before, changeWords)} → ${formatChangeValue(c.after, changeWords)}`).join("; ");
+  const eventTitle = (e: JournalEntry) => (locale === "uz" && e.title ? e.title : tj.has(`actions.${e.action}`) ? tj(`actions.${e.action}`) : e.title || e.action || "—");
   const done = (method: string) => {
     update({ twoFactorEnabled: true, twoFactorMethod: method });
     setStage("");
@@ -582,14 +598,14 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
           )}
         </SettingRow>
       </Group>
-      <Group title={ta("sessions")}>
+      <Group title={tdev("title")}>
         {sessions === null ? (
-          <Loading label={ta("sessions")} />
+          <Loading label={tdev("title")} />
         ) : !sessions.length ? (
-          <SettingRow title={ta("noSessions")} />
+          <SettingRow title={tdev("empty")} />
         ) : (
           sessions.map((s) => (
-            <SettingRow key={s.id} icon={<IconBriefcase />} title={`${s.deviceLabel || ta("device")}${s.current ? ` · ${ta("thisDevice")}` : ""}`} desc={[s.ip, s.lastUsedAt ? shortDateTime(s.lastUsedAt, locale) : ""].filter(Boolean).join(" · ")}>
+            <SettingRow key={s.id} icon={<IconBriefcase />} title={`${s.deviceLabel || tdev("unknown")}${s.current ? ` · ${tdev("current")}` : ""}`} desc={[s.lastUsedAt ? tdev("lastActive", { date: shortDateTime(s.lastUsedAt, locale) }) : "", s.ip ? tdev("ip", { ip: s.ip }) : ""].filter(Boolean).join(" · ")}>
               {s.current ? null : (
                 <Btn
                   small
@@ -605,13 +621,33 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
           ))
         )}
       </Group>
-      <Group title={ta("activity")}>
-        {events === null ? (
-          <Loading label={ta("activity")} />
-        ) : !events.length ? (
-          <SettingRow title={ta("noActivity")} desc={ta("noActivityText")} />
+      <Group title={tlog("title")}>
+        {logins === null ? (
+          <Loading label={tlog("title")} />
+        ) : !logins.length ? (
+          <SettingRow title={tlog("empty")} />
         ) : (
-          events.map((e) => <SettingRow key={e.id} icon={<IconHistory />} title={e.titleUz || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : e.action)} desc={[e.descriptionUz || e.detail, e.ip, e.createdAt ? dateOnly(e.createdAt, locale) : ""].filter(Boolean).join(" · ")} />)
+          logins.map((e, i) => (
+            <SettingRow key={e.id || `${e.createdAt}-${i}`} icon={isFailedLogin(e) ? <IconLock /> : <IconShieldCheck />} title={loginTitle(e)} desc={[e.deviceName || tdev("unknown"), e.createdAt ? shortDateTime(e.createdAt, locale) : ""].filter(Boolean).join(" · ")}>
+              <Tag tone={isFailedLogin(e) ? "err" : "ok"}>{isFailedLogin(e) ? tlog("status.failed") : tlog("status.success")}</Tag>
+            </SettingRow>
+          ))
+        )}
+      </Group>
+      <Group title={tj("title")}>
+        {events === null ? (
+          <Loading label={tj("title")} />
+        ) : !events.length ? (
+          <SettingRow title={tj("empty")} desc={tj("emptyText")} />
+        ) : (
+          events.map((e, i) => (
+            <SettingRow
+              key={e.id || `${e.createdAt}-${i}`}
+              icon={<IconHistory />}
+              title={eventTitle(e)}
+              desc={[e.section, e.changes.length ? changeLine(e) : locale === "uz" ? e.description : "", e.createdAt ? shortDateTime(e.createdAt, locale) : ""].filter(Boolean).join(" · ")}
+            />
+          ))
         )}
       </Group>
       {/* Your data: no self-service export yet, so the copy is honestly "not
