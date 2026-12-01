@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { getLawyerClients, createLawyerClient, checkConflict, type ConflictResult, type LawyerClient } from "@/lib/services/backend";
+import { getLawyerClients, createLawyerClient, checkConflict, isSituationInvalid, CLIENT_SITUATION_MAX, type ConflictResult, type LawyerClient } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { notify } from "@/lib/toast";
@@ -113,16 +113,18 @@ export default function ClientsPanel({ ns }: { ns: string }) {
 }
 
 const split = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-const EMPTY_CLIENT = { name: "", phone: "", pinfl: "", company: "", opponents: "", representatives: "", notes: "" };
+const EMPTY_CLIENT = { name: "", phone: "", pinfl: "", company: "", opponents: "", representatives: "", situation: "", notes: "" };
 
 function NewClientModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
   const tc = useTranslations("portal.clientsTools");
   const [f, setF] = useState(EMPTY_CLIENT);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<ConflictResult | null>(null);
+  const [sitErr, setSitErr] = useState(false);
   const set = (k: keyof typeof f, v: string) => {
     setF((x) => ({ ...x, [k]: v }));
     setConflict(null);
+    if (k === "situation") setSitErr(false);
   };
   const close = () => {
     setConflict(null);
@@ -132,19 +134,24 @@ function NewClientModal({ open, onClose, onSaved }: { open: boolean; onClose: ()
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy || f.name.trim().length < 2) return;
+    if (f.situation.trim().length > CLIENT_SITUATION_MAX) {
+      setSitErr(true);
+      return;
+    }
     setBusy(true);
     const name = f.name.trim();
     try {
       // The check runs first so a match is shown before the record is saved (§1).
       const c = await checkConflict({ phone: f.phone, pinfl: f.pinfl, opponent: f.opponents ? split(f.opponents)[0] : undefined, representatives: split(f.representatives) }).catch(() => null);
       setConflict(c);
-      await createLawyerClient({ name, phone: f.phone.trim(), pinfl: f.pinfl.trim(), company: f.company.trim(), opponents: split(f.opponents), representatives: split(f.representatives), notes: f.notes.trim() });
+      await createLawyerClient({ name, phone: f.phone.trim(), pinfl: f.pinfl.trim(), company: f.company.trim(), opponents: split(f.opponents), representatives: split(f.representatives), situation: f.situation.trim(), notes: f.notes.trim() });
       notify.success(tc("saved"), { id: "client-new", body: name });
       setF(EMPTY_CLIENT);
       onSaved();
       if (c?.status !== "potential_conflict") close();
     } catch (err) {
-      notify.error(tc("saveError"), { id: "client-new", error: err });
+      if (isSituationInvalid(err)) setSitErr(true);
+      else notify.error(tc("saveError"), { id: "client-new", error: err });
     } finally {
       setBusy(false);
     }
@@ -164,7 +171,18 @@ function NewClientModal({ open, onClose, onSaved }: { open: boolean; onClose: ()
         </div>
         <div><label>{tc("opponents")}</label><input value={f.opponents} onChange={(e) => set("opponents", e.target.value)} placeholder={tc("listPh")} /></div>
         <div><label>{tc("representatives")}</label><input value={f.representatives} onChange={(e) => set("representatives", e.target.value)} placeholder={tc("listPh")} /></div>
-        <div><label>{tc("notes")}</label><textarea rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></div>
+        <div>
+          <label htmlFor="client-new-situation">{tc("situation")}</label>
+          <textarea id="client-new-situation" rows={4} value={f.situation} maxLength={CLIENT_SITUATION_MAX} onChange={(e) => set("situation", e.target.value)} placeholder={tc("situationPh")} aria-invalid={sitErr || undefined} aria-describedby="client-new-situation-h" data-ai-id="advocate.clients.add-modal.situation" />
+          <p className={sitErr ? "rf__err" : "rf__hint"} id="client-new-situation-h" role={sitErr ? "alert" : undefined}>
+            {sitErr ? tc("situationTooLong", { max: CLIENT_SITUATION_MAX }) : tc("situationHint")} · {tc("situationCount", { n: f.situation.length, max: CLIENT_SITUATION_MAX })}
+          </p>
+        </div>
+        <div>
+          <label htmlFor="client-new-notes">{tc("notes")}</label>
+          <textarea id="client-new-notes" rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} placeholder={tc("notesPh")} aria-describedby="client-new-notes-h" />
+          <p className="rf__hint" id="client-new-notes-h">{tc("notesHint")}</p>
+        </div>
         {conflict ? <ConflictView r={conflict} /> : null}
         <button className="btn btn--pri btn--full" type="submit" disabled={busy || f.name.trim().length < 2}>{busy ? tc("saving") : tc("save")}</button>
       </form>
