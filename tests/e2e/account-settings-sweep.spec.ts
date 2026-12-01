@@ -94,9 +94,10 @@ for (const lang of ["uz", "ru", "en"]) for (const theme of ["light", "dark"] as 
 
     // Advocate: the seller profile's security tab (devices in AccountAudit).
     await page.context().clearCookies();
-    const a = await signIn(page, ADVOCATE_S, { ...mocksFor("advocate"), ...AUDIT });
+    const a = await signIn(page, ADVOCATE_S, { ...mocksFor("advocate"), ...AUDIT, "/lawyers/me": { lawyer_name: ADVOCATE_S.name, region: "tashkent", bio: "", languages: ["uz"], specializations: [], experience_years: 8 } });
     await mockBackend(page, a);
     await page.goto(`/${lang}/portal/advocate/profile?tab=security`, { waitUntil: "networkidle" });
+    await expect(page.locator('[data-ai-target="profile:account-audit"] .aud-act').first()).toBeVisible();
     await sweep(page, "advocate-security", ".pbody", bad);
 
     // The status screen of an account waiting for deletion.

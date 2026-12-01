@@ -5,7 +5,7 @@ import { findContacts } from "@/lib/contactGuard";
 import ContactGuardNote, { useContactStrip, type ContactRefusal } from "@/components/ui/ContactGuardNote";
 import { useLocale, useTranslations } from "next-intl";
 import { requiresTwoFactor, useAuth } from "@/lib/auth";
-import { contactBlockedOf } from "@/lib/http";
+import { ApiError, contactBlockedOf } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { shortDateTime } from "@/lib/date";
 import { useRegionOptions } from "@/lib/useRegions";
@@ -18,7 +18,7 @@ import { verificationStatusOf } from "@/lib/services/advocatePractice";
 import { IconAward, IconBell, IconBriefcase, IconClock, IconCopy, IconDownload, IconExternal, IconHistory, IconLock, IconSend, IconShieldCheck, IconSun, IconTrash, IconUser } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
 import { DeletionDialog } from "@/components/account/AccountDeletion";
-import { ActivityChanges, deviceMeta, loginRowText } from "@/components/portal/AccountAudit";
+import { ActivityChanges, activityWords, deviceMeta, loginRowText } from "@/components/portal/AccountAudit";
 import { App, Avatar, Btn, Check, Empty, Field, Group, Input, Loading, Progress, Select, SettingRow, Sidebar, Tag, TextArea, Toggle, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
 import { TimeField } from "../kit/pickers";
 import type { NativeProps } from "../native";
@@ -584,7 +584,12 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
                 <Btn
                   small
                   onClick={async () => {
-                    await revokeSession(s.id).catch(() => undefined);
+                    try {
+                      await revokeSession(s.id);
+                    } catch (e) {
+                      // 404: already signed out elsewhere, so the row goes too.
+                      if (!(e instanceof ApiError && e.status === 404)) return say(ta("revokeFailed"), "err");
+                    }
                     setSessions((l) => (l ?? []).filter((x) => x.id !== s.id));
                   }}
                 >
@@ -623,8 +628,15 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
                 <IconHistory />
               </span>
               <div className="dx-srow__t">
-                <b>{(locale === "uz" && e.titleUz) || e.title || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : e.action)}</b>
-                <small>{[e.createdAt ? shortDateTime(e.createdAt, locale) : "", e.section, (locale === "uz" && e.descriptionUz) || e.detail].filter(Boolean).join(" · ")}</small>
+                {(() => {
+                  const w = activityWords(e, locale, ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : "");
+                  return (
+                    <>
+                      <b>{w.title}</b>
+                      <small>{[e.createdAt ? shortDateTime(e.createdAt, locale) : "", e.section, w.text].filter(Boolean).join(" · ")}</small>
+                    </>
+                  );
+                })()}
                 <ActivityChanges changes={e.changes} />
               </div>
             </div>

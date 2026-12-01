@@ -12857,16 +12857,17 @@
       "securityLead": "When and from which device your account was signed in to. A new IP alone isn't a risk — the Wi-Fi or mobile network may have changed.",
       "noSecurity": "No sign-ins yet.",
       "types": {
-        "suspicious_login": "Suspicious sign-in (IP changed)",
+        "suspicious_login": "Sign-in (new IP address)",
         "login": "Sign-in",
         "logout": "Sign-out",
         "password_changed": "Password changed",
         "two_factor_enabled": "2FA enabled",
-        "two_factor_disabled": "2FA disabled"
+        "two_factor_disabled": "2FA disabled",
+        "personal_update": "Details changed"
       },
       "activity": "Activity log",
       "rows": "{n, plural, one {# row} other {# rows}}",
-      "filter": "Type",
+      "filter": "Section",
       "searchPh": "Search…",
       "groups": {
         "all": "All",
@@ -12877,7 +12878,7 @@
         "other": "Other"
       },
       "noActivity": "No activity yet",
-      "noActivityText": "Sign-ins, orders, documents and profile changes are recorded here.","devicesLead":"Each device is one row, even when its Wi-Fi or IP changes. A signed-out device has to sign in again.","lastActive":"Last active: {time}","ipShort":"IP {ip}","legacy":"older sign-in","legacyHint":"A sign-in from before devices were recorded","loginOk":"Sign-in","loginFailed":"Sign-in failed","failedTag":"failed","okTag":"successful","method":{"password":"with password","password_2fa":"with password and 2FA code","2fa":"with a 2FA code","otp":"with an SMS code","sms":"with an SMS code","totp":"with an authenticator","telegram":"via Telegram","register":"at registration","refresh":"session refresh"},"changesN":"{n, plural, one {# change} other {# changes}}","field":"Field","before":"Before","after":"After","empty":"empty","yes":"Yes","no":"No","more":"Load more","loadingMore":"Loading…","outcomeFailed":"failed"
+      "noActivityText": "Sign-ins, orders, documents and profile changes are recorded here.","devicesLead":"Each device is one row, even when its Wi-Fi or IP changes. A signed-out device has to sign in again.","lastActive":"Last active: {time}","ipShort":"IP {ip}","legacy":"older sign-in","legacyHint":"A sign-in from before devices were recorded","loginOk":"Sign-in","loginFailed":"Sign-in failed","failedTag":"failed","okTag":"successful","method":{"password":"with password","password_2fa":"with password and 2FA code","2fa":"with a 2FA code","otp":"with an SMS code","sms":"with an SMS code","totp":"with an authenticator","telegram":"via Telegram","register":"at registration","refresh":"session refresh"},"changesN":"{n, plural, one {# change} other {# changes}}","field":"Field","before":"Before","after":"After","empty":"empty","yes":"Yes","no":"No","more":"Load more","loadingMore":"Loading…","outcomeFailed":"failed","today":"Today","yesterday":"Yesterday","noDate":"No date","revokeFailed":"Couldn't sign the device out. Please try again."
     },
     "clientsTools": {
       "phoneLocked": "Phone number opens after payment",

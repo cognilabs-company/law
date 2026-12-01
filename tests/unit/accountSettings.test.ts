@@ -12,7 +12,12 @@ import {
   listSessions,
   requestDeletionOtp,
   submitDeletionRequest,
+  type ActivityEntry,
+  type LoginEvent,
 } from "@/lib/services/backend";
+import { activityDays, activityWords, dayTitle, loginRowText } from "@/components/portal/AccountAudit";
+import uz from "@/messages/uz.json";
+import ru from "@/messages/ru.json";
 
 // TEZKOR_HIMOYA_ACCOUNT_SETTINGS_FRONTEND_MOBILE_2026_12_01.md (backend 5994fcb).
 
@@ -116,6 +121,67 @@ describe("§4 personal activity journal", () => {
     expect(calls[0].url).toMatch(/\/users\/me\/activity\?limit=200&offset=50$/);
     expect(page.hasMore).toBe(true);
     expect(page.items[0]).toMatchObject({ title: "Ma'lumot o'zgartirildi", section: "Kasbiy profil", changes: [{ field: "region", label: "Hudud", before: "Toshkent", after: null }] });
+  });
+  it("keeps a title or description per language when the server sends one", async () => {
+    serve({ body: { items: [{ id: "a1", action: "x", title: "Ma'lumot o'zgartirildi", title_uz: "Ma'lumot o'zgartirildi", title_ru: "Данные изменены", description_en: "Region changed", created_at: "2026-12-01T10:00:00Z" }], has_more: false } });
+    const [a] = (await listMyActivityPage()).items;
+    expect(a.titles).toEqual({ uz: "Ma'lumot o'zgartirildi", ru: "Данные изменены" });
+    expect(a.descriptions).toEqual({ en: "Region changed" });
+  });
+});
+
+// A tiny next-intl `t` over portal.accountAudit, enough for the row helpers.
+function tFor(messages: typeof uz) {
+  const root = messages.portal.accountAudit as unknown as Record<string, unknown>;
+  const get = (k: string) => k.split(".").reduce<unknown>((o, p) => (o && typeof o === "object" ? (o as Record<string, unknown>)[p] : undefined), root);
+  const t = (k: string, v?: Record<string, unknown>) => String(get(k) ?? k).replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ""));
+  return Object.assign(t, { has: (k: string) => typeof get(k) === "string" }) as unknown as Parameters<typeof loginRowText>[1];
+}
+
+describe("§3/§4 rows read in the page's language", () => {
+  const login = (x: Partial<LoginEvent>): LoginEvent => ({ id: "l", type: "login", title: "", status: "success", failed: false, deviceName: "iPhone 15 Pro", ip: "", method: "password", createdAt: "", ...x });
+  it("a failed sign-in: the server's Uzbek title on uz, our own words on ru", () => {
+    const e = login({ type: "login_failed", status: "failed", failed: true, title: "Kirish amalga oshmadi" });
+    expect(loginRowText(e, tFor(uz), "uz").title).toBe("Kirish amalga oshmadi");
+    expect(loginRowText(e, tFor(ru), "ru").title).toBe("Вход не выполнен");
+    expect(loginRowText(e, tFor(ru), "ru").meta).toContain("по паролю");
+  });
+  it("a title_<lang> from the server wins", () => {
+    expect(loginRowText(login({ title: "Kirish", titles: { uz: "Kirish", ru: "Вход в аккаунт" } }), tFor(ru), "ru").title).toBe("Вход в аккаунт");
+  });
+  it("an IP change is never named suspicious", () => {
+    expect(loginRowText(login({ type: "suspicious_login" }), tFor(uz), "uz").title).not.toMatch(/shubhali/i);
+    expect(loginRowText(login({ type: "suspicious_login" }), tFor(ru), "ru").title).not.toMatch(/подозр/i);
+  });
+
+  const act = (x: Partial<ActivityEntry>): ActivityEntry => ({ id: "a", action: "personal_update", detail: "", createdAt: "2026-12-01T10:00:00Z", ...x });
+  const row = act({ title: "Ma'lumot o'zgartirildi", titleUz: "Ma'lumot o'zgartirildi", descriptionUz: "Ma'lumot o'zgartirildi: Hudud", changes: [{ field: "region", label: "Hudud", before: "A", after: "B" }] });
+  it("uz: the server's title and description", () => {
+    expect(activityWords(row, "uz", "")).toEqual({ title: "Ma'lumot o'zgartirildi", text: "Ma'lumot o'zgartirildi: Hudud" });
+  });
+  it("ru: our label for a known action; the Uzbek description stays out when the changes say it", () => {
+    expect(activityWords(row, "ru", "Данные изменены")).toEqual({ title: "Данные изменены", text: "" });
+    const doc = act({ action: "document_download", title: "Hujjat yuklab olindi", descriptionUz: "Ijara shartnomasi" });
+    expect(activityWords(doc, "ru", "")).toEqual({ title: "Hujjat yuklab olindi", text: "Ijara shartnomasi" });
+    expect(activityWords({ ...doc, titles: { ru: "Документ скачан" }, descriptions: { ru: "Договор аренды" } }, "ru", "")).toEqual({ title: "Документ скачан", text: "Договор аренды" });
+  });
+  it("a description that only repeats the title is dropped", () => {
+    expect(activityWords(act({ title: "2FA yoqildi", detail: "2FA yoqildi" }), "uz", "").text).toBe("");
+  });
+});
+
+describe("§4 the journal is a timeline by day", () => {
+  it("keeps the order and starts a group at each new day", () => {
+    const at = (d: number, h: number) => new Date(2026, 11, d, h, 0).toISOString();
+    const days = activityDays([{ id: 1, createdAt: at(1, 9) }, { id: 2, createdAt: at(1, 8) }, { id: 3, createdAt: at(30, 23) }, { id: 4, createdAt: "" }]);
+    expect(days.map((d) => d.rows.map((r) => r.id))).toEqual([[1, 2], [3], [4]]);
+    expect(days[0].day).toBe("2026-12-01");
+  });
+  it("names today and yesterday, then the date", () => {
+    const now = new Date(2026, 11, 1, 15, 0);
+    expect(dayTitle("2026-12-01", tFor(uz), "uz", now)).toBe("Bugun");
+    expect(dayTitle("2026-11-30", tFor(ru), "ru", now)).toBe("Вчера");
+    expect(dayTitle("2026-11-28", tFor(uz), "uz", now)).toBe("28 Noy 2026");
   });
 });
 
