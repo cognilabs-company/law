@@ -64,6 +64,7 @@ import { useSellerCabinet } from "../SellerCabinet";
 import SellerDashboard from "../SellerDashboard";
 import OrderActions from "../OrderActions";
 import LicenseNudge from "../LicenseNudge";
+import SellerResults from "./SellerResults";
 import { useLxHeader } from "../shell/lxHeader";
 
 // The advocate's and the lawyer's dashboard (reference/design-lexgo-1920/
@@ -322,6 +323,9 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
         <MoneyCard orders={ledger.data} status={ledger.status} income={income} pending={pendingPayout} payable={payable} base={base} now={now} />
         <RatingCard href={`${base}/profile?tab=work#rating`} rating={rating.data[0] ?? null} reviews={reviews.data} performance={performance} workload={workload} profileCases={cabinet.data?.profile.totalCases ?? 0} />
       </div>
+
+      {/* «Natijalarim»: the seller's weekly results (GET /marketplace/me/stats). */}
+      {live ? <SellerResults /> : null}
 
       {/* The payout ledger (/payouts/me): it lived in the old dashboard and
           was lost in the 1920 rebuild — the only place a seller sees it. */}
