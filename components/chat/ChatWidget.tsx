@@ -53,6 +53,18 @@ export default function ChatWidget({
   const [value, setValue] = useState("");
   const chatId = useRef<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  // The conversation belongs to whoever owns `cid`. When the session ends
+  // (or another account signs in) while the dock is open, it starts over: a
+  // guest may not write into a registered user's chat (backend hardening
+  // 2026-12-02 §2) — the old id would only be refused again and again.
+  const [owner, setOwner] = useState(cid);
+  if (owner !== cid) {
+    setOwner(cid);
+    setMsgs([{ role: "a", content: t("greeting"), meta: t("greetingNote") }]);
+  }
+  useEffect(() => {
+    chatId.current = null;
+  }, [cid]);
 
   useEffect(() => {
     const el = bodyRef.current;

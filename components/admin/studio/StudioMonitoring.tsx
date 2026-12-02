@@ -316,12 +316,20 @@ function MonitoringBody() {
   useEffect(() => {
     liveRef.current = onLive;
   });
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
   useEffect(
     () =>
-      subscribeInternalEvents("studio:activity", (e) => {
-        const ev = channelEvent(e);
-        if (ev) liveRef.current(ev);
-      }),
+      subscribeInternalEvents(
+        "studio:activity",
+        (e) => {
+          const ev = channelEvent(e);
+          if (ev) liveRef.current(ev);
+        },
+        () => void loadRef.current(),
+      ),
     [],
   );
 

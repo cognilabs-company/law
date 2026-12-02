@@ -15,6 +15,7 @@ import {
   ATMOS_LIST_STALE,
   ATMOS_SUPPORT,
   atmosErrorOf,
+  atmosExpired,
   atmosOutcomeOf,
   renewAtmosCheckout,
   sellerDeadlineOf,
@@ -51,8 +52,8 @@ function blankTab(): Window | null {
 }
 
 type Stage = "idle" | "opened" | "returned";
-type Shown = "off" | "pending" | "opened" | "returned" | "late" | "paid" | "failed";
-const TONE: Record<Shown, string> = { off: "off", pending: "wait", opened: "wait", returned: "wait", late: "wait", paid: "ok", failed: "bad" };
+type Shown = "off" | "pending" | "opened" | "returned" | "late" | "paid" | "failed" | "expired";
+const TONE: Record<Shown, string> = { off: "off", pending: "wait", opened: "wait", returned: "wait", late: "wait", paid: "ok", failed: "bad", expired: "bad" };
 
 // One marketplace payment through ATMOS (contract "UI state rules"):
 //   provider off → an honest "Unavailable", no active button;
@@ -101,6 +102,8 @@ export function AtmosPayPanel({
 
   const outcome = watch.state ? atmosOutcomeOf(watch.state) : "pending";
   const settled = outcome !== "pending";
+  // Unpaid 48 hours and cancelled by the backend: a new checkout is offered.
+  const expired = !!watch.state && atmosExpired(watch.state);
 
   // Leaving with the payment still open: the app-wide watcher carries on.
   const settledRef = useRef(settled);
@@ -157,7 +160,7 @@ export function AtmosPayPanel({
   // (no popup blocker, no second window), pointed at the backend's page as
   // given. An old or missing link is renewed through the backend first.
   async function open(forceNew = false) {
-    if (busy || !enabled || settled) return;
+    if (busy || !enabled || (settled && !expired)) return;
     const cur = tab.current && !tab.current.closed ? tab.current : null;
     if (cur && !forceNew) {
       cur.focus();
@@ -206,7 +209,7 @@ export function AtmosPayPanel({
 
   const amount = watch.state?.amount || payment.amount;
   const currency = (watch.state?.currency || payment.currency || "UZS").toUpperCase();
-  const shown: Shown = outcome === "paid" ? "paid" : outcome === "failed" ? "failed" : !enabled && pays.ready ? "off" : watch.late ? "late" : stage === "idle" ? "pending" : stage;
+  const shown: Shown = outcome === "paid" ? "paid" : expired ? "expired" : outcome === "failed" ? "failed" : !enabled && pays.ready ? "off" : watch.late ? "late" : stage === "idle" ? "pending" : stage;
   const tone = TONE[shown];
 
   const errBox = err ? (
@@ -279,6 +282,20 @@ export function AtmosPayPanel({
             <b>{t("failedTitle")}</b>
             <p>{t("failedText")}</p>
           </div>
+        </div>
+      ) : shown === "expired" ? (
+        <div className="ckp__done">
+          <span className="ckp__stamp ckp__stamp--bad" aria-hidden="true">
+            <IconClock />
+          </span>
+          <div className="ckp__done-t">
+            <b>{t("expiredTitle")}</b>
+            <p>{t("expiredText")}</p>
+          </div>
+          <button type="button" className="ckp__btn" onClick={() => void open(true)} disabled={!!busy || !enabled} data-ai-id={`${aiId}.new-checkout`}>
+            <IconCard aria-hidden="true" className="ckp__btn-mark" />
+            {busy ? t("opening") : t("newCheckout")}
+          </button>
         </div>
       ) : shown === "off" ? (
         <>

@@ -51,13 +51,14 @@ import {
   type CallQualityPolicy,
   type CallVideoProfile,
 } from "@/lib/services/backend";
-import { ApiError, isForbidden } from "@/lib/http";
+import { ApiError, errorCode, isForbidden } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
-import { getToken } from "@/lib/client";
+import { getToken, onTokenChange } from "@/lib/client";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { CaptureShield, MeetingWatermark, useCaptureGuard, type GuardTrip } from "./MeetingGuard";
-import { backoffMs, refreshAccessToken } from "@/lib/http";
+import { backoffMs } from "@/lib/http";
+import { socketAuth, socketCloseKind } from "@/lib/socketClose";
 import { useAuth, canMakeCalls, isExternalSeller } from "@/lib/auth";
 import { initials } from "@/lib/lawyers";
 import { makeInviteSearch, type InviteSearch } from "@/lib/inviteSearch";
@@ -1450,6 +1451,23 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     let ws: WebSocket | null = null;
     let attempt = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Backend hardening 2026-12-02 §1: a 1008 close (or a 401 frame) = the
+    // token expired or the session was revoked → one refresh and one
+    // reconnect; a refused token is never reused, and every refreshed token
+    // reopens the socket. After any reconnect the roster is read again.
+    let usedToken = "";
+    let refusedToken = "";
+    let opened = false;
+    const sockAuth = socketAuth();
+    const renew = () => {
+      refusedToken = usedToken;
+      void sockAuth
+        .renew(usedToken)
+        .catch(() => null)
+        .then((fresh) => {
+          if (alive && fresh) connect();
+        });
+    };
     const retry = () => {
       if (!alive) return;
       clearTimeout(timer);
@@ -1458,16 +1476,26 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     };
     function connect() {
       if (!alive) return;
+      const token = getToken() ?? "";
+      if (token && token === refusedToken) return;
       let sock: WebSocket;
       try {
-        sock = new WebSocket(callSocketUrl(roomId, callId, getToken()));
+        sock = new WebSocket(callSocketUrl(roomId, callId, token));
       } catch {
         retry();
         return;
       }
       ws = sock;
+      usedToken = token;
       callWsRef.current = sock;
-      sock.onopen = () => { attempt = 0; if (connectedRef.current) signal("call.join"); };
+      sock.onopen = () => {
+        attempt = 0;
+        if (connectedRef.current) signal("call.join");
+        // Events missed while it was down (or dropped for a slow reader,
+        // 1013): the roster and the call's state are read over REST again.
+        if (opened) setMetaTick((n) => n + 1);
+        opened = true;
+      };
       sock.onmessage = (ev) => {
         if (!alive) return;
         let msg: { type?: string; event?: string; status_code?: number } = {};
@@ -1476,7 +1504,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
         if (type === "error" && Number(msg.status_code) === 401) {
           sock.onclose = null;
           try { sock.close(); } catch { /* ignore */ }
-          void refreshAccessToken().catch(() => null).then((fresh) => { if (alive && fresh) connect(); });
+          renew();
           return;
         }
         if (type.includes("auto_ended") || type === "call.end") { onEndRef.current?.(); return; }
@@ -1492,12 +1520,27 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
           setMetaTick((n) => n + 1);
         }
       };
-      sock.onclose = () => { if (alive && ws === sock) retry(); };
+      sock.onclose = (e) => {
+        if (!alive || ws !== sock) return;
+        if (socketCloseKind(e?.code) === "auth") renew();
+        else retry();
+      };
       sock.onerror = () => { try { sock.close(); } catch { /* onclose retries */ } };
     }
+    const offToken = onTokenChange((tok) => {
+      if (!alive || !tok || tok === usedToken) return;
+      if (ws) {
+        ws.onclose = null;
+        try { ws.close(); } catch { /* replaced below */ }
+      }
+      clearTimeout(timer);
+      attempt = 0;
+      connect();
+    });
     connect();
     return () => {
       alive = false;
+      offToken();
       clearTimeout(timer);
       callWsRef.current = null;
       if (ws) {
@@ -1902,7 +1945,20 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       // 2026-11-21 §7.5: an app client has to consent first — until they do
       // the server answers 409 recording_consent_required; the host is told.
       startCallRecordingServer(roomId, callId).catch((e: unknown) => {
-        if (e instanceof ApiError && e.code === "recording_consent_required") say("info", t("recConsentWaiting"), { id: "call-rec-consent" });
+        const code = errorCode(e);
+        if (code === "recording_consent_required") say("info", t("recConsentWaiting"), { id: "call-rec-consent" });
+        // Backend hardening 2026-12-02 §1: the call has already ended on the
+        // server (409 recording_not_active) — nothing may be recorded, so the
+        // local capture that just began stops and is dropped.
+        else if (code === "recording_not_active") {
+          if (recorderRef.current === rec) {
+            recorderRef.current = null;
+            setRecOn(false);
+            void rec.stop().catch(() => null);
+            r.localParticipant.publishData(enc({ t: "rec", on: false, at: Date.now() }), { reliable: true }).catch(() => {});
+          }
+          say("warning", t("recCallEnded"), { id: "call-rec" });
+        }
       });
       say("success", t("recStarted"), { id: "call-rec" });
     } catch (e) {
