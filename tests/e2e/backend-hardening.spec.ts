@@ -65,7 +65,7 @@ test("order: a Click payment unpaid for 48 hours says so and opens a new checkou
   expect(renewed).toBe(1);
 });
 
-test("seller: only the next work step is offered, and a 409 reloads the steps", async ({ page }) => {
+test("seller: the steps the backend allows are offered, and a 409 reloads them", async ({ page }) => {
   let history = [
     { status: "accepted", created_at: "2026-11-29T10:00:00Z" },
     { status: "paid", created_at: "2026-11-29T09:00:00Z" },
@@ -85,11 +85,13 @@ test("seller: only the next work step is offered, and a 409 reloads the steps", 
   await page.addStyleTag({ content: hideDev });
   await page.locator(".pcase--btn").first().click();
   const next = page.locator(".ohist__next").first();
-  await expect(next.getByRole("button")).toHaveText(["Ishni boshlash"]);
+  // accepted → started, in_progress, result_ready (web hardening answers Q3).
+  await expect(next.getByRole("button")).toHaveText(["Ishni boshlash", "Jarayonda", "Natija tayyor"]);
   await next.getByRole("button", { name: "Ishni boshlash" }).click();
-  await expect(page.getByText("Bosqichni o'tkazib yuborib bo'lmaydi").first()).toBeVisible();
-  // Read again: now the nearest step after "started".
-  await expect(next.getByRole("button")).toHaveText(["Jarayonda"]);
+  // A 409 without the backend's code: the general words.
+  await expect(page.getByText("Bu qadam mumkin emas yoki holat o'zgargan. Yangilandi.").first()).toBeVisible();
+  // Read again: the moves from "started".
+  await expect(next.getByRole("button")).toHaveText(["Jarayonda", "Natija tayyor"]);
 });
 
 test("password reset: the stored session of the same phone is dropped, sign in again", async ({ page }) => {

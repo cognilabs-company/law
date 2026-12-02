@@ -52,15 +52,13 @@ describe("expired pending payments (§1)", () => {
 });
 
 describe("a seller cannot skip order steps (§2)", () => {
-  it("offers only the nearest work step", () => {
-    expect(nextStatusesFor("seller", "paid")).toEqual(["started"]);
-    expect(nextStatusesFor("seller", "accepted")).toEqual(["started"]);
-    expect(nextStatusesFor("seller", "started")).toEqual(["in_progress"]);
-    expect(nextStatusesFor("seller", "in_progress")).toEqual(["result_ready"]);
+  // What a skip is came with the answers of 2026-12-02 (Q3): any move the
+  // transition table has is fine for the seller's own statuses, so the full
+  // rule is tested in hardeningAnswers.test.ts.
+  it("offers the moves the backend allows, never one the table skips", () => {
+    expect(nextStatusesFor("seller", "paid")).toEqual(["accepted", "started", "in_progress"]);
+    expect(nextStatusesFor("seller", "started")).not.toContain("delivered");
     expect(nextStatusesFor("seller", "result_ready")).toEqual(["delivered"]);
-  });
-  it("keeps the request steps that are not skips", () => {
-    expect(nextStatusesFor("seller", "new")).toEqual(["waiting_info", "waiting_docs"]);
   });
   it("staff can still move an order anywhere legal", () => {
     expect(nextStatusesFor("staff", "accepted")).toEqual(["started", "in_progress", "result_ready", "cancelled"]);
