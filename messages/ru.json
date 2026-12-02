@@ -12857,16 +12857,17 @@
       "securityLead": "Когда и с какого устройства входили в аккаунт. Смена IP сама по себе не опасна — могли смениться Wi-Fi или мобильная сеть.",
       "noSecurity": "Входов пока нет.",
       "types": {
-        "suspicious_login": "Подозрительный вход (смена IP)",
+        "suspicious_login": "Вход (новый IP-адрес)",
         "login": "Вход",
         "logout": "Выход",
         "password_changed": "Пароль изменён",
         "two_factor_enabled": "2FA включена",
-        "two_factor_disabled": "2FA отключена"
+        "two_factor_disabled": "2FA отключена",
+        "personal_update": "Данные изменены"
       },
       "activity": "Журнал действий",
       "rows": "{n, plural, one {# запись} few {# записи} other {# записей}}",
-      "filter": "Тип",
+      "filter": "Раздел",
       "searchPh": "Поиск…",
       "groups": {
         "all": "Все",
@@ -12877,7 +12878,7 @@
         "other": "Другое"
       },
       "noActivity": "Действий пока нет",
-      "noActivityText": "Входы, заказы, документы и изменения профиля записываются здесь.","devicesLead":"Каждое устройство — одна строка, даже если меняются Wi-Fi или IP. На отключённом устройстве нужно будет войти заново.","lastActive":"Последняя активность: {time}","ipShort":"IP {ip}","legacy":"старый вход","legacyHint":"Вход до того, как стали сохранять устройство","loginOk":"Вход","loginFailed":"Вход не выполнен","failedTag":"неудачно","okTag":"успешно","method":{"password":"по паролю","password_2fa":"по паролю и коду 2FA","2fa":"по коду 2FA","otp":"по SMS-коду","sms":"по SMS-коду","totp":"через аутентификатор","telegram":"через Telegram","register":"при регистрации","refresh":"обновление сеанса"},"changesN":"Изменений: {n}","field":"Поле","before":"Было","after":"Стало","empty":"пусто","yes":"Да","no":"Нет","more":"Загрузить ещё","loadingMore":"Загрузка…","outcomeFailed":"не выполнено"
+      "noActivityText": "Входы, заказы, документы и изменения профиля записываются здесь.","devicesLead":"Каждое устройство — одна строка, даже если меняются Wi-Fi или IP. На отключённом устройстве нужно будет войти заново.","lastActive":"Последняя активность: {time}","ipShort":"IP {ip}","legacy":"старый вход","legacyHint":"Вход до того, как стали сохранять устройство","loginOk":"Вход","loginFailed":"Вход не выполнен","failedTag":"неудачно","okTag":"успешно","method":{"password":"по паролю","password_2fa":"по паролю и коду 2FA","2fa":"по коду 2FA","otp":"по SMS-коду","sms":"по SMS-коду","totp":"через аутентификатор","telegram":"через Telegram","register":"при регистрации","refresh":"обновление сеанса"},"changesN":"Изменений: {n}","field":"Поле","before":"Было","after":"Стало","empty":"пусто","yes":"Да","no":"Нет","more":"Загрузить ещё","loadingMore":"Загрузка…","outcomeFailed":"не выполнено","today":"Сегодня","yesterday":"Вчера","noDate":"Без даты","revokeFailed":"Не удалось отключить устройство. Попробуйте ещё раз."
     },
     "clientsTools": {
       "phoneLocked": "Телефон откроется после оплаты",

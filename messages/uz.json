@@ -12863,16 +12863,17 @@
       "securityLead": "Hisobingizga qachon va qaysi qurilmadan kirilgani. IP o'zgarishi o'z-o'zidan xavf emas — Wi-Fi yoki mobil tarmoq almashgan bo'lishi mumkin.",
       "noSecurity": "Hali kirishlar yo'q.",
       "types": {
-        "suspicious_login": "Shubhali kirish (IP o'zgardi)",
+        "suspicious_login": "Kirish (yangi IP manzil)",
         "login": "Kirish",
         "logout": "Chiqish",
         "password_changed": "Parol o'zgartirildi",
         "two_factor_enabled": "2FA yoqildi",
-        "two_factor_disabled": "2FA o'chirildi"
+        "two_factor_disabled": "2FA o'chirildi",
+        "personal_update": "Ma'lumot o'zgartirildi"
       },
       "activity": "Faoliyat jurnali",
       "rows": "{n} yozuv",
-      "filter": "Turi",
+      "filter": "Bo'lim",
       "searchPh": "Qidirish…",
       "groups": {
         "all": "Barchasi",
@@ -12883,7 +12884,7 @@
         "other": "Boshqa"
       },
       "noActivity": "Hali harakatlar yo'q",
-      "noActivityText": "Kirish, buyurtma, hujjat va profil o'zgarishlari shu yerda yoziladi.","devicesLead":"Har bir qurilma bitta qatorda — Wi-Fi yoki IP o'zgarsa ham. Chiqarilgan qurilmada hisobga qayta kirish kerak bo'ladi.","lastActive":"Oxirgi faollik: {time}","ipShort":"IP {ip}","legacy":"eski kirish","legacyHint":"Qurilma belgisi saqlanishidan oldingi kirish","loginOk":"Kirish","loginFailed":"Kirish amalga oshmadi","failedTag":"muvaffaqiyatsiz","okTag":"muvaffaqiyatli","method":{"password":"parol bilan","password_2fa":"parol va 2FA kod bilan","2fa":"2FA kod bilan","otp":"SMS kod bilan","sms":"SMS kod bilan","totp":"autentifikator bilan","telegram":"Telegram orqali","register":"ro'yxatdan o'tishda","refresh":"seans yangilanishi"},"changesN":"{n} ta o'zgarish","field":"Maydon","before":"Avval","after":"Keyin","empty":"bo'sh","yes":"Ha","no":"Yo'q","more":"Yana yuklash","loadingMore":"Yuklanmoqda…","outcomeFailed":"bajarilmadi"
+      "noActivityText": "Kirish, buyurtma, hujjat va profil o'zgarishlari shu yerda yoziladi.","devicesLead":"Har bir qurilma bitta qatorda — Wi-Fi yoki IP o'zgarsa ham. Chiqarilgan qurilmada hisobga qayta kirish kerak bo'ladi.","lastActive":"Oxirgi faollik: {time}","ipShort":"IP {ip}","legacy":"eski kirish","legacyHint":"Qurilma belgisi saqlanishidan oldingi kirish","loginOk":"Kirish","loginFailed":"Kirish amalga oshmadi","failedTag":"muvaffaqiyatsiz","okTag":"muvaffaqiyatli","method":{"password":"parol bilan","password_2fa":"parol va 2FA kod bilan","2fa":"2FA kod bilan","otp":"SMS kod bilan","sms":"SMS kod bilan","totp":"autentifikator bilan","telegram":"Telegram orqali","register":"ro'yxatdan o'tishda","refresh":"seans yangilanishi"},"changesN":"{n} ta o'zgarish","field":"Maydon","before":"Avval","after":"Keyin","empty":"bo'sh","yes":"Ha","no":"Yo'q","more":"Yana yuklash","loadingMore":"Yuklanmoqda…","outcomeFailed":"bajarilmadi","today":"Bugun","yesterday":"Kecha","noDate":"Sanasi ko'rsatilmagan","revokeFailed":"Qurilmani chiqarib bo'lmadi. Qayta urinib ko'ring."
     },
     "clientsTools": {
       "phoneLocked": "Telefon to'lovdan keyin ochiladi",

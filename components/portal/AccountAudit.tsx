@@ -23,8 +23,10 @@ import {
   IconTag,
   IconUser,
 } from "@/components/icons";
-import { dateTimeFull } from "@/lib/date";
+import { dateOnly, dateTimeFull, localDay, timeOnly } from "@/lib/date";
 import { IconAlert, IconCircleCheck } from "@/components/icons";
+import { ApiError } from "@/lib/http";
+import { notify } from "@/lib/toast";
 
 function fmt(s: string, locale: string) {
   if (!s) return "";
@@ -37,7 +39,7 @@ const GROUPS: Record<string, RegExp> = {
   auth: /login|logout|session|2fa|two_factor|password|otp|telegram/i,
   orders: /order|milestone|payment|refund|contract|case/i,
   documents: /document|(^|[^o])file|template|download|upload/i,
-  profile: /profile|lawyer|consent|verification|settings|notification/i,
+  profile: /profile|personal|lawyer|consent|verification|settings|notification/i,
 };
 // Each group's small icon in the row's tile (the dashboard's chip rows).
 const GROUP_ICON: Record<string, typeof IconLock> = {
@@ -65,6 +67,7 @@ export function activityValueText(v: unknown, t: T): string {
 /** The field changes of one activity row, folded: "3 changes" → Before / After. */
 export function ActivityChanges({ changes }: { changes?: ActivityChange[] }) {
   const t = useTranslations("portal.accountAudit");
+  const locale = useLocale() as Lang;
   if (!changes?.length) return null;
   return (
     <details className="aud-chg">
@@ -77,7 +80,7 @@ export function ActivityChanges({ changes }: { changes?: ActivityChange[] }) {
         </div>
         {changes.map((c, i) => (
           <div className="aud-chg__row" role="row" key={`${c.field}-${i}`}>
-            <b role="cell">{c.label || c.field}</b>
+            <b role="cell">{c.labels?.[locale] || c.label || c.field}</b>
             <span role="cell" className="aud-chg__old" data-k={t("before")}>{activityValueText(c.before, t)}</span>
             <span role="cell" className="aud-chg__new" data-k={t("after")}>{activityValueText(c.after, t)}</span>
           </div>
@@ -92,9 +95,16 @@ export function deviceMeta(s: UserSession, t: T, locale: string): string {
   return [s.lastUsedAt ? t("lastActive", { time: fmt(s.lastUsedAt, locale) }) : "", s.ip ? t("ipShort", { ip: s.ip }) : ""].filter(Boolean).join(" · ");
 }
 
+type Lang = "uz" | "ru" | "en";
+// The backend writes its titles in Uzbek (title, title_uz). A title_<lang>
+// of the reader's language wins; on ru/en pages our own label for a known
+// type comes before the Uzbek text, so those pages never switch language.
+const LOGIN_TYPES = /^(login|login_failed)$/;
+
 /** One login-history row's wording: title, then device · method · IP · time. */
 export function loginRowText(e: LoginEvent, t: T, locale: string): { title: string; meta: string } {
-  const title = e.title || (e.failed ? t("loginFailed") : t("loginOk"));
+  const ours = e.failed ? t("loginFailed") : LOGIN_TYPES.test(e.type) || !e.type ? t("loginOk") : t.has(`types.${e.type}`) ? t(`types.${e.type}`) : "";
+  const title = e.titles?.[locale as Lang] || (locale === "uz" ? e.title || ours : ours || e.title) || t("loginOk");
   const method = e.method && t.has(`method.${e.method}`) ? t(`method.${e.method}`) : "";
   return { title, meta: [e.deviceName, method, e.ip ? t("ipShort", { ip: e.ip }) : "", fmt(e.createdAt, locale)].filter(Boolean).join(" · ") };
 }
@@ -109,12 +119,47 @@ function groupOf(a: string): string {
   for (const [k, re] of Object.entries(GROUPS)) if (re.test(a)) return k;
   return "other";
 }
-const GROUP_KEYS = ["all", "auth", "orders", "documents", "profile", "other"];
 const PAGE = 50;
 
+/** An activity row's words in the reader's language: the title (the action)
+ *  and a line of detail, dropped when it only repeats the title. `known` is
+ *  our own label for the action ("" when there is none). On ru/en pages the
+ *  server's Uzbek description shows only when no field changes say it. */
+export function activityWords(a: ActivityEntry, locale: string, known: string): { title: string; text: string } {
+  const own = a.titles?.[locale as Lang];
+  const title = own || (locale === "uz" ? a.titleUz || a.title || known : known || a.title || a.titleUz) || a.action.replace(/[_.]/g, " ").trim() || "—";
+  const text =
+    a.descriptions?.[locale as Lang] || (locale === "uz" ? a.descriptionUz : "") || a.detail || (locale !== "uz" && !a.changes?.length ? a.descriptionUz : "") || "";
+  return { title, text: text.trim() === title.trim() ? "" : text };
+}
+
+/** The journal as a timeline (contract 2026-12-01 §4): rows under their day,
+ *  newest first, each row reading time → section → action → changes. */
+export function activityDays<E extends { createdAt: string }>(rows: E[]): { day: string; rows: E[] }[] {
+  const out: { day: string; rows: E[] }[] = [];
+  for (const r of rows) {
+    const day = localDay(r.createdAt);
+    const last = out[out.length - 1];
+    if (last && last.day === day) last.rows.push(r);
+    else out.push({ day, rows: [r] });
+  }
+  return out;
+}
+/** "Bugun" / "Kecha" / "28 Noy 2026" for a day key from activityDays. */
+export function dayTitle(day: string, t: T, locale: string, now: Date = new Date()): string {
+  if (!day) return t("noDate");
+  const today = localDay(now);
+  const y = new Date(now);
+  y.setDate(y.getDate() - 1);
+  if (day === today) return t("today");
+  if (day === localDay(y)) return t("yesterday");
+  return dateOnly(`${day}T12:00:00`, locale);
+}
+
 // Account audit (contract 2026-12-01 §2-4, user side): active devices, the
-// login history and the user's own activity journal (type filter, search,
-// field changes, paging). Shared by the client, seller and staff profiles.
+// login history and the user's own activity journal (a timeline by day with
+// a section filter, search, field changes and paging). Shared by the client,
+// seller and staff profiles.
 export default function AccountAudit({ withSessions = true }: { withSessions?: boolean }) {
   const t = useTranslations("portal.accountAudit");
   const tl = useTranslations("portal.client.profile.log");
@@ -147,21 +192,44 @@ export default function AccountAudit({ withSessions = true }: { withSessions?: b
   }
   const [group, setGroup] = useState("all");
   const [q, setQ] = useState("");
-  const found = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return activity.data.filter((a) => !needle || `${a.action} ${tl.has(a.action) ? tl(a.action) : ""} ${a.detail} ${a.title ?? ""} ${a.section ?? ""} ${a.titleUz ?? ""} ${a.descriptionUz ?? ""} ${(a.changes ?? []).map((c) => c.label).join(" ")}`.toLowerCase().includes(needle));
-  }, [activity.data, q, tl]);
-  const rows = useMemo(() => (group === "all" ? found : found.filter((a) => groupOf(a.action) === group)), [found, group]);
-  const opts = GROUP_KEYS.map((g) => ({ value: g, label: `${t(`groups.${g}`)} (${g === "all" ? found.length : found.filter((a) => groupOf(a.action) === g).length})` }));
-  const label = (a: string) => (tl.has(a) ? tl(a) : tx.has(a) ? tx(a) : a.replace(/[_.]/g, " ") || "—");
+  const known = (a: string) => (t.has(`types.${a}`) ? t(`types.${a}`) : tl.has(a) ? tl(a) : tx.has(a) ? tx(a) : "");
+  // The section the server names is where it happened ("Kasbiy profil");
+  // an older row without one falls back to our rough group of its action.
+  const sectionOf = (a: ActivityEntry) => a.sections?.[locale as Lang] || a.section || t(`groups.${groupOf(a.action)}`);
+  // A few pages of rows at most: filtering on every render is cheap.
+  const needle = q.trim().toLowerCase();
+  const found = !needle
+    ? activity.data
+    : activity.data.filter((a) => {
+        const w = activityWords(a, locale, known(a.action));
+        const changes = (a.changes ?? []).map((c) => `${c.label} ${activityValueText(c.before, t)} ${activityValueText(c.after, t)}`).join(" ");
+        return `${a.action} ${w.title} ${w.text} ${sectionOf(a)} ${changes}`.toLowerCase().includes(needle);
+      });
+  const sections = [...new Set(found.map(sectionOf))];
+  const opts = [
+    { value: "all", label: `${t("groups.all")} (${found.length})` },
+    ...sections.map((s) => ({ value: `s:${s}`, label: `${s} (${found.filter((a) => sectionOf(a) === s).length})` })),
+  ];
+  // A section the search left out no longer filters: every match shows.
+  const active = opts.some((o) => o.value === group) ? group : "all";
+  const rows = active === "all" ? found : found.filter((a) => `s:${sectionOf(a)}` === active);
 
+  const [revoking, setRevoking] = useState("");
   async function revoke(id: string) {
+    if (revoking) return;
     const cur = sessions.data.find((x) => x.id === id)?.current;
+    setRevoking(id);
     try {
       await revokeSession(id);
       if (cur) { logout(); return; }
       setKey((k) => k + 1);
-    } catch { /* ignore */ }
+    } catch (e) {
+      // Already signed out elsewhere: the list just catches up.
+      if (e instanceof ApiError && e.status === 404) setKey((k) => k + 1);
+      else notify.error(t("revokeFailed"), { id: `session-revoke-${id}`, error: e });
+    } finally {
+      setRevoking("");
+    }
   }
 
   return (
@@ -192,7 +260,7 @@ export default function AccountAudit({ withSessions = true }: { withSessions?: b
                     <span>{deviceMeta(s, t, locale)}</span>
                   </div>
                   <div className="pf-row__end">
-                    <button className="btn btn--line btn--sm" type="button" onClick={() => revoke(s.id)}>{t("revoke")}</button>
+                    <button className="btn btn--line btn--sm" type="button" onClick={() => void revoke(s.id)} disabled={!!revoking} aria-busy={revoking === s.id || undefined}>{t("revoke")}</button>
                   </div>
                 </div>
               ))}
@@ -246,7 +314,7 @@ export default function AccountAudit({ withSessions = true }: { withSessions?: b
         {activity.data.length ? (
           <FilterBar
             className="ppfilters"
-            fields={[{ key: "group", label: t("filter"), icon: IconTag, value: group, onChange: setGroup, options: opts, empty: "all" }]}
+            fields={[{ key: "group", label: t("filter"), icon: IconTag, value: active, onChange: setGroup, options: opts, empty: "all" }]}
             search={{ value: q, onChange: setQ, placeholder: t("searchPh") }}
             count={rows.length}
           />
@@ -256,27 +324,36 @@ export default function AccountAudit({ withSessions = true }: { withSessions?: b
         ) : !rows.length ? (
           <EmptyState icon={<IconClock />} title={t("noActivity")} text={t("noActivityText")} />
         ) : (
-          <div className="alist pf-list">
-            {rows.slice(0, 100).map((a) => {
-              const g = groupOf(a.action);
-              const GIcon = GROUP_ICON[g] ?? IconClock;
-              return (
-                <div className={`creq pf-row aud-act${a.outcome && a.outcome !== "success" ? " aud-failed" : ""}`} key={a.id}>
-                  <span className="pf-row__ic" aria-hidden="true"><GIcon /></span>
-                  <div className="creq__m">
-                    <b>
-                      {(locale === "uz" && a.titleUz) || a.title || label(a.action)}
-                      {a.outcome && a.outcome !== "success" ? <em className="aud-tag aud-tag--bad">{t("outcomeFailed")}</em> : null}
-                    </b>
-                    <span>{[fmt(a.createdAt, locale), (locale === "uz" && a.descriptionUz) || a.detail].filter(Boolean).join(" · ")}</span>
-                    <ActivityChanges changes={a.changes} />
-                  </div>
-                  <div className="pf-row__end">
-                    <em className="atag atag--muted pf-tag">{a.section || t(`groups.${g}`)}</em>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="alist pf-list aud-tl">
+            {activityDays(rows).map((d) => (
+              <section className="aud-day" key={d.day || "none"} aria-label={dayTitle(d.day, t, locale)}>
+                <h3 className="aud-day__t">{dayTitle(d.day, t, locale)}</h3>
+                {d.rows.map((a) => {
+                  const g = groupOf(a.action);
+                  const GIcon = GROUP_ICON[g] ?? IconClock;
+                  const failed = !!a.outcome && a.outcome !== "success";
+                  const w = activityWords(a, locale, known(a.action));
+                  const time = a.createdAt ? timeOnly(a.createdAt, locale) : "";
+                  return (
+                    <div className={`creq pf-row aud-act${failed ? " aud-failed" : ""}`} key={a.id}>
+                      <span className="pf-row__ic" aria-hidden="true"><GIcon /></span>
+                      <div className="creq__m">
+                        <small className="aud-when">
+                          {time ? <time dateTime={a.createdAt} title={fmt(a.createdAt, locale)}>{time}</time> : null}
+                          <span>{sectionOf(a)}</span>
+                        </small>
+                        <b>
+                          {w.title}
+                          {failed ? <em className="aud-tag aud-tag--bad">{t("outcomeFailed")}</em> : null}
+                        </b>
+                        {w.text ? <span>{w.text}</span> : null}
+                        <ActivityChanges changes={a.changes} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            ))}
           </div>
         )}
         {hasMore && activity.status === "ready" ? (

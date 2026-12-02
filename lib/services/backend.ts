@@ -5218,16 +5218,31 @@ export type ActivityEntry = {
   location?: string;
   method?: string;
   changes?: ActivityChange[];
+  // title_<lang> / description_<lang> / section_<lang> when the backend
+  // sends them (only Uzbek today).
+  titles?: LangText;
+  descriptions?: LangText;
+  sections?: LangText;
 };
+// One wording per language: { uz, ru, en } from `<base>_uz`, `<base>_ru`, ….
+export type LangText = Partial<Record<"uz" | "ru" | "en", string>>;
+function langText(d: Dict, base: string): LangText | undefined {
+  const out: LangText = {};
+  for (const l of ["uz", "ru", "en"] as const) {
+    const v = asStr(d[`${base}_${l}`]).trim();
+    if (v) out[l] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 // A value is any JSON (string, number, boolean, array, null, object); the UI
 // renders it as plain text (activityValueText), never as HTML or raw JSON.
-export type ActivityChange = { field: string; label: string; before: unknown; after: unknown };
+export type ActivityChange = { field: string; label: string; labels?: LangText; before: unknown; after: unknown };
 function normChanges(v: unknown): ActivityChange[] | undefined {
   const list = asArr(v)
     .map((x) => {
       const c = asDict(x);
       const field = asStr(c.field ?? c.key);
-      return { field, label: asStr(c.label) || field, before: c.before ?? c.old ?? null, after: c.after ?? c.new ?? null };
+      return { field, label: asStr(c.label) || field, labels: langText(c, "label"), before: c.before ?? c.old ?? null, after: c.after ?? c.new ?? null };
     })
     .filter((c) => c.field || c.label);
   return list.length ? list : undefined;
@@ -5259,6 +5274,9 @@ function normActivity(v: unknown): ActivityEntry {
     location: asStr(d.location) || undefined,
     method: asStr(d.method) || undefined,
     changes: normChanges(d.changes),
+    titles: langText(d, "title"),
+    descriptions: langText(d, "description"),
+    sections: langText(d, "section"),
   };
 }
 // GET /users/me/activity?limit&offset (limit 1..200): only the signed-in
@@ -6398,6 +6416,7 @@ export type LoginEvent = {
   ip: string;
   method: string;
   createdAt: string;
+  titles?: LangText;
 };
 function normLoginEvent(v: unknown): LoginEvent {
   const d = asDict(v);
@@ -6413,6 +6432,7 @@ function normLoginEvent(v: unknown): LoginEvent {
     ip: asStr(d.ip ?? d.ip_address),
     method: asStr(d.authentication_method ?? d.auth_method),
     createdAt: asStr(d.created_at ?? d.timestamp),
+    titles: langText(d, "title"),
   };
 }
 export async function listLoginHistory(): Promise<LoginEvent[]> {
