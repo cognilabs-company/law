@@ -21,7 +21,7 @@ import {
   type OrderStatusEntry,
 } from "@/lib/services/backend";
 import { isConflict, isForbidden } from "@/lib/http";
-import { CLIENT_STAGES, clientStageOf, nextStatusesFor, useOrderStatusLabel } from "@/lib/orderStatus";
+import { CLIENT_STAGES, clientStageOf, useOrderSteps, useOrderStatusLabel } from "@/lib/orderStatus";
 import { deadlineLabel, responseDeadline } from "@/lib/businessHours";
 import { statusLabel } from "@/lib/labels";
 import { humanizeSlug } from "@/lib/lawyers";
@@ -321,8 +321,12 @@ function History({ orderId, status, onChanged, onError }: { orderId: string; sta
       alive = false;
     };
   }, [load, key]);
-  const current = (status || rows?.[0]?.status || "").toLowerCase();
-  const next = nextStatusesFor("client", current);
+  // The status the backend reported on a refused move wins over the one
+  // this sheet was opened with (someone else changed it meanwhile).
+  const [moved, setMoved] = useState("");
+  const current = (moved || status || rows?.[0]?.status || "").toLowerCase();
+  const steps = useOrderSteps("client", current);
+  const next = steps.next;
   async function move(to: string) {
     setBusy(to);
     try {
@@ -331,8 +335,13 @@ function History({ orderId, status, onChanged, onError }: { orderId: string; sta
       setKey((k) => k + 1);
       onChanged(t("moved", { status: label(to) }));
     } catch (e) {
-      if (isForbidden(e)) setDenied(true);
-      onError(isConflict(e) ? t("conflict") : isForbidden(e) ? t("forbidden") : t("error"));
+      // 403/409 with the backend's next steps (answers 2026-12-02 Q3.3):
+      // said plainly, and those steps are drawn; the history is read again.
+      const { text, refusal } = steps.refused(e);
+      if (isForbidden(e) && !refusal) setDenied(true);
+      onError(text || (isConflict(e) ? t("conflict") : isForbidden(e) ? t("forbidden") : t("error")));
+      if (isConflict(e) || refusal) setKey((k) => k + 1);
+      if (refusal?.moved) setMoved(refusal.current);
     } finally {
       setBusy("");
     }

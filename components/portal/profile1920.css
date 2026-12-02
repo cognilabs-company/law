@@ -216,6 +216,7 @@ html[data-theme="dark"] .portal.lx .idv__prov:hover:not(:disabled){border-color:
 .portal.lx .cprofile .csub dd{font-weight:700;color:var(--lx-ink)}
 .portal.lx .cprofile .ptable .pf-receipt{width:34px;height:34px;padding:0;justify-content:center;border-radius:10px;flex:none}
 .portal.lx .cprofile .ptable .pf-receipt svg{width:15px;height:15px}
+.portal.lx .cprofile .ptable .pf-repay{height:34px;border-radius:10px;gap:6px;white-space:nowrap;flex:none}
 
 /* ── Shikoyatlar: one white card, head + steps + list ────── */
 .portal.lx .cprofile__stack > .shk{

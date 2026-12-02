@@ -4,6 +4,7 @@
 // subscribers; call/meeting invites no longer need per-second polling.
 import { backendOrigin } from "./http";
 import { keepAlive, type KeepAlive } from "./socketKeepalive";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "./socketClose";
 
 export type UserEvent = { event: string } & Record<string, unknown>;
 type Handler = (e: UserEvent) => void;
@@ -22,6 +23,11 @@ const syncHandlers = new Set<() => void>();
 let everConnected = false;
 let connection = 0;
 const seenOn = new Map<string, number>();
+// A token the server closed the socket for with 1008 (expired or revoked):
+// never reopened with it. The refreshed token, handed in by
+// connectUserSocket (IncomingCallWatcher follows the session), opens it again.
+let refusedToken = "";
+const auth = socketAuth();
 
 export function userSocketUrl(tok: string): string {
   return `${backendOrigin("ws")}/ws/users/me?token=${encodeURIComponent(tok)}`;
@@ -51,6 +57,7 @@ function startPing(sock: WebSocket) {
 
 function open() {
   if (!token || typeof window === "undefined") return;
+  if (token === refusedToken) return;
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   setState("connecting");
   let sock: WebSocket;
@@ -61,6 +68,7 @@ function open() {
     return;
   }
   ws = sock;
+  watchSocketErrors(sock);
   let mine = 0;
   sock.onopen = () => {
     if (ws !== sock) return;
@@ -92,13 +100,36 @@ function open() {
       try { h(ev); } catch { /* one bad handler must not break the rest */ }
     }
   };
-  sock.onclose = () => {
+  sock.onclose = (e) => {
     if (ws !== sock) return;
     ws = null;
     ping?.stop();
     ping = null;
     setState("offline");
-    if (token) schedule();
+    if (!token) return;
+    // 1008 (backend hardening 2026-12-02 §1): this token is dead. Refresh it
+    // once and reconnect with the new one; a failed refresh leaves the socket
+    // closed (the refresh handler logs the user out when the server refused).
+    // 1013 (too slow to read) is an ordinary reconnect: the resync handlers
+    // re-read the state over REST once it is back.
+    const kind = socketCloseKind(e?.code, sock);
+    // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access, so no
+    // refresh and no retry with this token.
+    if (kind === "denied") {
+      refusedToken = token;
+      clearTimeout(timer);
+      return;
+    }
+    if (kind === "auth") {
+      const used = token;
+      refusedToken = used;
+      clearTimeout(timer);
+      void auth.renew(used).then((fresh) => {
+        if (fresh && token === used) connectUserSocket(fresh);
+      });
+      return;
+    }
+    schedule();
   };
   sock.onerror = () => { /* onclose follows */ };
 }
@@ -114,11 +145,13 @@ export function connectUserSocket(tok: string): void {
   if (tok === token && ws) return;
   token = tok;
   retry = 0;
+  clearTimeout(timer);
   if (ws) { const old = ws; ws = null; old.close(); }
   open();
 }
 export function disconnectUserSocket(): void {
   token = "";
+  refusedToken = "";
   clearTimeout(timer);
   ping?.stop();
   ping = null;

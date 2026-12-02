@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { answerText } from "@/lib/answerText";
 import { claimDocumentRequest, fulfillLawyerDocumentRequestFile, getDocumentRequestPool, getServiceTemplateSourceFile, listMyLawyerDocumentRequests, type DocumentRequestPoolItem, type LawyerDocumentRequest } from "@/lib/services/backend";
-import { isConflict } from "@/lib/http";
+import { isConflict, isForbidden } from "@/lib/http";
 import { fetchAndDeliver } from "@/lib/download";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { matchesSearch } from "@/lib/searchText";
@@ -58,6 +58,10 @@ function Queue({ base, openApp }: NativeProps) {
   const [pool, setPool] = useState<DocumentRequestPoolItem[] | null>(null);
   const [mine, setMine] = useState<{ assigned: LawyerDocumentRequest[]; progress: LawyerDocumentRequest[]; done: LawyerDocumentRequest[] } | null>(null);
   const [failed, setFailed] = useState(false);
+  // 403 on the open pool (call-center pools are closed to accounts that may
+  // not take from them, backend hardening 2026-12-02 §2): no pool section,
+  // this account's own work instead.
+  const [poolDenied, setPoolDenied] = useState(false);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState("");
   const [gone, setGone] = useState<string[]>([]);
@@ -68,7 +72,13 @@ function Queue({ base, openApp }: NativeProps) {
     let alive = true;
     getDocumentRequestPool()
       .then((l) => alive && setPool(l))
-      .catch(() => alive && setFailed(true));
+      .catch((e: unknown) => {
+        if (!alive) return;
+        if (isForbidden(e)) {
+          setPoolDenied(true);
+          setPool([]);
+        } else setFailed(true);
+      });
     Promise.all([listMyLawyerDocumentRequests(), listMyLawyerDocumentRequests("claimed"), listMyLawyerDocumentRequests("completed")])
       .then(([a, p, c]) => alive && setMine({ assigned: a.filter((r) => r.status !== "open_pool"), progress: p, done: c }))
       .catch(() => alive && setFailed(true));
@@ -84,6 +94,7 @@ function Queue({ base, openApp }: NativeProps) {
     [],
   );
 
+  if (poolDenied && tab === "pool") setTab("assigned");
   const rows = useMemo<Row[]>(() => {
     if (tab === "pool") return (pool ?? []).filter((p) => !gone.includes(p.id)).map((p) => ({ ...p, pool: p }));
     return (mine?.[tab] ?? []).map((r) => ({ id: r.id, title: r.title, clientName: r.clientName, clientPhone: r.clientPhone, serviceName: r.serviceName, need: r.need, requestedDocumentType: r.requestedDocumentType, createdAt: r.createdAt, flow: r.flow, status: r.status, rec: r }));
@@ -93,7 +104,7 @@ function Queue({ base, openApp }: NativeProps) {
   const count = (k: Tab) => (k === "pool" ? (pool ?? []).filter((p) => !gone.includes(p.id)).length : mine?.[k].length ?? 0);
   const editor = (id: string) => openApp("documentRequests", `${base}/document-requests/${encodeURIComponent(id)}/editor`);
   const sections: NavSection[] = [
-    { id: "a", title: os === "mac" ? d("queue") : undefined, items: [{ id: "pool", label: t("tabNewRequests"), icon: <IconInbox />, count: count("pool") || undefined }] },
+    ...(poolDenied ? [] : [{ id: "a", title: os === "mac" ? d("queue") : undefined, items: [{ id: "pool", label: t("tabNewRequests"), icon: <IconInbox />, count: count("pool") || undefined }] }]),
     {
       id: "b",
       title: t("myWork"),

@@ -19,9 +19,12 @@ import {
   checkoutLinkUsable,
   clickErrorOf,
   holdPaymentOnScreen,
+  isPendingExpired,
+  isRefund,
   isTerminal,
   openCheckoutTab,
   renewClickCheckout,
+  reopenRefused,
   sendCheckoutTab,
   type CheckoutLink,
   type ClickError,
@@ -63,7 +66,7 @@ export function ClickLogo({ className }: { className?: string }) {
 }
 
 type Tone = "wait" | "ok" | "bad" | "off";
-const TONE: Record<string, Tone> = { pending: "wait", prepared: "wait", confirming: "wait", late: "wait", paid: "ok", cancelled: "bad", failed: "bad", refunded: "off" };
+const TONE: Record<string, Tone> = { pending: "wait", prepared: "wait", confirming: "wait", late: "wait", paid: "ok", cancelled: "bad", failed: "bad", refunded: "off", partially_refunded: "off", expired: "bad" };
 // A second press this soon after opening Click is the same press (a double
 // click), not a wish for a second checkout.
 const REOPEN_GUARD_MS = 1500;
@@ -259,14 +262,23 @@ export function ClickPayPanel({
 
   const amount = watch.info?.amount || payment.amount;
   const currency = watch.info?.currency || payment.currency || "UZS";
+  // Unpaid for 48 hours, the backend cancelled it (cancel_reason
+  // "pending_expired", backend hardening 2026-12-02 §1): said so, with a new
+  // checkout offered instead of a plain "cancelled".
+  const expired = isPendingExpired({ status, cancelReason: watch.info?.cancelReason });
+  // The backend would not reopen it (409 payment_not_payable: the order is
+  // closed or paid, answers 2026-12-02 Q1.1): the order reads as closed and
+  // no new payment is offered.
+  const refused = reopenRefused(expired, err?.key);
   // Opened and not answered yet: waiting for Click's confirmation, never
   // "paid" (§7).
-  const shown = watch.late && !settled ? "late" : opened && status === "pending" ? "confirming" : status;
+  const shown = watch.late && !settled ? "late" : opened && status === "pending" ? "confirming" : refused ? status : expired ? "expired" : status;
+  const refund = isRefund(status);
   const tone = TONE[shown] ?? "wait";
   const waiting = !settled;
   // The order itself closed (cancelled by the backend): nothing to pay, and
   // the backend's own words say why (§7).
-  const closed = !!orderId && !!watch.info?.orderClosed && status !== "paid";
+  const closed = (!!orderId && !!watch.info?.orderClosed && status !== "paid") || (refused && status !== "paid");
   // Click rests after "not configured"/"unavailable" until the client tries
   // again; a payment the backend does not know is not offered again (§8).
   const resting = !!err && RESTING.includes(err.key);
@@ -326,27 +338,27 @@ export function ClickPayPanel({
         </div>
       ) : closed ? (
         <div className="ckp__done">
-          <span className={`ckp__stamp ckp__stamp--${status === "refunded" ? "off" : "bad"}`} aria-hidden="true">
-            {status === "refunded" ? <IconRefresh /> : <IconClose />}
+          <span className={`ckp__stamp ckp__stamp--${refund ? "off" : "bad"}`} aria-hidden="true">
+            {refund ? <IconRefresh /> : <IconClose />}
           </span>
           <div className="ckp__done-t">
-            <b>{status === "refunded" ? t("refundedTitle") : t("orderClosedTitle")}</b>
-            <p>{watch.info?.message || (status === "refunded" ? t("refundedText") : t("orderClosedText"))}</p>
+            <b>{refund ? t(`${status}Title`) : t("orderClosedTitle")}</b>
+            <p>{(!refused && watch.info?.message) || (refund ? t(`${status}Text`) : t("orderClosedText"))}</p>
           </div>
         </div>
-      ) : status === "cancelled" || status === "failed" || status === "refunded" ? (
+      ) : status === "cancelled" || status === "failed" || refund ? (
         <div className="ckp__done">
-          <span className={`ckp__stamp ckp__stamp--${status === "refunded" ? "off" : "bad"}`} aria-hidden="true">
-            {status === "refunded" ? <IconRefresh /> : <IconClose />}
+          <span className={`ckp__stamp ckp__stamp--${refund ? "off" : "bad"}`} aria-hidden="true">
+            {refund ? <IconRefresh /> : expired ? <IconClock /> : <IconClose />}
           </span>
           <div className="ckp__done-t">
-            <b>{t(`${status}Title`)}</b>
-            <p>{t(`${status}Text`)}</p>
+            <b>{t(`${expired ? "expired" : status}Title`)}</b>
+            <p>{t(`${expired ? "expired" : status}Text`)}</p>
           </div>
-          {status === "refunded" || gone ? null : (
-            <button type="button" className="ckp__btn" onClick={() => void open(true)} disabled={!!busy || resting} data-ai-id={`${aiId}.retry`}>
+          {refund || gone ? null : (
+            <button type="button" className="ckp__btn" onClick={() => void open(true)} disabled={!!busy || resting} data-ai-id={`${aiId}.${expired ? "new-checkout" : "retry"}`}>
               <ClickMark mono className="ckp__btn-mark" />
-              {busy ? t("opening") : t("retry")}
+              {busy ? t("opening") : t(expired ? "newCheckout" : "retry")}
             </button>
           )}
         </div>
@@ -393,7 +405,7 @@ export function ClickPayPanel({
         </>
       )}
 
-      {err ? (
+      {err && !refused ? (
         <div className="ckp__err" role="alert">
           <IconAlert aria-hidden="true" />
           <span>{err.key === "rejected" && err.message ? `${t("errors.rejected")} ${err.message}` : t(`errors.${err.key}`)}</span>

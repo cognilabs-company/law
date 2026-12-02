@@ -164,7 +164,14 @@ export default function TwoFactorCard() {
       if (isRateLimited(e)) setCodeErr(rateMsg(e));
       else if (isOffline(e)) notify.error(tc("offline"), { id: nid });
       else if (e instanceof ApiError && e.status >= 500) notify.error(t("errStart"), { id: nid });
-      else setCodeErr(t("errVerify"));
+      // "TOTP setup muddati tugagan": the setup itself ran out (answers
+      // 2026-12-02 Q6) — start again with a new QR code.
+      else if (isOtpExpired(e)) {
+        reset();
+        notify.error(t("totpSetupExpired"), { id: nid, body: t("totpSetupExpiredText") });
+      }
+      // A used code is refused exactly like a wrong one (Q6).
+      else setCodeErr(t("errVerifyTotp"));
     } finally {
       setBusy(false);
     }
