@@ -12826,6 +12826,7 @@
       "moving": "Sending…",
       "moved": "Status updated: {status}",
       "conflict": "This transition is not possible now — the status has already changed.",
+      "conflictSeller": "A step can't be skipped, or the status has already changed. The status was reloaded — pick the next step.",
       "forbidden": "You may not change this order's status.",
       "error": "Could not change the status.",
       "actions": {

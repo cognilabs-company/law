@@ -12832,6 +12832,7 @@
       "moving": "Yuborilmoqda…",
       "moved": "Holat yangilandi: {status}",
       "conflict": "Bu o'tish hozir mumkin emas — holat allaqachon o'zgargan.",
+      "conflictSeller": "Bosqichni o'tkazib yuborib bo'lmaydi yoki holat allaqachon o'zgargan. Holat qayta yuklandi — keyingi qadamni tanlang.",
       "forbidden": "Bu buyurtma holatini o'zgartirishga ruxsatingiz yo'q.",
       "error": "Holatni o'zgartirib bo'lmadi.",
       "actions": {

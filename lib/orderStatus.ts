@@ -79,6 +79,10 @@ const TRANSITIONS: Record<string, string[]> = {
 };
 export type OrderSide = "client" | "seller" | "staff";
 const SELLER_MOVES = new Set(["started", "in_progress", "result_ready", "delivered", "waiting_info", "waiting_docs"]);
+// The work steps a seller walks one by one. Since the backend hardening of
+// 2026-12-02 (§2) a seller can no longer skip one on their own order (409);
+// staff can still move it anywhere legal.
+const SELLER_WORK_STEPS = ["started", "in_progress", "result_ready", "delivered"];
 const CLIENT_MOVES = new Set(["completed", "cancelled"]);
 // Next statuses this side may set from `status` (staff: everything legal).
 export function nextStatusesFor(side: OrderSide, status: string): string[] {
@@ -86,7 +90,12 @@ export function nextStatusesFor(side: OrderSide, status: string): string[] {
   if (side === "staff") return all;
   const ok = side === "seller" ? SELLER_MOVES : CLIENT_MOVES;
   // A client may only cancel before the work starts (S-22).
-  return all.filter((s) => ok.has(s) && !(side === "client" && s === "cancelled" && !["new", "waiting_info", "waiting_docs", "waiting_payment", "seller_selection"].includes(norm(status))));
+  const allowed = all.filter((s) => ok.has(s) && !(side === "client" && s === "cancelled" && !["new", "waiting_info", "waiting_docs", "waiting_payment", "seller_selection"].includes(norm(status))));
+  if (side !== "seller") return allowed;
+  // Only the nearest work step: the ones after it would skip it.
+  const steps = allowed.filter((s) => SELLER_WORK_STEPS.includes(s));
+  const nearest = steps.sort((a, b) => SELLER_WORK_STEPS.indexOf(a) - SELLER_WORK_STEPS.indexOf(b))[0];
+  return allowed.filter((s) => !SELLER_WORK_STEPS.includes(s) || s === nearest);
 }
 
 const norm = (s: string) => (s || "").trim().toLowerCase();

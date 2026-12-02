@@ -2,7 +2,7 @@
 
 import "./ordersList1920.css";
 import { useState } from "react";
-import { isForbidden } from "@/lib/http";
+import { isConflict, isForbidden } from "@/lib/http";
 import { useTranslations, useLocale } from "next-intl";
 import { getOrderStatusHistory, updateOrderStatus, type OrderStatusEntry } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
@@ -50,7 +50,10 @@ export default function OrderStatusPanel({ orderId, side, status, onChanged }: {
       onChanged?.(to);
     } catch (e) {
       if (isForbidden(e)) setDenied(true);
-      notify.error(t("error"), { id: nid, error: e, map: { 409: t("conflict"), 403: t("forbidden") } });
+      notify.error(t("error"), { id: nid, error: e, map: { 409: t(side === "seller" ? "conflictSeller" : "conflict"), 403: t("forbidden") } });
+      // 409: the status moved meanwhile, or (a seller) the step would skip
+      // one — the history and the next step are read again.
+      if (isConflict(e)) setKey((k) => k + 1);
     } finally {
       setBusy(null);
     }
