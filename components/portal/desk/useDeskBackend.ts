@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, asDict, asStr, backendOrigin } from "@/lib/http";
 import { getToken, onTokenChange } from "@/lib/client";
-import { socketAuth, socketCloseKind } from "@/lib/socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import {
   addItem,
@@ -137,10 +137,11 @@ export function useDeskBackend(role: string, activeApp: () => { appId: string; e
     // slow reader) reconnects as any drop and onopen re-reads the feeds.
     let usedToken = "";
     let refusedToken = "";
+    let denied = false;
     const sockAuth = socketAuth();
     const open = () => {
       const token = getToken();
-      if (stop || !token || token === refusedToken) return;
+      if (stop || denied || !token || token === refusedToken) return;
       const path = boot.wsPath.startsWith("/") ? boot.wsPath : `/${boot.wsPath}`;
       let sock: WebSocket;
       try {
@@ -150,6 +151,7 @@ export function useDeskBackend(role: string, activeApp: () => { appId: string; e
       }
       ws = sock;
       usedToken = token;
+      watchSocketErrors(sock);
       ws.onopen = () => {
         if (opened) {
           refreshFeeds();
@@ -175,7 +177,15 @@ export function useDeskBackend(role: string, activeApp: () => { appId: string; e
         if (ws !== sock) return;
         if (ping) clearInterval(ping);
         if (stop) return;
-        if (socketCloseKind(e?.code) === "auth") {
+        const kind = socketCloseKind(e?.code, sock);
+        // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access —
+        // no refresh, no retry, also not with a later token.
+        if (kind === "denied") {
+          refusedToken = token;
+          denied = true;
+          return;
+        }
+        if (kind === "auth") {
           refusedToken = token;
           void sockAuth.renew(token).then((fresh) => {
             if (fresh && !stop && ws === sock) open();

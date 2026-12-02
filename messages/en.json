@@ -18900,6 +18900,7 @@
     "callDismiss": "Dismiss",
     "wsSessionExpired": "Your session expired. The message wasn't sent — sign in again.",
     "wsForbidden": "You aren't allowed to send messages in this chat.",
+    "noAccess": "No access",
     "wsSendFailed": "The message wasn't sent. Try again.",
     "reveal": {
       "lockedTitle": "Chat content is hidden",

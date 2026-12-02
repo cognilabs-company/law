@@ -3,7 +3,7 @@
 // while an operator is viewing a specific task.
 import { getToken, onTokenChange } from "./client";
 import { backoffMs, backendOrigin } from "./http";
-import { socketAuth, socketCloseKind } from "./socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "./socketClose";
 
 export type InternalEvent = { event: string } & Record<string, unknown>;
 type Handler = (event: InternalEvent) => void;
@@ -18,6 +18,8 @@ type ChannelState = {
   // The token the socket was opened with, and one the server refused (1008).
   token: string;
   refusedToken: string;
+  // The server said 403 (no access) before closing: not opened again.
+  denied: boolean;
   opened: boolean;
   retry: number;
   timer?: ReturnType<typeof setTimeout>;
@@ -83,7 +85,7 @@ function schedule(state: ChannelState): void {
 }
 
 function open(state: ChannelState): void {
-  if (typeof window === "undefined" || state.closed || !state.handlers.size) return;
+  if (typeof window === "undefined" || state.closed || state.denied || !state.handlers.size) return;
   if (state.socket && (state.socket.readyState === WebSocket.OPEN || state.socket.readyState === WebSocket.CONNECTING)) return;
   const token = getToken();
   if (!token) {
@@ -101,6 +103,7 @@ function open(state: ChannelState): void {
   }
   state.socket = socket;
   state.token = token;
+  watchSocketErrors(socket);
   socket.onopen = () => {
     if (state.socket !== socket) return;
     state.retry = 0;
@@ -133,7 +136,15 @@ function open(state: ChannelState): void {
     // 1008: refresh the token once and reconnect with it; otherwise stay
     // closed until the token changes. 1013 reconnects like any drop and the
     // resync above re-reads the state.
-    if (socketCloseKind(e?.code) === "auth") {
+    const kind = socketCloseKind(e?.code, socket);
+    // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access to this
+    // channel — no refresh, no retry, also not with a later token.
+    if (kind === "denied") {
+      state.refusedToken = token;
+      state.denied = true;
+      return;
+    }
+    if (kind === "auth") {
       state.refusedToken = token;
       void auth.renew(token).then((fresh) => {
         if (fresh && !state.closed && !state.socket) open(state);
@@ -153,7 +164,7 @@ export function subscribeInternalEvents(channel: string, handler: Handler, onRes
   hookToken();
   let state = channels.get(key);
   if (!state) {
-    state = { channel: key, handlers: new Set(), resyncs: new Set(), socket: null, token: "", refusedToken: "", opened: false, retry: 0, closed: false };
+    state = { channel: key, handlers: new Set(), resyncs: new Set(), socket: null, token: "", refusedToken: "", denied: false, opened: false, retry: 0, closed: false };
     channels.set(key, state);
   }
   state.closed = false;

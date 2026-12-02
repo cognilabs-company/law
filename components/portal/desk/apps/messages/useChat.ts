@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { getToken, onTokenChange } from "@/lib/client";
 import { backoffMs, isConflict, isForbidden } from "@/lib/http";
-import { socketAuth, socketCloseKind } from "@/lib/socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
 import { playRingtone, primeCallAudio } from "@/lib/callSounds";
 import { VoiceRecorder } from "@/lib/voiceRecorder";
@@ -85,6 +85,8 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
     // never reused, and every refreshed token reopens the socket.
     let usedToken = "";
     let refusedToken = "";
+    // The server said 403 (no access to this room) before closing.
+    let deniedRoom = false;
     const sockAuth = socketAuth();
     const h0 = setTimeout(() => {
       seen.current = new Set();
@@ -142,7 +144,7 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
       if (alive) setBusy(false);
     }
     function connect() {
-      if (!alive) return;
+      if (!alive || deniedRoom) return;
       const token = getToken() ?? "";
       if (token && token === refusedToken) {
         setConn("offline");
@@ -153,6 +155,7 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
         sock = new WebSocket(secureSocketUrl(roomId, token));
         usedToken = token;
         ws.current = sock;
+        watchSocketErrors(sock);
       } catch {
         return again();
       }
@@ -208,7 +211,16 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
         setConn("offline");
         // 1013 (a slow reader) reconnects like any drop; onopen re-reads the
         // history over REST.
-        if (socketCloseKind(e?.code) === "auth") {
+        const kind = socketCloseKind(e?.code, mine);
+        // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access to
+        // this room — shown as such, no refresh and no retry.
+        if (kind === "denied") {
+          refusedToken = usedToken;
+          deniedRoom = true;
+          setDenied(true);
+          return;
+        }
+        if (kind === "auth") {
           refusedToken = usedToken;
           void expired();
           return;

@@ -5,7 +5,7 @@
 // a reconnect so it can re-read the session and publish a higher revision.
 import { getToken, onTokenChange } from "@/lib/client";
 import { asDict, asStr, backoffMs, backendOrigin, type Dict } from "@/lib/http";
-import { socketAuth, socketCloseKind } from "@/lib/socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 
 export type RaSocketEvent = { event: string; data: Dict; raw: Dict };
 
@@ -43,6 +43,7 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
   // is never reused. A refreshed token reopens the socket with it.
   let openedWith = "";
   let refusedToken = "";
+  let denied = false;
   const auth = socketAuth();
 
   const schedule = () => {
@@ -55,7 +56,7 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
   };
 
   const connect = () => {
-    if (closed || typeof window === "undefined") return;
+    if (closed || denied || typeof window === "undefined") return;
     const token = getToken();
     if (!token) return schedule();
     if (token === refusedToken) return;
@@ -67,6 +68,7 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
     }
     ws = s;
     openedWith = token;
+    watchSocketErrors(s);
     s.onopen = () => {
       if (ws !== s) return;
       retry = 0;
@@ -87,7 +89,15 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
       clearInterval(ping);
       // 1013 (a slow reader) reconnects as any drop; `reconnected` re-reads
       // the session over REST.
-      if (socketCloseKind(e?.code) === "auth") {
+      const kind = socketCloseKind(e?.code, s);
+      // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access to
+      // this session — no refresh, no retry, also not with a later token.
+      if (kind === "denied") {
+        refusedToken = token;
+        denied = true;
+        return;
+      }
+      if (kind === "auth") {
         refusedToken = token;
         void auth.renew(token).then((fresh) => {
           if (fresh && !closed && !ws) connect();

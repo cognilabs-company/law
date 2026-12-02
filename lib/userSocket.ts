@@ -4,7 +4,7 @@
 // subscribers; call/meeting invites no longer need per-second polling.
 import { backendOrigin } from "./http";
 import { keepAlive, type KeepAlive } from "./socketKeepalive";
-import { socketAuth, socketCloseKind } from "./socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "./socketClose";
 
 export type UserEvent = { event: string } & Record<string, unknown>;
 type Handler = (e: UserEvent) => void;
@@ -68,6 +68,7 @@ function open() {
     return;
   }
   ws = sock;
+  watchSocketErrors(sock);
   let mine = 0;
   sock.onopen = () => {
     if (ws !== sock) return;
@@ -111,7 +112,15 @@ function open() {
     // closed (the refresh handler logs the user out when the server refused).
     // 1013 (too slow to read) is an ordinary reconnect: the resync handlers
     // re-read the state over REST once it is back.
-    if (socketCloseKind(e?.code) === "auth") {
+    const kind = socketCloseKind(e?.code, sock);
+    // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access, so no
+    // refresh and no retry with this token.
+    if (kind === "denied") {
+      refusedToken = token;
+      clearTimeout(timer);
+      return;
+    }
+    if (kind === "auth") {
       const used = token;
       refusedToken = used;
       clearTimeout(timer);

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RoomEvent, type Participant, type Room, type TranscriptionSegment } from "livekit-client";
 import { getToken, onTokenChange } from "@/lib/client";
 import { ApiError, backoffMs } from "@/lib/http";
-import { socketAuth, socketCloseKind } from "@/lib/socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 import {
   createRtSession,
   decideRtSuggestion,
@@ -177,14 +177,16 @@ export function useRealtimeAssist({ room, callId, sourceType = "livekit", self, 
     // fresh suggestions.
     let usedToken = "";
     let refusedToken = "";
+    let denied = false;
     const sockAuth = socketAuth();
     const open = () => {
       const token = getToken();
-      if (!token || closed || token === refusedToken) return;
+      if (!token || closed || denied || token === refusedToken) return;
       setSocket("connecting");
       const sock = new WebSocket(rtSocketUrl(sessionId, token));
       ws = sock;
       usedToken = token;
+      watchSocketErrors(sock);
       ws.onopen = () => {
         tries = 0;
         setSocket("online");
@@ -204,7 +206,15 @@ export function useRealtimeAssist({ room, callId, sourceType = "livekit", self, 
         if (ws !== sock) return;
         setSocket("offline");
         if (closed) return;
-        if (socketCloseKind(e?.code) === "auth") {
+        const kind = socketCloseKind(e?.code, sock);
+        // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access to
+        // this session — no refresh, no retry, also not with a later token.
+        if (kind === "denied") {
+          refusedToken = token;
+          denied = true;
+          return;
+        }
+        if (kind === "auth") {
           refusedToken = token;
           void sockAuth.renew(token).then((fresh) => {
             if (fresh && !closed && ws === sock) open();

@@ -2,7 +2,7 @@
 
 import { getToken, onTokenChange } from "@/lib/client";
 import { backendOrigin, backoffMs } from "@/lib/http";
-import { socketAuth, socketCloseKind } from "@/lib/socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 
 export type OrderChannelEvent = { event: string } & Record<string, unknown>;
 type Handler = (event: OrderChannelEvent) => void;
@@ -99,10 +99,13 @@ function later(ch: Channel): void {
   }, backoffMs(ch.retry));
 }
 
+// A frame that shuts this channel for good: no access (403) or no such
+// order (404). A 401 is only the token: the 1008 close that follows it is
+// answered with one refresh and one reconnect (answers 2026-12-02 Q4).
 function refusedFrame(v: Record<string, unknown>): boolean {
   if (v.event !== "error") return false;
   const code = Number(v.status_code ?? v.status ?? v.code);
-  return code === 401 || code === 403 || code === 404;
+  return code === 403 || code === 404;
 }
 
 function open(ch: Channel): void {
@@ -120,6 +123,7 @@ function open(ch: Channel): void {
   }
   ch.socket = socket;
   ch.token = token;
+  watchSocketErrors(socket);
   let opened = false;
   socket.onopen = () => {
     if (ch.socket !== socket) return;
@@ -168,7 +172,12 @@ function open(ch: Channel): void {
     // 1008: one refresh, one reconnect with the new token; a failed refresh
     // leaves the channel closed until the token changes. 1013 (a slow
     // reader) reconnects as any drop and the resync re-reads the order.
-    if (socketCloseKind(e?.code) === "auth") {
+    const kind = socketCloseKind(e?.code, socket);
+    if (kind === "denied") {
+      ch.refused = true;
+      return;
+    }
+    if (kind === "auth") {
       ch.refusedToken = token;
       void auth.renew(token).then((fresh) => {
         if (fresh && !ch.closed && !ch.refused && !ch.socket) open(ch);

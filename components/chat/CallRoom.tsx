@@ -58,7 +58,7 @@ import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/c
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { CaptureShield, MeetingWatermark, useCaptureGuard, type GuardTrip } from "./MeetingGuard";
 import { backoffMs } from "@/lib/http";
-import { socketAuth, socketCloseKind } from "@/lib/socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 import { useAuth, canMakeCalls, isExternalSeller } from "@/lib/auth";
 import { initials } from "@/lib/lawyers";
 import { makeInviteSearch, type InviteSearch } from "@/lib/inviteSearch";
@@ -1457,6 +1457,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     // reopens the socket. After any reconnect the roster is read again.
     let usedToken = "";
     let refusedToken = "";
+    let denied = false;
     let opened = false;
     const sockAuth = socketAuth();
     const renew = () => {
@@ -1475,12 +1476,13 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       attempt = Math.min(attempt + 1, 10);
     };
     function connect() {
-      if (!alive) return;
+      if (!alive || denied) return;
       const token = getToken() ?? "";
       if (token && token === refusedToken) return;
       let sock: WebSocket;
       try {
         sock = new WebSocket(callSocketUrl(roomId, callId, token));
+        watchSocketErrors(sock);
       } catch {
         retry();
         return;
@@ -1522,7 +1524,13 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       };
       sock.onclose = (e) => {
         if (!alive || ws !== sock) return;
-        if (socketCloseKind(e?.code) === "auth") renew();
+        const kind = socketCloseKind(e?.code, sock);
+        // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access to
+        // this call — no refresh and no retry.
+        if (kind === "denied") {
+          refusedToken = usedToken;
+          denied = true;
+        } else if (kind === "auth") renew();
         else retry();
       };
       sock.onerror = () => { try { sock.close(); } catch { /* onclose retries */ } };

@@ -18906,6 +18906,7 @@
     "callDismiss": "Rad etish",
     "wsSessionExpired": "Sessiya muddati tugadi. Xabar yuborilmadi — qaytadan kiring.",
     "wsForbidden": "Bu chatga xabar yuborishga ruxsatingiz yo'q.",
+    "noAccess": "Ruxsat yo'q",
     "wsSendFailed": "Xabar yuborilmadi. Qayta urining.",
     "reveal": {
       "lockedTitle": "Chat mazmuni yashirin",

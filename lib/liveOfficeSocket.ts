@@ -4,7 +4,7 @@
 // re-read the board instead of trusting a state that missed events.
 import { getToken, onTokenChange } from "./client";
 import { asDict, asStr, backoffMs, backendOrigin } from "./http";
-import { socketAuth, socketCloseKind } from "./socketClose";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "./socketClose";
 
 export type LiveEvent = { event: string; data: Record<string, unknown>; raw: Record<string, unknown> };
 type Sub = { onEvent: (e: LiveEvent) => void; onResync?: () => void };
@@ -19,6 +19,9 @@ let everOpened = false;
 // 1008 (backend hardening 2026-12-02 §1) — never reopened with it.
 let openedWith = "";
 let refusedToken = "";
+// The server said 403 (no access) before closing: not opened again until
+// every subscriber has left.
+let denied = false;
 const auth = socketAuth();
 let offToken: (() => void) | null = null;
 
@@ -52,7 +55,7 @@ function schedule(): void {
 }
 
 function open(): void {
-  if (typeof window === "undefined" || !subs.size) return;
+  if (typeof window === "undefined" || !subs.size || denied) return;
   if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
   const token = getToken();
   if (!token) {
@@ -69,6 +72,7 @@ function open(): void {
   }
   socket = s;
   openedWith = token;
+  watchSocketErrors(s);
   s.onopen = () => {
     if (socket !== s) return;
     retry = 0;
@@ -104,7 +108,15 @@ function open(): void {
     // 1008: refresh once and reconnect with the new token; a failed refresh
     // leaves it closed until the token changes. 1013 reconnects as any drop,
     // and onResync re-reads the board.
-    if (socketCloseKind(e?.code) === "auth") {
+    const kind = socketCloseKind(e?.code, s);
+    // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access — no
+    // refresh, no retry with this token.
+    if (kind === "denied") {
+      refusedToken = token;
+      denied = true;
+      return;
+    }
+    if (kind === "auth") {
       refusedToken = token;
       void auth.renew(token).then((fresh) => {
         if (fresh && subs.size && !socket) open();
@@ -144,6 +156,7 @@ export function subscribeLiveOffice(onEvent: (e: LiveEvent) => void, onResync?: 
     if (!subs.size) {
       close();
       everOpened = false;
+      denied = false;
       retry = 0;
       offToken?.();
       offToken = null;
