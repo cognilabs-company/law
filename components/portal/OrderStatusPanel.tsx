@@ -6,7 +6,7 @@ import { isConflict, isForbidden } from "@/lib/http";
 import { useTranslations, useLocale } from "next-intl";
 import { getOrderStatusHistory, updateOrderStatus, type OrderStatusEntry } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
-import { nextStatusesFor, useOrderStatusLabel, type OrderSide } from "@/lib/orderStatus";
+import { useOrderSteps, useOrderStatusLabel, type OrderSide } from "@/lib/orderStatus";
 import { Skeleton, ErrorState } from "@/components/portal/DataState";
 import { notify } from "@/lib/toast";
 import { IconCheck, IconClock } from "@/components/icons";
@@ -30,7 +30,8 @@ export default function OrderStatusPanel({ orderId, side, status, onChanged }: {
   // Newest first from the backend; the top entry is the current status when the caller has none.
   const rows: OrderStatusEntry[] = [...hist.data].sort((a, b) => (a.at < b.at ? 1 : -1));
   const current = (status || rows[0]?.status || "").toLowerCase();
-  const next = nextStatusesFor(side, current);
+  const steps = useOrderSteps(side, current);
+  const next = steps.next;
   const [busy, setBusy] = useState<string | null>(null);
   const once = useSameTickGuard();
   const [note, setNote] = useState("");
@@ -49,11 +50,16 @@ export default function OrderStatusPanel({ orderId, side, status, onChanged }: {
       setKey((k) => k + 1);
       onChanged?.(to);
     } catch (e) {
-      if (isForbidden(e)) setDenied(true);
-      notify.error(t("error"), { id: nid, error: e, map: { 409: t(side === "seller" ? "conflictSeller" : "conflict"), 403: t("forbidden") } });
-      // 409: the status moved meanwhile, or (a seller) the step would skip
-      // one — the history and the next step are read again.
-      if (isConflict(e)) setKey((k) => k + 1);
+      // 403 order_status_forbidden_for_role / 409 order_status_transition_invalid
+      // (answers 2026-12-02 Q3.3): said plainly, and the steps the backend
+      // allows from its current status are drawn. Someone else moved the
+      // order meanwhile → the history and the caller read it again.
+      const { text, refusal } = steps.refused(e);
+      if (isForbidden(e) && !refusal) setDenied(true);
+      const say = text || t(isForbidden(e) ? "forbidden" : side === "seller" ? "conflictSeller" : "conflict");
+      notify.error(t("error"), { id: nid, error: e, map: { 409: say, 403: say } });
+      if (isConflict(e) || refusal) setKey((k) => k + 1);
+      if (refusal?.moved) onChanged?.(refusal.current);
     } finally {
       setBusy(null);
     }
