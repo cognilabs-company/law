@@ -7045,7 +7045,7 @@
     "planGate": {"title": {"feature_limit_exhausted": "Your plan's limit is used up", "active_subscription_required": "An active subscription is needed", "feature_not_in_plan": "Your plan doesn't include this", "ai_subscription_required": "Your AI allowance is used up"}, "text": {"feature_limit_exhausted": "The “{feature}” limit for this period is used up. Pick a bigger plan or wait for the limit to renew.", "active_subscription_required": "“{feature}” works only with an active subscription. Pick a plan.", "feature_not_in_plan": "“{feature}” isn't in your current plan. Pick a plan that includes it.", "ai_subscription_required": "This month's AI allowance is used up. Continue with a bigger plan."}, "textAny": {"feature_limit_exhausted": "The limit for this period is used up. Pick a bigger plan or wait for the limit to renew.", "active_subscription_required": "This works only with an active subscription. Pick a plan.", "feature_not_in_plan": "This isn't in your current plan. Pick a plan that includes it.", "ai_subscription_required": "This month's AI allowance is used up. Continue with a bigger plan."}, "feature": {"ai_document_analysis": "Document analysis", "document_constructor": "Document builder", "manual_document_fill": "Filling a document with a lawyer", "manual_document_templates": "Document templates", "template_download": "Template downloads"}, "unit": {"document": "{n, plural, one {# document} other {# documents}}", "template": "{n, plural, one {# template} other {# templates}}", "download": "{n, plural, one {# download} other {# downloads}}", "request": "{n, plural, one {# request} other {# requests}}"}, "used": "{used} of {limit} used", "resets": "renews on {date}", "choose": "Choose a plan", "later": "Later"},
     "untitled": "Untitled",
     "file": "File",
-    "option": "Add-on", "pickDate": "Pick a date", "pickTime": "Pick a time", "apiErrors": {"experience_evidence_too_large": "The file is larger than 20 MB. Choose a smaller file.", "experience_evidence_type_not_allowed": "This file type is not accepted. Upload a PDF, JPEG, PNG, WebP, DOC or DOCX file.", "experience_dates_invalid": "The end date can't be before the start date.", "experience_future_date": "A date can't be in the future.", "category_not_found": "This category is no longer available. Choose another one.", "subcategory_not_found": "This subcategory is no longer available. Choose another one.", "subcategory_category_mismatch": "This subcategory belongs to a different category. Choose the subcategory again.", "rule_title_exists": "A rule with this name already exists. Change the name or open the existing rule."}
+    "option": "Add-on", "pickDate": "Pick a date", "pickTime": "Pick a time", "apiErrors": {"experience_evidence_too_large": "The file is larger than 20 MB. Choose a smaller file.", "experience_evidence_type_not_allowed": "This file type is not accepted. Upload a PDF, JPEG, PNG, WebP, DOC or DOCX file.", "experience_dates_invalid": "The end date can't be before the start date.", "experience_future_date": "A date can't be in the future.", "category_not_found": "This category is no longer available. Choose another one.", "subcategory_not_found": "This subcategory is no longer available. Choose another one.", "subcategory_category_mismatch": "This subcategory belongs to a different category. Choose the subcategory again.", "rule_title_exists": "A rule with this name already exists. Change the name or open the existing rule.", "register_role_not_allowed": "This type of account can't be created by signing up. Register as a client, lawyer or advocate."}
   },
   "a11y": {
     "showPassword": "Show password",
@@ -8936,7 +8936,7 @@
       "resetSubmit": "Update password",
       "resetSaving": "Saving…",
       "resetDone": "Password updated",
-      "resetDoneText": "You can now sign in with your new password.",
+      "resetDoneText": "For your security, you were signed out on all devices. Sign in again with your new password.",
       "resetBackToLogin": "Back to sign in",
       "resetError": "Couldn't complete. Try again.",
       "resetPhoneRequired": "Enter your phone number.",
@@ -8944,7 +8944,8 @@
       "twoFaTelegramSubtitle": "Enter the 6-digit code sent to the Tezkor Himoya Telegram bot",
       "waitLeft": "Wait {s} s",
       "retryIn": "Retry in {s} s",
-      "success": "Signing you in…"
+      "success": "Signing you in…",
+      "totpIncorrect": "The code is wrong or was already used. Enter the next code from your app."
     },
     "common": {
       "processingShort": "Please wait…",
@@ -9105,6 +9106,7 @@
         "disabledMsg": "2FA disabled.",
         "errStart": "Couldn't complete. Please try again.",
         "errVerify": "The code is wrong or has expired. Please try again.",
+        "errVerifyTotp": "The code is wrong, expired or already used. Enter the next code from your app.",
         "chooseSms": "One-time code",
         "chooseTotp": "Authenticator app",
         "totpSetupTitle": "Connect authenticator",
@@ -14009,6 +14011,7 @@
       "serverError": "Something went wrong on the server. Please try again shortly.",
       "error": "Something went wrong. Please try again.",
       "phoneExists": "This phone number is already registered. Please log in.",
+      "roleNotAllowed": "This type of account can't be created by signing up. Register as a client, lawyer or advocate.",
       "goLogin": "Log in",
       "loginRequired": "Your account has been created. For security, sign in with two-factor verification.",
       "sending": "Sending code…",
@@ -19204,7 +19207,8 @@
     "pip": "Mini window",
     "pipHint": "Keep the call in a small window on top of other tabs and apps",
     "extAnsError": "Your answer couldn't be sent. Please try again.",
-    "recConsentWaiting": "Waiting for the client's consent — the client in the app has to allow recording."
+    "recConsentWaiting": "Waiting for the client's consent — the client in the app has to allow recording.",
+    "recCallEnded": "The call has already ended — recording can't start."
   },
   "theme": {
     "label": "Theme",

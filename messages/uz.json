@@ -7045,7 +7045,7 @@
     "planGate": {"title": {"feature_limit_exhausted": "Tarifingiz limiti tugadi", "active_subscription_required": "Faol obuna kerak", "feature_not_in_plan": "Bu imkoniyat tarifingizda yo'q", "ai_subscription_required": "Sun'iy intellekt limiti tugadi"}, "text": {"feature_limit_exhausted": "«{feature}» uchun bu davrdagi limit ishlatib bo'lindi. Davom etish uchun kattaroq tarifni tanlang yoki limit yangilanishini kuting.", "active_subscription_required": "«{feature}» faqat faol obuna bilan ishlaydi. Mos tarifni tanlang.", "feature_not_in_plan": "«{feature}» joriy tarifingizga kiritilmagan. Uni o'z ichiga olgan tarifni tanlang.", "ai_subscription_required": "Bu oydagi umumiy sun'iy intellekt limiti tugadi. Kattaroq tarif bilan davom eting."}, "textAny": {"feature_limit_exhausted": "Bu davrdagi limit ishlatib bo'lindi. Kattaroq tarifni tanlang yoki limit yangilanishini kuting.", "active_subscription_required": "Bu imkoniyat faqat faol obuna bilan ishlaydi. Mos tarifni tanlang.", "feature_not_in_plan": "Bu imkoniyat joriy tarifingizga kiritilmagan. Uni o'z ichiga olgan tarifni tanlang.", "ai_subscription_required": "Bu oydagi umumiy sun'iy intellekt limiti tugadi. Kattaroq tarif bilan davom eting."}, "feature": {"ai_document_analysis": "Hujjat tahlili", "document_constructor": "Hujjat konstruktori", "manual_document_fill": "Advokat bilan hujjat to'ldirish", "manual_document_templates": "Hujjat shablonlari", "template_download": "Shablonni yuklab olish"}, "unit": {"document": "{n} ta hujjat", "template": "{n} ta shablon", "download": "{n} ta yuklab olish", "request": "{n} ta so'rov"}, "used": "{used} / {limit} ishlatildi", "resets": "{date} kuni yangilanadi", "choose": "Tarifni tanlash", "later": "Keyinroq"},
     "untitled": "Nomsiz",
     "file": "Fayl",
-    "option": "Qo'shimcha", "pickDate": "Sanani tanlang", "pickTime": "Vaqtni tanlang", "apiErrors": {"experience_evidence_too_large": "Fayl 20 MB dan katta. Kichikroq fayl tanlang.", "experience_evidence_type_not_allowed": "Bu turdagi fayl qabul qilinmaydi. PDF, JPEG, PNG, WebP, DOC yoki DOCX yuklang.", "experience_dates_invalid": "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas.", "experience_future_date": "Sana kelajakda bo'lishi mumkin emas.", "category_not_found": "Bu kategoriya endi mavjud emas. Boshqasini tanlang.", "subcategory_not_found": "Bu subkategoriya endi mavjud emas. Boshqasini tanlang.", "subcategory_category_mismatch": "Bu subkategoriya boshqa kategoriyaga tegishli. Subkategoriyani qaytadan tanlang.", "rule_title_exists": "Bunday nomli qoida allaqachon bor. Nomini o'zgartiring yoki mavjud qoidani oching."}
+    "option": "Qo'shimcha", "pickDate": "Sanani tanlang", "pickTime": "Vaqtni tanlang", "apiErrors": {"experience_evidence_too_large": "Fayl 20 MB dan katta. Kichikroq fayl tanlang.", "experience_evidence_type_not_allowed": "Bu turdagi fayl qabul qilinmaydi. PDF, JPEG, PNG, WebP, DOC yoki DOCX yuklang.", "experience_dates_invalid": "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas.", "experience_future_date": "Sana kelajakda bo'lishi mumkin emas.", "category_not_found": "Bu kategoriya endi mavjud emas. Boshqasini tanlang.", "subcategory_not_found": "Bu subkategoriya endi mavjud emas. Boshqasini tanlang.", "subcategory_category_mismatch": "Bu subkategoriya boshqa kategoriyaga tegishli. Subkategoriyani qaytadan tanlang.", "rule_title_exists": "Bunday nomli qoida allaqachon bor. Nomini o'zgartiring yoki mavjud qoidani oching.", "register_role_not_allowed": "Bu turdagi akkauntni o'zingiz ochib bo'lmaydi. Mijoz, yurist yoki advokat sifatida ro'yxatdan o'ting."}
   },
   "a11y": {
     "showPassword": "Parolni ko'rsatish",
@@ -8942,7 +8942,7 @@
       "resetSubmit": "Parolni yangilash",
       "resetSaving": "Saqlanmoqda…",
       "resetDone": "Parol yangilandi",
-      "resetDoneText": "Endi yangi parol bilan tizimga kirishingiz mumkin.",
+      "resetDoneText": "Xavfsizlik uchun barcha qurilmalardagi seanslar yopildi. Yangi parol bilan qayta kiring.",
       "resetBackToLogin": "Kirishga qaytish",
       "resetError": "Amalni bajarib bo'lmadi. Qayta urining.",
       "resetPhoneRequired": "Telefon raqamni kiriting.",
@@ -8950,7 +8950,8 @@
       "twoFaTelegramSubtitle": "Tezkor Himoya Telegram botiga yuborilgan 6 xonali kodni kiriting",
       "waitLeft": "{s} soniya kuting",
       "retryIn": "Qayta urinish: {s} s",
-      "success": "Kirilmoqda…"
+      "success": "Kirilmoqda…",
+      "totpIncorrect": "Kod noto'g'ri yoki allaqachon ishlatilgan. Ilovadagi keyingi kodni kiriting."
     },
     "common": {
       "processingShort": "Kuting…",
@@ -9111,6 +9112,7 @@
         "disabledMsg": "2FA o'chirildi.",
         "errStart": "Amalni bajarib bo'lmadi. Qayta urining.",
         "errVerify": "Kod noto'g'ri yoki muddati o'tgan. Qayta urining.",
+        "errVerifyTotp": "Kod noto'g'ri, muddati o'tgan yoki allaqachon ishlatilgan. Ilovadagi keyingi kodni kiriting.",
         "chooseSms": "Bir martalik kod",
         "chooseTotp": "Authenticator ilova",
         "totpSetupTitle": "Authenticator ilovasini ulash",
@@ -14015,6 +14017,7 @@
       "serverError": "Serverda xatolik yuz berdi. Birozdan so'ng qayta urining.",
       "error": "Nimadir xato ketdi. Qayta urinib ko'ring.",
       "phoneExists": "Bu telefon raqami allaqachon ro'yxatdan o'tgan. Hisobingizga kiring.",
+      "roleNotAllowed": "Bu turdagi akkauntni o'zingiz ochib bo'lmaydi. Mijoz, yurist yoki advokat sifatida ro'yxatdan o'ting.",
       "goLogin": "Kirish",
       "loginRequired": "Hisobingiz yaratildi. Xavfsizlik uchun tizimga ikki bosqichli tasdiqlash bilan kiring.",
       "sending": "Kod yuborilmoqda…",
@@ -19210,7 +19213,8 @@
     "pip": "Kichik oyna",
     "pipHint": "Qo'ng'iroqni boshqa tab yoki dasturlar ustida kichik oynada ko'rsatish",
     "extAnsError": "Javobni yuborib bo'lmadi. Qayta urinib ko'ring.",
-    "recConsentWaiting": "Mijoz roziligi kutilmoqda — ilovadagi mijoz yozib olishga rozilik berishi kerak."
+    "recConsentWaiting": "Mijoz roziligi kutilmoqda — ilovadagi mijoz yozib olishga rozilik berishi kerak.",
+    "recCallEnded": "Qo'ng'iroq yakunlangan — yozib olishni boshlab bo'lmaydi."
   },
   "theme": {
     "label": "Mavzu",

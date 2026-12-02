@@ -131,6 +131,18 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sideOpen]);
+  // The chats belong to whoever owns `cid`. When the session ends (or another
+  // account signs in) while this page is open, the account's chats leave the
+  // screen and the next question starts a new chat: a guest may not write
+  // into a registered user's chat (backend hardening 2026-12-02 §2).
+  const [owner, setOwner] = useState(cid);
+  if (owner !== cid) {
+    setOwner(cid);
+    setChats([]);
+    setActiveId(null);
+    setMessages([]);
+    setChatsLoad("loading");
+  }
   const [q, setQ] = useState("");
   const [copied, setCopied] = useState(-1);
   const [away, setAway] = useState(false);
@@ -164,6 +176,13 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
     setChatsLoad("loading");
     fetchChats();
   }
+
+  const fetchedFor = useRef("");
+  useEffect(() => {
+    if (fetchedFor.current && fetchedFor.current !== cid) fetchChats();
+    fetchedFor.current = cid;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cid]);
 
   useEffect(() => {
     fetchChats();

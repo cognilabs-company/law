@@ -300,7 +300,10 @@ export default function LoginForm() {
         bannerFail(tc("offline"));
       } else {
         setBadCode((n) => n + 1);
-        fieldFail({ code: tOtp("incorrect") });
+        // An authenticator code works once (backend hardening 2026-12-02
+        // §3): a code already used is refused like a wrong one, so the
+        // message says to wait for the app's next code.
+        fieldFail({ code: twoFa.method === "totp" ? t("totpIncorrect") : tOtp("incorrect") });
       }
       setBusy(false);
     }

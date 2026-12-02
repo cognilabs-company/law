@@ -51,7 +51,7 @@ import {
   type CallQualityPolicy,
   type CallVideoProfile,
 } from "@/lib/services/backend";
-import { ApiError, isForbidden } from "@/lib/http";
+import { ApiError, errorCode, isForbidden } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { getToken, onTokenChange } from "@/lib/client";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
@@ -1945,7 +1945,20 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       // 2026-11-21 §7.5: an app client has to consent first — until they do
       // the server answers 409 recording_consent_required; the host is told.
       startCallRecordingServer(roomId, callId).catch((e: unknown) => {
-        if (e instanceof ApiError && e.code === "recording_consent_required") say("info", t("recConsentWaiting"), { id: "call-rec-consent" });
+        const code = errorCode(e);
+        if (code === "recording_consent_required") say("info", t("recConsentWaiting"), { id: "call-rec-consent" });
+        // Backend hardening 2026-12-02 §1: the call has already ended on the
+        // server (409 recording_not_active) — nothing may be recorded, so the
+        // local capture that just began stops and is dropped.
+        else if (code === "recording_not_active") {
+          if (recorderRef.current === rec) {
+            recorderRef.current = null;
+            setRecOn(false);
+            void rec.stop().catch(() => null);
+            r.localParticipant.publishData(enc({ t: "rec", on: false, at: Date.now() }), { reliable: true }).catch(() => {});
+          }
+          say("warning", t("recCallEnded"), { id: "call-rec" });
+        }
       });
       say("success", t("recStarted"), { id: "call-rec" });
     } catch (e) {
