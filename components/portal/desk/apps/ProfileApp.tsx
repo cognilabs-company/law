@@ -5,7 +5,7 @@ import { findContacts } from "@/lib/contactGuard";
 import ContactGuardNote, { useContactStrip, type ContactRefusal } from "@/components/ui/ContactGuardNote";
 import { useLocale, useTranslations } from "next-intl";
 import { requiresTwoFactor, useAuth } from "@/lib/auth";
-import { contactBlockedOf } from "@/lib/http";
+import { contactBlockedOf, isOtpExpired } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { shortDateTime } from "@/lib/date";
 import { useRegionOptions } from "@/lib/useRegions";
@@ -472,8 +472,16 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
         await enableTotp(totp.setupId, code);
         done("totp");
       }
-    } catch {
-      // An authenticator code works once (2026-12-02 §3).
+    } catch (e) {
+      // "TOTP setup muddati tugagan": the setup ran out (answers 2026-12-02
+      // Q6) — start again with a new QR code.
+      if (stage === "totp" && isOtpExpired(e)) {
+        setStage("");
+        setCode("");
+        say(`${t("totpSetupExpired")}. ${t("totpSetupExpiredText")}`, "err");
+        return;
+      }
+      // A used authenticator code is refused exactly like a wrong one (Q6).
       setErr(t(stage === "sms" ? "errVerify" : "errVerifyTotp"));
     } finally {
       setBusy(false);
