@@ -11,7 +11,7 @@
 //     until the payment is settled;
 //   • renews an expired invoice only through POST /payments/{id}/atmos/checkout.
 import { ApiError, http } from "@/lib/http";
-import { PENDING_EXPIRED, checkoutUrlOf, isRefund, payStatusOf, type PayStatus } from "./clickCheckout";
+import { PENDING_EXPIRED, cancelReasonOf, checkoutUrlOf, isRefund, payStatusOf, type PayStatus } from "./clickCheckout";
 import { isOrderPending, type MarketOrder } from "./marketplace";
 
 type Dict = Record<string, unknown>;
@@ -44,7 +44,9 @@ export type AtmosOrderState = {
   currency: string;
 };
 
-const STOPPED = new Set(["cancelled", "canceled", "declined", "rejected", "refunded", "expired", "closed"]);
+// An order that ended: nothing more is paid on it (the backend's list of
+// closed orders, web hardening answers 2026-12-02 Q1.1, is all in here).
+const STOPPED = new Set(["cancelled", "canceled", "declined", "rejected", "refunded", "refund_pending", "expired", "closed", "lost", "completed", "rated", "archived"]);
 
 export function atmosOrderStateOf(raw: unknown, orderId = ""): AtmosOrderState {
   const top = asDict(raw);
@@ -67,7 +69,7 @@ export function atmosOrderStateOf(raw: unknown, orderId = ""): AtmosOrderState {
     deadlineAt: pick("acceptance_deadline_at"),
     clientStatus: pick("client_status").toLowerCase(),
     clientMessage: pick("client_status_message"),
-    cancelReason: asStr(payment.cancel_reason ?? order.payment_cancel_reason).trim().toLowerCase(),
+    cancelReason: cancelReasonOf(payment) || asStr(order.payment_cancel_reason).trim().toLowerCase(),
     amount: asNum(payment.amount),
     currency: asStr(payment.currency ?? order.currency, "UZS") || "UZS",
   };

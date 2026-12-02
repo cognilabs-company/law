@@ -8,7 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { IconAlert, IconCard, IconCheck, IconClock, IconClose, IconLock, IconRefresh } from "@/components/icons";
 import { fmtUzs } from "@/lib/money";
 import { track } from "@/lib/productAnalytics";
-import { holdPaymentOnScreen, CHECKOUT_TTL_MS } from "@/lib/services/clickCheckout";
+import { holdPaymentOnScreen, reopenRefused, CHECKOUT_TTL_MS } from "@/lib/services/clickCheckout";
 import { rememberPendingPayment } from "@/lib/services/paymentProviders";
 import {
   ATMOS,
@@ -52,8 +52,8 @@ function blankTab(): Window | null {
 }
 
 type Stage = "idle" | "opened" | "returned";
-type Shown = "off" | "pending" | "opened" | "returned" | "late" | "paid" | "failed" | "expired";
-const TONE: Record<Shown, string> = { off: "off", pending: "wait", opened: "wait", returned: "wait", late: "wait", paid: "ok", failed: "bad", expired: "bad" };
+type Shown = "off" | "pending" | "opened" | "returned" | "late" | "paid" | "failed" | "expired" | "closed";
+const TONE: Record<Shown, string> = { off: "off", pending: "wait", opened: "wait", returned: "wait", late: "wait", paid: "ok", failed: "bad", expired: "bad", closed: "bad" };
 
 // One marketplace payment through ATMOS (contract "UI state rules"):
 //   provider off → an honest "Unavailable", no active button;
@@ -209,10 +209,14 @@ export function AtmosPayPanel({
 
   const amount = watch.state?.amount || payment.amount;
   const currency = (watch.state?.currency || payment.currency || "UZS").toUpperCase();
-  const shown: Shown = outcome === "paid" ? "paid" : expired ? "expired" : outcome === "failed" ? "failed" : !enabled && pays.ready ? "off" : watch.late ? "late" : stage === "idle" ? "pending" : stage;
+  // The backend would not reopen the expired payment (409
+  // payment_not_payable, answers 2026-12-02 Q1.1): the order is closed, and
+  // no new payment is offered.
+  const refused = reopenRefused(expired, err?.key);
+  const shown: Shown = outcome === "paid" ? "paid" : refused ? "closed" : expired ? "expired" : outcome === "failed" ? "failed" : !enabled && pays.ready ? "off" : watch.late ? "late" : stage === "idle" ? "pending" : stage;
   const tone = TONE[shown];
 
-  const errBox = err ? (
+  const errBox = err && !refused ? (
     <div className="ckp__err" role="alert">
       <IconAlert aria-hidden="true" />
       <span>{err.key === "rejected" && err.message ? `${t("errors.rejected")} ${err.message}` : t(`errors.${err.key}`)}</span>
@@ -281,6 +285,16 @@ export function AtmosPayPanel({
           <div className="ckp__done-t">
             <b>{t("failedTitle")}</b>
             <p>{t("failedText")}</p>
+          </div>
+        </div>
+      ) : shown === "closed" ? (
+        <div className="ckp__done">
+          <span className="ckp__stamp ckp__stamp--bad" aria-hidden="true">
+            <IconClose />
+          </span>
+          <div className="ckp__done-t">
+            <b>{t("orderClosedTitle")}</b>
+            <p>{t("orderClosedText")}</p>
           </div>
         </div>
       ) : shown === "expired" ? (

@@ -24,6 +24,7 @@ import {
   isTerminal,
   openCheckoutTab,
   renewClickCheckout,
+  reopenRefused,
   sendCheckoutTab,
   type CheckoutLink,
   type ClickError,
@@ -265,15 +266,19 @@ export function ClickPayPanel({
   // "pending_expired", backend hardening 2026-12-02 §1): said so, with a new
   // checkout offered instead of a plain "cancelled".
   const expired = isPendingExpired({ status, cancelReason: watch.info?.cancelReason });
+  // The backend would not reopen it (409 payment_not_payable: the order is
+  // closed or paid, answers 2026-12-02 Q1.1): the order reads as closed and
+  // no new payment is offered.
+  const refused = reopenRefused(expired, err?.key);
   // Opened and not answered yet: waiting for Click's confirmation, never
   // "paid" (§7).
-  const shown = watch.late && !settled ? "late" : opened && status === "pending" ? "confirming" : expired ? "expired" : status;
+  const shown = watch.late && !settled ? "late" : opened && status === "pending" ? "confirming" : refused ? status : expired ? "expired" : status;
   const refund = isRefund(status);
   const tone = TONE[shown] ?? "wait";
   const waiting = !settled;
   // The order itself closed (cancelled by the backend): nothing to pay, and
   // the backend's own words say why (§7).
-  const closed = !!orderId && !!watch.info?.orderClosed && status !== "paid";
+  const closed = (!!orderId && !!watch.info?.orderClosed && status !== "paid") || (refused && status !== "paid");
   // Click rests after "not configured"/"unavailable" until the client tries
   // again; a payment the backend does not know is not offered again (§8).
   const resting = !!err && RESTING.includes(err.key);
@@ -338,7 +343,7 @@ export function ClickPayPanel({
           </span>
           <div className="ckp__done-t">
             <b>{refund ? t(`${status}Title`) : t("orderClosedTitle")}</b>
-            <p>{watch.info?.message || (refund ? t(`${status}Text`) : t("orderClosedText"))}</p>
+            <p>{(!refused && watch.info?.message) || (refund ? t(`${status}Text`) : t("orderClosedText"))}</p>
           </div>
         </div>
       ) : status === "cancelled" || status === "failed" || refund ? (
@@ -400,7 +405,7 @@ export function ClickPayPanel({
         </>
       )}
 
-      {err ? (
+      {err && !refused ? (
         <div className="ckp__err" role="alert">
           <IconAlert aria-hidden="true" />
           <span>{err.key === "rejected" && err.message ? `${t("errors.rejected")} ${err.message}` : t(`errors.${err.key}`)}</span>

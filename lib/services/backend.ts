@@ -6581,7 +6581,8 @@ function normPaymentHistory(v: unknown): PaymentHistory {
     orderId: asStr(d.order_id) || undefined,
     createdAt: asStr(d.created_at),
     receiptUrl: asStr(d.receipt_url) || undefined,
-    cancelReason: asStr(d.cancel_reason).trim().toLowerCase() || undefined,
+    // provider_payload.cancel_reason (web hardening answers 2026-12-02 Q1.2).
+    cancelReason: asStr(asDict(d.provider_payload).cancel_reason ?? d.cancel_reason).trim().toLowerCase() || undefined,
   };
 }
 export async function listPayments(): Promise<PaymentHistory[]> {

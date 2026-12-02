@@ -65,6 +65,21 @@ export const PENDING_EXPIRED = "pending_expired";
 export function isPendingExpired(p: { status: string; cancelReason?: string }): boolean {
   return payStatusOf(p.status) === "cancelled" && (p.cancelReason ?? "").trim().toLowerCase() === PENDING_EXPIRED;
 }
+// Why a cancelled payment was cancelled. The backend keeps it in
+// provider_payload.cancel_reason, the same place in GET /payments, GET
+// /payments/{id} and an order's `payment` (web hardening answers 2026-12-02
+// Q1.2); a top-level cancel_reason is still read, should it ever move there.
+export function cancelReasonOf(raw: unknown): string {
+  const d = asDict(raw);
+  return asStr(asDict(d.provider_payload).cancel_reason ?? d.cancel_reason).trim().toLowerCase();
+}
+// Renewing an expired payment reopens it (answers 2026-12-02 Q1.1). The
+// backend refuses with 409 payment_not_payable when the order is closed or
+// already paid, or the payment was cancelled for another reason: the order is
+// then shown as closed, and no new payment is offered.
+export function reopenRefused(expired: boolean, errKey: string | undefined): boolean {
+  return expired && errKey === "notPayable";
+}
 
 export type PaymentInfo = {
   id: string;
@@ -98,7 +113,7 @@ export function paymentInfoOf(raw: unknown, id = ""): PaymentInfo {
     receiptUrl: asStr(d.receipt_url),
     orderClosed: false,
     message: "",
-    cancelReason: asStr(d.cancel_reason).trim().toLowerCase(),
+    cancelReason: cancelReasonOf(d),
   };
 }
 export async function getPayment(id: string, signal?: AbortSignal): Promise<PaymentInfo> {
@@ -108,8 +123,9 @@ export async function getPayment(id: string, signal?: AbortSignal): Promise<Paym
 // Click web contract 2026-11-17 §5: a marketplace payment is read from its
 // order, GET /marketplace/me/orders/{order_id}. Its payment.status and the
 // order's payment_status are the backend's word on the money; a closed order
-// (cancelled, declined, refunded…) closes the payment with it.
-const ORDER_CLOSED = new Set(["cancelled", "canceled", "declined", "rejected", "lost", "expired", "refunded", "refund_pending"]);
+// (cancelled, declined, refunded…) closes the payment with it. The backend's
+// own list of closed orders (answers 2026-12-02 Q1.1) is all in here.
+const ORDER_CLOSED = new Set(["cancelled", "canceled", "declined", "rejected", "lost", "expired", "refunded", "refund_pending", "completed", "rated", "closed", "archived"]);
 export function orderPaymentInfoOf(raw: unknown, orderId: string, paymentId: string): PaymentInfo {
   const top = asDict(raw);
   const d = top.order && typeof top.order === "object" ? asDict(top.order) : top;
@@ -135,7 +151,7 @@ export function orderPaymentInfoOf(raw: unknown, orderId: string, paymentId: str
     receiptUrl: own ? asStr(p.receipt_url) : "",
     orderClosed: closed,
     message: asStr(details.client_status_message ?? d.client_status_message).trim(),
-    cancelReason: own ? asStr(p.cancel_reason ?? d.payment_cancel_reason).trim().toLowerCase() : "",
+    cancelReason: own ? cancelReasonOf(p) || asStr(d.payment_cancel_reason).trim().toLowerCase() : "",
   };
 }
 export async function getOrderPayment(orderId: string, paymentId: string, signal?: AbortSignal): Promise<PaymentInfo> {
