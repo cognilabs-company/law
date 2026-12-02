@@ -140,12 +140,20 @@ export function useMonitoring(period: MonPeriod, dateFrom: string, dateTo: strin
   useEffect(() => {
     liveRef.current = onLive;
   });
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
   useEffect(() => {
     if (!enabled) return;
-    return subscribeInternalEvents("studio:activity", (e) => {
-      const ev = channelEvent(e);
-      if (ev) liveRef.current(ev);
-    });
+    return subscribeInternalEvents(
+      "studio:activity",
+      (e) => {
+        const ev = channelEvent(e);
+        if (ev) liveRef.current(ev);
+      },
+      () => void loadRef.current(),
+    );
   }, [enabled]);
 
   const refresh = useCallback(async () => {
