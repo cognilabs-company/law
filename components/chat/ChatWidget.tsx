@@ -18,6 +18,8 @@ import ContractCard from "../ContractCard";
 import AgentAnswer from "./AgentAnswer";
 import AgentThinking from "./AgentThinking";
 import ScrollCue from "@/components/ui/ScrollCue";
+import AiRating from "@/components/ai/AiRating";
+import type { FeedbackHint } from "@/lib/services/aiFeedback";
 import { IconSend, IconStar, IconClose, IconArrowRight } from "../icons";
 
 type Msg = {
@@ -30,6 +32,7 @@ type Msg = {
   limit?: boolean;
   upgrade?: boolean; // signed-in user's AI quota is spent → subscription CTA
   guestLast?: boolean; // this answer used a guest's last free question
+  feedback?: FeedbackHint | null; // rating hint of a finished answer (2026-12-03 §2)
 };
 
 export default function ChatWidget({
@@ -92,6 +95,7 @@ export default function ChatWidget({
           sources: assistant.sources,
           contracts,
           guestLast,
+          feedback: assistant.feedback,
         },
       ]);
     } catch (e) {
@@ -128,6 +132,8 @@ export default function ChatWidget({
     }
   }
 
+  // The rating sits under the latest answer the backend asks about (§2).
+  const rateAt = msgs.reduce((at, m, i) => (m.role === "a" && m.feedback?.ask ? i : at), -1);
   return (
     <>
       {variant === "phone" ? (
@@ -187,6 +193,7 @@ export default function ChatWidget({
               />
             )}
             {m.meta ? <small>{m.meta}</small> : null}
+            {m.role === "a" && i === rateAt && !typing ? <AiRating hint={m.feedback} compact /> : null}
             {m.contracts && m.contracts.length ? (
               <div className="amsg__files">
                 {m.contracts.map((c, j) => (

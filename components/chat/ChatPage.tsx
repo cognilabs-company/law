@@ -27,6 +27,8 @@ import ContractCard from "../ContractCard";
 import AgentAnswer from "./AgentAnswer";
 import AgentThinking from "./AgentThinking";
 import { mdPlain } from "@/lib/agentAnswer";
+import AiRating from "@/components/ai/AiRating";
+import type { FeedbackHint } from "@/lib/services/aiFeedback";
 
 type Msg = {
   role: "user" | "assistant";
@@ -38,6 +40,7 @@ type Msg = {
   upgrade?: boolean; // signed-in user's AI quota is spent → subscription CTA
   lastFree?: boolean; // this answer used the last free question of the month (T1-02)
   guestLast?: boolean; // this answer used a guest's last free question
+  feedback?: FeedbackHint | null; // rating hint of a finished answer (2026-12-03 §2)
 };
 
 type Load = "loading" | "ready" | "error";
@@ -192,6 +195,8 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
     if (el && atBottom.current && (messages.length || sending)) el.scrollTop = el.scrollHeight;
   }, [messages, sending]);
   const hasMsgs = messages.length > 0;
+  // The rating sits under the latest answer the backend asks about.
+  const rateAt = messages.reduce((at, m, i) => (m.role === "assistant" && m.feedback?.ask ? i : at), -1);
   useEffect(() => {
     const el = scrollRef.current;
     const inner = el?.firstElementChild;
@@ -242,6 +247,7 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
           content: m.content,
           sources: m.sources,
           contracts: m.contracts,
+          feedback: m.feedback,
         })),
       );
       setMsgsLoad("ready");
@@ -302,6 +308,7 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
           contracts,
           lastFree,
           guestLast,
+          feedback: assistant.feedback,
         },
       ]);
       // The conversation just answered moves to the top of the history.
@@ -615,6 +622,8 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
                           </button>
                         </div>
                       ) : null}
+                      {/* Asked once, under the latest finished answer (§2). */}
+                      {i === rateAt && !sending ? <AiRating hint={m.feedback} className="lxai__rate" /> : null}
                     </div>
                   </article>
                 ),

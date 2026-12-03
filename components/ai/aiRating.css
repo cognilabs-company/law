@@ -1,0 +1,27 @@
+/* AI result rating (AiRating): 👍 / 👎, then reason chips, an optional
+   comment and "Rahmat!". Uses the portal tokens with plain fallbacks so the
+   public chat widget looks the same. */
+.airate{display:grid;gap:8px;margin-top:10px;font-size:.82rem;color:var(--lx-ink, var(--ink, #0b1f45))}
+.airate__row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.airate__q{color:var(--lx-gray, var(--gray, #64748b));font-weight:600;margin-right:2px}
+.airate__v{display:inline-grid;place-items:center;width:34px;height:32px;padding:0;border:0;border-radius:10px;background:var(--lx-chip, #eef3fb);color:var(--lx-ink, var(--ink, #0b1f45));cursor:pointer;transition:background .15s,color .15s}
+.airate__v svg{width:16px;height:16px}
+.airate__v:hover:not(:disabled){background:var(--lx-blue-tint, #e6effe);color:var(--lx-blue-ink, #1d4ed8)}
+.airate__v.is-on{background:var(--lx-blue, #1d63ed);color:#fff}
+.airate__v:focus-visible,.airate__chip:focus-visible,.airate__change:focus-visible{outline:2px solid var(--lx-blue, #1d63ed);outline-offset:2px}
+.airate__panel{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--lx-card, var(--dk-surface, #fff));box-shadow:inset 0 0 0 1px var(--lx-line, var(--line, #e2e8f0));max-width:560px}
+.airate__l{font-size:.76rem;font-weight:700;color:var(--lx-gray, var(--gray, #64748b))}
+.airate__chips{display:flex;flex-wrap:wrap;gap:6px}
+.airate__chip{padding:6px 12px;border-radius:999px;border:1px solid var(--lx-line, var(--line, #e2e8f0));background:var(--lx-card, #fff);color:var(--lx-ink, var(--ink, #0b1f45));font:600 .78rem/1.3 inherit;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.airate__chip.is-on{border-color:var(--lx-blue, #1d63ed);background:var(--lx-blue-tint, #e6effe);color:var(--lx-blue-ink, #1d4ed8)}
+.airate__ta{width:100%;min-height:54px;padding:8px 10px;border-radius:10px;border:1px solid var(--lx-line, var(--line, #e2e8f0));background:var(--lx-card, #fff);color:var(--lx-ink, var(--ink, #0b1f45));font:inherit;resize:vertical}
+.airate__acts{display:flex;flex-wrap:wrap;gap:8px}
+.airate__err{margin:0;color:var(--dk-txt-err, #b42318);font-weight:600}
+.airate--done{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.airate__thanks{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--dk-txt-ok, #15803d)}
+.airate__thanks svg{width:15px;height:15px}
+.airate__given{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--lx-chip, #eef3fb);color:var(--lx-gray, #64748b)}
+.airate__given svg{width:14px;height:14px}
+.airate__change{border:0;background:none;padding:2px 4px;color:var(--lx-blue, #1d63ed);font:600 .8rem/1.3 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.airate--c{margin-top:6px}
+html[data-theme="dark"] .airate__thanks{color:#4ade80}
