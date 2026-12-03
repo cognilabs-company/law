@@ -5,10 +5,11 @@ import { useTranslations } from "next-intl";
 import Modal from "@/components/admin/Modal";
 import CopilotLauncher from "@/components/copilot/CopilotLauncher";
 import { Notice } from "@/components/admin/AdminBits";
-import { IconAlert, IconCheck, IconClose, IconFileText, IconClipboardCheck, IconPaperclip } from "@/components/icons";
+import { IconAlert, IconCheck, IconClose, IconCoins, IconFileText, IconClipboardCheck, IconPaperclip } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
 import { completeMarketplaceOrder, type MarketCompletion, type MarketOrder, type ResultFile } from "@/lib/services/marketplace";
-import { checklistBlockOf, getOrderChecklist, type BlockingItem, type OrderChecklist as OrderChecklistData } from "@/lib/services/marketRuntime";
+import { checklistBlockOf, getCompletionPreview, getOrderChecklist, type BlockingItem, type CompletionPreview, type OrderChecklist as OrderChecklistData } from "@/lib/services/marketRuntime";
+import { fmtUzs } from "@/lib/money";
 import { checklistBlockers } from "./order/checklistRules";
 import { noteOrderLock } from "./order/lock";
 import { markRefused, useRefused } from "./order/refused";
@@ -42,6 +43,7 @@ export default function CompleteOrderDialog({
 }): ReactElement {
   const t = useTranslations("marketplace.complete");
   const td = useTranslations("marketplace.orderDetail.complete");
+  const tp = useTranslations("payoutV2.complete");
   const tc = useTranslations("copilot");
   const marketErr = useMarketError();
   const refusedFor = useRefused();
@@ -53,6 +55,9 @@ export default function CompleteOrderDialog({
   const [err, setErr] = useState("");
   const [blocked, setBlocked] = useState<BlockingItem[] | null>(null);
   const [fetched, setFetched] = useState<{ id: string; list: OrderChecklistData | null } | null>(null);
+  // The completion warning with its amounts (part 2 contract 2026-12-03
+  // §1.3): read when the dialog opens; null when the backend has none.
+  const [preview, setPreview] = useState<{ id: string; data: CompletionPreview | null } | null>(null);
   const blockId = useId();
   const pendId = useId();
   const errId = useId();
@@ -73,6 +78,7 @@ export default function CompleteOrderDialog({
     setErr("");
     setBlocked(null);
     setFetched(null);
+    setPreview(null);
   }
   const needList = checklist === undefined && !!key;
   const checklistUrl = order?.urls.checklist ?? "";
@@ -88,14 +94,35 @@ export default function CompleteOrderDialog({
       });
     return () => ctrl.abort();
   }, [needList, key, checklistUrl]);
+  const previewUrl = order?.urls.completionPreview ?? "";
+  useEffect(() => {
+    if (!key) return;
+    const ctrl = new AbortController();
+    getCompletionPreview(key, previewUrl, ctrl.signal)
+      .then((data) => {
+        if (!ctrl.signal.aborted) setPreview({ id: key, data });
+      })
+      .catch(() => {
+        // An older backend has no preview: the order's own notice, if any.
+        if (!ctrl.signal.aborted) setPreview({ id: key, data: null });
+      });
+    return () => ctrl.abort();
+  }, [key, previewUrl]);
   if (!order) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
   const target = order;
   const canAttach = !!target.roomId;
   const ready = text.trim().length > 0 || files.length > 0;
   const list = checklist !== undefined ? checklist : fetched?.id === key ? fetched.list : null;
   const checking = needList && fetched?.id !== key;
-  const pending = checklistBlockers(list);
+  const pv = preview?.id === key ? preview.data : null;
+  const previewing = !!key && preview?.id !== key;
+  // The preview's own blockers count too: the backend knows best.
+  const ownPending = checklistBlockers(list);
+  const pending = ownPending.length ? ownPending : pv && !pv.canComplete ? pv.blockedItems : [];
   const gated = pending.length > 0;
+  const notice = pv?.notice || target.completionNotice || list?.completionNotice || "";
+  const amounts = pv?.amounts ?? null;
+  const noticeId = `${pendId}-n`;
   const toChecklist = detailHref ? `${detailHref}#mod-checklist` : "";
 
   function showChecklist() {
@@ -148,7 +175,7 @@ export default function CompleteOrderDialog({
           throw e;
         }
       }
-      const r = await completeMarketplaceOrder(target.id, { resultText: text.slice(0, TEXT_MAX), resultFiles: out }, target.urls.complete);
+      const r = await completeMarketplaceOrder(target.id, { resultText: text.slice(0, TEXT_MAX), resultFiles: out, acknowledgeNotice: !!notice }, target.urls.complete);
       noteOrderLock(target.id, { chatReadOnly: r.chatReadOnly ?? true, callsAllowed: r.callsAllowed ?? false });
       onDone(r.status, r);
       onClose();
@@ -284,13 +311,44 @@ export default function CompleteOrderDialog({
             <small className="mkc__hint">{t("checklistNext", { action: t("confirm") })}</small>
           </div>
         ) : null}
+        {previewing ? (
+          <small className="mkc__hint" role="status">
+            {tp("loading")}
+          </small>
+        ) : notice ? (
+          <div id={noticeId} className="mkc__notice" role="note" data-ai-id="advocate.marketplace-orders.complete.notice" data-ai-type="section" data-ai-label={tp("title")}>
+            <p className="mkc__notice-t">
+              <IconCoins aria-hidden="true" />
+              <span>{notice}</span>
+            </p>
+            {amounts ? (
+              <dl className="mkc__sums">
+                {(
+                  [
+                    ["released", amounts.released, true],
+                    ["onCompletion", amounts.onCompletion, amounts.onCompletion > 0],
+                    ["afterWindow", amounts.afterWindow, true],
+                    ["held", amounts.held, amounts.held > 0],
+                  ] as const
+                )
+                  .filter(([, , show]) => show)
+                  .map(([k, v]) => (
+                    <div key={k} className="mkc__sum" data-k={k}>
+                      <dt>{tp(`amount.${k}`)}</dt>
+                      <dd className="sx-num">{tp("som", { amount: fmtUzs(v) })}</dd>
+                    </div>
+                  ))}
+              </dl>
+            ) : null}
+          </div>
+        ) : null}
         {err ? (
           <div id={errId}>
             <Notice ok={false} msg={err} />
           </div>
         ) : null}
         <div className="mk-buy__acts">
-          {refusedFor(target.id, "complete") ? null : <button ref={submitBtn} type="button" className="btn btn--grad" disabled={busy || !ready || gated} aria-describedby={[gated ? pendId : "", blocked ? blockId : "", err ? errId : ""].filter(Boolean).join(" ") || undefined} onClick={() => void go()} data-ai-id="advocate.marketplace-orders.complete.submit">
+          {refusedFor(target.id, "complete") ? null : <button ref={submitBtn} type="button" className="btn btn--grad" disabled={busy || !ready || gated || previewing} aria-describedby={[notice && !previewing ? noticeId : "", gated ? pendId : "", blocked ? blockId : "", err ? errId : ""].filter(Boolean).join(" ") || undefined} onClick={() => void go()} data-ai-id="advocate.marketplace-orders.complete.submit">
             {busy ? t("sending") : t("confirm")}
           </button>}
           <button type="button" className="btn btn--line" disabled={busy} onClick={onClose}>

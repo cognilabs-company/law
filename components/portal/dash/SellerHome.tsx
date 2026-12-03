@@ -64,6 +64,7 @@ import { useSellerCabinet } from "../SellerCabinet";
 import SellerDashboard from "../SellerDashboard";
 import OrderActions from "../OrderActions";
 import LicenseNudge from "../LicenseNudge";
+import StagedPayouts from "./StagedPayouts";
 import { useLxHeader } from "../shell/lxHeader";
 
 // The advocate's and the lawyer's dashboard (reference/design-lexgo-1920/
@@ -541,6 +542,7 @@ function MoneyCard({ orders, status, income, pending, payable, base, now }: { or
         <div><span><Hourglass />{t("money.pending")}</span><b>{fmtUzs(pending)} <small>{t("money.som")}</small></b></div>
         <div><span><Wallet />{t("money.payable")}</span><b>{fmtUzs(payable)} <small>{t("money.som")}</small></b></div>
       </div>
+      <StagedPayouts />
       <div className="lxs-table" role="table">
         <div className="lxs-table__h" role="row">
           <span role="columnheader">{t("money.date")}</span>

@@ -1,6 +1,7 @@
 import { ApiError, asArr, asNum, asStr, http, parseServerTime, type Dict } from "@/lib/http";
 import { uzs } from "@/lib/money";
 import { shownRating } from "./trust";
+import { isV2Schedule, ledgerOf, payoutSectionsOf, type LedgerRow, type PayoutSection } from "./payouts";
 
 const dictOf = (v: unknown): Dict => (v && typeof v === "object" && !Array.isArray(v) ? (v as Dict) : {});
 const enc = encodeURIComponent;
@@ -328,6 +329,9 @@ export type ChecklistItem = {
   // The item came without a payout_stage (a legacy order snapshot, backend
   // answers 2026-11-01 N3): it counts as a final one, and the stage says so.
   payoutStageMissing?: boolean;
+  // The new schedule (part 2 contract 2026-12-03 §1): the checklist
+  // section whose payout this item counts toward; "" on the old flow.
+  sectionKey: string;
   raw: Dict;
 };
 
@@ -381,6 +385,7 @@ export function normChecklistItem(v: unknown): ChecklistItem {
     showToClient: flags ? { comment: d.show_comment_to_client === true, images: d.show_images_to_client === true, files: d.show_files_to_client === true } : null,
     payoutStage: checklistPayoutStageOf(d.payout_stage),
     payoutStageMissing: !(CHECKLIST_PAYOUT_STAGES as readonly string[]).includes(trimmed(d.payout_stage).toLowerCase()),
+    sectionKey: trimmed(d.section_key),
     raw: d,
   };
 }
@@ -1090,7 +1095,22 @@ export async function startMarketOrder(orderId: string, url = ""): Promise<Order
 }
 
 export type ChecklistProgress = { done: number; total: number; requiredDone: number; requiredTotal: number; percent: number };
-export type OrderChecklist = { orderId: string; items: ChecklistItem[]; progress: ChecklistProgress; realtimeChannel: string; fileUpload?: ChecklistFileUpload | null; snapshotLocked?: boolean | null; raw: Dict };
+export type OrderChecklist = {
+  orderId: string;
+  items: ChecklistItem[];
+  progress: ChecklistProgress;
+  realtimeChannel: string;
+  fileUpload?: ChecklistFileUpload | null;
+  snapshotLocked?: boolean | null;
+  // The seller's view on the new schedule (part 2 contract 2026-12-03 §1.2):
+  // the payout sections, what each is expected to pay, the schedule and
+  // the completion warning. Empty on the old flow and for the client.
+  sections?: PayoutSection[];
+  expectedPayouts?: LedgerRow[];
+  scheduleVersion?: string;
+  completionNotice?: string;
+  raw: Dict;
+};
 
 function progressOf(v: unknown, items: ChecklistItem[], top: Dict = {}): ChecklistProgress {
   const settled = items.filter((i) => i.status !== "pending");
@@ -1177,8 +1197,17 @@ export function normOrderChecklist(v: unknown, orderId = ""): OrderChecklist {
     realtimeChannel: trimmed(src.realtime_channel ?? d.realtime_channel ?? d.channel),
     fileUpload: normFileUpload(src.file_upload ?? d.file_upload),
     snapshotLocked: typeof locked === "boolean" ? locked : null,
+    sections: payoutSectionsOf(src.sections ?? d.sections),
+    expectedPayouts: ledgerOf(src.expected_payouts ?? d.expected_payouts),
+    scheduleVersion: trimmed(src.schedule_version ?? d.schedule_version),
+    completionNotice: trimmed(src.completion_notice ?? d.completion_notice),
     raw: d,
   };
+}
+
+/** The checklist runs on the 40% + sections schedule. */
+export function checklistOnSections(c: Pick<OrderChecklist, "scheduleVersion" | "sections"> | null | undefined): boolean {
+  return !!c && (isV2Schedule(c.scheduleVersion) || (c.sections?.length ?? 0) > 0);
 }
 
 export async function getOrderChecklist(orderId: string, signal?: AbortSignal, url = ""): Promise<OrderChecklist> {
@@ -1246,12 +1275,14 @@ export function checklistOfEvent(ev: unknown, orderId = ""): OrderChecklist | nu
   return null;
 }
 
-export async function updateChecklistItem(orderId: string, itemId: string, input: ChecklistUpdate): Promise<{ item: ChecklistItem | null; checklist: OrderChecklist | null; raw: Dict }> {
+// `sectionPayouts` (part 2 contract 2026-12-03 §1.2): the section payouts
+// this change released, for the "1-bosqich yakunlandi — … so'm" toast.
+export async function updateChecklistItem(orderId: string, itemId: string, input: ChecklistUpdate): Promise<{ item: ChecklistItem | null; checklist: OrderChecklist | null; sectionPayouts: LedgerRow[]; raw: Dict }> {
   const d = dictOf(await http(`/marketplace/orders/${enc(orderId)}/checklist/${enc(itemId)}`, { method: "PATCH", body: JSON.stringify(checklistUpdateBody(input)) }));
   const itemRaw = dictOf(d.item);
   const hasList = Array.isArray(d.items) || Object.keys(dictOf(d.checklist)).length > 0 || Array.isArray(d.checklist);
   const item = Object.keys(itemRaw).length ? normChecklistItem(itemRaw) : !hasList && (d.id || d.status) ? normChecklistItem(d) : null;
-  return { item, checklist: hasList ? normOrderChecklist(d, orderId) : null, raw: d };
+  return { item, checklist: hasList ? normOrderChecklist(d, orderId) : null, sectionPayouts: ledgerOf(d.section_payouts), raw: d };
 }
 
 export type CompletionResult = { orderId: string; status: string; chatReadOnly: boolean | null; callsAllowed: boolean | null; ratingDeadlineAt: string; ratingRemainingSeconds: number | null; raw: Dict };
@@ -1369,10 +1400,11 @@ export function completeV2Path(orderId: string): string {
   return `/marketplace/orders/${enc(orderId)}/complete-v2`;
 }
 
-export async function completeOrderV2(orderId: string, input: { resultText: string; resultFiles: { id: string; name: string }[] }, url = ""): Promise<CompletionResult> {
+export async function completeOrderV2(orderId: string, input: { resultText: string; resultFiles: { id: string; name: string }[]; acknowledgeNotice?: boolean }, url = ""): Promise<CompletionResult> {
   const body = {
     result_text: input.resultText.trim(),
     result_files: input.resultFiles.filter((f) => f.id).map((f) => ({ id: f.id, name: f.name })),
+    ...(input.acknowledgeNotice ? { acknowledge_completion_notice: true } : {}),
   };
   try {
     return normCompletion(await http(marketActionPath(url, completeV2Path(orderId), MARKET_ACTION_TAIL.complete), { method: "POST", body: JSON.stringify(body) }), orderId);
@@ -1381,6 +1413,31 @@ export async function completeOrderV2(orderId: string, input: { resultText: stri
     if (items && e instanceof ApiError) throw new ChecklistIncompleteError(e, items);
     throw e;
   }
+}
+
+// GET /marketplace/me/orders/{id}/completion-preview (part 2 contract
+// 2026-12-03 §1.3, mandatory before completing): can the seller complete,
+// what still blocks it, the warning to show, and the money — released so
+// far, paid on completion, paid after the 15-minute window, held.
+export type CompletionAmounts = { released: number; onCompletion: number; afterWindow: number; held: number; currency: string };
+export type CompletionPreview = { canComplete: boolean; blockedItems: BlockingItem[]; notice: string; amounts: CompletionAmounts | null; raw: Dict };
+export function normCompletionPreview(v: unknown): CompletionPreview {
+  const d = dictOf(v);
+  const a = dictOf(d.amounts);
+  const blocked = asArr(d.blocked_items ?? d.blocking_items).map((x) => normBlocking(x)).filter((b) => b.id || b.title);
+  return {
+    canComplete: d.can_complete !== false,
+    blockedItems: blocked,
+    notice: trimmed(d.completion_notice ?? d.notice),
+    amounts: Object.keys(a).length ? { released: uzs(a, "released"), onCompletion: uzs(a, "on_completion"), afterWindow: uzs(a, "after_window"), held: uzs(a, "held"), currency: asStr(a.currency) || "UZS" } : null,
+    raw: d,
+  };
+}
+export function completionPreviewPath(orderId: string): string {
+  return `/marketplace/me/orders/${enc(orderId)}/completion-preview`;
+}
+export async function getCompletionPreview(orderId: string, url = "", signal?: AbortSignal): Promise<CompletionPreview> {
+  return normCompletionPreview(await http(marketActionPath(url, completionPreviewPath(orderId), /\/completion-preview$/), { signal }));
 }
 
 export type CancellationReview = {

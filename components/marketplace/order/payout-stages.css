@@ -38,3 +38,18 @@
   .pst__step { grid-template-columns: auto minmax(0, 1fr); }
   .pst__amt { grid-column: 2; justify-items: start; }
 }
+/* The 40% + sections ledger (part 2 contract 2026-12-03 §1.4). */
+.pst__step[data-ledger="released"] .pst__dot { background: #16a34a; color: #fff; }
+.pst__step[data-ledger="released"]:not(:last-child)::after { background: color-mix(in srgb, #16a34a 45%, var(--line)); }
+.pst__step[data-ledger="releasable"] .pst__dot { background: color-mix(in srgb, var(--b500) 16%, var(--dk-surface, #fff)); color: var(--b600); }
+.pst__step[data-ledger="held"] .pst__dot { background: color-mix(in srgb, #f59e0b 18%, var(--dk-surface, #fff)); color: #b45309; }
+.pst__step[data-ledger="cancelled"] .pst__dot { background: color-mix(in srgb, #ef4444 14%, var(--dk-surface, #fff)); color: var(--dk-txt-err, #b42318); }
+.pst__step[data-ledger="scheduled"] .pst__dot { background: transparent; box-shadow: 0 0 0 3px var(--dk-surface, #fff), inset 0 0 0 1.5px var(--line); }
+.pst__amt small[data-ledger="released"] { color: var(--dk-txt-ok, #15803d); }
+.pst__amt small[data-ledger="held"] { color: var(--dk-txt-warn, #8a5a00); }
+.pst__amt small[data-ledger="cancelled"] { color: var(--dk-txt-err, #b42318); }
+.pst__m .pst__fee { color: var(--dk-txt-warn, #8a5a00); }
+.pst--ledger .pst__amt small { white-space: normal; text-align: right; }
+@media (max-width: 420px) {
+  .pst--ledger .pst__amt small { text-align: left; }
+}

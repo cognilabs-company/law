@@ -697,7 +697,11 @@ export type MarketOrder = {
   canRequestCancellation: boolean | null;
   canNegotiate: boolean | null;
   explicit: { start: boolean; complete: boolean; cancel: boolean };
-  urls: { start: string; checklist: string; negotiations: string; cancellationReview: string; secondOpinion: string; complete: string; cancel: string; chat: string; callCreate: string; secondOpinionPromotion?: string };
+  urls: { start: string; checklist: string; negotiations: string; cancellationReview: string; secondOpinion: string; complete: string; cancel: string; chat: string; callCreate: string; secondOpinionPromotion?: string; completionPreview?: string };
+  // The new payout schedule (part 2 contract 2026-12-03 §1): "v2_sections"
+  // or "" on the old flow, and the warning shown before completing.
+  scheduleVersion?: string;
+  completionNotice?: string;
   pricing: OrderPricing | null;
   // The order's full payment, when the backend names it: ATMOS reopens or
   // renews its checkout from here (the URL itself is never kept).
@@ -1287,7 +1291,10 @@ export function normMarketOrder(v: unknown): MarketOrder {
       chat: url("chat_url"),
       callCreate: url("call_create_url"),
       ...("second_opinion_promotion_url" in d || "second_opinion_promotion" in actions ? { secondOpinionPromotion: url("second_opinion_promotion_url") } : {}),
+      completionPreview: url("completion_preview_url"),
     },
+    scheduleVersion: asStr(d.schedule_version),
+    completionNotice: asStr(d.completion_notice),
     pricing: orderPricingOf(d, details),
     payment: asStr(payment.id)
       ? { id: asStr(payment.id), provider: asStr(payment.provider).toLowerCase(), status: asStr(payment.status).toLowerCase(), amount: uzs(payment, "amount"), currency: asStr(payment.currency, "UZS") || "UZS" }
@@ -1452,11 +1459,13 @@ export function isCompleteV2Missing(e: unknown): boolean {
   return e.status === 404 && (!e.detail || /^not found$/i.test(e.detail.trim()));
 }
 
-export async function completeMarketplaceOrder(orderId: string, input: { resultText: string; resultFiles: ResultFile[] }, url = ""): Promise<MarketCompletion> {
+// `acknowledgeNotice`: the seller saw the completion warning with its amounts
+// (part 2 contract 2026-12-03 §1.3); sent as acknowledge_completion_notice.
+export async function completeMarketplaceOrder(orderId: string, input: { resultText: string; resultFiles: ResultFile[]; acknowledgeNotice?: boolean }, url = ""): Promise<MarketCompletion> {
   const built = completeV2Path(orderId);
   const served = marketActionPath(url, built, MARKET_ACTION_TAIL.complete);
   const paths = served === built ? [built] : [served, built];
-  const v2Input = { resultText: input.resultText, resultFiles: input.resultFiles.map((f) => ({ id: f.fileId, name: f.fileName })) };
+  const v2Input = { resultText: input.resultText, resultFiles: input.resultFiles.map((f) => ({ id: f.fileId, name: f.fileName })), acknowledgeNotice: input.acknowledgeNotice };
   for (const path of paths) {
     try {
       const r = await completeOrderV2(orderId, v2Input, path);
@@ -1471,6 +1480,7 @@ export async function completeMarketplaceOrder(orderId: string, input: { resultT
       body: JSON.stringify({
         result_text: input.resultText.trim(),
         result_files: input.resultFiles.map((f) => ({ file_id: f.fileId, file_name: f.fileName, download_url: f.downloadUrl })),
+        ...(input.acknowledgeNotice ? { acknowledge_completion_notice: true } : {}),
       }),
     }),
   );

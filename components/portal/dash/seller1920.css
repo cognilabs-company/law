@@ -265,3 +265,10 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
 .lxs-rate__more{display:inline-flex;align-items:center;gap:5px;color:#A3C8FF;font-size:.82rem;font-weight:600;text-decoration:none}
 .lxs-rate__more svg{width:14px;height:14px}
 .lxs-rate__more:hover{color:#fff}
+/* Staged payouts on the 40% + sections schedule (StagedPayouts). */
+.lxs-staged{display:grid;gap:8px}
+.lxs-staged__h{font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--lx-gray)}
+.lxs-staged__tiles b{font-size:clamp(1rem,1.15vw,1.3rem)}
+.lxs-staged__tiles > div[data-k="held"] b{color:var(--lx-ink)}
+.lxs-staged__author{display:flex;align-items:flex-start;gap:6px;margin:0;font-size:.8rem;line-height:1.4;color:var(--lx-gray)}
+.lxs-staged__author svg{flex:none;width:14px;height:14px;margin-top:2px}

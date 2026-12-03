@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { isAborted, logApiError } from "@/lib/http";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
-import { getOrderPayouts, type Payout, type PlannedStage, type Settlement } from "@/lib/services/payouts";
+import { getOrderPayouts, type LedgerRow, type Payout, type PlannedStage, type Settlement } from "@/lib/services/payouts";
 
 // The seller's own payout data for one order (GET …/financials), read once
 // for the whole page: the payout stages card and the checklist's stage
@@ -12,9 +12,11 @@ import { getOrderPayouts, type Payout, type PlannedStage, type Settlement } from
 // payout_paid, payout_required — backend answers 2026-10-31 §1.10) and the
 // checklist, completion and complaint events, and once after the socket
 // reconnects. No polling: the backend tells us.
-export type OrderPayouts = { rows: Payout[]; plan: PlannedStage[]; settlement: Settlement | null; ready: boolean; failed: boolean };
+// `ledger`/`scheduleVersion`: the 40% + sections schedule (part 2 contract
+// 2026-12-03 §1.4); null on an order of the old 30/30/40 flow.
+export type OrderPayouts = { rows: Payout[]; plan: PlannedStage[]; settlement: Settlement | null; ledger: LedgerRow[] | null; scheduleVersion: string; ready: boolean; failed: boolean };
 
-const EMPTY: OrderPayouts = { rows: [], plan: [], settlement: null, ready: false, failed: false };
+const EMPTY: OrderPayouts = { rows: [], plan: [], settlement: null, ledger: null, scheduleVersion: "", ready: false, failed: false };
 export const PAYOUT_LIVE = /^marketplace\.(payout_|checklist_updated|order_completed|complaint_)/;
 
 export function useOrderPayouts(orderId: string, refreshKey: string, enabled: boolean): OrderPayouts {
@@ -25,7 +27,7 @@ export function useOrderPayouts(orderId: string, refreshKey: string, enabled: bo
     if (!enabled || !orderId) return;
     const ctl = new AbortController();
     getOrderPayouts(orderId, ctl.signal)
-      .then((r) => setGot({ id: orderId, data: { rows: r.rows, plan: r.plan, settlement: r.settlement, ready: true, failed: false } }))
+      .then((r) => setGot({ id: orderId, data: { rows: r.rows, plan: r.plan, settlement: r.settlement, ledger: r.ledger, scheduleVersion: r.scheduleVersion, ready: true, failed: false } }))
       .catch((e) => {
         if (isAborted(e)) return;
         logApiError("order.payouts", e);
