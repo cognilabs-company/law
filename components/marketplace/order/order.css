@@ -485,6 +485,20 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* "Tarix" folds to its icon beside the AI one; the name stays for readers. */
+  .mod .mod-head__tools .mod-head__hist {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+  }
+  .mod .mod-head__tools .mod-head__hist .sx-btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 @media (pointer: coarse) {

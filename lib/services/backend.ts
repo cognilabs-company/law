@@ -5214,11 +5214,40 @@ export type ActivityEntry = {
   // Personal journal (contract 2026-12-01 §4): readable title, the section
   // the user was in, and field-level Before/After changes.
   title?: string;
+  // The section's readable name. Since the 2026-12-03 part 2 contract §4.4
+  // the backend's `section` is a key (buyurtmalar) and the label moved to
+  // `section_label`; an older answer still sends the label as `section`.
   section?: string;
+  sectionKey?: string;
   location?: string;
   method?: string;
   changes?: ActivityChange[];
+  // Part 2 §4.2: the object acted on, the counterpart (which client), the
+  // device and the outcome, all with ready Uzbek labels; never an IP.
+  object?: ActivityObject;
+  subject?: ActivitySubject;
+  device?: ActivityDevice;
+  outcomeLabel?: string;
+  createdAtLocal?: string;
 };
+export type ActivityObject = { type: string; typeLabel: string; id: string; label: string };
+export type ActivitySubject = { id: string; name: string; role: string; roleLabel: string };
+export type ActivityDevice = { id: string; name: string; type: string; typeLabel: string };
+function activityObjectOf(v: unknown): ActivityObject | undefined {
+  const d = asDict(v);
+  const o = { type: asStr(d.type), typeLabel: asStr(d.type_label), id: asStr(d.id), label: asStr(d.label ?? d.name) };
+  return o.type || o.label ? o : undefined;
+}
+function activitySubjectOf(v: unknown): ActivitySubject | undefined {
+  const d = asDict(v);
+  const s = { id: asStr(d.id), name: asStr(d.name), role: asStr(d.role), roleLabel: asStr(d.role_label) };
+  return s.name ? s : undefined;
+}
+function activityDeviceOf(v: unknown): ActivityDevice | undefined {
+  const d = asDict(v);
+  const x = { id: asStr(d.id), name: asStr(d.name), type: asStr(d.type), typeLabel: asStr(d.type_label) };
+  return x.name || x.typeLabel ? x : undefined;
+}
 // A value is any JSON (string, number, boolean, array, null, object); the UI
 // renders it as plain text (activityValueText), never as HTML or raw JSON.
 export type ActivityChange = { field: string; label: string; before: unknown; after: unknown };
@@ -5232,8 +5261,9 @@ function normChanges(v: unknown): ActivityChange[] | undefined {
     .filter((c) => c.field || c.label);
   return list.length ? list : undefined;
 }
-function normActivity(v: unknown): ActivityEntry {
+export function normActivity(v: unknown): ActivityEntry {
   const d = asDict(v);
+  const sectionLabel = asStr(d.section_label);
   const chain = asDict(d.chain ?? d.integrity);
   const hashOf = (...vals: unknown[]) => {
     for (const x of vals) if (typeof x === "string" && x.trim()) return x.trim();
@@ -5242,7 +5272,9 @@ function normActivity(v: unknown): ActivityEntry {
   return {
     id: asStr(d.id),
     action: asStr(d.action ?? d.type ?? d.event),
-    detail: asStr(d.detail ?? d.description ?? d.message ?? (typeof d.details === "string" ? d.details : undefined)),
+    // Part 2 §4.4: with section_label the old `detail` only repeats that
+    // label, so the readable description comes first.
+    detail: (sectionLabel ? asStr(d.description) : "") || asStr(d.detail ?? d.description ?? d.message ?? (typeof d.details === "string" ? d.details : undefined)),
     titleUz: asStr(d.title_uz) || undefined,
     descriptionUz: asStr(d.description_uz) || undefined,
     ip: asStr(d.ip ?? d.ip_address) || undefined,
@@ -5255,10 +5287,16 @@ function normActivity(v: unknown): ActivityEntry {
     outcome: asStr(d.outcome) || undefined,
     meta: d.meta && typeof d.meta === "object" && !Array.isArray(d.meta) ? (d.meta as Record<string, unknown>) : undefined,
     title: asStr(d.title) || undefined,
-    section: asStr(d.section) || undefined,
+    section: sectionLabel || asStr(d.section) || undefined,
+    sectionKey: sectionLabel ? asStr(d.section) || undefined : undefined,
     location: asStr(d.location) || undefined,
     method: asStr(d.method) || undefined,
     changes: normChanges(d.changes),
+    object: activityObjectOf(d.object),
+    subject: activitySubjectOf(d.subject),
+    device: activityDeviceOf(d.device),
+    outcomeLabel: asStr(d.outcome_label) || undefined,
+    createdAtLocal: asStr(d.created_at_local) || undefined,
   };
 }
 // GET /users/me/activity?limit&offset (limit 1..200): only the signed-in

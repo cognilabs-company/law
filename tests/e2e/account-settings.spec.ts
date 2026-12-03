@@ -73,13 +73,11 @@ test("devices, login history and the activity journal read the 2026-12-01 contra
 
   const journal = page.locator('[data-ai-target="profile:account-audit"]');
   await expect(journal).toContainText("Faoliyat jurnali");
-  await journal.getByText("2 ta o'zgarish").click();
-  const chg = journal.locator(".aud-chg[open]");
-  await expect(chg).toContainText("Hudud");
-  await expect(chg).toContainText("Toshkent shahri");
-  await expect(chg).toContainText("Samarqand viloyati");
-  await journal.getByText("1 ta o'zgarish").click();
-  await expect(journal.locator(".aud-chg[open]").nth(1)).toContainText("Yo'q");
+  // Changes read "Label: before → after" (part 2 contract 2026-12-03 §4.3).
+  const chg = journal.locator(".ajr-chg");
+  await expect(chg.first()).toContainText("Hudud: Toshkent shahri → Samarqand viloyati");
+  await expect(chg.first()).toContainText("Ism: Test → Test Mijoz");
+  await expect(chg.nth(1)).toContainText("SMS xabarlar: Ha → Yo'q");
   await shot(page, "activity", '[data-ai-target="profile:account-audit"]');
   await journal.getByRole("button", { name: "Yana yuklash" }).click();
   await expect(journal).toContainText("2FA yoqildi");
