@@ -4,9 +4,10 @@ import "./profile1920.css";
 import "./accountAudit.css";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { listLoginHistory, listMyActivityPage, listSessions, revokeSession, type ActivityEntry, type ActivityChange, type LoginEvent, type UserSession } from "@/lib/services/backend";
-import { useResource, useResourceOne } from "@/lib/useResource";
-import { useAuth } from "@/lib/auth";
+import { listMyActivityPage, type ActivityEntry, type ActivityChange, type LoginEvent, type UserSession } from "@/lib/services/backend";
+import { useResourceOne } from "@/lib/useResource";
+import DevicesPanel from "@/components/account/DevicesPanel";
+import SecurityLogPanel from "@/components/account/SecurityLogPanel";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
 import FilterBar from "@/components/filters/FilterBar";
 import {
@@ -17,14 +18,12 @@ import {
   IconLock,
   IconMonitor,
   IconSearch,
-  IconShieldCheck,
   IconSmartphone,
   IconTablet,
   IconTag,
   IconUser,
 } from "@/components/icons";
 import { dateTimeFull } from "@/lib/date";
-import { IconAlert, IconCircleCheck } from "@/components/icons";
 
 function fmt(s: string, locale: string) {
   if (!s) return "";
@@ -112,16 +111,16 @@ function groupOf(a: string): string {
 const GROUP_KEYS = ["all", "auth", "orders", "documents", "profile", "other"];
 const PAGE = 50;
 
-// Account audit (contract 2026-12-01 §2-4, user side): active devices, the
-// login history and the user's own activity journal (type filter, search,
-// field changes, paging). Shared by the client, seller and staff profiles.
+// Account audit, user side: active devices and the sign-in and security log
+// (contract 2026-12-03 §1-2), then the user's own activity journal (type
+// filter, search, field changes, paging; 2026-12-01 §4). Shared by the
+// client, seller and staff profiles.
 export default function AccountAudit({ withSessions = true }: { withSessions?: boolean }) {
   const t = useTranslations("portal.accountAudit");
   const tl = useTranslations("portal.client.profile.log");
   const tx = useTranslations("lxProfile.auditTypes");
   const locale = useLocale();
-  const { logout } = useAuth();
-  const [key, setKey] = useState(0);
+  const key = 0;
   const first = useResourceOne(() => listMyActivityPage(0, PAGE), [key]);
   const [more, setMore] = useState<{ key: number; items: ActivityEntry[]; hasMore: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -131,8 +130,6 @@ export default function AccountAudit({ withSessions = true }: { withSessions?: b
     data: useMemo(() => [...(first.data?.items ?? []), ...(extra?.items ?? [])], [first.data, extra]),
   };
   const hasMore = extra ? extra.hasMore : !!first.data?.hasMore;
-  const security = useResource(() => listLoginHistory().catch(() => [] as LoginEvent[]), [key]);
-  const sessions = useResource(() => (withSessions ? listSessions() : Promise.resolve([])), [key, withSessions]);
   async function loadMore() {
     if (loadingMore) return;
     setLoadingMore(true);
@@ -155,83 +152,10 @@ export default function AccountAudit({ withSessions = true }: { withSessions?: b
   const opts = GROUP_KEYS.map((g) => ({ value: g, label: `${t(`groups.${g}`)} (${g === "all" ? found.length : found.filter((a) => groupOf(a.action) === g).length})` }));
   const label = (a: string) => (tl.has(a) ? tl(a) : tx.has(a) ? tx(a) : a.replace(/[_.]/g, " ") || "—");
 
-  async function revoke(id: string) {
-    const cur = sessions.data.find((x) => x.id === id)?.current;
-    try {
-      await revokeSession(id);
-      if (cur) { logout(); return; }
-      setKey((k) => k + 1);
-    } catch { /* ignore */ }
-  }
-
   return (
     <>
-      {withSessions ? (
-        <div className="ppanel" data-ai-target="profile:sessions">
-          <div className="ppanel__h">
-            <b className="ppanel__t">
-              <span className="pico"><IconMonitor /></span>
-              {t("sessions")}
-              {sessions.status === "ready" && sessions.data.length ? <span className="cx-count">{sessions.data.length}</span> : null}
-            </b>
-          </div>
-          <p className="ppanel__note">{t("devicesLead")}</p>
-          {sessions.status === "loading" ? <Skeleton rows={2} /> : !sessions.data.length ? (
-            <EmptyState size="sm" icon={<IconMonitor />} title={t("noSessions")} />
-          ) : (
-            <div className="alist pf-list" data-ai-private>
-              {sessions.data.map((s) => (
-                <div className={`creq pf-row${s.current ? " is-current" : ""}`} key={s.id}>
-                  <span className="pf-row__ic" aria-hidden="true"><DeviceIcon label={`${s.deviceName} ${s.deviceLabel}`} /></span>
-                  <div className="creq__m">
-                    <b>
-                      {s.deviceName || t("device")}
-                      {s.current ? <em className="csess__now">{t("thisDevice")}</em> : null}
-                      {s.identitySource === "session_family" ? <em className="aud-tag" title={t("legacyHint")}>{t("legacy")}</em> : null}
-                    </b>
-                    <span>{deviceMeta(s, t, locale)}</span>
-                  </div>
-                  <div className="pf-row__end">
-                    <button className="btn btn--line btn--sm" type="button" onClick={() => revoke(s.id)}>{t("revoke")}</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : null}
-
-      <div className="ppanel" data-ai-target="profile:security-events" data-ai-id="profile.login-history" data-ai-type="section">
-        <div className="ppanel__h">
-          <b className="ppanel__t">
-            <span className="pico"><IconShieldCheck /></span>
-            {t("security")}
-            {security.status === "ready" && security.data.length ? <span className="cx-count">{security.data.length}</span> : null}
-          </b>
-        </div>
-        <p className="ppanel__note">{t("securityLead")}</p>
-        {security.status === "loading" ? <Skeleton rows={2} /> : !security.data.length ? (
-          <EmptyState size="sm" icon={<IconShieldCheck />} title={t("noSecurity")} />
-        ) : (
-          <div className="alist pf-list" data-ai-private>
-            {security.data.slice(0, 30).map((e, i) => {
-              const row = loginRowText(e, t, locale);
-              return (
-                <div className={`creq pf-row${e.failed ? " aud-failed" : ""}`} key={e.id || i}>
-                  <span className="pf-row__ic" aria-hidden="true">{e.failed ? <IconAlert /> : <IconCircleCheck />}</span>
-                  <div className="creq__m">
-                    <b>{row.title}</b>
-                    <span>{row.meta}</span>
-                  </div>
-                  <div className="pf-row__end">
-                    <em className={`aud-tag${e.failed ? " aud-tag--bad" : " aud-tag--ok"}`}>{e.failed ? t("failedTag") : t("okTag")}</em>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {withSessions ? <DevicesPanel /> : null}
+      <SecurityLogPanel />
 
       <div className="ppanel" data-ai-target="profile:account-audit">
         <div className="ppanel__h">

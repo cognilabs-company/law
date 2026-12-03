@@ -1,0 +1,40 @@
+/* Devices, the security log and password change (contract 2026-12-03 §1-2).
+   Built on the profile rows (.pf-row, profile1920.css) and the audit tags
+   (.aud-tag, accountAudit.css). */
+.secx-devs__all { margin: 0 0 12px; font-size: .86rem; }
+.secx-dev .creq__m > b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.secx-dev__name { min-width: 0; overflow-wrap: anywhere; }
+.secx-dev .aud-tag svg { width: 12px; height: 12px; margin-right: 3px; }
+.secx-dev.is-off { opacity: .72; }
+.secx-dev.is-off .pf-row__ic { color: var(--lx-gray, var(--gray)); }
+.secx-dev__when { color: var(--lx-gray, var(--gray)); }
+.portal.lx .secx-dev .pf-row__end .btn svg { width: 15px; height: 15px; }
+
+.secx-ren { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.secx-ren input { flex: 1 1 180px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--lx-line, var(--line)); background: var(--lx-card, #fff); color: var(--lx-ink, var(--ink)); font: inherit; font-size: .88rem; }
+.secx-ren input:focus-visible { outline: 2px solid var(--lx-blue, var(--b600)); outline-offset: 1px; }
+.secx-ren small { flex: 1 1 100%; font-size: .78rem; color: var(--lx-gray, var(--gray)); overflow-wrap: anywhere; }
+
+/* Log rows: green / red / amber by status (§2). */
+.secx-ev--ok .pf-row__ic { color: var(--lx-ok, #16a34a); }
+.secx-ev--failed .pf-row__ic { color: var(--lx-err, #b91c1c); }
+.secx-ev--warning .pf-row__ic { color: #d97706; }
+.secx-ev__text { color: var(--lx-ink, var(--ink)) !important; }
+.secx-st--ok { background: color-mix(in srgb, #16a34a 12%, transparent); color: #15803d; box-shadow: none; }
+.secx-st--failed { background: color-mix(in srgb, #dc2626 12%, transparent); color: var(--lx-err, #b91c1c); box-shadow: none; }
+.secx-st--warning { background: color-mix(in srgb, #f59e0b 16%, transparent); color: #b45309; box-shadow: none; }
+html[data-theme="dark"] .secx-st--ok { color: #4ade80; }
+html[data-theme="dark"] .secx-st--failed { color: #f87171; }
+html[data-theme="dark"] .secx-st--warning { color: #fbbf24; }
+html[data-theme="dark"] .secx-ev--warning .pf-row__ic { color: #fbbf24; }
+.secx-log .ppfilters { margin-bottom: 12px; }
+
+/* Password change dialog. */
+.secx-pw { display: grid; gap: 14px; max-width: none; }
+.secx-pw__lead { margin: 0; font-size: .9rem; line-height: 1.55; color: var(--lx-gray, var(--gray)); }
+.secx-pw__lead.is-warn { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #f59e0b 14%, transparent); color: var(--lx-ink, var(--ink)); }
+.secx-otp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.secx-err { margin: 0; color: var(--lx-err, #b91c1c); font-size: .86rem; overflow-wrap: anywhere; }
+html[data-theme="dark"] .secx-err { color: #f87171; }
+.secx-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.secx-foot .btn svg { width: 16px; height: 16px; }
