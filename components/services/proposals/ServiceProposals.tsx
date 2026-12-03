@@ -17,6 +17,7 @@ import {
   EDITABLE_STATUSES,
   OPEN_STATUSES,
   PROPOSAL_STATUSES,
+  getAuthorProgress,
   getMyProposal,
   getProposalEligibility,
   listMyProposals,
@@ -28,6 +29,7 @@ import {
 } from "@/lib/services/serviceProposals";
 import ProposalEditor, { proposalErrorText } from "./ProposalEditor";
 import ProposalView, { StatusBadge } from "./ProposalView";
+import { AuthorShare } from "./Privilege";
 
 type T = ReturnType<typeof useTranslations>;
 const years = (n: number) => Math.round(n * 10) / 10;
@@ -93,6 +95,7 @@ export default function ServiceProposals({ role }: { role: "lawyer" | "advocate"
   const [key, setKey] = useState(0);
   const reload = () => setKey((k) => k + 1);
   const elig = useResourceOne(() => getProposalEligibility("new_service"), [key]);
+  const authors = useResourceOne(() => getAuthorProgress(), [key]);
   const [page, setPage] = useState<{ key: number; open: number; limit: number } | null>(null);
   const list = useResource(
     () =>
@@ -174,6 +177,8 @@ export default function ServiceProposals({ role }: { role: "lawyer" | "advocate"
       ) : elig.data ? (
         <EligibilityCard role={role} elig={elig.data} open={open} limit={page?.limit ?? 10} onNew={(k) => setEditor({ kind: k, existing: null })} />
       ) : null}
+
+      {authors.data?.length ? <AuthorShare items={authors.data} /> : null}
 
       <section className="ppanel spx-mine" data-ai-id="seller.proposals.list" data-ai-type="section">
         <div className="ppanel__h">

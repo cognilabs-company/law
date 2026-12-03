@@ -9,13 +9,14 @@ import { useReload } from "@/components/admin/AdminBits";
 import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import FieldError from "@/components/ui/FieldError";
 import ProposalView, { StatusBadge } from "@/components/services/proposals/ProposalView";
+import { PrivilegePicker, PrivilegeRevoke, initialChoice, privilegeText, reviewerDecidesPrivilege } from "@/components/services/proposals/Privilege";
 import { IconAlert, IconCheck, IconClose, IconEdit, IconEye, IconLightbulb, IconSearch } from "@/components/icons";
 import { useResourceOne } from "@/lib/useResource";
 import { dateTimeFull } from "@/lib/date";
 import { errDetail, errorCode, isForbidden } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import { useAiSelection } from "@/lib/ai/registry";
-import { REVIEW_NOTE_MIN, getAdminProposal, listAdminProposals, reviewProposal, type Proposal, type ReviewDecision } from "@/lib/services/serviceProposals";
+import { REVIEW_NOTE_MIN, getAdminProposal, listAdminProposals, reviewProposal, type PrivilegeChoice, type Proposal, type ReviewDecision } from "@/lib/services/serviceProposals";
 
 const SEGS = ["submitted", "changes_requested", "approved", "rejected", "all"] as const;
 type Seg = (typeof SEGS)[number];
@@ -23,22 +24,30 @@ const KINDS = ["", "new_service", "improvement"] as const;
 
 function Decide({ p, onDone }: { p: Proposal; onDone: (reload: boolean) => void }) {
   const t = useTranslations("serviceProposals.review");
+  const tp = useTranslations("proposalPrivilege");
   const uid = useId();
   const [decision, setDecision] = useState<ReviewDecision | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [priv, setPriv] = useState<PrivilegeChoice>(() => initialChoice(p));
+  const [privErr, setPrivErr] = useState("");
   const needsNote = decision === "reject" || decision === "request-changes";
   const short = needsNote && note.trim().length < REVIEW_NOTE_MIN;
 
   async function send() {
     if (!decision || busy) return;
     if (short) return setErr(t("noteMin", { n: REVIEW_NOTE_MIN }));
+    // §6: the reviewer's privilege choice goes with an improvement's approval.
+    const decides = decision === "approve" && reviewerDecidesPrivilege(p);
+    if (decides && priv.grant && !priv.userId) return setPrivErr(tp("pickFirst"));
     setBusy(true);
     setErr("");
+    setPrivErr("");
     try {
-      await reviewProposal(p.id, decision, p.lockVersion, note);
-      notify.success(t(`done.${decision}`), { id: `review-${p.id}`, body: p.title || p.serviceTitle || undefined });
+      const done = await reviewProposal(p.id, decision, p.lockVersion, note, decides ? priv : undefined);
+      const privNote = decision === "approve" ? privilegeText(done.privilege, tp) : "";
+      notify.success(t(`done.${decision}`), { id: `review-${p.id}`, body: privNote || p.title || p.serviceTitle || undefined });
       onDone(true);
     } catch (e) {
       const code = errorCode(e);
@@ -53,6 +62,7 @@ function Decide({ p, onDone }: { p: Proposal; onDone: (reload: boolean) => void 
     }
   }
 
+  if (p.status === "approved" && p.privilege) return <PrivilegeRevoke privilege={p.privilege} onDone={() => onDone(true)} />;
   if (p.status !== "submitted") return null;
   return (
     <div className="spx-decide" data-ai-id="admin.serviceProposals.decide">
@@ -73,6 +83,7 @@ function Decide({ p, onDone }: { p: Proposal; onDone: (reload: boolean) => void 
         </div>
       ) : (
         <div className="spx-decide__form">
+          {decision === "approve" ? <PrivilegePicker p={p} value={priv} onChange={(v) => (setPriv(v), setPrivErr(""))} error={privErr} /> : null}
           <label htmlFor={`${uid}-n`}>{needsNote ? t(`noteLabel.${decision}`) : t("noteLabel.approve")}</label>
           <textarea id={`${uid}-n`} rows={3} maxLength={2000} value={note} autoFocus placeholder={needsNote ? t("notePh") : t("notePhOptional")} onChange={(e) => (setNote(e.target.value), setErr(""))} aria-invalid={err ? true : undefined} />
           <FieldError id={`${uid}-e`} msg={err} />

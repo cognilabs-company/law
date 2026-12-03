@@ -134,6 +134,7 @@ const years = (n: number) => Math.round(n * 10) / 10;
 // service (or the change and its diff), the payout plan and the history.
 export default function ProposalView({ p, staff = false }: { p: Proposal; staff?: boolean }) {
   const t = useTranslations("serviceProposals");
+  const tp = useTranslations("proposalPrivilege");
   const locale = useLocale();
   const d = p.definition;
   const ch = p.changes;
@@ -162,6 +163,7 @@ export default function ProposalView({ p, staff = false }: { p: Proposal; staff?
             {[p.proposer.name, t.has(`executor.${p.proposer.role}`) ? t(`executor.${p.proposer.role}`) : p.proposer.role].filter(Boolean).join(" · ")}
           </Row>
         ) : null}
+        {staff && p.proposerIsServiceAuthor ? <Row k={tp("authorRow")}>{p.proposerIsServiceAuthorLabel || tp("authorSelf")}</Row> : null}
         {staff && p.experience ? <Row k={t("view.experience")}>{t("view.experienceText", { legal: years(p.experience.legalYears), adv: years(p.experience.advokatYears) })}</Row> : null}
         {p.kind === "improvement" ? <Row k={t("view.service")}>{p.serviceTitle || p.serviceId}</Row> : null}
         {p.kind === "improvement" ? <Row k={t("view.rationale")}>{p.rationale}</Row> : null}

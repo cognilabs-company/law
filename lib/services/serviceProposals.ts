@@ -4,7 +4,7 @@
 // a responsible staff member approves it before anyone else sees it.
 // Every write after the first carries the lock_version of the last answer;
 // a mismatch is 409 service_proposal_version_conflict → reload and retry.
-// Privileges and author statistics (§3.3) wait for part 2 of the contract.
+// Privileges and the author share follow part 2 (2026-12-03 §6).
 import { asArr, asDict, asNum, asStr, http, type Dict } from "@/lib/http";
 
 export type ProposalKind = "new_service" | "improvement";
@@ -70,6 +70,12 @@ export type Proposal = {
   proposer: Proposer | null;
   experience: ProposerExperience | null;
   diff: DiffRow[];
+  // §6: the proposer created this service from scratch (no automatic
+  // privilege then), who could get the −1 point, and what an approval gave.
+  proposerIsServiceAuthor: boolean;
+  proposerIsServiceAuthorLabel: string;
+  privilegePreview: PrivilegePreview | null;
+  privilege: PrivilegeResult | null;
 };
 
 // ── Rules the backend checks (§3.1), mirrored for live feedback ──
@@ -227,6 +233,10 @@ export function normProposal(v: unknown): Proposal {
     proposer: Object.keys(prop).length ? { id: asStr(prop.id), name: asStr(prop.name ?? prop.full_name), role: asStr(prop.seller_type ?? prop.role) } : null,
     experience: Object.keys(expSrc).length ? { legalYears: asNum(expSrc.verified_legal_years, 0), advokatYears: asNum(expSrc.verified_advokat_years, 0), known: true } : null,
     diff: normDiff(d.diff, outdated),
+    proposerIsServiceAuthor: d.proposer_is_service_author === true,
+    proposerIsServiceAuthorLabel: asStr(d.proposer_is_service_author_label),
+    privilegePreview: privilegePreviewOf(d.privilege_preview),
+    privilege: privilegeResultOf(d.privilege),
   };
 }
 
@@ -339,10 +349,109 @@ export async function getAdminProposal(id: string): Promise<Proposal> {
 }
 export type ReviewDecision = "approve" | "reject" | "request-changes";
 export const REVIEW_NOTE_MIN = 10;
-export async function reviewProposal(id: string, decision: ReviewDecision, lockVersion: number, note: string): Promise<Proposal> {
+export type PrivilegeChoice = { grant: boolean; userId?: string };
+export function reviewBody(decision: ReviewDecision, lockVersion: number, note: string, privilege?: PrivilegeChoice): Dict {
   const body: Dict = { lock_version: lockVersion };
   if (note.trim()) body.note = note.trim();
-  return normProposal(await http(`/admin/service-proposals/${encodeURIComponent(id)}/${decision}`, post(body)));
+  if (decision === "approve" && privilege) {
+    body.grant_privilege = privilege.grant;
+    if (privilege.grant && privilege.userId) body.privilege_user_id = privilege.userId;
+  }
+  return body;
+}
+export async function reviewProposal(id: string, decision: ReviewDecision, lockVersion: number, note: string, privilege?: PrivilegeChoice): Promise<Proposal> {
+  const raw = asDict(await http(`/admin/service-proposals/${encodeURIComponent(id)}/${decision}`, post(reviewBody(decision, lockVersion, note, privilege))));
+  // The approve answer may wrap the proposal next to its privilege.
+  const p = normProposal(raw.proposal ?? raw);
+  return { ...p, privilege: privilegeResultOf(raw.privilege) ?? p.privilege };
+}
+
+// ── Privileges (part 2 contract 2026-12-03 §6) ──
+// Improver: the first approved improvement of a service gets 18% → 17% on
+// the improver's own orders automatically; later ones only when the
+// reviewer grants it, one point at a time down to 15%. Author of a new
+// service: 2% of every later order once 10 other sellers enabled it and 10
+// real clients completed paid orders — automatic and permanent.
+export const COMMISSION_FLOOR_PERCENT = 15;
+export type PrivilegeCandidate = { userId: string; name: string; role: string; currentPercent: number; nextPercent: number; recommended: boolean; atFloor: boolean };
+export type PrivilegePreview = { users: PrivilegeCandidate[]; floorPercent: number; automatic: boolean; firstImprovement: boolean };
+const pctOf = (...v: unknown[]) => {
+  for (const x of v) if (x !== null && x !== undefined && x !== "" && Number.isFinite(Number(x))) return Number(x);
+  return NaN;
+};
+export function privilegePreviewOf(raw: unknown): PrivilegePreview | null {
+  if (raw === null || raw === undefined) return null;
+  const d = asDict(raw);
+  const list = Array.isArray(raw) ? raw : asArr(d.eligible_users ?? d.users ?? d.candidates ?? d.items);
+  const floor = asNum(d.floor_percent ?? d.commission_floor_percent, COMMISSION_FLOOR_PERCENT);
+  const users = list
+    .map((x) => {
+      const u = asDict(x);
+      const user = asDict(u.user);
+      const cur = pctOf(u.current_commission_percent, u.current_percent, u.commission_percent);
+      const next = pctOf(u.next_commission_percent, u.next_percent, u.resulting_commission_percent);
+      const currentPercent = Number.isFinite(cur) ? cur : NaN;
+      const nextPercent = Number.isFinite(next) ? next : Number.isFinite(cur) ? Math.max(floor, cur - 1) : NaN;
+      return {
+        userId: asStr(u.user_id ?? u.id ?? user.id),
+        name: asStr(u.name ?? u.full_name ?? user.name ?? user.full_name),
+        role: asStr(u.role ?? u.seller_type ?? user.role),
+        currentPercent,
+        nextPercent,
+        recommended: u.recommended === true || u.is_proposer === true,
+        atFloor: u.at_floor === true || u.floor_reached === true || (Number.isFinite(cur) && cur <= floor),
+      };
+    })
+    .filter((u) => u.userId);
+  return { users, floorPercent: floor, automatic: d.automatic === true, firstImprovement: d.first_improvement === true };
+}
+export const PRIVILEGE_REASONS = ["first_improvement_auto", "reviewer_granted", "reviewer_declined", "service_author_reviewer_declined", "commission_floor_reached"] as const;
+export type PrivilegeResult = { id: string; granted: boolean; userId: string; userName: string; commissionPercent: number; previousPercent: number; reason: string; automatic: boolean; floorPercent: number; revoked: boolean };
+export function privilegeResultOf(raw: unknown): PrivilegeResult | null {
+  const d = asDict(raw);
+  if (!Object.keys(d).length) return null;
+  return {
+    id: asStr(d.id ?? d.privilege_id),
+    granted: d.granted === true,
+    userId: asStr(d.user_id),
+    userName: asStr(d.user_name ?? asDict(d.user).name),
+    commissionPercent: pctOf(d.commission_percent),
+    previousPercent: pctOf(d.previous_commission_percent),
+    reason: asStr(d.reason),
+    automatic: d.automatic === true,
+    floorPercent: asNum(d.floor_percent, COMMISSION_FLOOR_PERCENT),
+    revoked: d.revoked === true || !!d.revoked_at || asStr(d.status) === "revoked",
+  };
+}
+export const REVOKE_CATEGORIES = ["fraud_fake_sales", "self_dealing", "rule_violation", "other"] as const;
+export type RevokeCategory = (typeof REVOKE_CATEGORIES)[number];
+export const REVOKE_REASON_MIN = 10;
+/** Violations only: the seller is told. */
+export async function revokePrivilege(privilegeId: string, reason: string, category: RevokeCategory): Promise<void> {
+  await http(`/admin/service-contributions/privileges/${encodeURIComponent(privilegeId)}/revoke`, post({ reason: reason.trim(), category }));
+}
+
+// The author share's progress, per own service (seller cabinet).
+export type AuthorProgress = { serviceId: string; serviceTitle: string; status: string; activated: boolean; enabledSellers: number; enabledSellersRequired: number; sales: number; salesRequired: number; thresholdsMet: boolean; percent: number };
+export function authorProgressOf(raw: unknown): AuthorProgress {
+  const d = asDict(raw);
+  const svc = asDict(d.service);
+  return {
+    serviceId: asStr(d.service_id ?? svc.id),
+    serviceTitle: asStr(d.service_title ?? svc.title ?? svc.name),
+    status: asStr(d.status),
+    activated: d.activated === true,
+    enabledSellers: asNum(d.enabled_sellers, 0),
+    enabledSellersRequired: asNum(d.enabled_sellers_required, 10),
+    sales: asNum(d.sales, 0),
+    salesRequired: asNum(d.sales_required, 10),
+    thresholdsMet: d.thresholds_met === true,
+    percent: asNum(d.percent, 2),
+  };
+}
+export async function getAuthorProgress(): Promise<AuthorProgress[]> {
+  const d = asDict(await http("/marketplace/me/service-contributions"));
+  return asArr(d.author_share_progress).map(authorProgressOf);
 }
 
 // Error codes (§3.1) the UI explains in its own words.
