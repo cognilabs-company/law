@@ -8,13 +8,14 @@ import { fmtRating } from "@/lib/date";
 import { humanizeSlug } from "@/lib/lawyers";
 import { getOwnerDashboard, type OrgMemberRow } from "@/lib/services/orgOwner";
 import type { ManagedServices, ServiceScope } from "@/lib/services/sellerServices";
-import { IconBolt, IconBriefcase, IconChevronLeft, IconClipboardList, IconShieldCheck, IconStarRate, IconTag } from "@/components/icons";
+import { IconBolt, IconBriefcase, IconChevronLeft, IconClipboardCheck, IconClipboardList, IconShieldCheck, IconStarRate, IconTag } from "@/components/icons";
+import ActivityJournal from "@/components/account/ActivityJournal";
 import ServiceManager from "@/components/services/ServiceManager";
 import { aiId } from "@/lib/ai/ids";
 import OwnerWorkload from "./OwnerWorkload";
 import { OrgBlocked } from "./bits";
 
-type Tab = "services" | "workload";
+type Tab = "services" | "workload" | "activity";
 type Head = { key: string; member: OrgMemberRow | null; orgName: string; error: unknown };
 type Svc = { key: string; data: ManagedServices };
 
@@ -35,6 +36,7 @@ export default function OrgMemberPage({ orgId, memberId, tab }: { orgId: string;
   const headKey = `${orgId}|${memberId}`;
   const svc = svcLoad && svcLoad.key === headKey ? svcLoad.data : null;
   const scope = useMemo<ServiceScope>(() => ({ kind: "org", orgId, memberId }), [orgId, memberId]);
+  const journalScope = useMemo(() => ({ kind: "member" as const, orgId, memberId }), [orgId, memberId]);
   const base = `/portal/advocate/organization/${encodeURIComponent(orgId)}`;
   const mbase = `${base}/members/${encodeURIComponent(memberId)}`;
 
@@ -71,6 +73,8 @@ export default function OrgMemberPage({ orgId, memberId, tab }: { orgId: string;
   const tabs: { k: Tab; Icon: typeof IconBriefcase; href: string }[] = [
     { k: "services", Icon: IconBriefcase, href: `${mbase}/services` },
     { k: "workload", Icon: IconClipboardList, href: `${mbase}/workload` },
+    // Part 2 contract 2026-12-03 §4.3: the owner reads each member's journal.
+    { k: "activity", Icon: IconClipboardCheck, href: `${mbase}/activity` },
   ];
   const ai = aiId("organization.member", memberId);
 
@@ -144,6 +148,8 @@ export default function OrgMemberPage({ orgId, memberId, tab }: { orgId: string;
           title={name ? ts("titleOwner", { name }) : ts("title")}
           onData={(d) => setSvcLoad({ key: headKey, data: d })}
         />
+      ) : tab === "activity" ? (
+        <ActivityJournal scope={journalScope} title={name ? t("member.activityOf", { name }) : undefined} aiId={`${ai}.activity-log`} />
       ) : (
         <OwnerWorkload orgId={orgId} memberId={memberId} />
       )}

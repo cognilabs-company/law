@@ -204,10 +204,110 @@ export function payoutPlanOf(raw: unknown): PlannedStage[] {
   return out.sort((a, b) => stageRank(a.stage) - stageRank(b.stage));
 }
 
-export type OrderPayoutData = { rows: Payout[]; plan: PlannedStage[]; settlement: Settlement };
+// `ledger`: the new schedule's payout_ledger (sellers only; null for a
+// client and for an order on the old flow), see below.
+export type OrderPayoutData = { rows: Payout[]; plan: PlannedStage[]; settlement: Settlement; ledger: LedgerRow[] | null; scheduleVersion: string };
 export function orderPayoutDataOf(raw: unknown): OrderPayoutData {
-  return { rows: orderPayoutsOf(raw), plan: payoutPlanOf(raw), settlement: settlementOf(raw) };
+  const l = orderLedgerOf(raw);
+  return { rows: orderPayoutsOf(raw), plan: payoutPlanOf(raw), settlement: settlementOf(raw), ledger: l.ledger, scheduleVersion: l.scheduleVersion };
 }
 export async function getOrderPayouts(orderId: string, signal?: AbortSignal): Promise<OrderPayoutData> {
   return orderPayoutDataOf(await http(`/marketplace/me/orders/${encodeURIComponent(orderId)}/financials`, { signal }));
+}
+
+// ── New schedule (part 2 contract 2026-12-03 §1) ─────────────────
+// Orders with schedule_version "v2_sections": 40% on acceptance, the other
+// 60% in the service's checklist sections. A section with
+// on_section_complete is released as soon as its required items are done
+// or skipped; an after_completion_window one 15 minutes after the service
+// is completed (held while a complaint is open). The commission comes off
+// the delayed sections. "Released" means the payout record went to the
+// operator, who transfers the money — not that it is paid yet. Older
+// orders keep the 30/30/40 flow above.
+export const V2_SCHEDULE = "v2_sections";
+export const isV2Schedule = (v: unknown) => asStr(v).toLowerCase() === V2_SCHEDULE;
+
+export type SectionRelease = "on_section_complete" | "after_completion_window";
+export type PayoutSection = { key: string; title: string; percent: number; release: SectionRelease };
+export function payoutSectionOf(v: unknown): PayoutSection {
+  const d = asDict(v);
+  return {
+    key: asStr(d.key ?? d.section_key),
+    title: asStr(d.title ?? d.label),
+    percent: asNum(d.percent ?? d.gross_percent),
+    release: asStr(d.release ?? d.release_mode) === "after_completion_window" ? "after_completion_window" : "on_section_complete",
+  };
+}
+export function payoutSectionsOf(v: unknown): PayoutSection[] {
+  return asArr(v).map(payoutSectionOf).filter((s) => s.key);
+}
+
+// scheduled | held | releasable | released | cancelled
+export const LEDGER_STATUSES = ["scheduled", "held", "releasable", "released", "cancelled"] as const;
+export type LedgerStatus = (typeof LEDGER_STATUSES)[number];
+const ledgerStatusOf = (v: unknown): LedgerStatus => {
+  const s = asStr(v).toLowerCase();
+  return (LEDGER_STATUSES as readonly string[]).includes(s) ? (s as LedgerStatus) : "scheduled";
+};
+// One row of the seller's payout ledger (financials.payout_ledger,
+// checklist.expected_payouts): the acceptance 40% or a section.
+export type LedgerRow = {
+  id: string;
+  stage: string; // acceptance | section | …
+  sectionKey: string;
+  title: string;
+  percent: number;
+  gross: number;
+  commission: number;
+  payable: number;
+  status: LedgerStatus;
+  releaseAt: string;
+  releasedAt: string;
+};
+export function ledgerRowOf(v: unknown): LedgerRow {
+  const d = asDict(v);
+  return {
+    id: asStr(d.id),
+    stage: asStr(d.stage).toLowerCase(),
+    sectionKey: asStr(d.section_key),
+    title: asStr(d.title ?? d.section_title ?? d.label),
+    percent: asNum(d.percent ?? d.gross_percent),
+    gross: uzs(d, "gross_amount", "gross"),
+    commission: uzs(d, "commission_amount", "commission"),
+    payable: uzs(d, "payable_amount", "payable", "net_amount", "amount"),
+    status: ledgerStatusOf(d.status),
+    releaseAt: asStr(d.release_at ?? d.releases_at ?? d.release_after ?? d.scheduled_at),
+    releasedAt: asStr(d.released_at),
+  };
+}
+export function ledgerOf(v: unknown): LedgerRow[] {
+  return asArr(v).map(ledgerRowOf).filter((r) => r.stage || r.sectionKey || r.percent > 0);
+}
+export const isAcceptanceRow = (r: LedgerRow) => r.stage === "acceptance" || r.stage === "accept";
+
+export type OrderLedger = { scheduleVersion: string; ledger: LedgerRow[] | null };
+export function orderLedgerOf(raw: unknown): OrderLedger {
+  const d = asDict(raw);
+  return { scheduleVersion: asStr(d.schedule_version), ledger: Array.isArray(d.payout_ledger) ? ledgerOf(d.payout_ledger) : null };
+}
+
+// GET /marketplace/me/stats → totals (part 2 contract 2026-12-03 §1.4): the
+// seller's staged payouts — sent for transfer, still to come, held — and
+// the author share of services they created (§6). null when the backend
+// does not send them yet.
+export type PayoutTotals = { released: number; pending: number; held: number; authorReleased: number; authorPending: number };
+export function payoutTotalsOf(raw: unknown): PayoutTotals | null {
+  const tot = asDict(asDict(raw).totals);
+  const keys = ["payout_released_amount", "payout_pending_amount", "payout_held_amount", "author_share_released_amount", "author_share_pending_amount"];
+  if (!keys.some((k) => k in tot)) return null;
+  return {
+    released: uzs(tot, "payout_released_amount"),
+    pending: uzs(tot, "payout_pending_amount"),
+    held: uzs(tot, "payout_held_amount"),
+    authorReleased: uzs(tot, "author_share_released_amount"),
+    authorPending: uzs(tot, "author_share_pending_amount"),
+  };
+}
+export async function getPayoutTotals(signal?: AbortSignal): Promise<PayoutTotals | null> {
+  return payoutTotalsOf(await http("/marketplace/me/stats", { signal }));
 }

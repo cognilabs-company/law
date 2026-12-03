@@ -21,6 +21,7 @@ import { applyCategoryOverrides, categoryOverridesFrom, sellablePlans } from "@/
 import { stripContacts } from "@/lib/contactGuard";
 import { clickPaymentOf, type ClickPayment } from "./clickCheckout";
 import { deviceIdentity } from "@/lib/device";
+import { callRecordingOf, transcriptOf, type CallRecordingRef, type Transcript } from "./callRecordings";
 
 // ── Auth ──────────────────────────────────────────────────────────
 export type BackendRole =
@@ -352,7 +353,7 @@ export async function registerVerify(verificationId: string, code: string): Prom
 export type TwoFactorChallenge = OtpChallenge & { twoFactorRequired: true; method: "telegram" | "sms" | "totp" | "" };
 export type LoginResult = AuthResult | TwoFactorChallenge;
 
-function normChallenge(v: unknown): TwoFactorChallenge {
+export function normChallenge(v: unknown): TwoFactorChallenge {
   const j = asDict(v);
   const dd = j.detail && typeof j.detail === "object" && !Array.isArray(j.detail) ? asDict(j.detail) : {};
   const raw = asStr(dd.method ?? dd.two_factor_method ?? dd.type ?? j.method ?? j.two_factor_method).toLowerCase();
@@ -4588,6 +4589,9 @@ export type LawyerClientDetail = {
   payments: PaymentHistory[];
   documents: DocumentRequest[];
   timeline: { type: string; id: string; title: string; status: string; createdAt: string; updatedAt: string }[];
+  // The client's filed call recordings (part 2 contract 2026-12-03 §3.3).
+  recordings: WorkspaceFile[];
+  recordingsTotal: number;
 };
 export async function getLawyerClientDetail(id: string): Promise<LawyerClientDetail> {
   const d = asDict(await http(`/lawyers/me/clients/${encodeURIComponent(id)}`));
@@ -4602,6 +4606,8 @@ export async function getLawyerClientDetail(id: string): Promise<LawyerClientDet
     payments: asArr(d.payments).map(normPaymentHistory),
     documents: asArr(d.documents).map(normDocRequest),
     timeline: asArr(d.timeline).map((x) => { const r = asDict(x); return { type: asStr(r.type), id: asStr(r.id), title: asStr(r.title), status: asStr(r.status), createdAt: asStr(r.created_at), updatedAt: asStr(r.updated_at) }; }),
+    recordings: asArr(d.recordings).map(recordingFileOf).filter((f) => f.id),
+    recordingsTotal: asNum(d.recordings_total, asArr(d.recordings).length),
   };
 }
 export async function getLawyerClients(): Promise<LawyerClient[]> {
@@ -5214,11 +5220,40 @@ export type ActivityEntry = {
   // Personal journal (contract 2026-12-01 §4): readable title, the section
   // the user was in, and field-level Before/After changes.
   title?: string;
+  // The section's readable name. Since the 2026-12-03 part 2 contract §4.4
+  // the backend's `section` is a key (buyurtmalar) and the label moved to
+  // `section_label`; an older answer still sends the label as `section`.
   section?: string;
+  sectionKey?: string;
   location?: string;
   method?: string;
   changes?: ActivityChange[];
+  // Part 2 §4.2: the object acted on, the counterpart (which client), the
+  // device and the outcome, all with ready Uzbek labels; never an IP.
+  object?: ActivityObject;
+  subject?: ActivitySubject;
+  device?: ActivityDevice;
+  outcomeLabel?: string;
+  createdAtLocal?: string;
 };
+export type ActivityObject = { type: string; typeLabel: string; id: string; label: string };
+export type ActivitySubject = { id: string; name: string; role: string; roleLabel: string };
+export type ActivityDevice = { id: string; name: string; type: string; typeLabel: string };
+function activityObjectOf(v: unknown): ActivityObject | undefined {
+  const d = asDict(v);
+  const o = { type: asStr(d.type), typeLabel: asStr(d.type_label), id: asStr(d.id), label: asStr(d.label ?? d.name) };
+  return o.type || o.label ? o : undefined;
+}
+function activitySubjectOf(v: unknown): ActivitySubject | undefined {
+  const d = asDict(v);
+  const s = { id: asStr(d.id), name: asStr(d.name), role: asStr(d.role), roleLabel: asStr(d.role_label) };
+  return s.name ? s : undefined;
+}
+function activityDeviceOf(v: unknown): ActivityDevice | undefined {
+  const d = asDict(v);
+  const x = { id: asStr(d.id), name: asStr(d.name), type: asStr(d.type), typeLabel: asStr(d.type_label) };
+  return x.name || x.typeLabel ? x : undefined;
+}
 // A value is any JSON (string, number, boolean, array, null, object); the UI
 // renders it as plain text (activityValueText), never as HTML or raw JSON.
 export type ActivityChange = { field: string; label: string; before: unknown; after: unknown };
@@ -5232,8 +5267,9 @@ function normChanges(v: unknown): ActivityChange[] | undefined {
     .filter((c) => c.field || c.label);
   return list.length ? list : undefined;
 }
-function normActivity(v: unknown): ActivityEntry {
+export function normActivity(v: unknown): ActivityEntry {
   const d = asDict(v);
+  const sectionLabel = asStr(d.section_label);
   const chain = asDict(d.chain ?? d.integrity);
   const hashOf = (...vals: unknown[]) => {
     for (const x of vals) if (typeof x === "string" && x.trim()) return x.trim();
@@ -5242,7 +5278,9 @@ function normActivity(v: unknown): ActivityEntry {
   return {
     id: asStr(d.id),
     action: asStr(d.action ?? d.type ?? d.event),
-    detail: asStr(d.detail ?? d.description ?? d.message ?? (typeof d.details === "string" ? d.details : undefined)),
+    // Part 2 §4.4: with section_label the old `detail` only repeats that
+    // label, so the readable description comes first.
+    detail: (sectionLabel ? asStr(d.description) : "") || asStr(d.detail ?? d.description ?? d.message ?? (typeof d.details === "string" ? d.details : undefined)),
     titleUz: asStr(d.title_uz) || undefined,
     descriptionUz: asStr(d.description_uz) || undefined,
     ip: asStr(d.ip ?? d.ip_address) || undefined,
@@ -5255,10 +5293,16 @@ function normActivity(v: unknown): ActivityEntry {
     outcome: asStr(d.outcome) || undefined,
     meta: d.meta && typeof d.meta === "object" && !Array.isArray(d.meta) ? (d.meta as Record<string, unknown>) : undefined,
     title: asStr(d.title) || undefined,
-    section: asStr(d.section) || undefined,
+    section: sectionLabel || asStr(d.section) || undefined,
+    sectionKey: sectionLabel ? asStr(d.section) || undefined : undefined,
     location: asStr(d.location) || undefined,
     method: asStr(d.method) || undefined,
     changes: normChanges(d.changes),
+    object: activityObjectOf(d.object),
+    subject: activitySubjectOf(d.subject),
+    device: activityDeviceOf(d.device),
+    outcomeLabel: asStr(d.outcome_label) || undefined,
+    createdAtLocal: asStr(d.created_at_local) || undefined,
   };
 }
 // GET /users/me/activity?limit&offset (limit 1..200): only the signed-in
@@ -7212,22 +7256,29 @@ export async function getAdminCallDetail(id: string): Promise<AdminCallDetail> {
 // Server-tracked recording state, broadcast to every room participant over
 // the same call WebSocket as the roster (call.recording_requested/
 // _permission_updated/_started) — not the LiveKit data channel, and not
-// polled. Actual capture stays local (lib/meetingRecorder.ts, never
-// uploaded); these calls exist so the room agrees on who asked, who
-// allowed it, and who is recording.
+// polled. Capture is local (lib/meetingRecorder.ts); since the part 2
+// contract (2026-12-03 §3.1) the device copy is uploaded after
+// /recording/stop whenever the call says recording_upload_required.
 export type CallRecordingState = {
   status: string; // recording_status
   requestedByUserId: string;
   allowedByUserId: string;
   startedByUserId: string;
+  uploadRequired: boolean;
+  uploadUrl: string;
+  uploadedAt: string;
 };
-function normRecordingState(v: unknown): CallRecordingState {
-  const d = asDict(v);
+export function normRecordingState(v: unknown): CallRecordingState {
+  const top = asDict(v);
+  const d = { ...asDict(top.call), ...top };
   return {
     status: asStr(d.recording_status ?? d.status),
     requestedByUserId: asStr(d.recording_requested_by_user_id),
     allowedByUserId: asStr(d.recording_allowed_by_user_id),
     startedByUserId: asStr(d.recording_started_by_user_id),
+    uploadRequired: d.recording_upload_required === true,
+    uploadUrl: asStr(d.recording_upload_url),
+    uploadedAt: asStr(d.recording_uploaded_at),
   };
 }
 // `mode` isn't in the documented request body — sent anyway (pydantic drops
@@ -7249,6 +7300,9 @@ export async function setCallRecordingPermission(roomId: string, callId: string,
 }
 export async function startCallRecordingServer(roomId: string, callId: string): Promise<CallRecordingState> {
   return normRecordingState(await http(`/secure-chats/${roomId}/calls/${callId}/recording/start`, { method: "POST", body: "{}" }));
+}
+export async function stopCallRecordingServer(roomId: string, callId: string): Promise<CallRecordingState> {
+  return normRecordingState(await http(`/secure-chats/${roomId}/calls/${callId}/recording/stop`, { method: "POST", body: "{}" }));
 }
 
 // ── Meeting time limits and extensions ────────────────────────────
@@ -7419,11 +7473,29 @@ export type WorkspaceFile = {
   createdAt: string;
   // Antivirus scan (LEXGO_BACKEND_PRODUCTION_POLICY_UPDATE): required / status / engine / issues.
   scan?: { required: boolean; status: string; engine: string; issues: string[]; scannedAt: string };
+  // A filed call recording (part 2 contract 2026-12-03 §3.3): source
+  // "call_recording", its call and its one-time transcript.
+  source: string;
+  callRecording: CallRecordingRef | null;
+  transcript: Transcript | null;
 };
+export const isRecordingFile = (f: Pick<WorkspaceFile, "source" | "callRecording">) => f.source === "call_recording" || !!f.callRecording;
+/** A recording entry wherever it comes from: a workspace file, or a call with its workspace_file_id. */
+export function recordingFileOf(v: unknown): WorkspaceFile {
+  const d = asDict(v);
+  const f = normFile(v);
+  const id = asStr(d.workspace_file_id ?? d.file_id) || f.id;
+  const callRecording = f.callRecording ?? (d.call_id || d.room_id ? callRecordingOf(d) : null);
+  const transcript = f.transcript ?? (d.transcript_status ? transcriptOf({ status: d.transcript_status }) : null);
+  return { ...f, id, fileName: f.fileName || asStr(d.title ?? d.name), source: f.source || "call_recording", callRecording, transcript };
+}
 function normFile(v: unknown): WorkspaceFile {
   const d = asDict(v);
   const sc = asDict(d.scan);
   return {
+    source: asStr(d.source),
+    callRecording: callRecordingOf(d.call_recording),
+    transcript: d.transcript ? transcriptOf(d.transcript) : null,
     scan: Object.keys(sc).length ? { required: sc.scan_required !== false && sc.required !== false, status: asStr(sc.scan_status ?? sc.status).toLowerCase(), engine: asStr(sc.scan_engine ?? sc.engine), issues: asArr(sc.issues).map((x) => asStr(x)), scannedAt: asStr(sc.scanned_at) } : undefined,
     id: asStr(d.id),
     workId: asStr(d.work_id),

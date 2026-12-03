@@ -6,3 +6,16 @@
 .mkc__pending .mkc__open svg{width:15px;height:15px}
 @media (pointer: coarse){.mkc__pending .mkc__open{min-height:44px}}
 .mkc .mk-act__head .mkc__ai{margin-left:auto}
+/* The completion warning (part 2 contract 2026-12-03 §1.3): the backend's
+   words and the money — released so far, after the 15-minute check, held. */
+.mkc__notice{display:grid;gap:10px;padding:12px 14px;border-radius:14px;background:var(--dk-tint-warn, #FFF7E6);box-shadow:inset 0 0 0 1px color-mix(in srgb, #D97706 28%, transparent)}
+.mkc__notice-t{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.86rem;line-height:1.5;color:var(--ink)}
+.mkc__notice-t svg{flex:none;width:17px;height:17px;margin-top:2px;color:#B45309}
+.mkc__notice-t span{min-width:0;overflow-wrap:anywhere}
+.mkc__sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0}
+.mkc__sum{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:var(--dk-surface, #fff);min-width:0}
+.mkc__sum dt{font-size:.74rem;font-weight:600;line-height:1.35;color:var(--gray)}
+.mkc__sum dd{margin:0;font-size:.95rem;font-weight:700;color:var(--ink);white-space:nowrap}
+.mkc__sum[data-k="held"] dd{color:var(--dk-txt-err, #B42318)}
+html[data-theme="dark"] .mkc__notice{background:color-mix(in srgb, #D97706 14%, var(--dk-surface, #111827))}
+html[data-theme="dark"] .mkc__notice-t svg{color:#FBBF24}

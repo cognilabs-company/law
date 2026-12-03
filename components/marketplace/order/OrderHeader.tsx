@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SxButton, SxLinkButton } from "@/components/admin/studio/sx/Button";
 import CopilotLauncher from "@/components/copilot/CopilotLauncher";
+import ObjectHistoryButton from "@/components/account/ObjectHistory";
 import type { SxIcon } from "@/components/admin/studio/sx/types";
 import { fmtUzs } from "@/lib/money";
 import { shortDateTime } from "@/lib/date";
@@ -14,6 +15,7 @@ import { deadlineOf } from "./deadline";
 import { useDurationText } from "./OrderFacts";
 import {
   ArrowLeftIcon,
+  HistoryIcon,
   RefreshCwIcon,
   CircleCheckIcon,
   TimerIcon,
@@ -239,6 +241,17 @@ export default function OrderHeader({
             surface={view === "client" ? "client_work_detail" : "lawyer_work_detail"}
             entity={{ type: "service_order", id: o.id, title: [o.workId ? `#${o.workId}` : "", o.serviceTitle || o.packageTitle].filter(Boolean).join(" · ") }}
             context={{ work_id: o.workId || undefined, phase }}
+          />
+          {/* Part 2 contract 2026-12-03 §4.3: the order's own history from the journal. */}
+          <ObjectHistoryButton
+            type="order"
+            id={o.id}
+            label={[o.workId ? `№${o.workId}` : "", o.serviceTitle || o.packageTitle].filter(Boolean).join(" — ")}
+            trigger={(open, text) => (
+              <SxButton variant="ghost" size="sm" icon={HistoryIcon} onClick={open} aiId={`${aiBase}.history`} className="mod-head__hist">
+                {text}
+              </SxButton>
+            )}
           />
           <SxButton variant="ghost" size="sm" icon={RefreshCwIcon} busy={refreshing} onClick={onRefresh} aiId={`${aiBase}.refresh`}>
             {t("refresh")}

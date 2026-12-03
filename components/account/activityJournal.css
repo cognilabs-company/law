@@ -1,0 +1,30 @@
+/* Activity journal (ActivityJournal, ObjectHistory): the export button in
+   the panel head, each row's description / meta / changes lines and the
+   "Tarix" button. Rows reuse the profile list (.creq.pf-row). */
+.ajr__h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ajr__h .ppanel__t { min-width: 0; }
+.ajr__xls { flex: none; }
+.ajr__xls svg, .ajr-histbtn svg { width: 15px; height: 15px; flex: none; }
+.ajr-row .creq__m { min-width: 0; }
+.ajr-row .creq__m > span { overflow-wrap: anywhere; }
+.ajr-row__d { color: var(--lx-ink, var(--ink)); }
+.ajr-row__meta { display: inline-flex; align-items: flex-start; gap: 6px; }
+.ajr-row__dev { display: inline-flex; flex: none; margin-top: 2px; color: var(--lx-gray, var(--gray)); }
+.ajr-row__dev svg { width: 13px; height: 13px; }
+.ajr-chg { list-style: none; margin: 6px 0 0; padding: 8px 12px; display: grid; gap: 4px; border-radius: 12px; background: var(--lx-card, #fff); box-shadow: inset 0 0 0 1px var(--lx-line, var(--line)); font-size: .82rem; line-height: 1.45; }
+.ajr-chg li { min-width: 0; overflow-wrap: anywhere; color: var(--lx-gray, var(--gray)); }
+.portal.lx .pf-row .creq__m .ajr-chg b, .ajr-chg b { display: inline; font-size: .82rem; font-weight: 600; color: var(--lx-ink, var(--ink)); }
+.ajr-chg__old { color: var(--lx-gray, var(--gray)); }
+.ajr-chg__to { color: var(--lx-gray, var(--gray)); }
+.ajr-chg__new { color: var(--lx-ink, var(--ink)); font-weight: 600; }
+.ajr-row__end { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.ajr-histbtn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ajr-histbtn--c { padding-inline: 10px; }
+.ajr-hist { display: grid; gap: 8px; }
+.ajr-hist__lead { margin: 0 0 4px; font-size: .85rem; color: var(--lx-gray, var(--gray)); }
+@container pflist (max-width: 520px) {
+  .ajr-row__end { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+}
+@media (max-width: 520px) {
+  .ajr-row__end { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+}

@@ -7,6 +7,8 @@ import { aiQuotaOf } from "@/lib/http";
 import { createChat, getChatMessages, listChats, postMessage, type ApiChat, type Contract, type Source } from "@/lib/api";
 import { useLexAi } from "@/components/chat/useLexAi";
 import AgentAnswer from "@/components/chat/AgentAnswer";
+import AiRating from "@/components/ai/AiRating";
+import type { FeedbackHint } from "@/lib/services/aiFeedback";
 import { useContractFile } from "@/components/ContractCard";
 import { IconDownload, IconExternal, IconFileText, IconPlus, IconSend, IconSparkle } from "@/components/icons";
 import { App, Avatar, Btn, Sidebar, Spinner, Tool, Toolbar, useOs, type NavSection } from "../../kit/kit";
@@ -20,7 +22,7 @@ import "./client.css";
 // at the bottom. A question handed over from another window (?q=) is
 // asked at once. The quota and the free-plan notes are the web chat's.
 
-type Msg = { role: "user" | "assistant"; content: string; sources?: Source[]; contracts?: Contract[]; offline?: boolean; upgrade?: boolean; lastFree?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; sources?: Source[]; contracts?: Contract[]; offline?: boolean; upgrade?: boolean; lastFree?: boolean; feedback?: FeedbackHint | null };
 
 const FREE_LIMIT = 5;
 
@@ -86,7 +88,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
     setMessages([]);
     try {
       const msgs = await getChatMessages(cid, id);
-      setMessages(msgs.map((m) => ({ role: m.role, content: m.content, sources: m.sources, contracts: m.contracts })));
+      setMessages(msgs.map((m) => ({ role: m.role, content: m.content, sources: m.sources, contracts: m.contracts, feedback: m.feedback })));
     } catch {
       /* offline / empty */
     }
@@ -121,7 +123,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
         writeUsed(used);
         lastFree = used === FREE_LIMIT;
       }
-      setMessages((m) => [...m, { role: "assistant", content: assistant.content, sources: assistant.sources, contracts, lastFree }]);
+      setMessages((m) => [...m, { role: "assistant", content: assistant.content, sources: assistant.sources, contracts, lastFree, feedback: assistant.feedback }]);
       setChats((cs) => cs.map((c) => (c.id === id ? { ...c, lastMessage: assistant.content } : c)));
     } catch (e) {
       const quota = aiQuotaOf(e);
@@ -135,6 +137,8 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
     }
   }
 
+  // The rating sits under the latest answer the backend asks about.
+  const rateAt = messages.reduce((at, m, i) => (m.role === "assistant" && m.feedback?.ask ? i : at), -1);
   // A cabinet link inside an answer opens its own window, not a page over
   // the desktop.
   const keepInDesk = (e: MouseEvent) => {
@@ -230,6 +234,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
                       </div>
                     ) : null}
                     {m.offline ? <p className="dxcq-note">{t("offline")}</p> : null}
+                    {i === rateAt && !sending ? <AiRating hint={m.feedback} compact /> : null}
                     {(m.lastFree || m.upgrade) && plan ? (
                       <div className="dxcq-plan">
                         {m.lastFree ? (

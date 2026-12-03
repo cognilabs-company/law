@@ -16,12 +16,14 @@ import { shortDateTime } from "@/lib/date";
 import { saveBlob } from "@/lib/download";
 import { getSecureMessageFileAt } from "@/lib/services/backend";
 import type { MarketOrder, MarketPhase } from "@/lib/services/marketplace";
-import { checklistItemRef, checklistStatusOf, clientChecklistItem, marketErrorInfo, updateChecklistItem, uploadChecklistEvidence, type ChecklistItem, type ChecklistStatus, type MarketFileRef, type OrderChecklist as OrderChecklistData } from "@/lib/services/marketRuntime";
-import type { Payout } from "@/lib/services/payouts";
+import { checklistItemRef, checklistOnSections, checklistStatusOf, clientChecklistItem, marketErrorInfo, updateChecklistItem, uploadChecklistEvidence, type ChecklistItem, type ChecklistStatus, type MarketFileRef, type OrderChecklist as OrderChecklistData } from "@/lib/services/marketRuntime";
+import type { LedgerRow, Payout, PayoutSection } from "@/lib/services/payouts";
+import { fmtUzs } from "@/lib/money";
 import { useMarketError } from "../useMarketError";
 import { canEditChecklist, draftOf, evidenceOf, itemProblems, mergeChecklistItem, sortedItems, type ItemDraft } from "./checklistRules";
 import ChecklistStageGroup, { useFirstStageCheer } from "./ChecklistStageGroup";
-import { stageGroups } from "./payStages";
+import ChecklistSectionGroup, { useSectionCheer } from "./ChecklistSectionGroup";
+import { sectionGroups, stageGroups } from "./payStages";
 import { ForwardIcon, CheckIcon, EyeIcon, EyeOffIcon, CircleCheckIcon, CircleDashedIcon, DownloadIcon, FileTextIcon, ImageIcon, ImagePlusIcon, MessageSquareTextIcon, PaperclipIcon, PencilIcon, CircleAlertIcon, XIcon, glyph } from "./icons";
 import { SECTION_ID, type LoadState, type OrderView } from "./types";
 import { ORDER_FILE_MB, ORDER_FILES_MAX, uploadOrderFile, type UploadedFile } from "./upload";
@@ -135,6 +137,7 @@ export default function OrderChecklist({
   onChange,
   onRetry,
   payouts = null,
+  ledger = null,
 }: {
   o: MarketOrder;
   phase: MarketPhase;
@@ -147,6 +150,9 @@ export default function OrderChecklist({
   // The seller's payout rows (useOrderPayouts): the stage groups' amounts
   // and payout states. Never passed for the client.
   payouts?: readonly Payout[] | null;
+  // The seller's payout ledger on the 40% + sections schedule (financials
+  // payout_ledger); the checklist's expected_payouts stand in until it comes.
+  ledger?: readonly LedgerRow[] | null;
 }): ReactElement | null {
   const t = useTranslations("marketplace.orderDetail");
   const tc = useTranslations("copilot");
@@ -175,10 +181,21 @@ export default function OrderChecklist({
     return () => window.clearTimeout(tm);
   }, [fresh]);
 
-  // The seller works the list in its two payout stages; the client keeps
-  // one plain list with no money in it.
-  const groups = view === "seller" && seen ? stageGroups(seen, payouts, phase === "completed" || phase === "rated") : [];
+  // The new schedule's sections stay known when a live update sends the
+  // items alone (part 2 contract 2026-12-03 §1.2).
+  const ownSections = checklist?.sections ?? [];
+  const [knownSections, setKnownSections] = useState<{ order: string; list: readonly PayoutSection[] }>({ order: o.id, list: ownSections });
+  if (ownSections.length && (knownSections.order !== o.id || JSON.stringify(knownSections.list) !== JSON.stringify(ownSections))) setKnownSections({ order: o.id, list: ownSections });
+  const sections = ownSections.length ? ownSections : knownSections.order === o.id ? knownSections.list : [];
+  const onSections = view === "seller" && (checklistOnSections(checklist) || sections.length > 0);
+  const orderDone = phase === "completed" || phase === "rated";
+  // The seller works the list in its payout stages (the old two, or the
+  // new schedule's sections); the client keeps one plain list with no
+  // money in it.
+  const secGroups = onSections && seen ? sectionGroups(seen, sections, ledger?.length ? ledger : (checklist?.expectedPayouts ?? null), orderDone) : [];
+  const groups = view === "seller" && seen && !onSections ? stageGroups(seen, payouts, orderDone) : [];
   const celebrate = useFirstStageCheer(groups);
+  const cheering = useSectionCheer(secGroups);
   const refusedFor = useRefused();
 
   if (state === "none" || state === "idle") return null;
@@ -276,7 +293,13 @@ export default function OrderChecklist({
             {t("checklist.locked")}
           </SxNote>
         ) : null}
-        {groups.length ? (
+        {secGroups.length ? (
+          secGroups.map((g, i) => (
+            <ChecklistSectionGroup key={g.key} group={g} index={i} idBase={`mck-sec-${g.key}`} celebrate={cheering.includes(g.key)} ai={`${aiBase}.checklist.section.${g.key}`}>
+              {list(g.items)}
+            </ChecklistSectionGroup>
+          ))
+        ) : groups.length ? (
           groups.map((g) => (
             <ChecklistStageGroup key={g.stage} group={g} idBase={`mck-stage-${g.stage}`} celebrate={celebrate && g.stage === "first_checklist"} ai={`${aiBase}.checklist.${g.stage}`}>
               {list(g.items)}
@@ -530,6 +553,7 @@ function ItemEditor({
   onCancel: () => void;
 }) {
   const t = useTranslations("marketplace.orderDetail.checklist");
+  const tv = useTranslations("payoutV2.section");
   const tc = useTranslations("marketplace.complete");
   const marketErr = useMarketError();
   const base = `mck-${item.id}`;
@@ -676,6 +700,12 @@ function ItemEditor({
       };
       const next = r.checklist ?? mergeChecklistItem(checklist, r.item ?? local);
       onSaved(next);
+      // A section released by this change (part 2 contract 2026-12-03 §1.2):
+      // "1-bosqich yakunlandi — 300 000 so'm hisobingizga o'tkazishga yuborildi".
+      for (const p of r.sectionPayouts) {
+        const name = p.title || checklist?.sections?.find((x) => x.key === p.sectionKey)?.title || "";
+        notify.success(tv("releasedToast", { title: name || tv("sectionFallback") }), { id: `section-payout-${o.id}-${p.sectionKey || p.id}`, body: p.payable > 0 ? tv("releasedToastSum", { amount: fmtUzs(p.payable) }) : tv("releasedToastNoSum") });
+      }
     } catch (e) {
       const info = marketErrorInfo(e);
       const msg = marketErr(e, t("saveError"));
