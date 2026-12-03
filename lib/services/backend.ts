@@ -352,7 +352,7 @@ export async function registerVerify(verificationId: string, code: string): Prom
 export type TwoFactorChallenge = OtpChallenge & { twoFactorRequired: true; method: "telegram" | "sms" | "totp" | "" };
 export type LoginResult = AuthResult | TwoFactorChallenge;
 
-function normChallenge(v: unknown): TwoFactorChallenge {
+export function normChallenge(v: unknown): TwoFactorChallenge {
   const j = asDict(v);
   const dd = j.detail && typeof j.detail === "object" && !Array.isArray(j.detail) ? asDict(j.detail) : {};
   const raw = asStr(dd.method ?? dd.two_factor_method ?? dd.type ?? j.method ?? j.two_factor_method).toLowerCase();

@@ -3,7 +3,9 @@ import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
 
 // TEZKOR_HIMOYA_ACCOUNT_SETTINGS_FRONTEND_MOBILE_2026_12_01.md (backend
 // 5994fcb) on the web: Standart/Premium, active devices, login history, the
-// activity journal and self-service account deletion. ACC_SHOTS=<dir> also
+// activity journal and self-service account deletion. Since the 2026-12-03
+// contract no IP is shown and the login history is the security log
+// (dec03-contract.spec.ts covers the new endpoints). ACC_SHOTS=<dir> also
 // saves light and dark screenshots.
 
 const NOW = "2026-12-01T10:00:00Z";
@@ -57,15 +59,15 @@ test("devices, login history and the activity journal read the 2026-12-01 contra
   await expect(devices).toContainText("iPhone 15 Pro");
   await expect(devices).toContainText("Shu qurilma");
   await expect(devices).toContainText("eski kirish");
-  await expect(devices).toContainText("IP 198.51.100.7");
+  await expect(devices).not.toContainText("198.51.100.7");
   await expect(devices.locator(".pf-row")).toHaveCount(3);
   await shot(page, "devices", '[data-ai-id="profile.sessions"]');
 
   const logins = page.locator('[data-ai-id="profile.login-history"]');
-  await expect(logins).toContainText("Kirish tarixi");
+  await expect(logins).toContainText("Kirish va xavfsizlik jurnali");
   await expect(logins).toContainText("Kirish amalga oshmadi");
-  await expect(logins.locator(".aud-tag--bad")).toHaveCount(1);
-  await expect(logins).toContainText("parol va 2FA kod bilan");
+  await expect(logins.locator(".secx-ev--failed")).toHaveCount(1);
+  await expect(logins).toContainText("Parol va 2FA kod bilan");
   await expect(logins).not.toContainText("Xavfsizlik hodisalari");
   await shot(page, "login-history", '[data-ai-id="profile.login-history"]');
 
