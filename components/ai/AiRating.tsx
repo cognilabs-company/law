@@ -15,7 +15,7 @@ type Phase = "idle" | "pick" | "sending" | "done" | "gone";
 // can be changed later (the backend updates it, never duplicates it).
 // Shown only when the result's feedback hint says ask; a result the
 // backend will not take a rating for (403/404) quietly drops the widget.
-export default function AiRating({ hint, className = "", compact = false }: { hint: FeedbackHint | null | undefined; className?: string; compact?: boolean }) {
+export default function AiRating({ hint, className = "", compact = false, askKey = "ask" }: { hint: FeedbackHint | null | undefined; className?: string; compact?: boolean; askKey?: "ask" | "askTranscript" }) {
   const t = useTranslations("aiRating");
   const uid = useId();
   const key = hint ? `${hint.featureKey}|${hint.resultId}` : "";
@@ -108,8 +108,8 @@ export default function AiRating({ hint, className = "", compact = false }: { hi
 
   return (
     <div className={`airate${phase !== "idle" ? " airate--open" : ""}${compact ? " airate--c" : ""} ${className}`} data-ai-id={`ai.rating.${hint.featureKey}`} data-phase={phase}>
-      <div className="airate__row" role="group" aria-label={t("ask")}>
-        <span className="airate__q">{t("ask")}</span>
+      <div className="airate__row" role="group" aria-label={t(askKey)}>
+        <span className="airate__q">{t(askKey)}</span>
         <button type="button" className={`airate__v${verdict === "up" ? " is-on" : ""}`} aria-pressed={verdict === "up"} aria-label={t("up")} title={t("up")} onClick={() => choose("up")} disabled={phase === "sending"}>
           <ThumbsUp aria-hidden />
         </button>

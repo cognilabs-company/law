@@ -21,6 +21,7 @@ import { applyCategoryOverrides, categoryOverridesFrom, sellablePlans } from "@/
 import { stripContacts } from "@/lib/contactGuard";
 import { clickPaymentOf, type ClickPayment } from "./clickCheckout";
 import { deviceIdentity } from "@/lib/device";
+import { callRecordingOf, transcriptOf, type CallRecordingRef, type Transcript } from "./callRecordings";
 
 // ── Auth ──────────────────────────────────────────────────────────
 export type BackendRole =
@@ -4588,6 +4589,9 @@ export type LawyerClientDetail = {
   payments: PaymentHistory[];
   documents: DocumentRequest[];
   timeline: { type: string; id: string; title: string; status: string; createdAt: string; updatedAt: string }[];
+  // The client's filed call recordings (part 2 contract 2026-12-03 §3.3).
+  recordings: WorkspaceFile[];
+  recordingsTotal: number;
 };
 export async function getLawyerClientDetail(id: string): Promise<LawyerClientDetail> {
   const d = asDict(await http(`/lawyers/me/clients/${encodeURIComponent(id)}`));
@@ -4602,6 +4606,8 @@ export async function getLawyerClientDetail(id: string): Promise<LawyerClientDet
     payments: asArr(d.payments).map(normPaymentHistory),
     documents: asArr(d.documents).map(normDocRequest),
     timeline: asArr(d.timeline).map((x) => { const r = asDict(x); return { type: asStr(r.type), id: asStr(r.id), title: asStr(r.title), status: asStr(r.status), createdAt: asStr(r.created_at), updatedAt: asStr(r.updated_at) }; }),
+    recordings: asArr(d.recordings).map(recordingFileOf).filter((f) => f.id),
+    recordingsTotal: asNum(d.recordings_total, asArr(d.recordings).length),
   };
 }
 export async function getLawyerClients(): Promise<LawyerClient[]> {
@@ -7250,22 +7256,29 @@ export async function getAdminCallDetail(id: string): Promise<AdminCallDetail> {
 // Server-tracked recording state, broadcast to every room participant over
 // the same call WebSocket as the roster (call.recording_requested/
 // _permission_updated/_started) — not the LiveKit data channel, and not
-// polled. Actual capture stays local (lib/meetingRecorder.ts, never
-// uploaded); these calls exist so the room agrees on who asked, who
-// allowed it, and who is recording.
+// polled. Capture is local (lib/meetingRecorder.ts); since the part 2
+// contract (2026-12-03 §3.1) the device copy is uploaded after
+// /recording/stop whenever the call says recording_upload_required.
 export type CallRecordingState = {
   status: string; // recording_status
   requestedByUserId: string;
   allowedByUserId: string;
   startedByUserId: string;
+  uploadRequired: boolean;
+  uploadUrl: string;
+  uploadedAt: string;
 };
-function normRecordingState(v: unknown): CallRecordingState {
-  const d = asDict(v);
+export function normRecordingState(v: unknown): CallRecordingState {
+  const top = asDict(v);
+  const d = { ...asDict(top.call), ...top };
   return {
     status: asStr(d.recording_status ?? d.status),
     requestedByUserId: asStr(d.recording_requested_by_user_id),
     allowedByUserId: asStr(d.recording_allowed_by_user_id),
     startedByUserId: asStr(d.recording_started_by_user_id),
+    uploadRequired: d.recording_upload_required === true,
+    uploadUrl: asStr(d.recording_upload_url),
+    uploadedAt: asStr(d.recording_uploaded_at),
   };
 }
 // `mode` isn't in the documented request body — sent anyway (pydantic drops
@@ -7287,6 +7300,9 @@ export async function setCallRecordingPermission(roomId: string, callId: string,
 }
 export async function startCallRecordingServer(roomId: string, callId: string): Promise<CallRecordingState> {
   return normRecordingState(await http(`/secure-chats/${roomId}/calls/${callId}/recording/start`, { method: "POST", body: "{}" }));
+}
+export async function stopCallRecordingServer(roomId: string, callId: string): Promise<CallRecordingState> {
+  return normRecordingState(await http(`/secure-chats/${roomId}/calls/${callId}/recording/stop`, { method: "POST", body: "{}" }));
 }
 
 // ── Meeting time limits and extensions ────────────────────────────
@@ -7457,11 +7473,29 @@ export type WorkspaceFile = {
   createdAt: string;
   // Antivirus scan (LEXGO_BACKEND_PRODUCTION_POLICY_UPDATE): required / status / engine / issues.
   scan?: { required: boolean; status: string; engine: string; issues: string[]; scannedAt: string };
+  // A filed call recording (part 2 contract 2026-12-03 §3.3): source
+  // "call_recording", its call and its one-time transcript.
+  source: string;
+  callRecording: CallRecordingRef | null;
+  transcript: Transcript | null;
 };
+export const isRecordingFile = (f: Pick<WorkspaceFile, "source" | "callRecording">) => f.source === "call_recording" || !!f.callRecording;
+/** A recording entry wherever it comes from: a workspace file, or a call with its workspace_file_id. */
+export function recordingFileOf(v: unknown): WorkspaceFile {
+  const d = asDict(v);
+  const f = normFile(v);
+  const id = asStr(d.workspace_file_id ?? d.file_id) || f.id;
+  const callRecording = f.callRecording ?? (d.call_id || d.room_id ? callRecordingOf(d) : null);
+  const transcript = f.transcript ?? (d.transcript_status ? transcriptOf({ status: d.transcript_status }) : null);
+  return { ...f, id, fileName: f.fileName || asStr(d.title ?? d.name), source: f.source || "call_recording", callRecording, transcript };
+}
 function normFile(v: unknown): WorkspaceFile {
   const d = asDict(v);
   const sc = asDict(d.scan);
   return {
+    source: asStr(d.source),
+    callRecording: callRecordingOf(d.call_recording),
+    transcript: d.transcript ? transcriptOf(d.transcript) : null,
     scan: Object.keys(sc).length ? { required: sc.scan_required !== false && sc.required !== false, status: asStr(sc.scan_status ?? sc.status).toLowerCase(), engine: asStr(sc.scan_engine ?? sc.engine), issues: asArr(sc.issues).map((x) => asStr(x)), scannedAt: asStr(sc.scanned_at) } : undefined,
     id: asStr(d.id),
     workId: asStr(d.work_id),
