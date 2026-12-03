@@ -15575,7 +15575,7 @@
       "system": "System",
       "crm": "CRM"
     },
-    "nav": { "salesScripts": "Sales scripts",
+    "nav": { "serviceProposals": "Service proposals", "salesScripts": "Sales scripts",
       "templateEditor": "Template editor",
       "profile": "Profile",
       "liveOffice": "Live office",

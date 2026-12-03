@@ -15575,7 +15575,7 @@
       "system": "Система",
       "crm": "CRM"
     },
-    "nav": { "salesScripts": "Скрипты продаж",
+    "nav": { "serviceProposals": "Предложения услуг", "salesScripts": "Скрипты продаж",
       "templateEditor": "Редактор шаблона",
       "profile": "Профиль",
       "liveOffice": "Живой офис",

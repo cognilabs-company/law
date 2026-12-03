@@ -15581,7 +15581,7 @@
       "system": "Tizim",
       "crm": "CRM"
     },
-    "nav": { "salesScripts": "Sotuv skriptlari",
+    "nav": { "serviceProposals": "Xizmat takliflari", "salesScripts": "Sotuv skriptlari",
       "templateEditor": "Shablon muharriri",
       "profile": "Profil",
       "liveOffice": "Jonli ofis",
