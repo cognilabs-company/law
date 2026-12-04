@@ -7780,66 +7780,144 @@
     ]
   },
   "aiPage": {
-    "metaTitle": "Tezkor Himoya AI",
-    "kicker": "Tezkor Himoya AI",
-    "title": "Legal AI trained on Uzbek legislation",
-    "lead": "The system is loaded with national legislation, investigative and court practice outcomes, and document templates prepared by professional lawyers. Answers are not abstract — they rely on the norm in force.",
+    "metaTitle": "Artificial intelligence",
+    "metaDesc": "Legal AI trained on Uzbek legislation: answers that cite the exact article, document drafting and analysis, and the right lawyer when you need one.",
     "features": [
       "Q&A: with references to the exact article and norm",
       "Document drafting: contracts, applications, complaints, claims, powers of attorney",
       "Document analysis: errors, clauses that contradict the law, risks and suggestions",
       "An internal assistant for lawyers on duty"
     ],
-    "capabilitiesTitle": "What Tezkor Himoya AI can do",
-    "capabilities": [
-      {
-        "title": "Answers with references",
-        "text": "Every answer cites the exact article and the norm in force, not a vague summary."
+    "info": "The first 5 requests are free. Further ones are on a monthly subscription.",
+    "hero": {
+      "kicker": "Legal artificial intelligence",
+      "title": "Artificial intelligence that thinks in the language of law",
+      "lead": "Trained on national legislation, investigative and court practice, and templates prepared by professional lawyers. Describe your situation in plain words — the answer relies on the norm in force.",
+      "label": "Your question",
+      "placeholder": "Describe your situation in plain words…",
+      "send": "Ask",
+      "note": "The first 5 requests are free",
+      "suggestLabel": "Sample questions",
+      "suggest": [
+        {
+          "label": "My rights at questioning",
+          "q": "I was called for questioning — what are my rights?"
+        },
+        {
+          "label": "Late delivery",
+          "q": "The supplier delivered the goods 40 days late."
+        },
+        {
+          "label": "LLC and trademark",
+          "q": "How do I open an LLC and protect my trademark?"
+        }
+      ],
+      "scroll": "Scroll down"
+    },
+    "sources": {
+      "kicker": "01 · Source of knowledge",
+      "title": "All of the law — in one book",
+      "text": "The system is loaded with national legislation in force, investigative and court practice outcomes, and document templates prepared by professional lawyers.",
+      "items": [
+        "National legislation in force",
+        "Investigative and court practice outcomes",
+        "Templates prepared by professional lawyers",
+        "Anonymized outcomes of resolved cases"
+      ]
+    },
+    "understand": {
+      "kicker": "02 · Understands the problem",
+      "title": "From a tangled situation — a clear direction",
+      "text": "Reads your problem in plain words and identifies the area of law and the stage your case is at.",
+      "items": [
+        "Area of law",
+        "Case stage",
+        "Order of steps"
+      ]
+    },
+    "cite": {
+      "kicker": "03 · Answers with references",
+      "title": "Every answer — with the exact article",
+      "text": "Not an abstract conclusion: the answer cites the norm in force and the exact article.",
+      "q": "Question",
+      "a": "Answer",
+      "listLabel": "Sample questions",
+      "examples": [
+        {
+          "q": "I was called for questioning — what are my rights?",
+          "a": "You have the right to a lawyer at questioning, to remain silent, and to appeal a restraint measure within a short deadline."
+        },
+        {
+          "q": "The supplier delivered the goods 40 days late.",
+          "a": "You keep the right to claim for breach even without a stated penalty. Order: pre-claim → calculation → claim to the economic court."
+        },
+        {
+          "q": "How do I open an LLC and protect my trademark?",
+          "a": "Choose the tax regime first, use an individual charter, and register the trademark separately from the company."
+        }
+      ]
+    },
+    "documents": {
+      "kicker": "04 · Document drafting",
+      "title": "A ready document from 200+ templates",
+      "text": "Drafts contracts, applications, complaints, claims and powers of attorney to fit your situation.",
+      "items": [
+        "Contract",
+        "Application",
+        "Complaint",
+        "Claim",
+        "Power of attorney"
+      ]
+    },
+    "analysis": {
+      "kicker": "05 · Analysis and chronology",
+      "title": "Checks a document piece by piece",
+      "text": "Finds errors, clauses that contradict the law, hidden risks and one-sided terms. Builds the order of events and deadlines from the files you upload.",
+      "items": [
+        "Errors",
+        "Clauses against the law",
+        "Hidden risks",
+        "Deadline chronology"
+      ]
+    },
+    "lawyer": {
+      "kicker": "06 · Choosing a lawyer",
+      "title": "When needed — the right lawyer",
+      "text": "Filters lawyers by area, region and rating and suggests the best match.",
+      "cta": "View lawyers"
+    },
+    "play": {
+      "kicker": "Grains of sand",
+      "title": "Takes any shape",
+      "text": "Every grain finds its place. Pick a shape or type a word — the sand builds it.",
+      "shapesLabel": "Shapes",
+      "shapes": {
+        "ring": "Ring",
+        "sphere": "Sphere",
+        "galaxy": "Galaxy",
+        "vortex": "Vortex",
+        "scales": "Scales",
+        "codex": "Book",
+        "document": "Document",
+        "segring": "Segments",
+        "handshake": "People",
+        "burst": "Burst",
+        "shield": "Shield"
       },
-      {
-        "title": "Document drafting",
-        "text": "Contracts, applications, complaints, claims and powers of attorney from 200+ templates."
-      },
-      {
-        "title": "Document analysis",
-        "text": "Finds errors, clauses contradicting the law, hidden risks and one-sided terms."
-      },
-      {
-        "title": "Case chronology",
-        "text": "Builds a timeline of events and deadlines from your uploaded files."
-      },
-      {
-        "title": "Direction & stage detection",
-        "text": "Reads your problem in plain words and identifies the area and case stage."
-      },
-      {
-        "title": "Lawyer matching",
-        "text": "Filters lawyers by area, region and rating and suggests the best fit."
-      }
-    ],
-    "sourcesTitle": "Trained on",
-    "sources": [
-      "National legislation in force",
-      "Investigative and court practice outcomes",
-      "Templates prepared by professional lawyers",
-      "Anonymized outcomes of resolved cases"
-    ],
-    "examplesTitle": "Example questions",
-    "examples": [
-      {
-        "q": "I was called for questioning — what are my rights?",
-        "a": "You have the right to a lawyer at questioning, to remain silent, and to appeal a restraint measure within a short deadline."
-      },
-      {
-        "q": "The supplier delivered the goods 40 days late.",
-        "a": "You keep the right to claim for breach even without a stated penalty. Order: pre-claim → calculation → claim to the economic court."
-      },
-      {
-        "q": "How do I open an LLC and protect my trademark?",
-        "a": "Choose the tax regime first, use an individual charter, and register the trademark separately from the company."
-      }
-    ],
-    "info": "The first 5 requests are free. Further ones are on a monthly subscription."
+      "label": "A word or a name",
+      "placeholder": "Type a word",
+      "submit": "Turn into sand",
+      "word": "Tezkor Himoya",
+      "hint": "Click the shape — the grains scatter and gather again.",
+      "error": "This word could not be drawn, try another one."
+    },
+    "final": {
+      "title": "Ask your question now",
+      "text": "Write in plain words — the answer relies on the norm in force.",
+      "primary": "Ask a question",
+      "secondary": "Subscription prices",
+      "note": "The first 5 requests are free. Further ones are on a monthly subscription."
+    }
   },
   "servicesPage": {
     "metaTitle": "Online services",

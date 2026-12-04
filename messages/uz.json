@@ -7786,66 +7786,144 @@
     ]
   },
   "aiPage": {
-    "metaTitle": "Sun'iy Intellekt",
-    "kicker": "Sun'iy Intellekt",
-    "title": "O'zbekiston qonunchiligiga o'qitilgan huquqiy Sun'iy intellekt",
-    "lead": "Tizimga milliy qonunchilik, tergov va sud amaliyoti natijalari hamda professional yuristlar tayyorlagan hujjat namunalari yuklangan. Javob mavhum emas — amaldagi normaga tayanadi.",
+    "metaTitle": "Sun'iy intellekt",
+    "metaDesc": "O'zbekiston qonunchiligiga o'qitilgan huquqiy sun'iy intellekt: aniq moddaga havola bilan javob, hujjat tayyorlash va tahlil, mos advokat tanlash.",
     "features": [
       "Savol-javob: aniq modda va normaga havola bilan",
       "Hujjat tayyorlash: shartnoma, ariza, shikoyat, da'vo, ishonchnoma",
       "Hujjat tahlili: xatolar, qonunga zid bandlar, xavflar va takliflar",
       "Navbatchi yuristlar uchun ichki yordamchi assistent"
     ],
-    "capabilitiesTitle": "Sun'iy Intellekt nima qila oladi",
-    "capabilities": [
-      {
-        "title": "Havolalar bilan javob",
-        "text": "Har bir javob aniq moddani va amaldagi normani keltiradi, mavhum xulosa emas."
+    "info": "Dastlabki 5 ta so'rov bepul. Keyingilari oylik obuna asosida.",
+    "hero": {
+      "kicker": "Huquqiy sun'iy intellekt",
+      "title": "Qonun tilida fikrlaydigan sun'iy intellekt",
+      "lead": "Milliy qonunchilik, tergov va sud amaliyoti hamda professional yuristlar tayyorlagan namunalarga o'qitilgan. Savolingizni oddiy so'zlar bilan yozing — javob amaldagi normaga tayanadi.",
+      "label": "Savolingiz",
+      "placeholder": "Vaziyatingizni oddiy so'zlar bilan yozing…",
+      "send": "So'rash",
+      "note": "Dastlabki 5 ta so'rov bepul",
+      "suggestLabel": "Namunaviy savollar",
+      "suggest": [
+        {
+          "label": "So'roqdagi huquqlarim",
+          "q": "Meni so'roqqa chaqirishdi — huquqlarim qanday?"
+        },
+        {
+          "label": "Yetkazib berish kechikdi",
+          "q": "Yetkazib beruvchi tovarni 40 kun kechiktirib yetkazdi."
+        },
+        {
+          "label": "MChJ va savdo belgisi",
+          "q": "MChJ ochib, savdo belgimni qanday himoya qilaman?"
+        }
+      ],
+      "scroll": "Pastga suring"
+    },
+    "sources": {
+      "kicker": "01 · Bilim manbai",
+      "title": "Butun qonunchilik — bitta kitobda",
+      "text": "Tizimga amaldagi milliy qonunchilik, tergov va sud amaliyoti natijalari hamda professional yuristlar tayyorlagan hujjat namunalari yuklangan.",
+      "items": [
+        "Amaldagi milliy qonunchilik",
+        "Tergov va sud amaliyoti natijalari",
+        "Professional yuristlar tayyorlagan namunalar",
+        "Hal qilingan ishlarning anonimlashtirilgan natijalari"
+      ]
+    },
+    "understand": {
+      "kicker": "02 · Muammoni tushunadi",
+      "title": "Chalkash vaziyatdan — aniq yo'nalish",
+      "text": "Muammoyingizni oddiy so'zlarda o'qib, huquq yo'nalishini va ishingiz qaysi bosqichda ekanini aniqlaydi.",
+      "items": [
+        "Huquq yo'nalishi",
+        "Ish bosqichi",
+        "Harakat tartibi"
+      ]
+    },
+    "cite": {
+      "kicker": "03 · Havolalar bilan javob",
+      "title": "Har bir javob — aniq modda bilan",
+      "text": "Mavhum xulosa emas: javob amaldagi normani va aniq moddani keltiradi.",
+      "q": "Savol",
+      "a": "Javob",
+      "listLabel": "Namunaviy savollar",
+      "examples": [
+        {
+          "q": "Meni so'roqqa chaqirishdi — huquqlarim qanday?",
+          "a": "So'roqda advokat olish, jim turish va ehtiyot chorasi ustidan qisqa muddat ichida shikoyat qilish huquqingiz bor."
+        },
+        {
+          "q": "Yetkazib beruvchi tovarni 40 kun kechiktirib yetkazdi.",
+          "a": "Penya ko'rsatilmagan bo'lsa ham, buzilish uchun talab qilish huquqi saqlanadi. Tartib: pretenziya → hisob-kitob → xo'jalik sudiga da'vo."
+        },
+        {
+          "q": "MChJ ochib, savdo belgimni qanday himoya qilaman?",
+          "a": "Avval soliq rejimini tanlang, individual ustavdan foydalaning va savdo belgisini kompaniyadan alohida ro'yxatdan o'tkazing."
+        }
+      ]
+    },
+    "documents": {
+      "kicker": "04 · Hujjat tayyorlash",
+      "title": "200+ namunadan tayyor hujjat",
+      "text": "Shartnoma, ariza, shikoyat, da'vo va ishonchnomani vaziyatingizga moslab tayyorlaydi.",
+      "items": [
+        "Shartnoma",
+        "Ariza",
+        "Shikoyat",
+        "Da'vo",
+        "Ishonchnoma"
+      ]
+    },
+    "analysis": {
+      "kicker": "05 · Tahlil va xronologiya",
+      "title": "Hujjatni bo'lakma-bo'lak tekshiradi",
+      "text": "Xatolar, qonunga zid bandlar, yashirin xavflar va bir tomonlama shartlarni topadi. Yuklagan fayllaringizdan voqealar va muddatlar tartibini tuzadi.",
+      "items": [
+        "Xatolar",
+        "Qonunga zid bandlar",
+        "Yashirin xavflar",
+        "Muddatlar tartibi"
+      ]
+    },
+    "lawyer": {
+      "kicker": "06 · Advokat tanlash",
+      "title": "Kerak bo'lsa — mos advokat",
+      "text": "Advokatlarni yo'nalish, hudud va reyting bo'yicha filtrlab, eng mosini taklif qiladi.",
+      "cta": "Advokatlarni ko'rish"
+    },
+    "play": {
+      "kicker": "Qum zarralari",
+      "title": "Istalgan shaklga kiradi",
+      "text": "Har bir zarra o'z o'rnini topadi. Shaklni tanlang yoki so'z yozing — qum uni yasaydi.",
+      "shapesLabel": "Shakllar",
+      "shapes": {
+        "ring": "Halqa",
+        "sphere": "Shar",
+        "galaxy": "Galaktika",
+        "vortex": "Girdob",
+        "scales": "Tarozi",
+        "codex": "Kitob",
+        "document": "Hujjat",
+        "segring": "Segmentlar",
+        "handshake": "Odamlar",
+        "burst": "Portlash",
+        "shield": "Qalqon"
       },
-      {
-        "title": "Hujjat tayyorlash",
-        "text": "200+ namunadan shartnoma, ariza, shikoyat, da'vo va ishonchnoma."
-      },
-      {
-        "title": "Hujjat tahlili",
-        "text": "Xatolar, qonunga zid bandlar, yashirin xavflar va bir tomonlama shartlarni topadi."
-      },
-      {
-        "title": "Ish xronologiyasi",
-        "text": "Yuklagan fayllaringizdan voqealar va muddatlar tartibini tuzadi."
-      },
-      {
-        "title": "Yo'nalish va bosqichni aniqlash",
-        "text": "Muammoyingizni oddiy so'zlarda o'qib, yo'nalish va ish bosqichini aniqlaydi."
-      },
-      {
-        "title": "Advokat tanlash",
-        "text": "Advokatlarni yo'nalish, hudud va reyting bo'yicha filtrlab, eng mosini taklif qiladi."
-      }
-    ],
-    "sourcesTitle": "Nimaga o'qitilgan",
-    "sources": [
-      "Amaldagi milliy qonunchilik",
-      "Tergov va sud amaliyoti natijalari",
-      "Professional yuristlar tayyorlagan namunalar",
-      "Hal qilingan ishlarning anonimlashtirilgan natijalari"
-    ],
-    "examplesTitle": "Namunaviy savollar",
-    "examples": [
-      {
-        "q": "Meni so'roqqa chaqirishdi — huquqlarim qanday?",
-        "a": "So'roqda advokat olish, jim turish va ehtiyot chorasi ustidan qisqa muddat ichida shikoyat qilish huquqingiz bor."
-      },
-      {
-        "q": "Yetkazib beruvchi tovarni 40 kun kechiktirib yetkazdi.",
-        "a": "Penya ko'rsatilmagan bo'lsa ham, buzilish uchun talab qilish huquqi saqlanadi. Tartib: pretenziya → hisob-kitob → xo'jalik sudiga da'vo."
-      },
-      {
-        "q": "MChJ ochib, savdo belgimni qanday himoya qilaman?",
-        "a": "Avval soliq rejimini tanlang, individual ustavdan foydalaning va savdo belgisini kompaniyadan alohida ro'yxatdan o'tkazing."
-      }
-    ],
-    "info": "Dastlabki 5 ta so'rov bepul. Keyingilari oylik obuna asosida."
+      "label": "So'z yoki ism",
+      "placeholder": "So'z yozing",
+      "submit": "Qumga aylantirish",
+      "word": "Tezkor Himoya",
+      "hint": "Shaklni bosing — zarralar sochilib, yana yig'iladi.",
+      "error": "Bu so'zni chizib bo'lmadi, boshqasini yozing."
+    },
+    "final": {
+      "title": "Savolingizni hozir bering",
+      "text": "Oddiy so'zlar bilan yozing — javob amaldagi normaga tayanadi.",
+      "primary": "Savol berish",
+      "secondary": "Obuna narxlari",
+      "note": "Dastlabki 5 ta so'rov bepul. Keyingilari oylik obuna asosida."
+    }
   },
   "servicesPage": {
     "metaTitle": "Onlayn xizmatlar",

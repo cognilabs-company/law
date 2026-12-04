@@ -1,0 +1,160 @@
+/* ═══════════════ AI PAGE · SAND (components/sand, components/ai) ═══════════════
+   Black in both themes: the sand is light on black. The canvas stays pinned
+   (sticky) while the scenes scroll over it. Wide = at least 900px wide and
+   wider than tall; that is also where the engine puts shapes on the right
+   (components/sand/engine/engine.ts, frameFor). */
+
+.aix{
+  overflow-x:clip;
+  --aix-ink:#f5f4f1;
+  --aix-dim:rgba(245,244,241,.7);
+  --aix-faint:rgba(245,244,241,.6);
+  --aix-line:rgba(255,255,255,.14);
+  --aix-glass:rgba(14,14,16,.72);
+  position:relative;
+  background:#000;
+  color:var(--aix-ink);
+  isolation:isolate;
+}
+
+/* The site clips sideways overflow on <body> with overflow-x:hidden, which
+   makes <body> a scroll container that never scrolls, so nothing inside can
+   stick. clip cuts the overflow the same way without that side effect. The
+   menu and the chat dock set an inline overflow:hidden on <body> while open
+   (it locks nothing here: <html> scrolls); !important keeps the stage pinned
+   behind their see-through backdrops. */
+body:has(.aix){overflow:visible!important;overflow-x:clip!important} /* visible: Safari < 16 has no clip; <html> still clips */
+
+/* The stage: one screen tall, pinned while the page scrolls past. */
+.aix-stage{position:sticky;top:0;z-index:0;width:100%;height:100vh;height:100lvh;overflow:hidden;pointer-events:none;background:#000}
+.aix-canvas{display:block;width:100%;height:100%}
+/* Shade behind the text: from the left when the shape is on the side, from
+   below when it is on top (data-slot is set by the active scene). */
+.aix-stage::before,.aix-stage::after{content:"";position:absolute;inset:0;pointer-events:none;transition:opacity .9s ease}
+.aix-stage::before{background:linear-gradient(90deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,.52) 30%,rgba(0,0,0,0) 54%)}
+.aix-stage::after{opacity:0;background:linear-gradient(0deg,rgba(0,0,0,.88) 0%,rgba(0,0,0,.56) 28%,rgba(0,0,0,0) 52%)}
+.aix[data-slot="top"] .aix-stage::before{opacity:0}
+.aix[data-slot="top"] .aix-stage::after{opacity:1}
+
+.aix-flow{position:relative;z-index:1;margin-top:-100vh;margin-top:-100lvh}
+
+/* ── Scenes ─────────────────────────────────────────────────────────── */
+.aix-scene{position:relative;box-sizing:border-box;width:100%;max-width:var(--wrap);min-height:100vh;min-height:100svh;margin:0 auto;padding:clamp(104px,13vh,150px) var(--pad) clamp(64px,10vh,110px);display:flex;align-items:center}
+.aix-copy{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:18px;width:min(560px,44%)}
+.aix-hero .aix-copy{width:min(660px,47%);gap:22px}
+
+.aix-kick{margin:0;display:flex;align-items:center;gap:12px;font:600 12.5px/1.3 var(--fb);letter-spacing:.16em;text-transform:uppercase;color:var(--aix-faint)}
+.aix-kick::before{content:"";flex:none;width:28px;height:1px;background:currentColor}
+.aix-h1{margin:0;font-family:var(--fd);font-weight:700;font-size:clamp(40px,4.4vw,82px);line-height:1.02;letter-spacing:-.035em;color:#fff;text-wrap:balance}
+.aix-h2{margin:0;font-family:var(--fd);font-weight:700;font-size:clamp(32px,3.2vw,58px);line-height:1.06;letter-spacing:-.03em;color:#fff;text-wrap:balance}
+.aix-lead{margin:0;max-width:58ch;font-size:clamp(16px,1.2vw,19px);line-height:1.62;color:var(--aix-dim)}
+.aix-text{margin:0;max-width:54ch;font-size:clamp(15.5px,1.1vw,18px);line-height:1.66;color:var(--aix-dim)}
+.aix-note{margin:0;font-size:13.5px;line-height:1.5;color:var(--aix-faint)}
+.aix-note--bad{color:#ffb4a6}
+
+/* Lists */
+.aix-list{list-style:none;margin:4px 0 0;padding:0;width:100%;max-width:520px;border-top:1px solid var(--aix-line)}
+.aix-list li{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--aix-line);font-size:15.5px;line-height:1.45;color:#ecebe7}
+.aix-list li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 12px 2px rgba(255,255,255,.5)}
+.aix-steps{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px;counter-reset:aix-step}
+.aix-steps li{counter-increment:aix-step;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border:1px solid var(--aix-line);border-radius:var(--pill);background:rgba(255,255,255,.035);font-size:14.5px;line-height:1.3;color:#ecebe7}
+.aix-steps li::before{content:counter(aix-step);display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:#fff;color:#000;font:700 12.5px/1 var(--fb)}
+.aix-tags{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.aix-tags li{padding:9px 15px;border:1px solid var(--aix-line);border-radius:var(--pill);background:rgba(255,255,255,.035);font-size:14.5px;line-height:1.3;color:#ecebe7}
+
+/* Chips and buttons */
+.aix-chips{display:flex;flex-wrap:wrap;gap:8px}
+.aix-chip{appearance:none;margin:0;border:1px solid var(--aix-line);border-radius:var(--pill);background:rgba(255,255,255,.04);color:#e9e8e4;padding:8px 14px;font:500 13.5px/1.25 var(--fb);cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.aix-chip:hover{border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.09)}
+.aix-chip[aria-pressed="true"]{background:#fff;border-color:#fff;color:#000}
+.aix-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.aix-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 26px;border-radius:var(--pill);font:600 15.5px/1.2 var(--fb);text-align:center;text-decoration:none;transition:transform .15s ease,background .2s,border-color .2s}
+.aix-btn:hover{transform:translateY(-1px)}
+.aix .aix-btn--light{background:#fff;color:#000}
+.aix .aix-btn--ghost{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.04);color:#fff}
+.aix .aix-btn--ghost:hover{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.1)}
+
+/* Ask */
+.aix-ask-wrap{display:flex;flex-direction:column;gap:14px;width:100%;margin-top:4px}
+.aix-ask{display:flex;align-items:flex-end;gap:10px;width:100%;padding:7px 7px 7px 22px;border:1px solid rgba(255,255,255,.22);border-radius:30px;background:var(--aix-glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:border-color .2s,box-shadow .2s}
+.aix-ask:focus-within{border-color:rgba(255,255,255,.6);box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+.aix-ask textarea{flex:1;min-width:0;min-height:48px;max-height:168px;margin:0;padding:12px 0;border:0;outline:0;resize:none;background:transparent;color:#fff;font:400 16px/1.5 var(--fb);field-sizing:content}
+.aix-ask textarea::placeholder{color:var(--aix-faint);opacity:1}
+.aix-ask__go{flex:none;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px 0 22px;border:0;border-radius:var(--pill);background:#fff;color:#000;font:600 15px/1 var(--fb);cursor:pointer;transition:transform .15s ease,opacity .2s}
+.aix-ask__go:hover{transform:translateY(-1px)}
+.aix-ask__go:disabled{opacity:.6;cursor:default;transform:none}
+
+/* Examples */
+.aix-ex{display:flex;flex-direction:column;gap:14px;width:100%;max-width:540px;margin-top:4px}
+.aix-ex__tabs{display:flex;gap:6px}
+.aix-ex__tabs button{appearance:none;margin:0;min-width:52px;height:36px;padding:0 14px;border:1px solid var(--aix-line);border-radius:var(--pill);background:rgba(255,255,255,.04);color:#e9e8e4;font:600 13px/1 var(--fb);letter-spacing:.06em;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.aix-ex__tabs button:hover{border-color:rgba(255,255,255,.42)}
+.aix-ex__tabs button[aria-selected="true"]{background:#fff;border-color:#fff;color:#000}
+.aix-ex__panel{display:flex;flex-direction:column;gap:10px}
+.aix-ex__panel[hidden]{display:none}
+.aix-ex__q,.aix-ex__a{margin:0;padding:14px 18px;border-radius:20px;font-size:15px;line-height:1.55}
+.aix-ex__q{align-self:flex-end;max-width:92%;border-bottom-right-radius:6px;background:rgba(255,255,255,.12);color:#fff}
+.aix-ex__a{border:1px solid var(--aix-line);border-bottom-left-radius:6px;background:var(--aix-glass);color:#ecebe7}
+.aix-ex__q span,.aix-ex__a span{display:block;margin-bottom:6px;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--aix-faint)}
+
+/* Playground */
+.aix-play{display:flex;flex-direction:column;gap:16px;width:100%;margin-top:4px}
+.aix-play__form{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;padding:6px 6px 6px 20px;border:1px solid rgba(255,255,255,.22);border-radius:var(--pill);background:var(--aix-glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.aix-play__form:focus-within{border-color:rgba(255,255,255,.6);box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+.aix-play__form input{flex:1 1 150px;min-width:0;height:44px;margin:0;padding:0;border:0;outline:0;background:transparent;color:#fff;font:500 16px/1.3 var(--fb)}
+.aix-play__form input::placeholder{color:var(--aix-faint);opacity:1}
+.aix-play__go{flex:none;height:44px;padding:0 20px;border:0;border-radius:var(--pill);background:#fff;color:#000;font:600 14.5px/1.15 var(--fb);cursor:pointer;transition:transform .15s ease}
+.aix-play__go:hover{transform:translateY(-1px)}
+
+/* Final call */
+.aix-final{align-items:flex-end;justify-content:center;text-align:center}
+.aix-final .aix-copy{width:min(720px,100%);align-items:center;gap:16px}
+.aix-final .aix-btns{justify-content:center}
+
+/* Scroll hint */
+.aix-scroll{position:absolute;left:var(--pad);bottom:30px;display:flex;align-items:center;gap:12px;font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--aix-faint)}
+.aix-scroll::after{content:"";width:1px;height:38px;background:linear-gradient(#fff,rgba(255,255,255,0));transform-origin:top;animation:aix-drop 2.4s ease-in-out infinite}
+@keyframes aix-drop{0%{transform:scaleY(0);opacity:0}30%{opacity:1}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+
+.aix :where(a,button):focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* The text fields sit in a pill that lights up as a whole (:focus-within). */
+.aix-ask textarea:focus-visible,.aix-play__form input:focus-visible{outline:none}
+
+/* The navigation bar on this page: light on dark, dark glass once scrolled.
+   The phone tab bar matches it, so the black page is not cut by a white strip. */
+.bar.bar--ink{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 1px 0 rgba(255,255,255,.07)}
+/* The bar never turns solid here, so the menu lines stay light on the black
+   page in both themes (the dark theme would draw them navy on black). */
+body:has(.aix) .bar:not(.on) .burg i,body:has(.aix) .bar:not(.on) .burg i::before,body:has(.aix) .bar:not(.on) .burg i::after{background:#fff}
+body:has(.aix) .tabbar{background:rgba(0,0,0,.74);box-shadow:0 -1px 0 rgba(255,255,255,.08)}
+body:has(.aix) .tb{color:rgba(245,244,241,.62)}
+body:has(.aix) .tb.on{color:#fff}
+
+/* ── Narrow or tall screens: the shape on top, the text below it ─────── */
+@media not all and (min-width:900px) and (min-aspect-ratio:21/20){
+  .aix-stage::before{opacity:0}
+  .aix-stage::after,.aix[data-slot="top"] .aix-stage::after{opacity:1;background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.7) 34%,rgba(0,0,0,0) 58%)}
+  .aix-scene{align-items:flex-start;padding-top:52svh;padding-bottom:56px}
+  .aix-copy,.aix-hero .aix-copy,.aix-final .aix-copy{width:100%;max-width:640px}
+  /* Text scrolls up over the shape: keep a dark ground under it. */
+  /* Full width and faded at both ends, so no hard edge cuts the shape as
+     the text scrolls over it (.aix clips the sideways overflow). */
+  .aix-copy::before{content:"";position:absolute;z-index:-1;inset:-48px -100vw -72px;background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.72) 56px,rgba(0,0,0,.72) calc(100% - 56px),rgba(0,0,0,0) 100%);pointer-events:none}
+  .aix-h1{font-size:clamp(32px,8.4vw,48px)}
+  .aix-h2{font-size:clamp(28px,7vw,40px)}
+  .aix-final{align-items:flex-start}
+  .aix-scroll{display:none}
+}
+
+@media (max-width:480px){
+  .aix-ask{padding-left:16px}
+  .aix-ask__go{padding:0 16px}
+  /* The word field keeps room for its text; the button drops below it
+     when both do not fit on one line. */
+  .aix-play__form{flex-wrap:wrap;border-radius:24px;padding:6px 6px 6px 16px}
+  .aix-play__go{flex:1 1 auto}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .aix *,.aix *::before,.aix *::after{animation:none!important;transition:none!important}
+}

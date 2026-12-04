@@ -27,6 +27,9 @@ const SHEET = [
 
 // Routes with a dark full-bleed hero: the bar stays transparent until scroll.
 const OVER_HERO = new Set<string>(["/"]);
+// Routes that are dark from top to bottom (the AI page's sand): the bar keeps
+// its light-on-dark look and only gains a dark glass once scrolled.
+const ALL_DARK = new Set<string>(["/ai"]);
 
 export default function Navbar() {
   const t = useTranslations("nav");
@@ -50,11 +53,12 @@ export default function Navbar() {
     };
   }, [sheet]);
 
-  const solid = scrolled || !OVER_HERO.has(pathname);
+  const dark = ALL_DARK.has(pathname);
+  const solid = !dark && (scrolled || !OVER_HERO.has(pathname));
 
   return (
     <>
-      <header className={`bar${solid ? " on" : ""}`}>
+      <header className={`bar${solid ? " on" : ""}${dark && scrolled ? " bar--ink" : ""}`}>
         <div className="wrap">
           <div className="bar__in">
             <Link href="/" className="logo">
