@@ -11,7 +11,7 @@
 //     until the payment is settled;
 //   • renews an expired invoice only through POST /payments/{id}/atmos/checkout.
 import { ApiError, http } from "@/lib/http";
-import { checkoutUrlOf, payStatusOf, type PayStatus } from "./clickCheckout";
+import { PENDING_EXPIRED, cancelReasonOf, checkoutUrlOf, isRefund, payStatusOf, type PayStatus } from "./clickCheckout";
 import { isOrderPending, type MarketOrder } from "./marketplace";
 
 type Dict = Record<string, unknown>;
@@ -38,11 +38,15 @@ export type AtmosOrderState = {
   deadlineAt: string;
   clientStatus: string;
   clientMessage: string;
+  // Why a cancelled payment was cancelled ("pending_expired": unpaid 48 h).
+  cancelReason: string;
   amount: number;
   currency: string;
 };
 
-const STOPPED = new Set(["cancelled", "canceled", "declined", "rejected", "refunded", "expired", "closed"]);
+// An order that ended: nothing more is paid on it (the backend's list of
+// closed orders, web hardening answers 2026-12-02 Q1.1, is all in here).
+const STOPPED = new Set(["cancelled", "canceled", "declined", "rejected", "refunded", "refund_pending", "expired", "closed", "lost", "completed", "rated", "archived"]);
 
 export function atmosOrderStateOf(raw: unknown, orderId = ""): AtmosOrderState {
   const top = asDict(raw);
@@ -65,6 +69,7 @@ export function atmosOrderStateOf(raw: unknown, orderId = ""): AtmosOrderState {
     deadlineAt: pick("acceptance_deadline_at"),
     clientStatus: pick("client_status").toLowerCase(),
     clientMessage: pick("client_status_message"),
+    cancelReason: cancelReasonOf(payment) || asStr(order.payment_cancel_reason).trim().toLowerCase(),
     amount: asNum(payment.amount),
     currency: asStr(payment.currency ?? order.currency, "UZS") || "UZS",
   };
@@ -75,8 +80,15 @@ export function atmosOrderStateOf(raw: unknown, orderId = ""): AtmosOrderState {
 export type AtmosOutcome = "pending" | "paid" | "failed";
 export function atmosOutcomeOf(s: Pick<AtmosOrderState, "pay" | "orderStatus">): AtmosOutcome {
   if (s.pay === "paid") return "paid";
-  if (s.pay === "failed" || s.pay === "cancelled" || s.pay === "refunded" || STOPPED.has(s.orderStatus)) return "failed";
+  if (s.pay === "failed" || s.pay === "cancelled" || isRefund(s.pay) || STOPPED.has(s.orderStatus)) return "failed";
   return "pending";
+}
+
+// Unpaid for 48 hours, the backend cancelled the payment (cancel_reason
+// "pending_expired", backend hardening 2026-12-02 §1) while the order itself
+// is still open: the client is offered a new checkout.
+export function atmosExpired(s: Pick<AtmosOrderState, "pay" | "orderStatus" | "cancelReason">): boolean {
+  return s.pay === "cancelled" && s.cancelReason === PENDING_EXPIRED && !STOPPED.has(s.orderStatus);
 }
 
 // The seller's 30 minutes start only after the backend confirmed the payment

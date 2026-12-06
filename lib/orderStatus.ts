@@ -1,5 +1,6 @@
 // Order statuses (T1-10) as the backend names them (ORDER_STATUSES in
 // marketplace_routes.py), their labels, and the 5 simplified steps a client sees.
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { humanizeSlug } from "@/lib/lawyers";
 
@@ -59,7 +60,9 @@ const STAGE_OF: Record<string, ClientStage> = {
 };
 
 // Mirror of ORDER_TRANSITIONS (marketplace_routes.py): what each status may
-// become. Which side may trigger a move is a product rule (S-22) kept here.
+// become. The backend's table (web hardening answers 2026-12-02 Q3) matches
+// these rows; the waiting_* and seller_selection rows are the ones cancelling
+// before payment goes through.
 const TRANSITIONS: Record<string, string[]> = {
   new: ["waiting_info", "waiting_docs", "waiting_payment", "seller_selection", "sent_to_seller", "paid", "accepted", "cancelled"],
   waiting_info: ["waiting_docs", "waiting_payment", "seller_selection", "cancelled"],
@@ -78,15 +81,52 @@ const TRANSITIONS: Record<string, string[]> = {
   completed: ["rated"],
 };
 export type OrderSide = "client" | "seller" | "staff";
-const SELLER_MOVES = new Set(["started", "in_progress", "result_ready", "delivered", "waiting_info", "waiting_docs"]);
-const CLIENT_MOVES = new Set(["completed", "cancelled"]);
+// Who may set which status through PATCH /orders/{id}/status (web hardening
+// answers 2026-12-02 Q3; staff may set anything legal):
+// - the seller on the order: these;
+// - the client on the order: completed (and rated, which the review form
+//   sets — no bare "rated" button);
+// - either side: cancelled, only before payment.
+// A target must also be a legal move from the current status, so a step is
+// "skipped" only where the table has no such move (paid → started and
+// result_ready → delivered are fine; quality_check is staff-only).
+const SELLER_MOVES = new Set(["accepted", "declined", "started", "in_progress", "result_ready", "delivered", "waiting_info", "waiting_docs"]);
+const CLIENT_MOVES = new Set(["completed"]);
+const BEFORE_PAYMENT = new Set(["new", "waiting_info", "waiting_docs", "waiting_payment", "seller_selection"]);
 // Next statuses this side may set from `status` (staff: everything legal).
 export function nextStatusesFor(side: OrderSide, status: string): string[] {
-  const all = TRANSITIONS[norm(status)] ?? [];
+  const from = norm(status);
+  const all = TRANSITIONS[from] ?? [];
   if (side === "staff") return all;
   const ok = side === "seller" ? SELLER_MOVES : CLIENT_MOVES;
-  // A client may only cancel before the work starts (S-22).
-  return all.filter((s) => ok.has(s) && !(side === "client" && s === "cancelled" && !["new", "waiting_info", "waiting_docs", "waiting_payment", "seller_selection"].includes(norm(status))));
+  return all.filter((s) => ok.has(s) || (s === "cancelled" && BEFORE_PAYMENT.has(from)));
+}
+
+// PATCH /orders/{id}/status refused (web hardening answers 2026-12-02 Q3.3),
+// with detail {code, current_status, requested_status, allowed_next_statuses}:
+// - 403 order_status_forbidden_for_role: this side may never set that status;
+// - 409 order_status_transition_invalid: not from the current status.
+// `moved`: the backend's current status differs from the one on screen, so
+// someone else changed it meanwhile. `allowed` is already narrowed to what
+// this side may do next — the step buttons are drawn from it.
+export type StatusRefusal = { kind: "role" | "transition"; current: string; requested: string; allowed: string[]; moved: boolean };
+export function statusRefusalOf(e: unknown, shown: string): StatusRefusal | null {
+  if (!e || typeof e !== "object") return null;
+  const err = e as { status?: unknown; data?: unknown };
+  const body = err.data && typeof err.data === "object" ? (err.data as Record<string, unknown>) : {};
+  const d = body.detail && typeof body.detail === "object" && !Array.isArray(body.detail) ? (body.detail as Record<string, unknown>) : body;
+  const code = typeof d.code === "string" ? d.code : "";
+  const kind = err.status === 403 && code === "order_status_forbidden_for_role" ? "role" : err.status === 409 && code === "order_status_transition_invalid" ? "transition" : null;
+  if (!kind) return null;
+  const current = norm(typeof d.current_status === "string" ? d.current_status : "");
+  const allowed = Array.isArray(d.allowed_next_statuses) ? d.allowed_next_statuses.filter((x): x is string => typeof x === "string" && !!x.trim()).map(norm) : [];
+  return {
+    kind,
+    current,
+    requested: norm(typeof d.requested_status === "string" ? d.requested_status : ""),
+    allowed: [...new Set(allowed)],
+    moved: !!current && !!norm(shown) && current !== norm(shown),
+  };
 }
 
 const norm = (s: string) => (s || "").trim().toLowerCase();
@@ -104,4 +144,28 @@ export function useOrderStatusLabel(): (status: string) => string {
     if (!s) return "";
     return t.has(`orderStatus.${s}`) ? t(`orderStatus.${s}`) : humanizeSlug(s);
   };
+}
+
+// The step buttons one side sees for an order in `current`, and what a refused
+// move means. After a 403/409 with the backend's list of next steps, that list
+// is drawn instead of the mirrored rule until the status moves on. `refused`
+// returns the words to show, or "" when the refusal was not about the steps
+// (any other 403/409 keeps the caller's own handling).
+export function useOrderSteps(side: OrderSide, current: string) {
+  const t = useTranslations("portal.orderFlow");
+  const [served, setServed] = useState<{ from: string; to: string[] } | null>(null);
+  const from = norm(current);
+  const next = served && served.from === from ? served.to : nextStatusesFor(side, from);
+  function refused(e: unknown): { text: string; refusal: StatusRefusal | null } {
+    const r = statusRefusalOf(e, from);
+    if (!r) return { text: "", refusal: null };
+    // A client rates through the review form, never with a bare button.
+    setServed({ from: r.current || from, to: side === "client" ? r.allowed.filter((s) => s !== "rated") : r.allowed });
+    // Short enough for a 320px toast: the panel's badge names the new status
+    // and the buttons show what is possible.
+    if (r.moved) return { text: t("conflictMoved"), refusal: r };
+    const why = t(r.kind === "role" ? "roleForbidden" : "conflictStep");
+    return { text: r.allowed.length ? why : `${why} ${t("noNextStep")}`, refusal: r };
+  }
+  return { next, refused };
 }

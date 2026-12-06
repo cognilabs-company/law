@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import AiLabel from "@/components/ui/AiLabel";
 import { getLawyerClients, getMyCases, getOrderStatusHistory, runCaseAiTool, updateCase, updateOrderStatus, type BackendCase, type CaseAiTool, type OrderStatusEntry } from "@/lib/services/backend";
-import { nextStatusesFor, useOrderStatusLabel } from "@/lib/orderStatus";
+import { useOrderSteps, useOrderStatusLabel } from "@/lib/orderStatus";
 import { dateOnly, dateTimeFull } from "@/lib/date";
 import { statusLabel } from "@/lib/labels";
 import { IconAlert, IconBriefcase, IconCheck, IconClock, IconFileText, IconGavel, IconRefresh, IconScale, IconSparkle, IconUser } from "@/components/icons";
@@ -13,7 +13,7 @@ import type { NativeProps } from "../native";
 import type { MenuItem } from "../ContextMenu";
 import "./cases.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
-import { isForbidden } from "@/lib/http";
+import { isConflict, isForbidden } from "@/lib/http";
 
 // Cases as a desktop program, a case manager: the statuses on the side,
 // the cases in a list, the chosen one's sheet on the right — its status,
@@ -255,7 +255,8 @@ function OrderFlow({ orderId, onChanged }: { orderId: string; onChanged: () => v
   const current = (rows?.[0]?.status ?? "").toLowerCase();
   // A 403 on a move: this account may not move this order — the steps leave.
   const [denied, setDenied] = useState(false);
-  const next = denied ? [] : nextStatusesFor("seller", current);
+  const steps = useOrderSteps("seller", current);
+  const next = denied ? [] : steps.next;
   async function move(to: string) {
     if (busy || !once()) return;
     setBusy(to);
@@ -266,8 +267,13 @@ function OrderFlow({ orderId, onChanged }: { orderId: string; onChanged: () => v
       setTick((n) => n + 1);
       onChanged();
     } catch (e) {
-      if (isForbidden(e)) setDenied(true);
-      setErr(t(isForbidden(e) ? "forbidden" : "error"));
+      // 403/409 with the backend's next steps (answers 2026-12-02 Q3.3):
+      // said plainly, and those steps are drawn; the history is read again.
+      const { text, refusal } = steps.refused(e);
+      if (isForbidden(e) && !refusal) setDenied(true);
+      setErr(text || t(isForbidden(e) ? "forbidden" : isConflict(e) ? "conflictSeller" : "error"));
+      if (isConflict(e) || refusal) setTick((n) => n + 1);
+      if (refusal?.moved) onChanged();
     } finally {
       setBusy("");
     }

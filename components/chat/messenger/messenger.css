@@ -340,6 +340,8 @@ html[data-theme="dark"] .mx-chip.on { background: var(--mx-acc); color: #071226 
 .mxr__conn i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: mxBlink 1.2s ease-in-out infinite }
 .mxr__conn--connecting { color: var(--mx-warn) }
 .mxr__conn--offline { color: var(--mx-err) }
+.mxr__conn--denied { color: var(--mx-err) }
+.mxr__conn--denied i { animation: none }
 @keyframes mxBlink { 50% { opacity: .3 } }
 .mxr__tags { display: flex; gap: 5px; margin-top: 3px; min-width: 0; overflow: hidden }
 .mxr__acts { display: flex; align-items: center; gap: 2px; flex: none }

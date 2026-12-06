@@ -10,8 +10,9 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { useAuth, canMakeCalls, isExternalSeller, sessionRoles, type Session } from "@/lib/auth";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
 import { CALL_LINK_RE, chatContacts, isMachineFileName, maskContacts } from "@/lib/chatFilter";
-import { getToken } from "@/lib/client";
-import { ApiError, backoffMs, contactBlockedOf, errDetail, isConflict, isForbidden, logApiError, refreshAccessToken } from "@/lib/http";
+import { getToken, onTokenChange } from "@/lib/client";
+import { ApiError, backoffMs, contactBlockedOf, errDetail, isConflict, isForbidden, logApiError } from "@/lib/http";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 import { secureUploadProblem, secureUploadRefusal } from "@/lib/secureUpload";
 import { useSecureUploadText } from "./useSecureUploadText";
 import { playRingtone, primeCallAudio } from "@/lib/callSounds";
@@ -94,7 +95,9 @@ import { isPong, keepAlive } from "@/lib/socketKeepalive";
 
 // `localUrl` is the picked file itself, so a photo shows while it uploads.
 type LocalMsg = SecureMessage & { pending?: boolean; failed?: boolean; localUrl?: string };
-type Conn = "connecting" | "online" | "offline";
+// "denied": the server said 403 (no access to this room) and closed the
+// socket; it is not reopened (web hardening answers 2026-12-02 Q4).
+type Conn = "connecting" | "online" | "offline" | "denied";
 
 function fmtTime(iso: string): string {
   if (!iso) return "";
@@ -1168,14 +1171,21 @@ export default function SecureChat({
       if (reason) (warn ? notify.warning : notify.error)(reason, { id: `schat-send-${roomId}` });
     }
 
-    // The socket answers auth problems with {event:"error", status_code} frames
-    // instead of closing. 401: refresh the token, reopen the socket with it and
-    // store the unsent messages over HTTP. 403: those messages can't be sent.
+    // Auth problems: an {event:"error", status_code: 401} frame, or — since
+    // the backend hardening of 2026-12-02 — a 1008 close (the token expired
+    // or the session was revoked; the server checks before each message, so
+    // a message sent on it was not stored). Refresh the token once, reopen
+    // the socket with it and store the unsent messages over HTTP. 403: those
+    // messages can't be sent.
     let refreshingAuth = false;
+    let usedToken = "";
+    let refusedToken = "";
+    let deniedRoom = false;
+    const sockAuth = socketAuth();
     async function onAuthExpired() {
       if (refreshingAuth) return;
       refreshingAuth = true;
-      const fresh = await refreshAccessToken().catch(() => null);
+      const fresh = await sockAuth.renew(usedToken).catch(() => null);
       refreshingAuth = false;
       if (!alive) return;
       if (!fresh) {
@@ -1214,11 +1224,20 @@ export default function SecureChat({
     }
 
     function connect() {
-      if (!alive) return;
+      if (!alive || deniedRoom) return;
+      const token = getToken() ?? "";
+      // A token the server refused (1008) is never reused; the next refresh
+      // reopens the socket (onTokenChange below).
+      if (token && token === refusedToken) {
+        setConn("offline");
+        return;
+      }
       setConn("connecting");
       try {
-        ws = new WebSocket(secureSocketUrl(roomId, getToken()));
+        ws = new WebSocket(secureSocketUrl(roomId, token));
+        usedToken = token;
         wsRef.current = ws;
+        watchSocketErrors(ws);
       } catch {
         scheduleReconnect();
         return;
@@ -1297,11 +1316,29 @@ export default function SecureChat({
         }
       };
       const sock = ws;
-      ws.onclose = () => {
+      const sockToken = usedToken;
+      ws.onclose = (e) => {
         ka.stop();
         // A socket replaced after a token refresh must not schedule another reconnect.
         if (!alive || wsRef.current !== sock) return;
         setConn("offline");
+        // 1013 (too slow to read) falls through: an ordinary reconnect, and
+        // onopen re-reads the history over REST.
+        const kind = socketCloseKind(e?.code, sock);
+        // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access to
+        // this room — said so, no refresh and no retry.
+        if (kind === "denied") {
+          refusedToken = sockToken;
+          deniedRoom = true;
+          setConn("denied");
+          failPending(t("wsForbidden"));
+          return;
+        }
+        if (kind === "auth") {
+          refusedToken = sockToken;
+          void onAuthExpired();
+          return;
+        }
         scheduleReconnect();
       };
       ws.onerror = () => {
@@ -1323,16 +1360,35 @@ export default function SecureChat({
       connect();
     };
     const onOffline = () => {
-      if (alive) setConn("offline");
+      if (alive && !deniedRoom) setConn("offline");
     };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    // The server closes a socket whose token expired: reconnect with every
+    // refreshed token (2026-12-02 §1). Not while a message waits for its echo
+    // — reopening could lose it; a 1008 then resends it over HTTP instead.
+    const offToken = onTokenChange((tok) => {
+      if (!alive || !tok || tok === usedToken || refreshingAuth) return;
+      if (msgsRef.current.some((x) => x.pending)) return;
+      if (ws) {
+        ws.onclose = null;
+        try {
+          ws.close();
+        } catch {
+          /* ignore */
+        }
+      }
+      retry = 0;
+      clearTimeout(reconnectTimer);
+      connect();
+    });
 
     loadHistory();
     connect();
 
     return () => {
       alive = false;
+      offToken();
       clearTimeout(reconnectTimer);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
@@ -1730,7 +1786,7 @@ export default function SecureChat({
     );
   }
 
-  const connLabel = conn === "online" ? t("online") : conn === "connecting" ? t("connecting") : t("offline");
+  const connLabel = conn === "online" ? t("online") : conn === "connecting" ? t("connecting") : conn === "denied" ? t("noAccess") : t("offline");
 
   // The four things MD L253-257 asks the header to carry (R28-R31). The host
   // screen's value wins where it has one — the call-centre board knows the

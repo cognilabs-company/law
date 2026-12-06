@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RoomEvent, type Participant, type Room, type TranscriptionSegment } from "livekit-client";
-import { getToken } from "@/lib/client";
+import { getToken, onTokenChange } from "@/lib/client";
 import { ApiError, backoffMs } from "@/lib/http";
+import { socketAuth, socketCloseKind, watchSocketErrors } from "@/lib/socketClose";
 import {
   createRtSession,
   decideRtSuggestion,
@@ -169,11 +170,23 @@ export function useRealtimeAssist({ room, callId, sourceType = "livekit", self, 
     let tries = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
+    // Backend hardening 2026-12-02 §1: 1008 = the token expired or the
+    // session was revoked → one refresh, one reconnect, and a refused token
+    // is never reused; every refreshed token reopens the socket. 1013 (a
+    // slow reader) reconnects as any drop — the next final segment brings
+    // fresh suggestions.
+    let usedToken = "";
+    let refusedToken = "";
+    let denied = false;
+    const sockAuth = socketAuth();
     const open = () => {
       const token = getToken();
-      if (!token || closed) return;
+      if (!token || closed || denied || token === refusedToken) return;
       setSocket("connecting");
-      ws = new WebSocket(rtSocketUrl(sessionId, token));
+      const sock = new WebSocket(rtSocketUrl(sessionId, token));
+      ws = sock;
+      usedToken = token;
+      watchSocketErrors(sock);
       ws.onopen = () => {
         tries = 0;
         setSocket("online");
@@ -189,15 +202,44 @@ export function useRealtimeAssist({ room, callId, sourceType = "livekit", self, 
           /* not JSON */
         }
       };
-      ws.onclose = () => {
+      ws.onclose = (e) => {
+        if (ws !== sock) return;
         setSocket("offline");
         if (closed) return;
+        const kind = socketCloseKind(e?.code, sock);
+        // A 403 frame before the 1008 (answers 2026-12-02 Q4): no access to
+        // this session — no refresh, no retry, also not with a later token.
+        if (kind === "denied") {
+          refusedToken = token;
+          denied = true;
+          return;
+        }
+        if (kind === "auth") {
+          refusedToken = token;
+          void sockAuth.renew(token).then((fresh) => {
+            if (fresh && !closed && ws === sock) open();
+          });
+          return;
+        }
         timer = setTimeout(open, backoffMs(tries++));
       };
     };
+    const offToken = onTokenChange((tok) => {
+      if (closed || !tok || tok === usedToken) return;
+      const old = ws;
+      ws = null;
+      if (old) {
+        old.onclose = null;
+        old.close();
+      }
+      clearTimeout(timer);
+      tries = 0;
+      open();
+    });
     open();
     return () => {
       closed = true;
+      offToken();
       clearTimeout(timer);
       ws?.close();
       setSocket("offline");
