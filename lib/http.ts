@@ -334,6 +334,16 @@ let deletionPendingHandler: DeletionPendingHandler | null = null;
 export function setDeletionPendingHandler(fn: DeletionPendingHandler | null): void {
   deletionPendingHandler = fn;
 }
+// A closed account (handoff 2026-12-06 §14.5-14.6): after the deletion
+// window the login and every token answer 403 "Account status:
+// closed_retained". lib/auth.tsx signs out and says why.
+const CLOSED = /account status:\s*closed_retained/i;
+export const isAccountClosed = (e: unknown): boolean => e instanceof ApiError && e.status === 403 && CLOSED.test(e.detail ?? "");
+type AccountClosedHandler = () => void;
+let accountClosedHandler: AccountClosedHandler | null = null;
+export function setAccountClosedHandler(fn: AccountClosedHandler | null): void {
+  accountClosedHandler = fn;
+}
 export const isRoleDenied = (e: unknown): boolean => e instanceof ApiError && e.status === 403 && e.code === "role_page_access_denied";
 
 // Build an ApiError from a failed response. detail = a string `detail`, else
@@ -376,7 +386,15 @@ export async function toApiError(res: Response): Promise<ApiError> {
       /* the caller still gets its ApiError */
     }
   }
-  if (res.status === 403 && !denied && code !== DELETION_PENDING && forbiddenHandler) {
+  const closed = res.status === 403 && !!detail && CLOSED.test(detail);
+  if (closed && accountClosedHandler) {
+    try {
+      accountClosedHandler();
+    } catch {
+      /* the caller still gets its ApiError */
+    }
+  }
+  if (res.status === 403 && !denied && !closed && code !== DELETION_PENDING && forbiddenHandler) {
     try {
       forbiddenHandler(code ?? "");
     } catch {

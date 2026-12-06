@@ -9024,6 +9024,7 @@
       "twoFaTimedOut": "Tasdiqlash vaqti tugadi. Qaytadan kiring va ilovadagi yangi kodni kiriting.",
       "twoFaSignInAgain": "Qaytadan kirish",
       "sessionExpired": "Uzoq vaqt faollik bo'lmagani sababli sessiyangiz yakunlandi. Xavfsizlik uchun qaytadan kiring.",
+      "accountClosed": "Bu hisob yopilgan: o'chirish muddati tugagan, unga endi kirib bo'lmaydi.",
       "resetTitle": "Parolni tiklash",
       "resetSubtitle": "Telefon raqamingizni kiriting — tasdiqlash kodi yuboramiz.",
       "resetPhone": "Telefon raqam",

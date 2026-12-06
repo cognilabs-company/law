@@ -9018,6 +9018,7 @@
       "twoFaTimedOut": "Verification timed out. Sign in again, then enter a new code from your app.",
       "twoFaSignInAgain": "Sign in again",
       "sessionExpired": "Your session ended after a period of inactivity. Please sign in again for security.",
+      "accountClosed": "This account is closed: the deletion period has ended and it can no longer be used.",
       "resetTitle": "Reset password",
       "resetSubtitle": "Enter your phone number — we'll send a verification code.",
       "resetPhone": "Phone number",

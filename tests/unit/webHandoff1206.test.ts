@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, http, isStepUpRequired, setStepUpHandler, toApiError } from "@/lib/http";
+import { ApiError, http, isAccountClosed, isStepUpRequired, setAccountClosedHandler, setStepUpHandler, toApiError } from "@/lib/http";
 import { acceptOrgInvitation, createUrgentRequest, declineOrgInvitation, listMyOrgInvitations } from "@/lib/services/backend";
 import { normStepUpChallenge, stepUpFailureOf, verifyStepUp } from "@/lib/services/stepUp";
 import {
@@ -206,5 +206,18 @@ describe("organization invitations", () => {
       ["POST", "/o%201/members/u-adv/accept"],
       ["POST", "/o1/members/u-adv/decline"],
     ]);
+  });
+});
+
+describe("closed account (§14.6)", () => {
+  it("names the final state and tells the auth layer", async () => {
+    const seen = vi.fn();
+    setAccountClosedHandler(seen);
+    const e = await apiErr(403, { detail: "Account status: closed_retained" });
+    expect(isAccountClosed(e)).toBe(true);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(isAccountClosed(await apiErr(403, { detail: "Ruxsat yo'q" }))).toBe(false);
+    expect(seen).toHaveBeenCalledTimes(1);
+    setAccountClosedHandler(null);
   });
 });
