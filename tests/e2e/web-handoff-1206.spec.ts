@@ -179,9 +179,9 @@ test("the AI answer streams in with its legal sources and an honest label", asyn
   await input.press("Enter");
   const legal = page.locator('[data-ai-id="copilot.answer.0.legal"]');
   await expect(legal).toBeVisible();
-  await expect(legal).toContainText("Manbalar bilan to'liq tasdiqlanmadi");
+  await expect(legal).toContainText("Qisman tasdiqlangan");
   await expect(legal).toContainText("165");
-  await expect(legal).toContainText("Kuchini yo'qotgan / o'zgartirilgan");
+  await expect(legal).toContainText("Kuchini yo'qotgan / o'zgargan");
   await expect(legal).toContainText("Ish beruvchi sizni qachon ogohlantirgan?");
   // A card with a url opens lex.uz; one without is plain text.
   await expect(legal.locator('a[href="https://lex.uz/docs/6257288#1"]')).toHaveCount(1);
