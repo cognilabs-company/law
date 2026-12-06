@@ -194,9 +194,10 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
       {role === "advocate" ? <LicenseNudge /> : null}
       {/* Waiting invitations to an organization (backend dc210de); nothing
           when there are none. */}
-      <OrgInvitations compact />
+      {/* Not asked for at all where the role policy hides organizations. */}
+      {!hides(`${base}/organization`) ? <OrgInvitations compact /> : null}
       {/* What the AI agent waits to have approved (hidden while it is off). */}
-      <AgentApprovals compact role={role} />
+      {!hides(`${base}/assistant`) ? <AgentApprovals compact role={role} /> : null}
       {/* KPI row */}
       <div className="lxs-kpis">
         {/* No right to answer orders (cabinet available_actions.accept_orders
