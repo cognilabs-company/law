@@ -11,6 +11,7 @@ import {
   rootsFor,
 } from "@/lib/services/urgentDirections";
 import { pathGap } from "@/components/portal/UrgentDirectionPicker";
+import { createGroupOpinionRequest, type GroupQuote } from "@/lib/services/secondOpinion";
 
 // Web handoff 2026-12-06 (§17.2): urgent direction tree, 2FA step-up and
 // organization invitations.
@@ -219,5 +220,22 @@ describe("closed account (§14.6)", () => {
     expect(isAccountClosed(await apiErr(403, { detail: "Ruxsat yo'q" }))).toBe(false);
     expect(seen).toHaveBeenCalledTimes(1);
     setAccountClosedHandler(null);
+  });
+});
+
+describe("group second opinion and direction_path", () => {
+  const quote = { requestUrl: "/urgent-advokat/requests", requestPayload: { service_kind: "group_second_opinion", channel: "chat", lawyer_count: 3, directions: ["Mehnat"] } } as unknown as GroupQuote;
+  it("is resent once as 'Bilmayman' when the server asks for a direction", async () => {
+    const calls = serve({ status: 422, body: { detail: { code: "direction_required", message: "Yo'nalishni tanlang" } } }, { body: { id: "ur-9", status: "pending" } });
+    const r = await createGroupOpinionRequest(quote, "o1", "s1", "Ikkinchi fikr kerak");
+    expect(r.id).toBe("ur-9");
+    expect(calls).toHaveLength(2);
+    expect(JSON.parse(String(calls[0].init?.body))).not.toHaveProperty("direction_path");
+    expect(JSON.parse(String(calls[1].init?.body)).direction_path).toEqual(["bilmayman"]);
+  });
+  it("any other refusal is not retried", async () => {
+    const calls = serve({ status: 422, body: { detail: { code: "direction_invalid" } } });
+    await expect(createGroupOpinionRequest(quote, "o1", "s1", "x")).rejects.toBeTruthy();
+    expect(calls).toHaveLength(1);
   });
 });
