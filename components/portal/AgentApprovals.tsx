@@ -29,6 +29,7 @@ const humanize = (k: string) => k.replace(/[._]+/g, " ").replace(/^\w/, (c) => c
 // for new approvals, so the list is read again on focus and every minute.
 export default function AgentApprovals({ compact = false, role }: { compact?: boolean; role: "advocate" | "lawyer" }) {
   const t = useTranslations("portal.agentApprovals");
+  const tDraft = useTranslations("copilot.action.type");
   const locale = useLocale();
   const { session } = useAuth();
   const me = session?.id ?? "";
@@ -144,7 +145,7 @@ export default function AgentApprovals({ compact = false, role }: { compact?: bo
                       {fields.map((f) => (
                         <div key={f.key}>
                           <dt>{fieldLabel(f.key)}</dt>
-                          <dd>{f.value}</dd>
+                          <dd>{f.key === "action_type" && tDraft.has(f.value) ? tDraft(f.value) : f.value}</dd>
                         </div>
                       ))}
                     </dl>
