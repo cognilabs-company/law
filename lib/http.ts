@@ -334,6 +334,16 @@ let deletionPendingHandler: DeletionPendingHandler | null = null;
 export function setDeletionPendingHandler(fn: DeletionPendingHandler | null): void {
   deletionPendingHandler = fn;
 }
+// A closed account (handoff 2026-12-06 §14.5-14.6): after the deletion
+// window the login and every token answer 403 "Account status:
+// closed_retained". lib/auth.tsx signs out and says why.
+const CLOSED = /account status:\s*closed_retained/i;
+export const isAccountClosed = (e: unknown): boolean => e instanceof ApiError && e.status === 403 && CLOSED.test(e.detail ?? "");
+type AccountClosedHandler = () => void;
+let accountClosedHandler: AccountClosedHandler | null = null;
+export function setAccountClosedHandler(fn: AccountClosedHandler | null): void {
+  accountClosedHandler = fn;
+}
 export const isRoleDenied = (e: unknown): boolean => e instanceof ApiError && e.status === 403 && e.code === "role_page_access_denied";
 
 // Build an ApiError from a failed response. detail = a string `detail`, else
@@ -376,7 +386,15 @@ export async function toApiError(res: Response): Promise<ApiError> {
       /* the caller still gets its ApiError */
     }
   }
-  if (res.status === 403 && !denied && code !== DELETION_PENDING && forbiddenHandler) {
+  const closed = res.status === 403 && !!detail && CLOSED.test(detail);
+  if (closed && accountClosedHandler) {
+    try {
+      accountClosedHandler();
+    } catch {
+      /* the caller still gets its ApiError */
+    }
+  }
+  if (res.status === 403 && !denied && !closed && code !== DELETION_PENDING && forbiddenHandler) {
     try {
       forbiddenHandler(code ?? "");
     } catch {
@@ -432,6 +450,45 @@ export function refreshAccessToken(
   }
   return p;
 }
+// 2FA step-up (backend 99dea58, handoff 2026-12-06 §17.2 item 1): an
+// action that needs a fresh second factor answers 428
+// {detail:{code:"step_up_required", max_age_seconds:900}}. A UI host
+// (components/auth/StepUpHost.tsx) registers a handler that asks the person
+// for a code and returns the new access token, or null when they gave up;
+// http() then replays the original request ONCE with it. Concurrent 428s
+// share one prompt. Never applied to the step-up/login endpoints themselves.
+type StepUpHandler = (detail: Record<string, unknown>) => Promise<string | null>;
+let stepUpHandler: StepUpHandler | null = null;
+let stepUpRunning: Promise<string | null> | null = null;
+export function setStepUpHandler(fn: StepUpHandler | null): void {
+  stepUpHandler = fn;
+}
+const NO_STEP_UP = /^\/auth\/(step-up|login|refresh|logout|register)/;
+export function isStepUpRequired(e: unknown): boolean {
+  if (!(e instanceof ApiError) || e.status !== 428) return false;
+  const d = e.data.detail;
+  return !!d && typeof d === "object" && !Array.isArray(d) && (d as Dict).code === "step_up_required";
+}
+async function stepUpDetail(res: Response): Promise<Record<string, unknown> | null> {
+  if (res.status !== 428) return null;
+  try {
+    const j: unknown = await res.clone().json();
+    const d = j && typeof j === "object" ? (j as Dict).detail : null;
+    return d && typeof d === "object" && !Array.isArray(d) && (d as Dict).code === "step_up_required" ? (d as Dict) : null;
+  } catch {
+    return null;
+  }
+}
+function runStepUp(detail: Record<string, unknown>): Promise<string | null> {
+  if (!stepUpHandler) return Promise.resolve(null);
+  if (!stepUpRunning) {
+    stepUpRunning = stepUpHandler(detail).finally(() => {
+      stepUpRunning = null;
+    });
+  }
+  return stepUpRunning;
+}
+
 // Never replay these on a 401: auth endpoints, and anything that submits a
 // code — a wrong-code 401 sent twice would burn two of the three attempts.
 const NO_REFRESH = /^\/(auth\/(login|refresh|register|password|logout|2fa)|identity\/verify)/;
@@ -456,6 +513,20 @@ export async function http<T = unknown>(
     throw new ApiError(0, "network_error");
   }
   return (text ? JSON.parse(text) : null) as T;
+}
+
+// A streamed response (Server-Sent Events) with the same bearer token,
+// refresh and step-up as http(): the caller reads `res.body` itself. Non-2xx
+// answers are thrown as the usual ApiError before any byte is read.
+export async function httpStream(path: string, init?: RequestInit): Promise<Response> {
+  const block = contactBlockOf(path, init);
+  if (block) {
+    throw new ApiError(422, block.message, undefined, {
+      code: "platform_contact_blocked",
+      data: { detail: { code: "platform_contact_blocked", message: block.message, kinds: block.kinds } },
+    });
+  }
+  return authedFetch(path, init, "text/event-stream");
 }
 
 // Binary download (PDF etc.) with the same bearer token and one-time refresh.
@@ -514,6 +585,15 @@ async function authedFetch(path: string, init: RequestInit | undefined, accept: 
   if (res.status === 401 && token && !NO_REFRESH.test(path)) {
     const fresh = await refreshAccessToken(token, owner);
     if (fresh && fresh !== token) res = await send(fresh);
+  }
+  if (res.status === 428 && stepUpHandler && !NO_STEP_UP.test(path)) {
+    const detail = await stepUpDetail(res);
+    if (detail) {
+      const fresh = await runStepUp(detail);
+      // One replay only: a second 428 is shown as the error it is, and the
+      // person starts again from the button (the handoff's "do not loop").
+      if (fresh) res = await send(fresh);
+    }
   }
   if (!res.ok) throw await toApiError(res);
   return res;

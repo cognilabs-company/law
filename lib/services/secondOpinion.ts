@@ -1,4 +1,8 @@
 import { ApiError, asArr, asDict, asNum, asStr, errDetail, http, type Dict } from "@/lib/http";
+import { directionErrorOf } from "@/lib/services/urgentDirections";
+
+// The tree's "I don't know" key (GET /urgent-advokat/directions unknown_key).
+const UNKNOWN_DIRECTION = "bilmayman";
 
 export const GROUP_KIND = "second_opinion_group";
 export const GROUP_COUNT_MIN = 2;
@@ -295,7 +299,20 @@ export function groupRequestBody(q: GroupQuote, orderId: string, sessionId: stri
 
 export async function createGroupOpinionRequest(q: GroupQuote, orderId: string, sessionId: string, need: string): Promise<GroupRequestCreated> {
   const path = safeApiPath(q.requestUrl, "/urgent-advokat/requests");
-  const d = asDict(await http(path, { method: "POST", body: JSON.stringify(groupRequestBody(q, orderId, sessionId, need)) }));
+  const body = groupRequestBody(q, orderId, sessionId, need);
+  let raw: unknown;
+  try {
+    raw = await http(path, { method: "POST", body: JSON.stringify(body) });
+  } catch (e) {
+    // Since backend ea4f3b9 an urgent request needs `direction_path`. When
+    // the quote's payload does not carry one and the server refuses for that
+    // alone, it is sent once more as "Bilmayman" — allowed for a client: the
+    // request is created and an operator classifies it (handoff 2026-12-06
+    // §17.2 item 2). Nothing was created by the refused call.
+    if (body.direction_path || directionErrorOf(e) !== "direction_required") throw e;
+    raw = await http(path, { method: "POST", body: JSON.stringify({ ...body, direction_path: [UNKNOWN_DIRECTION] }) });
+  }
+  const d = asDict(raw);
   const rec = d.id || d.work_id ? d : asDict(d.urgent_request ?? d.request ?? d.data);
   return { id: asStr(rec.id ?? rec.request_id), workId: asStr(rec.work_id), status: asStr(rec.status), raw: d };
 }

@@ -29,6 +29,8 @@ import {
 } from "@/lib/services/backend";
 import { subscribeUserEvents, onUserSocketResync, type UserEvent } from "@/lib/userSocket";
 import { asDict, asStr, errDetail, logApiError } from "@/lib/http";
+import { directionErrorOf } from "@/lib/services/urgentDirections";
+import UrgentDirectionPicker, { isTrafficKind, pathGap, useDirectionScope } from "@/components/portal/UrgentDirectionPicker";
 import { fmtUzs } from "@/lib/money";
 import { dateTimeFull } from "@/lib/date";
 import { statusLabel } from "@/lib/labels";
@@ -143,21 +145,8 @@ const CARD_ART: Record<string, string> = {
 const artUrl = (name: string | undefined) => `url(${ART_DIR}${name || "Tezkor_Advokat"}.webp)`;
 const artStyle = (name: string | undefined) => ({ "--art": artUrl(name) }) as CSSProperties;
 
-const DIRECTIONS: { slug: string; area: string }[] = [
-  { slug: "jinoiy", area: "criminal" },
-  { slug: "fuqarolik", area: "civil" },
-  { slug: "oila", area: "family" },
-  { slug: "mehnat", area: "labor" },
-  { slug: "mamuriy", area: "administrative" },
-  { slug: "iqtisodiy", area: "economic" },
-  { slug: "soliq", area: "tax" },
-];
 
 const GROUP = "second_opinion_group";
-// The road-accident consultation is one situation, not a choice of practice
-// area, so its form does not ask for a direction — the other urgent services
-// still do.
-const TRAFFIC = "traffic_accident_consultation";
 // The two video consultations are one decision with two answers — ordinary,
 // which queues in the call-center pool, and express, which rings whoever is
 // on duty right now. The catalog marks them (variant: ordinary | express)
@@ -399,7 +388,11 @@ export default function UrgentAdvocatePanel() {
   const about = (k: string) => (t.has(`about.${k}`) ? t(`about.${k}`) : "");
 
   const isGroup = sel?.key === GROUP;
-  const asksDirections = sel?.key !== TRAFFIC;
+  // Every urgent kind now names its direction as a path down the backend's
+  // tree (direction_path, backend ea4f3b9); the road-accident kinds pick
+  // under the YTX node. Read while the form is open.
+  const dirScope = useDirectionScope(sel?.key, step === "form" && !!sel);
+  const asksDirections = dirScope.asks;
   const price = urgentPrice(sel, channel, isGroup ? lawyers : 1);
   const minutes = urgentMinutes(sel, channel);
 
@@ -408,6 +401,9 @@ export default function UrgentAdvocatePanel() {
   // dialog has its own close, and a card that un-picked itself on the press
   // that was meant to re-open the order was simply a dead press.
   function choose(s: UrgentService) {
+    // A road-accident kind picks under another branch of the tree: a path
+    // picked for the other side would not exist there.
+    if (isTrafficKind(s.key) !== isTrafficKind(pick)) setDirs([]);
     setPick(s.key);
     setGate("");
     setMiss("");
@@ -425,8 +421,8 @@ export default function UrgentAdvocatePanel() {
     setStep("form");
   }
 
-  function toggleDir(slug: string) {
-    setDirs((cur) => (cur.includes(slug) ? cur.filter((x) => x !== slug) : [...cur, slug]));
+  function pickDir(path: string[]) {
+    setDirs(path);
     // Touching the chips answers the complaint about the chips, whichever way
     // the press went — the warning must not outlive the thing it pointed at.
     setMiss((m) => (m === "dirs" ? "" : m));
@@ -441,7 +437,7 @@ export default function UrgentAdvocatePanel() {
     // nothing at all. One field at a time, in the order the form asks for
     // them, marked on the control itself and given focus — which inside a
     // scrolling dialog also brings it back into view.
-    if (asksDirections && !dirs.length) {
+    if (asksDirections && (dirScope.loading || pathGap(dirScope.roots, dirs))) {
       setMiss("dirs");
       document.getElementById("ua-dirs")?.focus();
       return;
@@ -459,9 +455,9 @@ export default function UrgentAdvocatePanel() {
         serviceKind: sel.key,
         channel,
         need: need.trim(),
-        // Never carry a direction the form did not ask for: switching to the
-        // road-accident service would otherwise inherit the last pick.
-        directions: asksDirections ? dirs : [],
+        // Never carry a direction the form did not ask for. The flat
+        // `directions` list is gone: the server derives it from the path.
+        directionPath: asksDirections ? [...dirScope.prefix, ...dirs] : undefined,
         lawyerCount: isGroup ? lawyers : undefined,
       });
       // The whole form resets, not just the text: leaving the practice areas
@@ -508,6 +504,16 @@ export default function UrgentAdvocatePanel() {
       // queued order has a better Uzbek line of its own here.
       notify.success(t("sent"), { id: "urgent-order", body: t("sentNext") });
     } catch (e) {
+      if (directionErrorOf(e)) {
+        // The tree changed under the form (an admin edited it): read it
+        // again and ask for the direction afresh rather than resend a path
+        // the server no longer knows.
+        setDirs([]);
+        dirScope.reload();
+        setMiss("dirs");
+        notify.warning(t("dirStale"), { id: "urgent-order-failed" });
+        return;
+      }
       if (isPriorPurchaseRequired(e)) {
         // The gate is a Modal of its own and its whole job is to send the
         // client somewhere else, so this dialog stands down rather than the
@@ -527,18 +533,21 @@ export default function UrgentAdvocatePanel() {
 
   const formOpen = step === "form" && !!sel;
   const selGroup = groupOf(sel);
-  const dirLabel = (d: { slug: string; area: string }) => (te.has(`areas.${d.area}`) ? te(`areas.${d.area}`) : d.slug);
   const kindLabel = (x: UrgentService) => (t.has(`kinds.${x.key}`) ? t(`kinds.${x.key}`) : x.title);
   useAiField(formOpen ? "urgent_advokat.request.direction" : "", {
     get: () => dirs.join(","),
+    // The assistant names the path level by level ("jinoiy, jinoiy_tergov"),
+    // by key or by the title it read off the chip.
     set: (v) => {
-      const want = v.split(/[,;|\n]+/).map(aiFold).filter(Boolean);
-      const next = DIRECTIONS.filter((d) =>
-        want.some((w) => {
-          const label = aiFold(dirLabel(d));
-          return w === d.slug || w === d.area || w === label || (w.length >= 3 && (label.startsWith(w) || w.startsWith(d.slug)));
-        }),
-      ).map((d) => d.slug);
+      const want = v.split(/[,;|>\n]+/).map(aiFold).filter(Boolean);
+      const next: string[] = [];
+      let level = dirScope.roots;
+      for (const w of want) {
+        const hit = level.find((n) => aiFold(n.key) === w || aiFold(n.title) === w || (w.length >= 3 && aiFold(n.title).startsWith(w)));
+        if (!hit) break;
+        next.push(hit.key);
+        level = hit.children;
+      }
       if (want.length && !next.length) return;
       setDirs(next);
       if (next.length) setMiss((m) => (m === "dirs" ? "" : m));
@@ -1072,34 +1081,23 @@ export default function UrgentAdvocatePanel() {
               {asksDirections ? (
                 <div>
                   <label id="ua-dirs-l">{t("directions")}</label>
-                  {/* A multi-select of buttons is neither an input nor a
-                      checkbox, so the house pattern's aria-invalid goes on the
-                      GROUP and the whole group is what turns red — marking one
-                      arbitrary chip would read as "this chip is wrong". It is
-                      focusable at tabIndex -1 only so a failed press can bring
-                      it back into view inside the scrolling body; it stays out
-                      of the tab order, where the seven chips already are. */}
-                  <div
+                  {/* The tree's branches, one row per level (backend
+                      direction_path). aria-invalid sits on the whole group, as
+                      before: no single chip is "the wrong one". */}
+                  <UrgentDirectionPicker
                     id="ua-dirs"
-                    role="group"
-                    data-ai-target="urgent:form-directions"
-                    data-ai-id="urgent_advokat.request.direction"
-                    data-ai-type="select"
-                    data-ai-label={t("directions")}
-                    tabIndex={-1}
-                    aria-labelledby="ua-dirs-l"
-                    aria-invalid={miss === "dirs" || undefined}
-                    aria-describedby={miss === "dirs" ? "ua-dirs-bad" : undefined}
-                    className={`chiprow uaform__chips${miss === "dirs" ? " is-bad" : ""}`}
-                  >
-                    {DIRECTIONS.map((d) => (
-                      <button key={d.slug} type="button" className="fchip" aria-pressed={dirs.includes(d.slug)} onClick={() => toggleDir(d.slug)} data-ai-id={aiId("urgent_advokat.request.direction", d.slug)}>
-                        {te.has(`areas.${d.area}`) ? te(`areas.${d.area}`) : d.slug}
-                      </button>
-                    ))}
-                  </div>
+                    labelledBy="ua-dirs-l"
+                    roots={dirScope.roots}
+                    loading={dirScope.loading}
+                    unknownKey={dirScope.unknownKey}
+                    value={dirs}
+                    onChange={pickDir}
+                    invalid={miss === "dirs"}
+                    describedBy={miss === "dirs" ? "ua-dirs-bad" : undefined}
+                    aiId={(k) => aiId("urgent_advokat.request.direction", k)}
+                  />
                   {miss === "dirs" ? (
-                    <p className="cform__bad" id="ua-dirs-bad" role="alert"><IconAlert />{t("missDirection")}</p>
+                    <p className="cform__bad" id="ua-dirs-bad" role="alert"><IconAlert />{t(pathGap(dirScope.roots, dirs) === "partial" ? "missDirectionSub" : "missDirection")}</p>
                   ) : (
                     <span className="rf__hint">{t("directionsHint")}</span>
                   )}
