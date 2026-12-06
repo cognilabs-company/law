@@ -497,6 +497,20 @@ export async function http<T = unknown>(
   return (text ? JSON.parse(text) : null) as T;
 }
 
+// A streamed response (Server-Sent Events) with the same bearer token,
+// refresh and step-up as http(): the caller reads `res.body` itself. Non-2xx
+// answers are thrown as the usual ApiError before any byte is read.
+export async function httpStream(path: string, init?: RequestInit): Promise<Response> {
+  const block = contactBlockOf(path, init);
+  if (block) {
+    throw new ApiError(422, block.message, undefined, {
+      code: "platform_contact_blocked",
+      data: { detail: { code: "platform_contact_blocked", message: block.message, kinds: block.kinds } },
+    });
+  }
+  return authedFetch(path, init, "text/event-stream");
+}
+
 // Binary download (PDF etc.) with the same bearer token and one-time refresh.
 export async function httpBlob(path: string, init?: RequestInit): Promise<Blob> {
   const res = await authedFetch(path, init, "*/*");

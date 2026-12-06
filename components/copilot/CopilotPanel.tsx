@@ -37,6 +37,7 @@ import {
   type CopilotHighlight,
   type CopilotPanelMode,
 } from "@/lib/services/copilotPanel";
+import { askCopilotStream, CopilotStreamError } from "@/lib/services/aiStream";
 import { closeCopilot, copilotDispatch, copilotSnapshot, copilotTrigger, type CopilotConv, type CopilotFeedback, type CopilotState, type CopilotTurn } from "./store";
 import { copilotPrompts, PROMPT_ICONS } from "./prompts";
 import CopilotTurnView, { entityLabel } from "./CopilotAnswer";
@@ -189,22 +190,24 @@ export default function CopilotPanel({ state, mode, role }: Props) {
     const ac = new AbortController();
     ctl.current.set(turn.id, ac);
     try {
-      const reply = await askCopilotFull(
-        {
-          message: turn.ask,
-          sessionId: c.sessionId,
-          mode,
-          entity: turn.entity,
-          locale,
-          page: {
-            route: pathRef.current,
-            pageId: turn.surface,
-            title: turn.title || t(`surface.${turn.surface}`),
-            context: { ...turn.context, panel: "ai_copilot", view: readDock() ? "side_panel" : "bottom_sheet" },
-          },
+      const input = {
+        message: turn.ask,
+        sessionId: c.sessionId,
+        mode,
+        entity: turn.entity,
+        locale,
+        page: {
+          route: pathRef.current,
+          pageId: turn.surface,
+          title: turn.title || t(`surface.${turn.surface}`),
+          context: { ...turn.context, panel: "ai_copilot", view: readDock() ? "side_panel" : "bottom_sheet" },
         },
-        ac.signal,
-      );
+      };
+      // The answer streams in (handoff 2026-12-06 §3); after a stream failure
+      // the server called final, the retry asks the JSON endpoint.
+      const reply = turn.viaFull
+        ? await askCopilotFull(input, ac.signal)
+        : await askCopilotStream(input, { signal: ac.signal, onPartial: (partial) => copilotDispatch({ type: "partial", key: c.key, turnId: turn.id, partial }) });
       copilotDispatch({ type: "answer", key: c.key, turnId: turn.id, reply });
       const now = copilotSnapshot();
       if (reply.navigation && (reply.intent === "navigation" || reply.provider === "local_navigation") && askedToOpen(turn.ask) && now.open && now.active === c.key) {
@@ -214,7 +217,9 @@ export default function CopilotPanel({ state, mode, role }: Props) {
     } catch (e) {
       const kind = copilotErrorKind(e);
       if (kind === "role") copilotDispatch({ type: "denied" });
-      copilotDispatch({ type: "fail", key: c.key, turnId: turn.id, error: kind });
+      if (e instanceof CopilotStreamError && kind !== "aborted") {
+        copilotDispatch({ type: "fail", key: c.key, turnId: turn.id, error: kind, partial: e.partial, note: e.retryable ? e.serverMessage : "", viaFull: !e.retryable });
+      } else copilotDispatch({ type: "fail", key: c.key, turnId: turn.id, error: kind });
       if (kind !== "role" && restore) {
         setTexts((m) => {
           const cur = m[c.key];
