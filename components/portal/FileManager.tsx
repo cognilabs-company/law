@@ -24,9 +24,12 @@ import {
   updateFile,
   deleteFile,
   getWorkspaceFileBlob,
+  isRecordingFile,
   type WorkspaceFolder,
   type WorkspaceFile,
 } from "@/lib/services/backend";
+import RecordingPlayer from "@/components/files/RecordingPlayer";
+import { ObjectHistoryModal } from "@/components/account/ObjectHistory";
 import Modal from "@/components/admin/Modal";
 import { notify } from "@/lib/toast";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
@@ -48,6 +51,9 @@ import {
   IconDownload,
   IconExternal,
   IconFolderPlus,
+  IconHistory,
+  IconMic,
+  IconPlay,
 } from "@/components/icons";
 
 type Filter = "all" | "recent" | "starred";
@@ -74,13 +80,17 @@ type FMItem = {
   updatedAt: number;
   size?: number;
   ext?: string;
+  // A filed call recording (part 2 §3.3): opens the player, not a new tab.
+  recording?: boolean;
+  transcript?: string;
 };
 
 function toItem(f: WorkspaceFolder): FMItem {
   return { id: f.id, type: "folder", name: f.name, parentId: f.parentId ?? null, starred: f.starred, updatedAt: Date.parse(f.createdAt) || 0, size: f.size };
 }
 function toFileItem(f: WorkspaceFile): FMItem {
-  return { id: f.id, type: "file", name: f.fileName, parentId: f.folderId ?? null, starred: f.starred, updatedAt: Date.parse(f.createdAt) || 0, size: f.size, ext: f.extension.replace(/^\./, "") };
+  const recording = isRecordingFile(f);
+  return { id: f.id, type: "file", name: f.fileName, parentId: f.folderId ?? null, starred: f.starred, updatedAt: Date.parse(f.createdAt) || 0, size: f.size, ext: f.extension.replace(/^\./, ""), recording, transcript: recording ? (f.transcript?.status ?? "none") : undefined };
 }
 
 function fmtSize(n?: number): string {
@@ -93,9 +103,10 @@ function fmtSize(n?: number): string {
 // Which folder colour a card wears. The grid draws every item as the same
 // 3D folder (see .ffold in globals.css) — the type only decides the accent
 // and the tag on the front flap, so a page of files still reads as one set.
-type FMKind = "folder" | "pdf" | "doc" | "sheet" | "image" | "file";
+type FMKind = "folder" | "pdf" | "doc" | "sheet" | "image" | "audio" | "file";
 function kindOf(item: FMItem): FMKind {
   if (item.type === "folder") return "folder";
+  if (item.recording) return "audio";
   const e = (item.ext || "").toLowerCase();
   if (e === "pdf") return "pdf";
   if (/^(docx?|rtf|odt|txt)$/.test(e)) return "doc";
@@ -112,6 +123,7 @@ const errStatus = (e: unknown) => (e instanceof ApiError ? e.status : 0);
 
 export default function FileManager() {
   const t = useTranslations("portal.files");
+  const tc = useTranslations("callRecording");
   const tfb = useTranslations("filterBar");
   const ta = useTranslations("common.a11y");
   const tn = useTranslations("common.notify");
@@ -149,6 +161,8 @@ export default function FileManager() {
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [historyFor, setHistoryFor] = useState<FMItem | null>(null);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [renameItem, setRenameItem] = useState<FMItem | null>(null);
@@ -191,6 +205,7 @@ export default function FileManager() {
     return [...list].sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === "folder" ? -1 : 1));
   }, [baseList, search]);
 
+  const playing = playingId ? (files.find((f) => f.id === playingId) ?? null) : null;
   const usedPct = quota && quota.quotaBytes ? Math.min(100, (quota.usedBytes / quota.quotaBytes) * 100) : 0;
 
   function openFolder(id: string) {
@@ -325,6 +340,10 @@ export default function FileManager() {
   // regardless of which of these two the frontend meant.
   async function openFile(item: FMItem) {
     setMenuFor(null);
+    if (item.recording) {
+      setPlayingId(item.id);
+      return;
+    }
     const win = preopenTab();
     const nid = `fm-file:${item.id}`;
     try {
@@ -350,6 +369,7 @@ export default function FileManager() {
 
   function iconFor(item: FMItem) {
     if (item.type === "folder") return <IconFolder />;
+    if (item.recording) return <IconMic />;
     if (isImageExt(item.ext)) return <IconImage />;
     return <IconFileText />;
   }
@@ -550,12 +570,17 @@ export default function FileManager() {
                     <button type="button" className="ffcard__more" aria-label={ta("menu")} onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === item.id ? null : item.id); }}>
                       <IconMoreHorizontal />
                     </button>
-                    {menuFor === item.id ? <ItemMenu item={item} t={t} onOpen={openFolder} onOpenFile={openFile} onRename={startRename} onStar={toggleStar} onDelete={removeItem} onDownload={downloadFile} /> : null}
+                    {menuFor === item.id ? <ItemMenu item={item} t={t} tc={tc} onOpen={openFolder} onOpenFile={openFile} onRename={startRename} onStar={toggleStar} onDelete={removeItem} onDownload={downloadFile} onHistory={(it) => (setMenuFor(null), setHistoryFor(it))} /> : null}
 
                     <b className="ffcard__name" title={item.name}>{item.name}</b>
                     <small className="ffcard__meta">
                       {item.type === "folder" ? t("items", { n: childCount(item.id) }) : fmtSize(item.size)}
                     </small>
+                    {item.recording ? (
+                      <small className="ffcard__tr" data-status={item.transcript}>
+                        {tc(`card.${item.transcript || "none"}`)}
+                      </small>
+                    ) : null}
                   </div>
                 );
               })}
@@ -581,7 +606,7 @@ export default function FileManager() {
                     <button type="button" className="fmgr__more" aria-label={ta("menu")} onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === item.id ? null : item.id); }}>
                       <IconMoreHorizontal />
                     </button>
-                    {menuFor === item.id ? <ItemMenu item={item} t={t} onOpen={openFolder} onOpenFile={openFile} onRename={startRename} onStar={toggleStar} onDelete={removeItem} onDownload={downloadFile} /> : null}
+                    {menuFor === item.id ? <ItemMenu item={item} t={t} tc={tc} onOpen={openFolder} onOpenFile={openFile} onRename={startRename} onStar={toggleStar} onDelete={removeItem} onDownload={downloadFile} onHistory={(it) => (setMenuFor(null), setHistoryFor(it))} /> : null}
                   </span>
                 </div>
               ))}
@@ -602,6 +627,9 @@ export default function FileManager() {
         </form>
       </Modal>
 
+      <RecordingPlayer item={playing ? { id: playing.id, name: playing.fileName, createdAt: playing.createdAt, callRecording: playing.callRecording, transcript: playing.transcript } : null} onClose={() => setPlayingId(null)} />
+      {historyFor ? <ObjectHistoryModal type="workspace_file" id={historyFor.id} label={historyFor.name} onClose={() => setHistoryFor(null)} /> : null}
+
       <Modal open={!!renameItem} onClose={() => setRenameItem(null)} title={t("renameTitle")}>
         <form className="cform" style={{ maxWidth: "none" }} onSubmit={submitRename}>
           <div>
@@ -620,21 +648,25 @@ export default function FileManager() {
 function ItemMenu({
   item,
   t,
+  tc,
   onOpen,
   onOpenFile,
   onRename,
   onStar,
   onDelete,
   onDownload,
+  onHistory,
 }: {
   item: FMItem;
   t: ReturnType<typeof useTranslations>;
+  tc: ReturnType<typeof useTranslations>;
   onOpen: (id: string) => void;
   onOpenFile: (item: FMItem) => void;
   onRename: (item: FMItem) => void;
   onStar: (item: FMItem) => void;
   onDelete: (item: FMItem) => void;
   onDownload: (item: FMItem) => void;
+  onHistory: (item: FMItem) => void;
 }) {
   return (
     <div className="fmgr__menu" onClick={(e) => e.stopPropagation()}>
@@ -646,12 +678,16 @@ function ItemMenu({
       ) : (
         <>
           <button type="button" onClick={() => void onOpenFile(item)}>
-            <IconExternal />
-            {t("menuOpen")}
+            {item.recording ? <IconPlay /> : <IconExternal />}
+            {item.recording ? tc("menuListen") : t("menuOpen")}
           </button>
           <button type="button" onClick={() => void onDownload(item)}>
             <IconDownload />
             {t("menuDownload")}
+          </button>
+          <button type="button" onClick={() => onHistory(item)}>
+            <IconHistory />
+            {tc("menuHistory")}
           </button>
         </>
       )}

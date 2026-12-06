@@ -1,6 +1,7 @@
 import type { ChecklistItem, ChecklistPayoutStage } from "@/lib/services/marketRuntime";
 import { CHECKLIST_PAYOUT_STAGES } from "@/lib/services/marketRuntime";
-import type { Payout, PayoutStage, PlannedStage, Settlement } from "@/lib/services/payouts";
+import type { LedgerRow, Payout, PayoutSection, PayoutStage, PlannedStage, Settlement } from "@/lib/services/payouts";
+import { isAcceptanceRow } from "@/lib/services/payouts";
 import { sortedItems } from "./checklistRules";
 
 // The seller's checklist in its two payout stages (payout model, contract
@@ -131,4 +132,82 @@ export function planSteps(plan: readonly PlannedStage[], rows: readonly Payout[]
     if (stage === "completion" && settlement?.held) return { stage, percent, payout, state: "held" };
     return { stage, percent, payout, state: "waiting" };
   });
+}
+
+// ── New schedule: checklist sections (part 2 contract 2026-12-03 §1) ──
+// 40% on acceptance, the other 60% in the service's sections. A section
+// paid on_section_complete is released as soon as every required item in
+// it is done or skipped; an after_completion_window one 15 minutes after
+// the service is completed. Where the money is comes only from the
+// backend's ledger row (financials.payout_ledger, else the checklist's
+// expected_payouts); nothing here works an amount out.
+//   open      — required items still to do / not completed yet
+//   reached   — the section's items are done; the release is being recorded
+//   window    — completed; the 15-minute check is running
+//   releasable| released | held | cancelled — the ledger row's own status
+export type SectionState = "open" | "reached" | "window" | "releasable" | "released" | "held" | "cancelled";
+export type SectionGroup = {
+  key: string;
+  title: string;
+  percent: number;
+  release: PayoutSection["release"];
+  items: ChecklistItem[];
+  done: number;
+  total: number;
+  // Required items still pending: the section waits for every one of them.
+  left: number;
+  skipped: number;
+  // Items whose section_key names no section; counted in the last section.
+  unsectioned: number;
+  complete: boolean;
+  row: LedgerRow | null;
+  state: SectionState;
+};
+
+function sectionState(release: PayoutSection["release"], complete: boolean, row: LedgerRow | null, orderDone: boolean): SectionState {
+  const s = row?.status;
+  if (s === "released" || s === "releasable" || s === "held" || s === "cancelled") return s;
+  if (release === "on_section_complete") return complete ? "reached" : "open";
+  return orderDone ? "window" : "open";
+}
+
+export function sectionGroups(items: readonly ChecklistItem[], sections: readonly PayoutSection[], ledger: readonly LedgerRow[] | null, orderDone = false): SectionGroup[] {
+  if (!sections.length) return [];
+  const sorted = sortedItems(items);
+  const keys = new Set(sections.map((s) => s.key));
+  const stray = sorted.filter((i) => !keys.has(i.sectionKey));
+  const last = sections[sections.length - 1].key;
+  return sections.map((sec) => {
+    const own = sorted.filter((i) => i.sectionKey === sec.key);
+    const all = sec.key === last ? [...own, ...stray] : own;
+    const left = all.filter((i) => i.required && i.status === "pending").length;
+    const row = ledger?.find((r) => r.sectionKey === sec.key && !isAcceptanceRow(r)) ?? null;
+    const complete = all.length > 0 && left === 0;
+    return {
+      key: sec.key,
+      title: sec.title || row?.title || "",
+      percent: row?.percent || sec.percent,
+      release: sec.release,
+      items: all,
+      done: all.filter((i) => i.status !== "pending").length,
+      total: all.length,
+      left,
+      skipped: all.filter((i) => i.status === "skipped_with_reason").length,
+      unsectioned: sec.key === last ? stray.length : 0,
+      complete,
+      row,
+      state: sectionState(sec.release, complete, row, orderDone),
+    };
+  });
+}
+
+// The key of a section that just reached its release in front of the
+// seller (a save or a live update), not on the first load.
+export function sectionMarks(groups: readonly SectionGroup[]): Record<string, SectionState> {
+  return Object.fromEntries(groups.map((g) => [g.key, g.state]));
+}
+const RANK: Record<SectionState, number> = { open: 0, window: 1, reached: 2, held: 2, releasable: 3, released: 4, cancelled: 0 };
+export function sectionsJustReleased(before: Record<string, SectionState> | null, now: Record<string, SectionState>): string[] {
+  if (!before) return [];
+  return Object.keys(now).filter((k) => before[k] !== undefined && RANK[now[k]] > RANK[before[k]] && (now[k] === "reached" || now[k] === "releasable" || now[k] === "released"));
 }

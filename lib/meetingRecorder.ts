@@ -132,7 +132,9 @@ export class MeetingRecorder {
     this.ext = ext;
     this.chunks = [];
     const stream = new MediaStream(tracks);
-    const opts: MediaRecorderOptions = mime ? { mimeType: mime, audioBitsPerSecond: 96_000, ...(this.mode === "screen" ? { videoBitsPerSecond: 2_500_000 } : {}) } : {};
+    // 64 kbps audio: the backend files recordings up to 100 MB (about two
+    // hours of Opus/AAC at this rate, part 2 contract 2026-12-03 §3.1).
+    const opts: MediaRecorderOptions = mime ? { mimeType: mime, audioBitsPerSecond: 64_000, ...(this.mode === "screen" ? { videoBitsPerSecond: 2_500_000 } : {}) } : {};
     this.rec = new MediaRecorder(stream, opts);
     this.rec.ondataavailable = (e) => { if (e.data && e.data.size) this.chunks.push(e.data); };
     this.rec.start(1000); // 1 s chunks — a crash still leaves most of the recording

@@ -3,7 +3,9 @@ import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
 
 // TEZKOR_HIMOYA_ACCOUNT_SETTINGS_FRONTEND_MOBILE_2026_12_01.md (backend
 // 5994fcb) on the web: Standart/Premium, active devices, login history, the
-// activity journal and self-service account deletion. ACC_SHOTS=<dir> also
+// activity journal and self-service account deletion. Since the 2026-12-03
+// contract no IP is shown and the login history is the security log
+// (dec03-contract.spec.ts covers the new endpoints). ACC_SHOTS=<dir> also
 // saves light and dark screenshots.
 
 const NOW = "2026-12-01T10:00:00Z";
@@ -57,27 +59,25 @@ test("devices, login history and the activity journal read the 2026-12-01 contra
   await expect(devices).toContainText("iPhone 15 Pro");
   await expect(devices).toContainText("Shu qurilma");
   await expect(devices).toContainText("eski kirish");
-  await expect(devices).toContainText("IP 198.51.100.7");
+  await expect(devices).not.toContainText("198.51.100.7");
   await expect(devices.locator(".pf-row")).toHaveCount(3);
   await shot(page, "devices", '[data-ai-id="profile.sessions"]');
 
   const logins = page.locator('[data-ai-id="profile.login-history"]');
-  await expect(logins).toContainText("Kirish tarixi");
+  await expect(logins).toContainText("Kirish va xavfsizlik jurnali");
   await expect(logins).toContainText("Kirish amalga oshmadi");
-  await expect(logins.locator(".aud-tag--bad")).toHaveCount(1);
-  await expect(logins).toContainText("parol va 2FA kod bilan");
+  await expect(logins.locator(".secx-ev--failed")).toHaveCount(1);
+  await expect(logins).toContainText("Parol va 2FA kod bilan");
   await expect(logins).not.toContainText("Xavfsizlik hodisalari");
   await shot(page, "login-history", '[data-ai-id="profile.login-history"]');
 
   const journal = page.locator('[data-ai-target="profile:account-audit"]');
   await expect(journal).toContainText("Faoliyat jurnali");
-  await journal.getByText("2 ta o'zgarish").click();
-  const chg = journal.locator(".aud-chg[open]");
-  await expect(chg).toContainText("Hudud");
-  await expect(chg).toContainText("Toshkent shahri");
-  await expect(chg).toContainText("Samarqand viloyati");
-  await journal.getByText("1 ta o'zgarish").click();
-  await expect(journal.locator(".aud-chg[open]").nth(1)).toContainText("Yo'q");
+  // Changes read "Label: before → after" (part 2 contract 2026-12-03 §4.3).
+  const chg = journal.locator(".ajr-chg");
+  await expect(chg.first()).toContainText("Hudud: Toshkent shahri → Samarqand viloyati");
+  await expect(chg.first()).toContainText("Ism: Test → Test Mijoz");
+  await expect(chg.nth(1)).toContainText("SMS xabarlar: Ha → Yo'q");
   await shot(page, "activity", '[data-ai-target="profile:account-audit"]');
   await journal.getByRole("button", { name: "Yana yuklash" }).click();
   await expect(journal).toContainText("2FA yoqildi");

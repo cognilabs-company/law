@@ -11,6 +11,9 @@ import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState"
 import ScrollCue from "@/components/ui/ScrollCue";
 import { IconBriefcase, IconFileText, IconChat, IconCard, IconClock, IconUsers, IconLock } from "@/components/icons";
 import { statusLabel, regionLabel } from "@/lib/labels";
+import RecordingPlayer from "@/components/files/RecordingPlayer";
+import { clock } from "@/lib/services/callRecordings";
+import { IconPlay } from "@/components/icons";
 import "./clientPhone.css";
 
 const fmtNum = (n: number, locale: string) => fmtInt(n, locale);
@@ -23,12 +26,14 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
   const tc = useTranslations("portal.common");
   const tt = useTranslations("portal.clientsTools");
   const te = useTranslations("enums");
+  const tr = useTranslations("callRecording");
   const locale = useLocale();
   const router = useRouter();
   const [d, setD] = useState<LawyerClientDetail | null>(null);
   const [fail, setFail] = useState<{ error: unknown; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<"timeline" | "cases" | "orders" | "payments" | "documents">("timeline");
+  const [tab, setTab] = useState<"timeline" | "cases" | "orders" | "payments" | "documents" | "recordings">("timeline");
+  const [playingId, setPlayingId] = useState<string | null>(null);
   useEffect(() => {
     if (!id) return;
     let alive = true;
@@ -45,7 +50,9 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
     ["orders", d.orders.length],
     ["payments", d.payments.length],
     ["documents", d.documents.length],
+    ...(d.recordings.length ? ([["recordings", d.recordingsTotal || d.recordings.length]] as const) : []),
   ] as const) : [];
+  const playing = d && playingId ? (d.recordings.find((r) => r.id === playingId) ?? null) : null;
 
   return (
     <Modal open={!!id} onClose={onClose} title={d?.client.name || t("title")}>
@@ -93,7 +100,7 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
           ) : null}
           <ScrollCue arrows className="segs segs--sm" role="tablist" data-ai-target="client-detail:tabs">
             {tabs.map(([k, n]) => (
-              <button key={k} type="button" role="tab" className="seg" aria-selected={tab === k} onClick={() => setTab(k)}>{t(`tabs.${k}`)}{n ? ` (${n})` : ""}</button>
+              <button key={k} type="button" role="tab" className="seg" aria-selected={tab === k} onClick={() => setTab(k)}>{k === "recordings" ? tr("tab") : t(`tabs.${k}`)}{n ? ` (${n})` : ""}</button>
             ))}
           </ScrollCue>
           {tab === "timeline" ? (
@@ -140,6 +147,24 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
                 ))}
               </ul>
             ) : <p className="advmuted">{t("empty")}</p>
+          ) : tab === "recordings" ? (
+            <>
+              <ul className="dkv__list" data-ai-target="client-detail:recordings">
+                {d.recordings.map((r) => (
+                  <li key={r.id} className="cdet__rec">
+                    <span className="cdet__rec-m">
+                      <b>{r.fileName || tr("player.title")}</b>
+                      <span>{[r.callRecording?.durationSeconds ? clock(r.callRecording.durationSeconds) : "", tr(`card.${r.transcript?.status ?? "none"}`), fmt(r.callRecording?.startedAt || r.createdAt)].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <button type="button" className="btn btn--soft btn--sm" onClick={() => setPlayingId(r.id)}>
+                      <IconPlay aria-hidden />
+                      {tr("menuListen")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {d.recordingsTotal > d.recordings.length ? <p className="advmuted">{tr("moreInFiles", { n: d.recordingsTotal })}</p> : null}
+            </>
           ) : (
             d.documents.length ? (
               <ul className="dkv__list">
@@ -154,6 +179,7 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
           )}
         </div>
       )}
+      <RecordingPlayer item={playing ? { id: playing.id, name: playing.fileName, createdAt: playing.createdAt, callRecording: playing.callRecording, transcript: playing.transcript } : null} onClose={() => setPlayingId(null)} />
     </Modal>
   );
 }

@@ -8,6 +8,7 @@ import {
   type Dict,
 } from "./http";
 import { mimeFromName } from "./download";
+import { feedbackHintOf, rememberGuestToken, type FeedbackHint } from "./services/aiFeedback";
 
 export { API_BASE, ApiError, isLimitError } from "./http";
 
@@ -24,6 +25,9 @@ export type ApiMessage = {
   sources?: Source[];
   contracts?: Contract[];
   createdAt?: string;
+  // Part 2 contract 2026-12-03 §2: the rating hint of a finished answer
+  // (null while a document still collects answers).
+  feedback?: FeedbackHint | null;
 };
 
 // Guest AI quota, echoed on every successful guest reply (2026-09-21 update).
@@ -104,6 +108,7 @@ export function normMessage(v: unknown): ApiMessage {
     sources: normSources(d.sources),
     contracts: normContracts(d.contracts),
     createdAt: typeof d.created_at === "string" ? d.created_at : undefined,
+    feedback: role === "assistant" ? feedbackHintOf(d) : null,
   };
 }
 
@@ -194,9 +199,12 @@ export async function postMessage(
     body: JSON.stringify({ content }),
   });
   const d = asDict(data);
+  rememberGuestToken(d);
   const assistant = normMessage(
     d.assistant_message ?? { role: "assistant", content: d.content },
   );
+  // The hint may sit on the answer or beside it.
+  if (!assistant.feedback) assistant.feedback = feedbackHintOf(d);
   const sources = assistant.sources?.length
     ? assistant.sources
     : normSources(d.sources);

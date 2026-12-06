@@ -81,6 +81,7 @@ import { notify, notifyStore, type NotifyOptions } from "@/lib/toast";
 import { can, hasRole } from "@/lib/permissions";
 import { useRealtimeAssist } from "@/lib/realtime/useRealtimeAssist";
 import RealtimeAssistPanel from "./RealtimeAssistPanel";
+import { fileCallRecording, stopOnServer } from "./fileCallRecording";
 
 type Props = {
   roomId: string;
@@ -374,6 +375,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const tx = useTranslations("exec");
   const te = useTranslations("enums");
   const tn = useTranslations("common.notify");
+  const tup = useTranslations("callRecording.upload");
   const { session } = useAuth();
   const roomRef = useRef<Room | null>(null);
   // The Room object is also kept in state so participants can be read during
@@ -623,7 +625,14 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const panelRef = useRef(panel);
   useEffect(() => { panelRef.current = panel; }, [panel]);
 
-  const clearActive = () => { try { sessionStorage.removeItem("lexgo_active_call"); } catch { /* ignore */ } recorderRef.current?.dispose(); recorderRef.current = null; };
+  // The call ends while recording (hung up, ended by the other side, time
+  // up): the device copy is still filed — stopped, then uploaded (§3.1).
+  const clearActive = () => {
+    try { sessionStorage.removeItem("lexgo_active_call"); } catch { /* ignore */ }
+    const rec = recorderRef.current;
+    recorderRef.current = null;
+    if (rec) void rec.stop().then((file) => (file ? fileCallRecording({ roomId, callId, file, t: tup }) : undefined)).catch(() => rec.dispose());
+  };
   useEffect(() => {
     if (!recOn) return;
     const t0 = Date.now();
@@ -1945,6 +1954,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     if (file) {
       setRecFile(file);
       try { setRecUrl(URL.createObjectURL(file.blob)); } catch { setRecUrl(""); }
+      // Filed into the client's folder and transcribed once uploaded (§3.1).
+      void fileCallRecording({ roomId, callId, file, t: tup });
     } else notify.error(t("recError"), { id: "call-rec" });
   }
   async function saveRec() {
@@ -1959,6 +1970,18 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   }
   async function hangUp() {
     playEndTone();
+    // Recording still on: stop it here, before the call ends on the server,
+    // so the upload that follows matches a stopped recording.
+    const rec = recorderRef.current;
+    recorderRef.current = null;
+    if (rec) {
+      setRecOn(false);
+      const file = await rec.stop().catch(() => null);
+      if (file) {
+        const stopped = await stopOnServer(roomId, callId);
+        void fileCallRecording({ roomId, callId, file, t: tup, stopped });
+      }
+    }
     // Tell the others first over the call socket (relayed instantly), then the API.
     signal(isCaller ? "call.end" : "call.leave");
     try {

@@ -41,7 +41,7 @@ import { ArrowLeftIcon, RefreshCwIcon, ClipboardListIcon, SearchIcon, SxIconScop
 import { SECTION_ID, orderAiBase, type OrderSectionProps, type OrderView } from "./types";
 import { useOrderDetail, type OrderDetail } from "./useOrderDetail";
 import { useOrderPayouts } from "./useOrderPayouts";
-import type { Payout } from "@/lib/services/payouts";
+import type { LedgerRow, Payout } from "@/lib/services/payouts";
 
 function focusSection(id: string): boolean {
   if (typeof document === "undefined") return false;
@@ -84,13 +84,13 @@ function Skeleton({ label }: { label: string }): ReactElement {
   );
 }
 
-function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d: OrderDetail; o: MarketOrder; phase: MarketPhase; view: OrderView; aiBase: string; listHref: string; preview: boolean; payouts: readonly Payout[] | null }): ReactElement {
+function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts, ledger }: { d: OrderDetail; o: MarketOrder; phase: MarketPhase; view: OrderView; aiBase: string; listHref: string; preview: boolean; payouts: readonly Payout[] | null; ledger: readonly LedgerRow[] | null }): ReactElement {
   const to = useTranslations("marketplace.orders");
   const t = useTranslations("marketplace.orderDetail");
   const tl = useTranslations("lxOrder");
   const client = view === "client";
   const section: OrderSectionProps = { o, phase, view, aiBase, runtime: d.runtime, onChanged: (patch) => d.patchOrder(patch ?? {}) };
-  const checklist = <OrderChecklist key="checklist" o={o} phase={phase} view={view} aiBase={aiBase} checklist={d.checklist} state={d.checklistState} onChange={d.setChecklist} onRetry={() => d.refresh("checklist")} payouts={client ? null : payouts} />;
+  const checklist = <OrderChecklist key="checklist" o={o} phase={phase} view={view} aiBase={aiBase} checklist={d.checklist} state={d.checklistState} onChange={d.setChecklist} onRetry={() => d.refresh("checklist")} payouts={client ? null : payouts} ledger={client ? null : ledger} />;
   const documents = <OrderDocuments key="documents" o={o} phase={phase} view={view} aiBase={aiBase} runtime={d.runtime} listHref={listHref} />;
   // A preview has no real order to fetch an offer or log a view against.
   const opinion = client && !preview ? <SecondOpinion key="opinion" o={o} phase={phase} aiBase={aiBase} opinion={d.opinion} state={d.opinionState} onRetry={() => d.refresh("opinion")} onOrderStale={() => d.refresh("order")} /> : null;
@@ -347,7 +347,7 @@ export function OrderDetailView({
       <>
         <OrderHeader o={o} phase={phase} view={view} aiBase={aiBase} listHref={listHref} runtime={d.runtime} refreshing={d.refreshing} onRefresh={() => d.refresh("all")} />
         <div className="mod__grid">
-          <Sections d={d} o={o} phase={phase} view={view} aiBase={aiBase} listHref={listHref} preview={preview} payouts={payouts.ready ? payouts.rows : null} />
+          <Sections d={d} o={o} phase={phase} view={view} aiBase={aiBase} listHref={listHref} preview={preview} payouts={payouts.ready ? payouts.rows : null} ledger={payouts.ready ? payouts.ledger : null} />
           <aside className="mod__aside">
             <div className="mod__actions">
               <OrderActions o={o} phase={phase} view={view} aiBase={aiBase} listHref={listHref} checklist={d.checklist} onChanged={(patch) => d.patchOrder(patch ?? {})} onShowChecklist={() => {
@@ -360,7 +360,7 @@ export function OrderDetailView({
             <div className="mod__facts">
               <OrderFacts o={o} view={view} aiBase={aiBase} runtime={d.runtime} onRefresh={() => d.refresh("order")} />
               {o.pricing ? <OrderPricing pricing={o.pricing} view={view} currency={o.currency} aiBase={aiBase} orderId={o.id} refreshKey={`${o.status}:${o.paymentStatus}:${d.changed}`} /> : null}
-              {view === "seller" ? <PayoutStages data={payouts} items={d.checklistState === "ready" || d.checklistState === "none" ? (d.checklist?.items ?? []) : null} aiBase={aiBase} /> : null}
+              {view === "seller" ? <PayoutStages data={payouts} items={d.checklistState === "ready" || d.checklistState === "none" ? (d.checklist?.items ?? []) : null} sections={d.checklist?.sections ?? []} aiBase={aiBase} /> : null}
               <OrderRules view={view} runtime={d.runtime} aiBase={aiBase} />
             </div>
           </aside>
