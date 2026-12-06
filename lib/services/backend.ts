@@ -21,6 +21,7 @@ import { applyCategoryOverrides, categoryOverridesFrom, sellablePlans } from "@/
 import { stripContacts } from "@/lib/contactGuard";
 import { clickPaymentOf, type ClickPayment } from "./clickCheckout";
 import { deviceIdentity } from "@/lib/device";
+import { normDirectionPath, type DirectionStep } from "./urgentDirections";
 
 // ── Auth ──────────────────────────────────────────────────────────
 export type BackendRole =
@@ -8416,6 +8417,11 @@ export type UrgentRequest = {
   region: string;
   need: string;
   directions: string[];
+  // The picked branch of the direction tree, root first.
+  directionPath: DirectionStep[];
+  // true while the client answered "Bilmayman" and an operator still has to
+  // classify the request.
+  directionUnknown: boolean;
   lawyerCount: number;
   amount: number;
   currency: string;
@@ -8512,7 +8518,12 @@ function normUrgentRequest(v: unknown): UrgentRequest {
     source: asStr(pick("source")),
     region: asStr(pick("region")),
     need: asStr(pick("need") ?? pick("description")),
-    directions: strs(pick("directions")),
+    // Since the direction tree (backend ea4f3b9) a record also carries
+    // direction_path [{key,title}]; its titles stand in when the old flat
+    // list is absent, so every screen that prints directions keeps working.
+    directions: strs(pick("directions")).length ? strs(pick("directions")) : normDirectionPath(pick("direction_path")).map((x) => x.title || x.key),
+    directionPath: normDirectionPath(pick("direction_path")),
+    directionUnknown: pick("direction_unknown") === true || pick("direction_needs_classification") === true,
     // The client's asked-for panel size comes back as `requested_lawyer_count`;
     // `lawyer_count` is only the request BODY's key and the record never
     // echoes it, so reading that alone left every panel showing "0 advocates".
@@ -8640,6 +8651,9 @@ export type UrgentRequestInput = {
   need: string;
   region?: string;
   directions?: string[];
+  // Root-to-leaf keys of GET /urgent-advokat/directions (required since
+  // backend ea4f3b9; see lib/services/urgentDirections.ts).
+  directionPath?: string[];
   lawyerCount?: number;
   files?: UrgentAttachmentInput[];
   voiceMessages?: UrgentAttachmentInput[];
@@ -8676,6 +8690,7 @@ export async function createUrgentRequest(input: UrgentRequestInput): Promise<Ur
   };
   if (input.region) body.region = input.region;
   if (input.directions?.length) body.directions = input.directions;
+  if (input.directionPath?.length) body.direction_path = input.directionPath;
   if (input.lawyerCount) body.lawyer_count = input.lawyerCount;
   const d = asDict(await http("/urgent-advokat/requests", { method: "POST", body: JSON.stringify(body) }));
   // The response carries the record at the top level AND repeats it under

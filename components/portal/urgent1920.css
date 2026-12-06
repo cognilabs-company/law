@@ -259,3 +259,17 @@ html[data-theme="dark"] :is(.uakind__art,.uaform__art,.uagate__art){box-shadow:n
   .portal.lx .uacard,.uakind .uakind__c{transition:none}
   .portal.lx .uacard:hover,.uakind .uakind__c:hover{transform:none}
 }
+
+/* The direction tree (backend direction_path, 2026-12-06): one chip row per
+   level, each narrower row indented under the pick above it. Chips may wrap
+   their own text — a situation title from the admin-edited tree can be longer
+   than a phone dialog is wide. */
+.uadir{display:grid;gap:0;border-radius:14px}
+.uadir .chiprow{padding-bottom:8px}
+.uadir .fchip{white-space:normal;max-width:100%;text-align:left;line-height:1.25}
+.uadir__sub{display:grid;margin-left:4px;padding-left:12px;border-left:2px solid var(--dk-line, var(--b100))}
+.uadir__lv{padding-top:6px;font-size:.78rem;font-weight:600;color:var(--dk-txt-2, var(--gray))}
+.uadir__ghost{display:inline-block;height:38px;pointer-events:none;opacity:.55}
+.uadir.is-bad{background:var(--dk-tint-err, #FDECEC);padding-inline:8px;animation:cbxShake .42s ease both}
+.uadir.is-bad:focus-visible{outline-color:var(--dk-txt-err, #DC2626)}
+@media (prefers-reduced-motion:reduce){.uadir.is-bad{animation:none}}
