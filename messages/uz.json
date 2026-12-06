@@ -12377,7 +12377,9 @@
         "suspended": "To'xtatilgan",
         "owner": "Egasi",
         "member": "A'zo",
-        "admin": "Administrator"
+        "admin": "Administrator",
+        "invited": "Taklif qilingan",
+        "declined": "Rad etgan"
       },
       "title": "Mening tashkilotim",
       "lead": "Advokatlar tashkilotingiz va a'zolarini boshqaring.",
@@ -12401,7 +12403,22 @@
       "memberTitlePh": "masalan, Katta yurist",
       "addMember": "A'zo qo'shish",
       "noMembers": "Hozircha a'zo yo'q",
-      "memberAdded": "A'zo qo'shildi"
+      "memberAdded": "A'zo qo'shildi",
+      "memberInvited": "Taklif yuborildi",
+      "memberInvitedBody": "U taklifni qabul qilgach, tashkilot a'zosi bo'ladi.",
+      "invites": {
+        "title": "Tashkilotga taklif ({n})",
+        "lead": "Sizni advokatlar tashkilotiga a'zo bo'lishga taklif qilishdi. Qabul qilsangiz, tashkilot ishlari va xizmatlarida qatnashasiz.",
+        "unnamed": "Advokatlar tashkiloti",
+        "asTitle": "Lavozim: {title}",
+        "accept": "Qabul qilish",
+        "decline": "Rad etish",
+        "saving": "Saqlanmoqda…",
+        "accepted": "Siz tashkilot a'zosi bo'ldingiz",
+        "declined": "Taklif rad etildi",
+        "changed": "Taklif holati o'zgargan — ro'yxat yangilandi",
+        "failed": "Javobni saqlab bo'lmadi. Qayta urinib ko'ring."
+      }
     },
     "stats": {
       "activeCases": "Faol ishlar",

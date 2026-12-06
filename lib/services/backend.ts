@@ -3332,14 +3332,19 @@ function normOrg(v: unknown): Organization {
     ownerUserId: asStr(d.owner_user_id),
   };
 }
-export type OrgMember = { id: string; userId: string; title: string; status: string };
+export type OrgMember = { id: string; userId: string; title: string; status: string; organizationId: string; organizationName: string; createdAt: string };
 function normMember(v: unknown): OrgMember {
   const d = asDict(v);
+  const org = asDict(d.organization);
   return {
     id: asStr(d.id),
     userId: asStr(d.user_id),
     title: asStr(d.title),
     status: asStr(d.status),
+    organizationId: asStr(d.organization_id ?? org.id),
+    // OrganizationMemberOut carries no name today; read it if it ever does.
+    organizationName: asStr(d.organization_name ?? org.name),
+    createdAt: asStr(d.created_at),
   };
 }
 export async function listOrganizations(): Promise<Organization[]> {
@@ -3357,6 +3362,23 @@ export async function createOrganization(input: {
 }
 export async function listOrgMembers(orgId: string): Promise<OrgMember[]> {
   return listFrom(await http(`/organizations/${orgId}/members`), "members", "items", "data").map(normMember);
+}
+// Organization invitations (backend dc210de, handoff 2026-12-06 §17.2 item
+// 4): adding someone else now creates a member with status "invited" that
+// turns "active" only when that person accepts. There is no push for the
+// invitee, so the app reads its own invitations when it opens.
+export async function listMyOrgInvitations(signal?: AbortSignal): Promise<OrgMember[]> {
+  return listFrom(await http("/organizations/invitations/mine", { signal }), "items", "data", "invitations")
+    .map(normMember)
+    .filter((m) => m.organizationId && (!m.status || m.status === "invited"));
+}
+const memberPath = (orgId: string, userId: string, act: "accept" | "decline") =>
+  `/organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}/${act}`;
+export async function acceptOrgInvitation(orgId: string, userId: string): Promise<OrgMember> {
+  return normMember(await http(memberPath(orgId, userId, "accept"), { method: "POST" }));
+}
+export async function declineOrgInvitation(orgId: string, userId: string): Promise<OrgMember> {
+  return normMember(await http(memberPath(orgId, userId, "decline"), { method: "POST" }));
 }
 export async function addOrgMember(
   orgId: string,

@@ -12371,7 +12371,9 @@
         "suspended": "Suspended",
         "owner": "Owner",
         "member": "Member",
-        "admin": "Administrator"
+        "admin": "Administrator",
+        "invited": "Invited",
+        "declined": "Declined"
       },
       "title": "My organization",
       "lead": "Manage your advocate organization and its members.",
@@ -12395,7 +12397,22 @@
       "memberTitlePh": "e.g. Senior lawyer",
       "addMember": "Add member",
       "noMembers": "No members yet",
-      "memberAdded": "Member added"
+      "memberAdded": "Member added",
+      "memberInvited": "Invitation sent",
+      "memberInvitedBody": "They become a member once they accept the invitation.",
+      "invites": {
+        "title": "Organization invitation ({n})",
+        "lead": "You have been invited to join an advocates' organization. Accept to take part in its cases and services.",
+        "unnamed": "Advocates' organization",
+        "asTitle": "Position: {title}",
+        "accept": "Accept",
+        "decline": "Decline",
+        "saving": "Saving…",
+        "accepted": "You are now a member of the organization",
+        "declined": "Invitation declined",
+        "changed": "The invitation changed — the list was refreshed",
+        "failed": "Could not save your answer. Please try again."
+      }
     },
     "stats": {
       "activeCases": "Active cases",

@@ -1,0 +1,17 @@
+/* Organization invitations (components/portal/OrgInvitations.tsx): the
+   house panel, tinted as something that waits for an answer. */
+.orginv{background:var(--dk-surface, #fff);border-radius:var(--rl);box-shadow:inset 0 0 0 1.5px var(--b100, #DCE7FB);padding:18px 20px;display:grid;gap:12px;margin-bottom:16px;min-width:0}
+.orginv__h{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.orginv__ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--dk-surface-2, #F2F6FC);color:var(--dk-acc, var(--b600))}
+.orginv__ic svg{width:20px;height:20px}
+.orginv__ht{display:grid;gap:2px;min-width:0}
+.orginv__ht b{font-size:1rem;overflow-wrap:anywhere}
+.orginv__ht span{color:var(--dk-txt-2, var(--gray));font-size:.88rem;line-height:1.4;overflow-wrap:anywhere}
+.orginv__list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.orginv__row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:var(--dk-surface-2, #F2F6FC);min-width:0}
+.orginv__m{display:grid;gap:2px;min-width:min(100%,180px);flex:1 1 220px}
+.orginv__m b{overflow-wrap:anywhere}
+.orginv__m span{color:var(--dk-txt-2, var(--gray));font-size:.84rem;overflow-wrap:anywhere}
+.orginv__acts{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}
+.orginv--compact{margin-bottom:0}
+@media (max-width:420px){.orginv{padding:14px}.orginv__acts{width:100%}.orginv__acts .btn{flex:1 1 0;justify-content:center}}
