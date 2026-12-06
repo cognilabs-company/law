@@ -69,7 +69,7 @@ test("a 428 asks for a fresh code and finishes the action", async ({ page }) => 
   let verified: unknown = null;
   const routes = await signIn(page, CLIENT, {
     ...mocksFor("client"),
-    "DELETE /auth/2fa": (_b: unknown) => {
+    "DELETE /auth/2fa": () => {
       deletes += 1;
       return deletes === 1
         ? { status: 428, json: { detail: { code: "step_up_required", message: "Muhim amal uchun 2FA tasdig'ini yangilang", max_age_seconds: 900, step_up_start_url: "/auth/step-up/start" } } }
