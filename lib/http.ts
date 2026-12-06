@@ -432,6 +432,45 @@ export function refreshAccessToken(
   }
   return p;
 }
+// 2FA step-up (backend 99dea58, handoff 2026-12-06 §17.2 item 1): an
+// action that needs a fresh second factor answers 428
+// {detail:{code:"step_up_required", max_age_seconds:900}}. A UI host
+// (components/auth/StepUpHost.tsx) registers a handler that asks the person
+// for a code and returns the new access token, or null when they gave up;
+// http() then replays the original request ONCE with it. Concurrent 428s
+// share one prompt. Never applied to the step-up/login endpoints themselves.
+type StepUpHandler = (detail: Record<string, unknown>) => Promise<string | null>;
+let stepUpHandler: StepUpHandler | null = null;
+let stepUpRunning: Promise<string | null> | null = null;
+export function setStepUpHandler(fn: StepUpHandler | null): void {
+  stepUpHandler = fn;
+}
+const NO_STEP_UP = /^\/auth\/(step-up|login|refresh|logout|register)/;
+export function isStepUpRequired(e: unknown): boolean {
+  if (!(e instanceof ApiError) || e.status !== 428) return false;
+  const d = e.data.detail;
+  return !!d && typeof d === "object" && !Array.isArray(d) && (d as Dict).code === "step_up_required";
+}
+async function stepUpDetail(res: Response): Promise<Record<string, unknown> | null> {
+  if (res.status !== 428) return null;
+  try {
+    const j: unknown = await res.clone().json();
+    const d = j && typeof j === "object" ? (j as Dict).detail : null;
+    return d && typeof d === "object" && !Array.isArray(d) && (d as Dict).code === "step_up_required" ? (d as Dict) : null;
+  } catch {
+    return null;
+  }
+}
+function runStepUp(detail: Record<string, unknown>): Promise<string | null> {
+  if (!stepUpHandler) return Promise.resolve(null);
+  if (!stepUpRunning) {
+    stepUpRunning = stepUpHandler(detail).finally(() => {
+      stepUpRunning = null;
+    });
+  }
+  return stepUpRunning;
+}
+
 // Never replay these on a 401: auth endpoints, and anything that submits a
 // code — a wrong-code 401 sent twice would burn two of the three attempts.
 const NO_REFRESH = /^\/(auth\/(login|refresh|register|password|logout|2fa)|identity\/verify)/;
@@ -514,6 +553,15 @@ async function authedFetch(path: string, init: RequestInit | undefined, accept: 
   if (res.status === 401 && token && !NO_REFRESH.test(path)) {
     const fresh = await refreshAccessToken(token, owner);
     if (fresh && fresh !== token) res = await send(fresh);
+  }
+  if (res.status === 428 && stepUpHandler && !NO_STEP_UP.test(path)) {
+    const detail = await stepUpDetail(res);
+    if (detail) {
+      const fresh = await runStepUp(detail);
+      // One replay only: a second 428 is shown as the error it is, and the
+      // person starts again from the button (the handoff's "do not loop").
+      if (fresh) res = await send(fresh);
+    }
   }
   if (!res.ok) throw await toApiError(res);
   return res;
