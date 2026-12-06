@@ -12420,6 +12420,54 @@
         "failed": "Javobni saqlab bo'lmadi. Qayta urinib ko'ring."
       }
     },
+    "agentApprovals": {
+      "title": "AI agent tasdig'ingizni kutmoqda ({n})",
+      "lead": "Agent bu amallarni faqat siz tasdiqlaganingizdan keyin bajaradi.",
+      "risk": {
+        "draft": "Ichki qoralama",
+        "external": "Mijozga ta'sir qiladi",
+        "other": "Amal"
+      },
+      "type": {
+        "agent_artifact_save": "Qoralamani saqlash",
+        "agent_lawyer_draft_confirm": "Qoralamani tasdiqlash",
+        "agent_client_message_send": "Mijozga xabar yuborish"
+      },
+      "field": {
+        "title": "Sarlavha",
+        "content": "Matn",
+        "final_content": "Yakuniy matn",
+        "note": "Izoh",
+        "action_type": "Turi",
+        "entity_type": "Bo'lim",
+        "entity_id": "Bog'liq ID",
+        "draft_id": "Qoralama ID"
+      },
+      "until": "{time} gacha",
+      "expired": "Muddati o'tgan",
+      "details": "Tafsilotlar",
+      "hide": "Yig'ish",
+      "approve": "Tasdiqlash",
+      "reject": "Rad etish",
+      "saving": "Saqlanmoqda…",
+      "confirmTitle": "Mijozga yuborilsinmi?",
+      "confirmText": "Tasdiqlasangiz, agent bu xabarni mijozga darhol yuboradi.",
+      "confirmOk": "Ha, yuborish",
+      "cancel": "Bekor qilish",
+      "executed": "Bajarildi",
+      "approved": "Tasdiqlandi",
+      "failed": "Tasdiqlandi, lekin bajarilmadi",
+      "failedBody": "Agent buni qaytadan so'raydi.",
+      "rejected": "Rad etildi",
+      "conflict": {
+        "changed": "Ma'lumot o'zgargan — ro'yxat yangilandi",
+        "expired": "Tasdiqlash muddati o'tgan",
+        "decided": "Bu so'rovga allaqachon javob berilgan",
+        "gone": "So'rov topilmadi — ro'yxat yangilandi"
+      },
+      "error": "Javobni saqlab bo'lmadi. Qayta urinib ko'ring.",
+      "all": "Barchasini ko'rish ({n})"
+    },
     "stats": {
       "activeCases": "Faol ishlar",
       "openOrders": "Ochiq so‘rovlar",

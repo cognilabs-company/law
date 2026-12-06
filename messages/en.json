@@ -12414,6 +12414,54 @@
         "failed": "Could not save your answer. Please try again."
       }
     },
+    "agentApprovals": {
+      "title": "Your AI agent is waiting for approval ({n})",
+      "lead": "The agent carries out these actions only after you approve them.",
+      "risk": {
+        "draft": "Internal draft",
+        "external": "Affects the client",
+        "other": "Action"
+      },
+      "type": {
+        "agent_artifact_save": "Save a draft",
+        "agent_lawyer_draft_confirm": "Confirm a draft",
+        "agent_client_message_send": "Send a message to the client"
+      },
+      "field": {
+        "title": "Title",
+        "content": "Text",
+        "final_content": "Final text",
+        "note": "Note",
+        "action_type": "Type",
+        "entity_type": "Section",
+        "entity_id": "Related ID",
+        "draft_id": "Draft ID"
+      },
+      "until": "until {time}",
+      "expired": "Expired",
+      "details": "Details",
+      "hide": "Hide",
+      "approve": "Approve",
+      "reject": "Reject",
+      "saving": "Saving…",
+      "confirmTitle": "Send to the client?",
+      "confirmText": "Once you approve, the agent sends this message to the client right away.",
+      "confirmOk": "Yes, send",
+      "cancel": "Cancel",
+      "executed": "Done",
+      "approved": "Approved",
+      "failed": "Approved, but not carried out",
+      "failedBody": "The agent will ask again.",
+      "rejected": "Rejected",
+      "conflict": {
+        "changed": "The data changed — the list was refreshed",
+        "expired": "The approval has expired",
+        "decided": "This request was already answered",
+        "gone": "Request not found — the list was refreshed"
+      },
+      "error": "Could not save your answer. Please try again.",
+      "all": "See all ({n})"
+    },
     "stats": {
       "activeCases": "Active cases",
       "openOrders": "Open requests",
