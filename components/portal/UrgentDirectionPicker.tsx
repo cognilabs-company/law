@@ -91,7 +91,8 @@ export default function UrgentDirectionPicker({ id, labelledBy, roots, loading, 
       role="group"
       tabIndex={-1}
       aria-labelledby={labelledBy}
-      aria-invalid={invalid || undefined}
+      // The missing pick is said by the linked error text (role="alert");
+      // aria-invalid is not valid on a group.
       aria-describedby={describedBy}
       aria-busy={loading || undefined}
       className={`uadir${invalid ? " is-bad" : ""}`}
