@@ -58,6 +58,7 @@ import TwoFactorCard from "@/components/portal/TwoFactorCard";
 import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
+import SttPrefsCard from "@/components/portal/SttPrefsCard";
 import AccountAudit, { DeviceIcon, deviceMeta } from "@/components/portal/AccountAudit";
 import AccountDataCard from "@/components/portal/AccountDataCard";
 import ClientPayments from "@/components/portal/ClientPayments";
@@ -154,7 +155,12 @@ function ClientProfile() {
       </div>
     ),
     security: <SecurityTab />,
-    notifications: <NotificationPrefsCard />,
+    notifications: (
+      <div className="cprofile__stack">
+        <NotificationPrefsCard />
+        <SttPrefsCard />
+      </div>
+    ),
   };
   const items: TabItem<ProfileTab>[] = PROFILE_TABS.map((k) => {
     const Icon = TAB_ICON[k];

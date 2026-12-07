@@ -13,6 +13,7 @@ import TwoFactorCard from "@/components/portal/TwoFactorCard";
 import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
+import SttPrefsCard from "@/components/portal/SttPrefsCard";
 import AccountAudit from "@/components/portal/AccountAudit";
 import { Loading, Note } from "../panel/bits";
 import { IcRefresh, IcShield, IcUser } from "../icons";
@@ -96,6 +97,7 @@ export default function CcxProfile() {
         <RolesCard roles={roles} primary={primary} permissions={session?.permissions ?? []} />
         <div className="opx-pf-legacy opx-pf-notif" id="opx-pf-notifications">
           <NotificationPrefsCard />
+          <SttPrefsCard />
         </div>
       </div>
 
