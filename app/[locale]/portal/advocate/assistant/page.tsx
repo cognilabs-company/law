@@ -1,7 +1,7 @@
 "use client";
 
-import AiAssistant from "@/components/portal/AiAssistant";
+import SellerAssistant from "@/components/portal/agent/SellerAssistant";
 
 export default function AssistantPage() {
-  return <AiAssistant />;
+  return <SellerAssistant role="advocate" />;
 }

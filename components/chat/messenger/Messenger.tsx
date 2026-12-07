@@ -12,6 +12,7 @@ import SecureChat from "../SecureChat";
 import { ChatList } from "./ChatList";
 import { setOpenRoom, useRoom } from "./rooms";
 import OrderInfo from "./OrderInfo";
+import { useAgentSelection } from "@/lib/agent/selection";
 
 // The secure messenger: the conversation list beside the open room on a wide
 // screen, one or the other on a phone. Two homes, one component:
@@ -53,6 +54,8 @@ export default function Messenger({
   // An advocate/lawyer sees the order beside an order chat (PDF 2026-11-27, K5).
   const seller = session?.role === "advocate" || session?.role === "lawyer";
   const infoOrder = seller && !standalone && active && !record ? room?.orderId || "" : "";
+
+  useAgentSelection("chat", active);
 
   useEffect(() => {
     setOpenRoom(active);

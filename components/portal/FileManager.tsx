@@ -14,6 +14,11 @@ import { shortDateTime } from "@/lib/date";
 import { ApiError } from "@/lib/http";
 import { preopenTab, showBlob, saveBlob, closeTab } from "@/lib/download";
 import { useAiField } from "@/lib/ai/registry";
+import { aiId } from "@/lib/ai/ids";
+import { useAiReveal } from "@/lib/guide/targets";
+import { fileParams, fileTypeMatches, type FileParams } from "@/lib/agent/params";
+import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters, useAgentSelection } from "@/lib/agent/selection";
 import FilterBar from "@/components/filters/FilterBar";
 import {
   getWorkspaceTree,
@@ -48,9 +53,14 @@ import {
   IconDownload,
   IconExternal,
   IconFolderPlus,
+  IconClose,
+  IconSparkle,
 } from "@/components/icons";
 
 type Filter = "all" | "recent" | "starred";
+
+// What an agent navigation may carry (LexGo Agent web guide §F, files).
+const AGENT_KEYS = ["folder", "case", "client", "file", "q", "type", "page", "range"] as const;
 type View = "grid" | "list";
 
 const FILTERS: Filter[] = ["all", "recent", "starred"];
@@ -115,6 +125,7 @@ export default function FileManager() {
   const tfb = useTranslations("filterBar");
   const ta = useTranslations("common.a11y");
   const tn = useTranslations("common.notify");
+  const tag = useTranslations("agent");
   const locale = useLocale();
   const [status, setStatus] = useState<"loading" | "ready" | "forbidden" | "error">("loading");
   const [loadErr, setLoadErr] = useState<unknown>(null);
@@ -154,6 +165,11 @@ export default function FileManager() {
   const [renameItem, setRenameItem] = useState<FMItem | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [busy, setBusy] = useState(false);
+  // From an agent navigation: a file type filter (with its chip), and the
+  // page / passage the agent pointed to inside one file.
+  const [typeFilter, setTypeFilter] = useState("");
+  const [pending, setPending] = useState<FileParams | null>(null);
+  const [docHint, setDocHint] = useState<{ file: string; page: number | null; range: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -187,9 +203,9 @@ export default function FileManager() {
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = q ? baseList.filter((i) => i.name.toLowerCase().includes(q)) : baseList;
+    const list = baseList.filter((i) => (!q || i.name.toLowerCase().includes(q)) && (!typeFilter || (i.type === "file" && fileTypeMatches(i.ext ?? "", typeFilter))));
     return [...list].sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === "folder" ? -1 : 1));
-  }, [baseList, search]);
+  }, [baseList, search, typeFilter]);
 
   const usedPct = quota && quota.quotaBytes ? Math.min(100, (quota.usedBytes / quota.quotaBytes) * 100) : 0;
 
@@ -209,6 +225,44 @@ export default function FileManager() {
     setSearch("");
     setMenuFor(null);
   }
+
+  // ?folder=&client=&file=&q=&type=&page=&range= from the agent: kept until
+  // the tree is here, then applied once.
+  useAgentQuery(AGENT_KEYS, (sp) => setPending(fileParams(sp)));
+  useEffect(() => {
+    if (!pending || status !== "ready") return;
+    const p = pending;
+    const file = p.file ? files.find((f) => f.id === p.file) : undefined;
+    const folder =
+      (p.folder && folders.some((f) => f.id === p.folder) ? p.folder : "") ||
+      (p.client ? (folders.find((f) => f.clientId === p.client)?.id ?? "") : "") ||
+      (file?.folderId ?? "");
+    /* eslint-disable react-hooks/set-state-in-effect -- applied once per agent link */
+    setPending(null);
+    setFilter("all");
+    setMenuFor(null);
+    if (folder || p.folder || p.client || p.file) setCurrentFolderId(folder || null);
+    setSearch(p.q);
+    setTypeFilter(p.type);
+    setDocHint(p.file && (p.page || p.range) ? { file: p.file, page: p.page, range: Boolean(p.range) } : null);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [pending, status, files, folders]);
+  // The agent wants a file or folder that is not on screen: open where it is.
+  useAiReveal(/^advocate\.files\.(item|folder)\./, (id) => {
+    const parts = id.split(".");
+    const target = byId.get(parts.slice(3).join("."));
+    if (!target) return;
+    setFilter("all");
+    setSearch("");
+    setTypeFilter("");
+    setCurrentFolderId(target.parentId);
+  });
+  useAgentSelection("folder", currentFolderId);
+  useAgentFilters({ folder: currentFolderId, q: search.trim(), type: typeFilter, section: filter === "all" ? "" : filter });
+  const clearType = () => {
+    setTypeFilter("");
+    dropAgentQuery(["type"]);
+  };
 
   const narrow = useSyncExternalStore(onNarrowChange, narrowNow, narrowOnServer);
   useAiField("advocate.files.search.input", { get: () => search, set: setSearch, sensitive: true });
@@ -329,7 +383,9 @@ export default function FileManager() {
     const nid = `fm-file:${item.id}`;
     try {
       const blob = await getWorkspaceFileBlob(item.id);
-      showBlob(blob, item.name, win);
+      // Opened from the agent's pointer: a PDF starts at that page.
+      const page = docHint?.file === item.id && docHint.page && (item.ext ?? "").toLowerCase() === "pdf" ? `#page=${docHint.page}` : "";
+      showBlob(blob, item.name, win, page);
       notify.dismiss(nid);
     } catch (e) {
       closeTab(win);
@@ -507,6 +563,32 @@ export default function FileManager() {
             </div>
           )}
 
+          {typeFilter || docHint ? (
+            <div className="agt-chips" role="group" aria-label={tag("filter.label")}>
+              {typeFilter ? (
+                <span className="agt-chip" data-ai-id="advocate.files.filters.type">
+                  <IconFileText aria-hidden="true" />
+                  <span>{tag("filter.type", { type: typeFilter.toUpperCase() })}</span>
+                  <button type="button" onClick={clearType} aria-label={tag("filter.clear")} title={tag("filter.clear")}>
+                    <IconClose aria-hidden="true" />
+                  </button>
+                </span>
+              ) : null}
+              {docHint ? (
+                <span className="agt-chip" data-ai-id="advocate.files.agent-pointer">
+                  <IconSparkle aria-hidden="true" />
+                  <span>
+                    {byId.get(docHint.file)?.name ? `${byId.get(docHint.file)?.name}: ` : ""}
+                    {docHint.page ? tag("doc.at", { page: docHint.page }) : tag("doc.range")}
+                  </span>
+                  <button type="button" onClick={() => setDocHint(null)} aria-label={tag("filter.clear")} title={tag("filter.clear")}>
+                    <IconClose aria-hidden="true" />
+                  </button>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
           {!visible.length ? (
             <div className="fmgr__empty" data-ai-target="files:list">
               <IconFolder />
@@ -518,7 +600,7 @@ export default function FileManager() {
               {visible.map((item) => {
                 const kind = kindOf(item);
                 return (
-                  <div key={item.id} className={`ffcard ffcard--${kind}`}>
+                  <div key={item.id} className={`ffcard ffcard--${kind}`} data-ai-id={aiId(item.type === "folder" ? "advocate.files.folder" : "advocate.files.item", item.id)} data-ai-type="card" data-ai-label={item.name}>
                     {/* One hit area for the whole folder: a single click opens
                         it, which is what people try first — the old card only
                         responded to a double click on the tile itself. */}
@@ -563,7 +645,7 @@ export default function FileManager() {
           ) : (
             <div className="fmgr__list" data-ai-target="files:list" data-ai-label={t("title")}>
               {visible.map((item) => (
-                <div key={item.id} className="fmgr__lrow" onDoubleClick={() => item.type === "folder" && openFolder(item.id)}>
+                <div key={item.id} className="fmgr__lrow" onDoubleClick={() => item.type === "folder" && openFolder(item.id)} data-ai-id={aiId(item.type === "folder" ? "advocate.files.folder" : "advocate.files.item", item.id)} data-ai-type="list_item" data-ai-label={item.name}>
                   <span className={`fmgr__ic fmgr__ic--${item.type === "folder" ? "folder" : "file"} fmgr__ic--sm`}>
                     {iconFor(item)}
                     {item.starred ? (

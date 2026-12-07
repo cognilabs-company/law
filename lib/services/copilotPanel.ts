@@ -3,6 +3,7 @@ import { aiFeedback } from "@/lib/services/backend";
 import { newRequestId, type CopilotMode } from "@/lib/services/aiCopilot";
 import { aiRouteFor, aiSafePath, legacyAiRoute } from "@/lib/aiPages";
 import type { Role } from "@/lib/auth";
+import { isLegalSourceItem, normCopilotLegal, type CopilotLegal } from "@/lib/services/aiLegal";
 
 export const COPILOT_CLIENT_SURFACES = [
   "client_dashboard",
@@ -240,6 +241,10 @@ export type CopilotReply = {
   providerError: string;
   limited: boolean;
   partial: boolean;
+  // The legal route's source cards and verification (§12); null otherwise.
+  legal: CopilotLegal | null;
+  // false when the server says not to ask for a rating (feedback.ask).
+  askRating: boolean;
 };
 
 const LIMITED = new Set(["openai_text_fallback", "fallback", "local_navigation"]);
@@ -308,6 +313,7 @@ export function normCopilotReply(raw: unknown, requestId: string, sessionId: str
       })
       .filter((a) => a.id && (a.title || a.content)),
     sources: asArr(d.sources)
+      .filter((x) => !isLegalSourceItem(x))
       .map((x) => {
         const s = asDict(x);
         return { type: asStr(s.type ?? s.kind), id: asStr(s.id ?? s.page_id), title: asStr(s.title ?? s.label ?? s.name), route: asStr(s.route ?? s.url) };
@@ -318,6 +324,8 @@ export function normCopilotReply(raw: unknown, requestId: string, sessionId: str
     providerError: asStr(meta.provider_error),
     limited: isLimitedProvider(provider),
     partial: toolResults.some((t) => !t.ok),
+    legal: normCopilotLegal(d),
+    askRating: asDict(d.feedback).ask !== false,
   };
 }
 
@@ -353,8 +361,9 @@ export type CopilotAskInput = {
   timeoutMs?: number;
 };
 
-export async function askCopilotFull(input: CopilotAskInput, signal?: AbortSignal): Promise<CopilotReply> {
-  const requestId = input.requestId || newCopilotId();
+// The AiAssistantRequest body (§3.2), the same for the JSON and the
+// streamed endpoint.
+export function copilotAskBody(input: CopilotAskInput, requestId: string): Dict {
   const type = input.entity?.id ? copilotEntityType(input.entity.type) : null;
   const body: Dict = {
     message: input.message,
@@ -368,6 +377,12 @@ export async function askCopilotFull(input: CopilotAskInput, signal?: AbortSigna
     current_page: { route: input.page.route, page_id: input.page.pageId, title: input.page.title, context: sanitizeCopilotContext(input.page.context) },
   };
   if (type === "secure_chat" && input.entity) body.room_id = input.entity.id;
+  return body;
+}
+
+export async function askCopilotFull(input: CopilotAskInput, signal?: AbortSignal): Promise<CopilotReply> {
+  const requestId = input.requestId || newCopilotId();
+  const body = copilotAskBody(input, requestId);
   const raw = await withTimeout(
     (s) => http("/api/ai/assistant", { method: "POST", body: JSON.stringify(body), signal: s }),
     signal,

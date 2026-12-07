@@ -1,0 +1,10 @@
+/* The AI agent's ring card (AgentCallHost.tsx): the incoming-call card's
+   look (.incall, app/globals.css), a little wider for the agent's sentence;
+   on phones the buttons go under the text so the title stays on one line. */
+.agring{width:min(440px,94vw)}
+.agring .incall__m span{overflow-wrap:anywhere}
+@media (max-width:480px){
+  .agring .incall__card{flex-wrap:wrap}
+  .agring .incall__m{flex:1 1 calc(100% - 62px)}
+  .agring .incall__act{width:100%;justify-content:flex-end}
+}

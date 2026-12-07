@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { readReferral } from "@/lib/referral";
 import { takeReturnTo } from "@/lib/returnTo";
 import { useAuth, hasAdminAccess, type Session } from "@/lib/auth";
-import { ApiError, errDetail, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
+import { ApiError, errDetail, isAccountClosed, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import type { TwoFactorChallenge } from "@/lib/services/backend";
 import { OTP_RESEND_SEC, useOtpTimer } from "@/lib/useOtpTimer";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -255,6 +255,8 @@ export default function LoginForm() {
         bannerFail(tc("offline"));
       } else if (serverFailed(e)) {
         bannerFail(tv("serverError"));
+      } else if (isAccountClosed(e)) {
+        bannerFail(t("accountClosed"));
       } else {
         // Wrong phone / password: from the 3rd miss in a row pause locally
         // (5, 10, 20, 40, 60 s) instead of letting the server's limit trip.
@@ -486,6 +488,8 @@ export default function LoginForm() {
         <div className="cform" style={{ maxWidth: "none", marginTop: 20 }}>
           {authNotice === "sessionExpired" ? (
             <InlineAlert tone="warn" compact>{t("sessionExpired")}</InlineAlert>
+          ) : authNotice === "accountClosed" ? (
+            <InlineAlert tone="warn" compact>{t("accountClosed")}</InlineAlert>
           ) : authNotice === "loginRequired" ? (
             <InlineAlert tone="success" compact>{tr("verify.loginRequired")}</InlineAlert>
           ) : null}

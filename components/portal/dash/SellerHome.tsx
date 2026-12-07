@@ -64,6 +64,8 @@ import { useSellerCabinet } from "../SellerCabinet";
 import SellerDashboard from "../SellerDashboard";
 import OrderActions from "../OrderActions";
 import LicenseNudge from "../LicenseNudge";
+import OrgInvitations from "../OrgInvitations";
+import AgentApprovals from "../AgentApprovals";
 import { useLxHeader } from "../shell/lxHeader";
 
 // The advocate's and the lawyer's dashboard (reference/design-lexgo-1920/
@@ -190,6 +192,12 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
     <div className="lxs">
       {/* Shown only while the advocate's license still needs to be sent. */}
       {role === "advocate" ? <LicenseNudge /> : null}
+      {/* Waiting invitations to an organization (backend dc210de); nothing
+          when there are none. */}
+      {/* Not asked for at all where the role policy hides organizations. */}
+      {!hides(`${base}/organization`) ? <OrgInvitations compact /> : null}
+      {/* What the AI agent waits to have approved (hidden while it is off). */}
+      {!hides(`${base}/assistant`) ? <AgentApprovals compact role={role} /> : null}
       {/* KPI row */}
       <div className="lxs-kpis">
         {/* No right to answer orders (cabinet available_actions.accept_orders

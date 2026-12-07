@@ -12,6 +12,7 @@ import "../globals.css";
 import { AuthProvider } from "@/lib/auth";
 import SessionExpiryWatcher from "@/components/auth/SessionExpiryWatcher";
 import IncomingCallWatcher from "@/components/portal/IncomingCallWatcher";
+import AgentCallHost from "@/components/portal/agent/AgentCallHost";
 import PaymentReturnWatcher from "@/components/portal/PaymentReturnWatcher";
 import ClickPaymentPrompt from "@/components/payments/ClickPaymentPrompt";
 import RemoteAssistHost from "@/components/remoteAssist/RemoteAssistHost";
@@ -33,6 +34,7 @@ import Toaster from "@/components/Toaster";
 import RoleNavHost, { RoleRouteGuard } from "@/components/RoleNavHost";
 import DeletionPendingHost from "@/components/account/DeletionPendingHost";
 import ConfirmHost from "@/components/ui/ConfirmDialog";
+import StepUpHost from "@/components/auth/StepUpHost";
 import GuideHost from "@/components/guide/GuideHost";
 import OnboardingHost from "@/components/onboarding/OnboardingHost";
 import AiRuntimeHost from "@/components/guide/AiRuntimeHost";
@@ -123,6 +125,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <ChromeGate>
               <SessionExpiryWatcher />
               <IncomingCallWatcher />
+              <AgentCallHost />
               <RemoteAssistHost />
               <LiveOfficeHeartbeat />
               <PaymentReturnWatcher />
@@ -143,6 +146,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <NavProgress />
             <Toaster />
             <ConfirmHost />
+            <StepUpHost />
             <ChromeGate>
               <GuideHost />
               <OnboardingHost />

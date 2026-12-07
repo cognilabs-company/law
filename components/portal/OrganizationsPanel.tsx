@@ -21,6 +21,7 @@ import Modal from "@/components/admin/Modal";
 import { IconBriefcase, IconBuilding, IconChartBar, IconPlus, IconUsers } from "@/components/icons";
 import { aiId } from "@/lib/ai/ids";
 import { useAiModal } from "@/lib/ai/registry";
+import OrgInvitations from "./OrgInvitations";
 
 export default function OrganizationsPanel() {
   const t = useTranslations("portal.org");
@@ -81,8 +82,9 @@ export default function OrganizationsPanel() {
     setMBusy(true);
     const org = membersOrg;
     const nid = `org-member-${org.id}`;
+    let added: OrgMember | null = null;
     try {
-      await addOrgMember(org.id, { user_id: uid, title: title.trim() });
+      added = await addOrgMember(org.id, { user_id: uid, title: title.trim() });
     } catch (err) {
       if (isForbidden(err)) setAddDenied((s) => new Set(s).add(org.id));
       notify.error(t("memberAddFailed"), { id: nid, error: err });
@@ -91,7 +93,8 @@ export default function OrganizationsPanel() {
     }
     setUid("");
     setTitle("");
-    notify.success(t("memberAdded"), { id: nid, body: org.name || undefined });
+    // Since backend dc210de another person is only invited until they accept.
+    notify.success(added?.status === "invited" ? t("memberInvited") : t("memberAdded"), { id: nid, body: added?.status === "invited" ? t("memberInvitedBody") : org.name || undefined });
     try {
       setMembers(await listOrgMembers(org.id));
     } catch (err) {
@@ -102,6 +105,8 @@ export default function OrganizationsPanel() {
   }
 
   return (
+    <>
+    <OrgInvitations onAccepted={reload} />
     <div
       className="ppanel"
       data-ai-target={mine.length ? undefined : "organization:list"}
@@ -249,5 +254,6 @@ export default function OrganizationsPanel() {
         )}
       </Modal>
     </div>
+    </>
   );
 }

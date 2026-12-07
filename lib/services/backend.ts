@@ -21,6 +21,7 @@ import { applyCategoryOverrides, categoryOverridesFrom, sellablePlans } from "@/
 import { stripContacts } from "@/lib/contactGuard";
 import { clickPaymentOf, type ClickPayment } from "./clickCheckout";
 import { deviceIdentity } from "@/lib/device";
+import { normDirectionPath, type DirectionStep } from "./urgentDirections";
 
 // ── Auth ──────────────────────────────────────────────────────────
 export type BackendRole =
@@ -3331,14 +3332,19 @@ function normOrg(v: unknown): Organization {
     ownerUserId: asStr(d.owner_user_id),
   };
 }
-export type OrgMember = { id: string; userId: string; title: string; status: string };
+export type OrgMember = { id: string; userId: string; title: string; status: string; organizationId: string; organizationName: string; createdAt: string };
 function normMember(v: unknown): OrgMember {
   const d = asDict(v);
+  const org = asDict(d.organization);
   return {
     id: asStr(d.id),
     userId: asStr(d.user_id),
     title: asStr(d.title),
     status: asStr(d.status),
+    organizationId: asStr(d.organization_id ?? org.id),
+    // OrganizationMemberOut carries no name today; read it if it ever does.
+    organizationName: asStr(d.organization_name ?? org.name),
+    createdAt: asStr(d.created_at),
   };
 }
 export async function listOrganizations(): Promise<Organization[]> {
@@ -3356,6 +3362,23 @@ export async function createOrganization(input: {
 }
 export async function listOrgMembers(orgId: string): Promise<OrgMember[]> {
   return listFrom(await http(`/organizations/${orgId}/members`), "members", "items", "data").map(normMember);
+}
+// Organization invitations (backend dc210de, handoff 2026-12-06 §17.2 item
+// 4): adding someone else now creates a member with status "invited" that
+// turns "active" only when that person accepts. There is no push for the
+// invitee, so the app reads its own invitations when it opens.
+export async function listMyOrgInvitations(signal?: AbortSignal): Promise<OrgMember[]> {
+  return listFrom(await http("/organizations/invitations/mine", { signal }), "items", "data", "invitations")
+    .map(normMember)
+    .filter((m) => m.organizationId && (!m.status || m.status === "invited"));
+}
+const memberPath = (orgId: string, userId: string, act: "accept" | "decline") =>
+  `/organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}/${act}`;
+export async function acceptOrgInvitation(orgId: string, userId: string): Promise<OrgMember> {
+  return normMember(await http(memberPath(orgId, userId, "accept"), { method: "POST" }));
+}
+export async function declineOrgInvitation(orgId: string, userId: string): Promise<OrgMember> {
+  return normMember(await http(memberPath(orgId, userId, "decline"), { method: "POST" }));
 }
 export async function addOrgMember(
   orgId: string,
@@ -7355,6 +7378,9 @@ export type WorkspaceFolder = {
   name: string;
   parentId?: string;
   caseId?: string;
+  // The client a folder belongs to, when the server says (the agent opens
+  // "that client's folder" by client id).
+  clientId?: string;
   status: string;
   starred: boolean;
   size: number;
@@ -7370,6 +7396,7 @@ function normFolder(v: unknown): WorkspaceFolder {
     name: asStr(d.name),
     parentId: asStr(d.parent_id) || undefined,
     caseId: asStr(d.case_id) || undefined,
+    clientId: asStr(d.client_id ?? d.client_user_id) || undefined,
     status: asStr(d.status),
     starred: Boolean(d.starred),
     size: asNum(d.size),
@@ -8416,6 +8443,11 @@ export type UrgentRequest = {
   region: string;
   need: string;
   directions: string[];
+  // The picked branch of the direction tree, root first.
+  directionPath: DirectionStep[];
+  // true while the client answered "Bilmayman" and an operator still has to
+  // classify the request.
+  directionUnknown: boolean;
   lawyerCount: number;
   amount: number;
   currency: string;
@@ -8512,7 +8544,12 @@ function normUrgentRequest(v: unknown): UrgentRequest {
     source: asStr(pick("source")),
     region: asStr(pick("region")),
     need: asStr(pick("need") ?? pick("description")),
-    directions: strs(pick("directions")),
+    // Since the direction tree (backend ea4f3b9) a record also carries
+    // direction_path [{key,title}]; its titles stand in when the old flat
+    // list is absent, so every screen that prints directions keeps working.
+    directions: strs(pick("directions")).length ? strs(pick("directions")) : normDirectionPath(pick("direction_path")).map((x) => x.title || x.key),
+    directionPath: normDirectionPath(pick("direction_path")),
+    directionUnknown: pick("direction_unknown") === true || pick("direction_needs_classification") === true,
     // The client's asked-for panel size comes back as `requested_lawyer_count`;
     // `lawyer_count` is only the request BODY's key and the record never
     // echoes it, so reading that alone left every panel showing "0 advocates".
@@ -8640,6 +8677,9 @@ export type UrgentRequestInput = {
   need: string;
   region?: string;
   directions?: string[];
+  // Root-to-leaf keys of GET /urgent-advokat/directions (required since
+  // backend ea4f3b9; see lib/services/urgentDirections.ts).
+  directionPath?: string[];
   lawyerCount?: number;
   files?: UrgentAttachmentInput[];
   voiceMessages?: UrgentAttachmentInput[];
@@ -8676,6 +8716,7 @@ export async function createUrgentRequest(input: UrgentRequestInput): Promise<Ur
   };
   if (input.region) body.region = input.region;
   if (input.directions?.length) body.directions = input.directions;
+  if (input.directionPath?.length) body.direction_path = input.directionPath;
   if (input.lawyerCount) body.lawyer_count = input.lawyerCount;
   const d = asDict(await http("/urgent-advokat/requests", { method: "POST", body: JSON.stringify(body) }));
   // The response carries the record at the top level AND repeats it under

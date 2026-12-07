@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth, requiresTwoFactor } from "@/lib/auth";
 import { start2fa, verify2fa, disable2fa, setupTotp, enableTotp, type TotpSetup } from "@/lib/services/backend";
-import { ApiError, errDetail, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
+import { ApiError, errDetail, isOffline, isOtpExpired, isRateLimited, isStepUpRequired, retryAfterSec } from "@/lib/http";
 import { OTP_RESEND_SEC, fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
@@ -23,6 +23,7 @@ export default function TwoFactorCard() {
   const t = useTranslations("portal.common.twofa");
   const tc = useTranslations("common");
   const tOtp = useTranslations("register.otp");
+  const tsu = useTranslations("common.stepUp");
   const { session, update } = useAuth();
   const uid = useId();
   const nid = "twofa";
@@ -70,6 +71,8 @@ export default function TwoFactorCard() {
       otp.issue(r.expiresAt);
       setStage("sms");
     } catch (e) {
+      // 428: the person closed the step-up dialog (components/auth/StepUpHost).
+      if (isStepUpRequired(e)) return void notify.warning(tsu("cancelled"), { id: nid });
       if (isRateLimited(e)) otp.cooldown(retryAfterSec(e, OTP_RESEND_SEC));
       notify.error(isRateLimited(e) ? rateMsg(e) : channelDown(e) ? tc("otpChannelUnavailable") : t("errStart"), { id: nid });
     } finally {
@@ -114,6 +117,7 @@ export default function TwoFactorCard() {
       setCode("");
       setStage("totp");
     } catch (e) {
+      if (isStepUpRequired(e)) return void notify.warning(tsu("cancelled"), { id: nid });
       notify.error(isRateLimited(e) ? rateMsg(e) : t("errStart"), { id: nid });
     } finally {
       setBusy(false);
@@ -134,7 +138,9 @@ export default function TwoFactorCard() {
       // The backend records "telegram" when the account has a linked bot chat.
       await finishEnable(session?.telegramLinked === false ? "sms" : "telegram");
     } catch (e) {
-      if (isRateLimited(e)) {
+      if (isStepUpRequired(e)) {
+        notify.warning(tsu("cancelled"), { id: nid });
+      } else if (isRateLimited(e)) {
         otp.block(retryAfterSec(e, OTP_RESEND_SEC));
         setCodeErr(rateMsg(e));
       } else if (isOtpExpired(e)) {
@@ -161,7 +167,8 @@ export default function TwoFactorCard() {
     } catch (e) {
       // As verifySms: unreachable (network / proxy 502) or a server failure is
       // not a wrong code.
-      if (isRateLimited(e)) setCodeErr(rateMsg(e));
+      if (isStepUpRequired(e)) notify.warning(tsu("cancelled"), { id: nid });
+      else if (isRateLimited(e)) setCodeErr(rateMsg(e));
       else if (isOffline(e)) notify.error(tc("offline"), { id: nid });
       else if (e instanceof ApiError && e.status >= 500) notify.error(t("errStart"), { id: nid });
       else setCodeErr(t("errVerify"));
@@ -179,6 +186,7 @@ export default function TwoFactorCard() {
       reset();
       notify.success(t("disabledMsg"), { id: nid });
     } catch (e) {
+      if (isStepUpRequired(e)) return void notify.warning(tsu("cancelled"), { id: nid });
       const msg =
         e instanceof ApiError && e.status === 403 ? t("mandatory") : isRateLimited(e) ? rateMsg(e) : t("errStart");
       notify.error(msg, { id: nid });
