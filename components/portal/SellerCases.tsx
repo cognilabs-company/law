@@ -1,21 +1,28 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { matchesSearch } from "@/lib/searchText";
 import { useLocale, useTranslations } from "next-intl";
 import { getMyCases, getLawyerClients, type BackendCase } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
 import CaseManageModal from "@/components/portal/CaseManageModal";
-import { IconFileText, IconMapPin, IconUser } from "@/components/icons";
+import { IconClose, IconFileText, IconMapPin, IconUser } from "@/components/icons";
 import { statusLabel } from "@/lib/labels";
 import { shortDateTime } from "@/lib/date";
+import { aiId, aiSeg } from "@/lib/ai/ids";
+import { useAiReveal } from "@/lib/guide/targets";
+import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters, useAgentSelection } from "@/lib/agent/selection";
+
+const ITEM_AI = "advocate.cases.item";
 
 // Seller-side cases (lawyer / advocate). Shows the client's name as the
 // primary label — never a raw case id/number. ?q= (the cabinet header's
-// search) narrows the list.
+// search) narrows the list; an agent link may add ?client= (a chip) and
+// ?case= (opens that case).
 export default function SellerCases({ ns }: { ns: string }) {
   return (
     <Suspense>
@@ -35,6 +42,15 @@ function CasesList({ ns }: { ns: string }) {
   const cases = useResource<BackendCase>(getMyCases, [reloadKey]);
   const clients = useResource(getLawyerClients, []);
   const [target, setTarget] = useState<(BackendCase & { clientName?: string }) | null>(null);
+  const router = useRouter();
+  const ta = useTranslations("agent");
+  const [agentClient, setAgentClient] = useState("");
+  const [pendingCase, setPendingCase] = useState("");
+  useAgentQuery(["case", "client"], (sp) => {
+    if (sp.has("client")) setAgentClient((sp.get("client") ?? "").trim());
+    const c = (sp.get("case") ?? "").trim();
+    if (c) setPendingCase(c);
+  });
 
   const nameById = useMemo(() => {
     const m = new Map<string, string>();
@@ -43,7 +59,44 @@ function CasesList({ ns }: { ns: string }) {
   }, [clients.data]);
 
   const clientName = (c: BackendCase) => (c.clientUserId ? nameById.get(c.clientUserId) : "") || "";
-  const shown = q ? cases.data.filter((c) => matchesSearch([clientName(c), c.title, c.caseType, c.caseNumber, c.nextAction].filter(Boolean).join(" "), q)) : cases.data;
+  const byClient = agentClient ? cases.data.filter((c) => c.clientUserId === agentClient) : cases.data;
+  const shown = q ? byClient.filter((c) => matchesSearch([clientName(c), c.title, c.caseType, c.caseNumber, c.nextAction].filter(Boolean).join(" "), q)) : byClient;
+  const clearClient = () => {
+    setAgentClient("");
+    dropAgentQuery(["client"]);
+  };
+  const closeCase = () => {
+    setTarget(null);
+    dropAgentQuery(["case"]);
+  };
+  // ?case= opens that case once the list is here.
+  useEffect(() => {
+    if (!pendingCase || cases.status === "loading") return;
+    const c = cases.data.find((x) => x.id === pendingCase);
+    const name = c?.clientUserId ? nameById.get(c.clientUserId) || "" : "";
+    /* eslint-disable react-hooks/set-state-in-effect -- applied once per agent link */
+    setPendingCase("");
+    if (!c) return;
+    setTarget({ ...c, clientName: name });
+    setAgentClient((cur) => (cur && cur !== c.clientUserId ? "" : cur));
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [pendingCase, cases.status, cases.data, nameById]);
+  // The agent wants a case the client filter or the search hides.
+  useAiReveal(/^advocate\.cases\.item\./, (id) => {
+    const s = id.split(".")[3] ?? "";
+    const c = cases.data.find((x) => aiSeg(x.id) === s);
+    if (!c || shown.includes(c)) return;
+    if (agentClient && c.clientUserId !== agentClient) clearClient();
+    if (q) {
+      const sp = new URLSearchParams(window.location.search);
+      sp.delete("q");
+      const rest = sp.toString();
+      router.replace(rest ? `${path}?${rest}` : path, { scroll: false });
+    }
+  });
+  useAgentSelection("case", target?.id);
+  useAgentFilters({ q, client: agentClient });
+  const clientLabel = agentClient && nameById.get(agentClient) ? ta("filter.client", { name: nameById.get(agentClient) ?? "" }) : ta("filter.clientAny");
   const emptyTitle = t.has("empty") ? t("empty") : t("emptyTitle");
 
   return (
@@ -52,6 +105,17 @@ function CasesList({ ns }: { ns: string }) {
         <b>{t("title")}</b>
         <span className="advmuted">{t("count", { n: shown.length })}</span>
       </div>
+      {agentClient ? (
+        <div className="agt-chips" role="group" aria-label={ta("filter.label")} data-ai-id="advocate.cases.agent-filters">
+          <span className="agt-chip">
+            <IconUser aria-hidden="true" />
+            <span>{clientLabel}</span>
+            <button type="button" onClick={clearClient} aria-label={`${ta("filter.clear")}: ${clientLabel}`} title={ta("filter.clear")}>
+              <IconClose aria-hidden="true" />
+            </button>
+          </span>
+        </div>
+      ) : null}
       {q ? (
         <p className="advmuted">
           {tx("findSeller", { q })} · <Link href={path}>{tx("clear")}</Link>
@@ -68,7 +132,7 @@ function CasesList({ ns }: { ns: string }) {
             const primary = name || c.caseType || c.title || t("title");
             const meta = [name ? c.caseType : "", statusLabel(tcm, c.stage), c.nextAction, c.deadlineAt ? shortDateTime(c.deadlineAt, locale) : ""].filter(Boolean).join(" · ");
             return (
-              <button className="pcase pcase--btn" key={c.id} type="button" onClick={() => setTarget({ ...c, clientName: name })}>
+              <button className="pcase pcase--btn" key={c.id} type="button" onClick={() => setTarget({ ...c, clientName: name })} data-ai-id={c.id ? aiId(ITEM_AI, c.id) : undefined}>
                 <div className="pcase__h">
                   <span className="pcase__client">
                     <IconUser />
@@ -88,7 +152,7 @@ function CasesList({ ns }: { ns: string }) {
         </div>
       )}
 
-      <CaseManageModal target={target} onClose={() => setTarget(null)} onSaved={() => setReloadKey((k) => k + 1)} />
+      <CaseManageModal target={target} onClose={closeCase} onSaved={() => setReloadKey((k) => k + 1)} />
     </div>
   );
 }

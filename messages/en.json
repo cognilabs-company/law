@@ -8780,7 +8780,7 @@
     "status": {"pending": "New", "active": "Active", "completed": "Completed", "cancelled": "Cancelled", "in_progress": "In progress", "paid": "Paid", "unpaid": "Unpaid", "refunded": "Refunded", "todo": "To do", "doing": "In progress", "review": "In review", "done": "Done", "blocked": "Blocked"},
     "results": "{n} results",
     "tour": {"label": "Agent walkthrough", "step": "Step {n} of {total}", "close": "Close", "missing": "This spot is not on the screen. Go on to the next step.", "back": "Back", "next": "Next", "done": "Done"},
-    "filter": {"label": "Agent filter", "today": "Today", "yesterday": "Yesterday", "week": "This week", "month": "This month", "range": "{from} – {to}", "day": "{date}", "clear": "Remove the filter", "client": "Client: {name}", "clientAny": "Selected client", "payment": "Payment: {status}", "type": "Type: {type}"},
+    "filter": {"label": "Agent filter", "today": "Today", "yesterday": "Yesterday", "week": "This week", "month": "This month", "range": "{from} – {to}", "day": "{date}", "clear": "Remove the filter", "client": "Client: {name}", "clientAny": "Selected client", "payment": "Payment: {status}", "type": "Type: {type}", "case": "Case: {name}", "caseAny": "Selected case"},
     "prefill": "Prepared by the agent: check it and save.",
     "doc": {"at": "Where the agent pointed: page {page}", "range": "The passage the agent pointed to"}
   },

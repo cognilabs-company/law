@@ -8786,7 +8786,7 @@
     "status": {"pending": "Yangi", "active": "Faol", "completed": "Yakunlangan", "cancelled": "Bekor qilingan", "in_progress": "Jarayonda", "paid": "To'langan", "unpaid": "To'lanmagan", "refunded": "Qaytarilgan", "todo": "Bajarilishi kerak", "doing": "Jarayonda", "review": "Tekshiruvda", "done": "Bajarildi", "blocked": "To'xtab qolgan"},
     "results": "{n} ta natija",
     "tour": {"label": "Agent ko'rsatmasi", "step": "{n}-qadam / {total}", "close": "Yopish", "missing": "Bu joy ekranda topilmadi. Keyingi qadamga o'ting.", "back": "Orqaga", "next": "Keyingi", "done": "Tayyor"},
-    "filter": {"label": "Agent filtri", "today": "Bugun", "yesterday": "Kecha", "week": "Shu hafta", "month": "Shu oy", "range": "{from} – {to}", "day": "{date}", "clear": "Filtrni olib tashlash", "client": "Mijoz: {name}", "clientAny": "Tanlangan mijoz", "payment": "To'lov: {status}", "type": "Turi: {type}"},
+    "filter": {"label": "Agent filtri", "today": "Bugun", "yesterday": "Kecha", "week": "Shu hafta", "month": "Shu oy", "range": "{from} – {to}", "day": "{date}", "clear": "Filtrni olib tashlash", "client": "Mijoz: {name}", "clientAny": "Tanlangan mijoz", "payment": "To'lov: {status}", "type": "Turi: {type}", "case": "Ish: {name}", "caseAny": "Tanlangan ish"},
     "prefill": "Agent tayyorladi, tekshirib saqlang.",
     "doc": {"at": "Agent ko'rsatgan joy: {page}-sahifa", "range": "Agent ko'rsatgan parcha"}
   },

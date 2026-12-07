@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { shortDateTime, monthTitle, weekdays, fmtDate } from "@/lib/date";
 import {
@@ -22,6 +22,11 @@ import "@/components/portal/dash/seller1920.css";
 import "@/components/portal/pdf1920.css";
 import { useResource } from "@/lib/useResource";
 import { useAiReveal } from "@/lib/guide/targets";
+import { aiId, aiSeg } from "@/lib/ai/ids";
+import { useAiField } from "@/lib/ai/registry";
+import { calendarParams, isYmd } from "@/lib/agent/params";
+import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters } from "@/lib/agent/selection";
 import { Skeleton, EmptyState, ErrorState } from "./DataState";
 import { notify } from "@/lib/toast";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
@@ -29,7 +34,7 @@ import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
-import { IconCalendar, IconPlus, IconClock, IconMapPin, IconClose, IconBell, IconDownload, IconChevronLeft, IconChevronRight, IconCheck, IconClipboardCheck } from "@/components/icons";
+import { IconCalendar, IconPlus, IconClock, IconMapPin, IconClose, IconBell, IconDownload, IconChevronLeft, IconChevronRight, IconCheck, IconClipboardCheck, IconBriefcase } from "@/components/icons";
 
 // GM T1B-04: court hearing, investigative action, meeting, filing deadline, appeal deadline.
 const TYPES = ["hearing", "investigative", "meeting", "filing_deadline", "appeal_deadline"] as const;
@@ -44,8 +49,23 @@ type Item = CalendarEvent & { task?: WorkTask };
 const taskItem = (tk: WorkTask): Item | null =>
   tk.dueDate ? ({ id: `task-${tk.id}`, type: "task", title: tk.title, startsAt: tk.dueDate, task: tk } as unknown as Item) : null;
 
+const caseOf = (it: Item) => (it.task ? it.task.caseId : it.caseId) ?? "";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
+// Monday of the week a "YYYY-MM-DD" day falls in.
+function mondayOf(k: string): string {
+  const [y, m, d] = k.split("-").map((x) => parseInt(x, 10));
+  const x = new Date(y, m - 1, d);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return iso(x.getFullYear(), x.getMonth(), x.getDate());
+}
+
+// Query parameters an agent link may carry (?day=&date_from=&date_to=&case=&focus=).
+const AGENT_KEYS = ["day", "date_from", "date_to", "case", "focus"] as const;
+const EVENT_AI = "advocate.calendar.event";
+const MODES = ["month", "week", "list"] as const;
+type Mode = (typeof MODES)[number];
 // Local calendar day of an ISO timestamp ("YYYY-MM-DD").
 function dayKey(ts: string): string {
   const d = new Date(ts);
@@ -83,6 +103,7 @@ export default function CalendarPanel({ ns }: { ns: string }) {
   const res = useResource<CalendarEvent>(() => listCalendarEvents(), [reloadKey]);
   const tasks = useResource<WorkTask>(() => listMyTasks(), [reloadKey]);
   const tt = useTranslations("portal.tasks");
+  const ta = useTranslations("agent");
   const reload = () => setReloadKey((k) => k + 1);
 
   const now = new Date();
@@ -90,7 +111,11 @@ export default function CalendarPanel({ ns }: { ns: string }) {
   const [vy, setVy] = useState(now.getFullYear());
   const [vm, setVm] = useState(now.getMonth());
   const [sel, setSel] = useState(todayKey);
-  const [mode, setMode] = useState<"month" | "week" | "list">("month");
+  const [mode, setMode] = useState<Mode>("month");
+  // Agent link state, local only: the case filter, and an event to bring on
+  // screen once the lists are here.
+  const [agentCase, setAgentCase] = useState("");
+  const [focusId, setFocusId] = useState("");
   const [kindAdd, setKindAdd] = useState<"event" | "task">("event");
   const [priority, setPriority] = useState<string>("medium");
   useAiReveal(/^calendar:(month|agenda)$/, () => setMode("month"));
@@ -116,10 +141,11 @@ export default function CalendarPanel({ ns }: { ns: string }) {
   const [icalBusy, setIcalBusy] = useState<string | null>(null);
 
   // Events and open tasks with a due date, grouped by local day, by time.
-  const items = useMemo<Item[]>(
+  const allItems = useMemo<Item[]>(
     () => [...res.data, ...(tasks.status === "ready" ? tasks.data.filter((tk) => tk.status !== "done").map(taskItem).filter((x): x is Item => !!x) : [])],
     [res.data, tasks.status, tasks.data],
   );
+  const items = useMemo(() => (agentCase ? allItems.filter((it) => caseOf(it) === agentCase) : allItems), [allItems, agentCase]);
   const byDay = useMemo(() => {
     const m = new Map<string, Item[]>();
     const sorted = [...items].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -169,6 +195,70 @@ export default function CalendarPanel({ ns }: { ns: string }) {
     if (m > 11) { m = 0; y += 1; }
     setVm(m); setVy(y);
   }
+  function showDay(k: string) {
+    const [y, m] = k.split("-").map((x) => parseInt(x, 10));
+    setSel(k);
+    setVy(y);
+    setVm(m - 1);
+  }
+  const clearCase = () => {
+    setAgentCase("");
+    dropAgentQuery(["case"]);
+  };
+
+  // An agent link: the day (or the range: one day, one week, else the month
+  // of its first day), the case filter and the event to show, applied once.
+  useAgentQuery(AGENT_KEYS, (sp) => {
+    const p = calendarParams(sp);
+    const from = p.day || p.range?.from || "";
+    if (from) {
+      showDay(from);
+      if (p.day || !p.range || p.range.from === p.range.to) setMode((m) => (m === "list" ? "month" : m));
+      else setMode(mondayOf(p.range.from) === mondayOf(p.range.to) ? "week" : "month");
+    }
+    if (sp.has("case")) setAgentCase(p.case);
+    if (p.focus) setFocusId(p.focus);
+  });
+  const loaded = res.status !== "loading" && tasks.status !== "loading";
+  useEffect(() => {
+    if (!focusId || !loaded) return;
+    const hit = allItems.find((it) => aiSeg(it.id) === aiSeg(focusId));
+    /* eslint-disable react-hooks/set-state-in-effect -- applied once per agent link */
+    setFocusId("");
+    if (!hit) return;
+    const k = dayKey(hit.startsAt);
+    const [y, m] = k.split("-").map((x) => parseInt(x, 10));
+    setSel(k);
+    setVy(y);
+    setVm(m - 1);
+    setAgentCase((c) => (c && c !== caseOf(hit) ? "" : c));
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [focusId, loaded, allItems]);
+  // The agent wants an event that is not on screen: open its day.
+  useAiReveal(/^advocate\.calendar\.event\./, (id) => {
+    const s = id.slice(EVENT_AI.length + 1);
+    const hit = allItems.find((it) => aiSeg(it.id) === s);
+    if (!hit) return;
+    if (agentCase && caseOf(hit) !== agentCase) clearCase();
+    if (mode !== "list") showDay(dayKey(hit.startsAt));
+  });
+  useAiField("advocate.calendar.mode", {
+    get: () => mode,
+    set: (v) => {
+      const m = v.trim().toLowerCase();
+      if ((MODES as readonly string[]).includes(m)) setMode(m as Mode);
+    },
+  });
+  useAiField("advocate.calendar.day", {
+    get: () => sel,
+    set: (v) => {
+      if (isYmd(v.trim())) showDay(v.trim());
+    },
+  });
+  useAgentFilters({ mode: mode === "month" ? "" : mode, day: sel === todayKey ? "" : sel, case: agentCase });
+  const caseName = agentCase ? tasks.data.find((tk) => tk.caseId === agentCase && tk.caseTitle)?.caseTitle || "" : "";
+  const caseLabel = caseName && ta.has("filter.case") ? ta("filter.case", { name: caseName }) : ta.has("filter.caseAny") ? ta("filter.caseAny") : ta("filter.label");
+
   function goToday() { setVy(now.getFullYear()); setVm(now.getMonth()); setSel(todayKey); }
   function openAdd(day?: string, kind: "event" | "task" = "event") {
     if (day) setDate(day);
@@ -289,7 +379,7 @@ export default function CalendarPanel({ ns }: { ns: string }) {
   const selEvents = byDay.get(sel) ?? [];
 
   const taskRow = (it: Item, withDate: boolean) => (
-    <div className="calev calev--task" key={it.id}>
+    <div className="calev calev--task" key={it.id} data-ai-id={aiId(EVENT_AI, it.id)}>
       <span className="calev__type calev__type--task">{tc("task")}</span>
       <div className="calev__m">
         <b>{it.title}</b>
@@ -310,7 +400,7 @@ export default function CalendarPanel({ ns }: { ns: string }) {
     </div>
   );
   const eventRow = (ev: Item, withDate: boolean) => ev.task ? taskRow(ev, withDate) : (
-    <div className={`calev calev--${ev.type}`} key={ev.id}>
+    <div className={`calev calev--${ev.type}`} key={ev.id} data-ai-id={aiId(EVENT_AI, ev.id)}>
       <span className={`calev__type calev__type--${ev.type}`}>{typeLabel(ev.type)}</span>
       <div className="calev__m">
         <b>{ev.title}</b>
@@ -390,6 +480,17 @@ export default function CalendarPanel({ ns }: { ns: string }) {
               {t("add")}
             </button>
           </div>
+          {agentCase ? (
+            <div className="agt-chips" role="group" aria-label={ta("filter.label")} data-ai-id="advocate.calendar.agent-filters">
+              <span className="agt-chip">
+                <IconBriefcase aria-hidden="true" />
+                <span>{caseLabel}</span>
+                <button type="button" onClick={clearCase} aria-label={`${ta("filter.clear")}: ${caseLabel}`} title={ta("filter.clear")}>
+                  <IconClose aria-hidden="true" />
+                </button>
+              </span>
+            </div>
+          ) : null}
           {res.status === "loading" ? (
             <Skeleton rows={3} />
           ) : res.status === "error" ? (
