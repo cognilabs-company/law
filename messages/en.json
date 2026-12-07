@@ -12421,12 +12421,18 @@
       "risk": {
         "draft": "Internal draft",
         "external": "Affects the client",
-        "other": "Action"
+        "other": "Action",
+        "high": "Important action",
+        "medium": "Medium risk",
+        "low": "Internal action"
       },
       "type": {
         "agent_artifact_save": "Save a draft",
         "agent_lawyer_draft_confirm": "Confirm a draft",
-        "agent_client_message_send": "Send a message to the client"
+        "agent_client_message_send": "Send a message to the client",
+        "agent_task_create": "Create a task",
+        "agent_task_set_status": "Change task status",
+        "agent_reminder_schedule": "Set a reminder"
       },
       "field": {
         "title": "Title",
@@ -12436,7 +12442,11 @@
         "action_type": "Type",
         "entity_type": "Section",
         "entity_id": "Related ID",
-        "draft_id": "Draft ID"
+        "draft_id": "Draft ID",
+        "text": "Text",
+        "amount": "Amount",
+        "due_at": "Due",
+        "order_id": "Order"
       },
       "until": "until {time}",
       "expired": "Expired",
@@ -12461,7 +12471,11 @@
         "gone": "Request not found — the list was refreshed"
       },
       "error": "Could not save your answer. Please try again.",
-      "all": "See all ({n})"
+      "all": "See all ({n})",
+      "confirmCarefulTitle": "Approve an important action?",
+      "confirmCarefulText": "This action involves money or documents. Have you checked the details above?",
+      "confirmCarefulOk": "Yes, approve",
+      "lookFirst": "Look through the details first, then press Approve again."
     },
     "stats": {
       "activeCases": "Active cases",

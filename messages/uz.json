@@ -12427,12 +12427,18 @@
       "risk": {
         "draft": "Ichki qoralama",
         "external": "Mijozga ta'sir qiladi",
-        "other": "Amal"
+        "other": "Amal",
+        "high": "Muhim amal",
+        "medium": "O'rta xavf",
+        "low": "Ichki amal"
       },
       "type": {
         "agent_artifact_save": "Qoralamani saqlash",
         "agent_lawyer_draft_confirm": "Qoralamani tasdiqlash",
-        "agent_client_message_send": "Mijozga xabar yuborish"
+        "agent_client_message_send": "Mijozga xabar yuborish",
+        "agent_task_create": "Vazifa yaratish",
+        "agent_task_set_status": "Vazifa holatini o'zgartirish",
+        "agent_reminder_schedule": "Eslatma qo'yish"
       },
       "field": {
         "title": "Sarlavha",
@@ -12442,7 +12448,11 @@
         "action_type": "Turi",
         "entity_type": "Bo'lim",
         "entity_id": "Bog'liq ID",
-        "draft_id": "Qoralama ID"
+        "draft_id": "Qoralama ID",
+        "text": "Matn",
+        "amount": "Summa",
+        "due_at": "Muddat",
+        "order_id": "Buyurtma"
       },
       "until": "{time} gacha",
       "expired": "Muddati o'tgan",
@@ -12467,7 +12477,11 @@
         "gone": "So'rov topilmadi — ro'yxat yangilandi"
       },
       "error": "Javobni saqlab bo'lmadi. Qayta urinib ko'ring.",
-      "all": "Barchasini ko'rish ({n})"
+      "all": "Barchasini ko'rish ({n})",
+      "confirmCarefulTitle": "Muhim amalni tasdiqlaysizmi?",
+      "confirmCarefulText": "Bu amal pul yoki hujjatlarga taalluqli. Yuqoridagi tafsilotlarni tekshirdingizmi?",
+      "confirmCarefulOk": "Ha, tasdiqlash",
+      "lookFirst": "Avval tafsilotlarni ko'rib chiqing, keyin yana «Tasdiqlash»ni bosing."
     },
     "stats": {
       "activeCases": "Faol ishlar",

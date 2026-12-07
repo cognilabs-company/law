@@ -105,7 +105,9 @@ export type ApprovalConflict = "changed" | "expired" | "decided" | "gone" | "";
 export function approvalConflictOf(e: unknown): ApprovalConflict {
   if (!(e instanceof ApiError)) return "";
   const code = e.code ?? "";
-  if (code === "payload_hash_mismatch" || code === "approval_integrity_failed" || code === "action_forbidden") return "changed";
+  // payload_hash_required (422): the server now insists on the hash this
+  // copy did not carry — read the approval again and let the lawyer re-look.
+  if (code === "payload_hash_mismatch" || code === "payload_hash_required" || code === "payload_changed" || code === "approval_integrity_failed" || code === "action_forbidden" || code === "channel_not_allowed_for_risk") return "changed";
   if (code === "approval_expired") return "expired";
   if (code === "approval_already_decided" || code === "approval_already_executed") return "decided";
   if (code === "approval_not_found" || (e.status === 404 && !isRouteMissing(e))) return "gone";
@@ -122,4 +124,24 @@ export function approvalFields(a: Approval): { key: string; value: string }[] {
     out.push({ key: k, value: String(v) });
   }
   return out.slice(0, 12);
+}
+
+// Risk as the FINAL contract names it (low / medium / high), with the
+// handoff's older draft / external read the same way.
+export type RiskLevel = "high" | "medium" | "low" | "other";
+export function riskLevel(a: Pick<Approval, "risk">): RiskLevel {
+  const r = a.risk;
+  if (r === "high" || r === "external" || r === "critical") return "high";
+  if (r === "medium") return "medium";
+  if (r === "low" || r === "draft") return "low";
+  return "other";
+}
+
+// Anything with money or documents, and every high-risk action, is confirmed
+// once more on its own screen; the agent never approves by itself (§5, §11).
+const SENSITIVE = /(?:^|[._-])(?:amount|price|sum|fee|pay|payment|refund|payout|money|document|file|contract|attachment|invoice)s?(?:[._-]|$)/i;
+export function needsCarefulConfirm(a: Pick<Approval, "risk" | "actionType" | "payload">): boolean {
+  if (riskLevel(a) === "high") return true;
+  if (SENSITIVE.test(a.actionType)) return true;
+  return Object.entries(a.payload).some(([k, v]) => SENSITIVE.test(k) && v !== null && v !== "" && v !== 0 && v !== false);
 }

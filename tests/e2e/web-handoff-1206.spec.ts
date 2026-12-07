@@ -239,7 +239,7 @@ test("an advocate approves what the AI agent asked for, echoing its payload hash
   await page.goto("/uz/portal/advocate/assistant");
   const box = page.locator('[data-ai-id="agent.approvals"]');
   await expect(box).toContainText("Ish rejasini qoralama sifatida saqlash");
-  await box.getByRole("button", { name: "Tafsilotlar" }).click();
+  // The payload is open from the start (FINAL agent contract §5).
   await expect(box).toContainText("Hujjatlarni yig'ish");
   await expect(box).not.toContainText("x".repeat(64));
   await box.getByRole("button", { name: "Tasdiqlash" }).click();

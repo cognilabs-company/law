@@ -9,10 +9,10 @@
 .agap__ht span{color:var(--dk-txt-2, var(--gray));font-size:.88rem;line-height:1.4;overflow-wrap:anywhere}
 .agap__list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .agap__row{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:var(--dk-surface-2, #F2F6FC);min-width:0}
-.agap__row[data-risk="external"]{box-shadow:inset 3px 0 0 var(--dk-bd-warn, #f3c24f)}
+.agap__row[data-risk="high"]{box-shadow:inset 3px 0 0 var(--dk-bd-warn, #f3c24f)}
 .agap__tags{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0;font-size:.8rem}
 .agap__risk{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-weight:700;font-size:.74rem;line-height:1.5;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--line);color:var(--dk-txt-2, var(--gray))}
-.agap__risk--external{background:var(--dk-warn-bg, #fff8e6);box-shadow:inset 0 0 0 1px var(--dk-bd-warn, #f3dfa6);color:var(--dk-txt-warn, #8a5300)}
+.agap__risk--high{background:var(--dk-warn-bg, #fff8e6);box-shadow:inset 0 0 0 1px var(--dk-bd-warn, #f3dfa6);color:var(--dk-txt-warn, #8a5300)}
 .agap__type{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .agap__exp{color:var(--dk-txt-2, var(--gray))}
 .agap__exp.is-late{color:var(--dk-txt-err, #b42318);font-weight:700}
@@ -26,4 +26,8 @@
 .agap__acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .agap__all{justify-self:start;font-weight:700;font-size:.88rem;color:var(--dk-acc, var(--b600))}
 .agap--compact{margin-bottom:0}
+.agap__risk--medium{background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--b100, #DCE7FB);color:var(--dk-acc, var(--b600))}
+.agap__row.is-focus{box-shadow:inset 0 0 0 2px var(--dk-acc, var(--b600))}
+.agap__row.is-focus[data-risk="high"]{box-shadow:inset 3px 0 0 var(--dk-bd-warn, #f3c24f),inset 0 0 0 2px var(--dk-acc, var(--b600))}
+.agap__look{margin:0;font-size:.84rem;font-weight:600;color:var(--dk-txt-warn, #8a5300);overflow-wrap:anywhere}
 @media (max-width:420px){.agap{padding:14px}.agap__acts .btn{flex:1 1 0;justify-content:center}}

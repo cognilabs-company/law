@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
@@ -15,8 +15,11 @@ import {
   approveOutcomeOf,
   decideApproval,
   listPendingApprovals,
+  needsCarefulConfirm,
+  riskLevel,
   type Approval,
 } from "@/lib/services/agentApprovals";
+import { onApprovalFocus } from "@/lib/agentBus";
 import "./agentApprovals.css";
 
 const POLL_MS = 60_000;
@@ -25,8 +28,14 @@ const humanize = (k: string) => k.replace(/[._]+/g, " ").replace(/^\w/, (c) => c
 // What the lawyer's AI agent is waiting for (handoff 2026-12-06 §5.4): each
 // action is shown with its summary and payload and runs only after the
 // lawyer approves it here. Nothing renders while the agent is switched off,
-// for roles without an agent, or when nothing is waiting. There is no push
-// for new approvals, so the list is read again on focus and every minute.
+// for roles without an agent, or when nothing is waiting. The list is read
+// again on focus and every minute; an `agent.approval` push or the voice
+// session opens one approval directly (?approval=<id> or focusApproval()).
+//
+// FINAL contract §5/§11: the exact payload is on screen before Approve works
+// (open by default on the full page; on the compact dashboard the first press
+// opens it), and anything high-risk or touching money or documents is
+// confirmed once more. Nothing is ever approved automatically.
 export default function AgentApprovals({ compact = false, role }: { compact?: boolean; role: "advocate" | "lawyer" }) {
   const t = useTranslations("portal.agentApprovals");
   const tDraft = useTranslations("copilot.action.type");
@@ -38,7 +47,29 @@ export default function AgentApprovals({ compact = false, role }: { compact?: bo
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [nonce, setNonce] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [focus, setFocus] = useState("");
+  const [look, setLook] = useState("");
+  const scrolled = useRef("");
   const reload = useCallback(() => setNonce((n) => n + 1), []);
+
+  // ?approval=<id> from a notification, or the voice session asking.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("approval") ?? "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (fromUrl) setFocus(fromUrl);
+    return onApprovalFocus((id) => {
+      setFocus(id);
+      scrolled.current = "";
+      reload();
+    });
+  }, [reload]);
+
+  useEffect(() => {
+    if (!focus || scrolled.current === focus || !rows.some((r) => r.id === focus)) return;
+    scrolled.current = focus;
+    setOpen((m) => ({ ...m, [focus]: true }));
+    requestAnimationFrame(() => document.getElementById(`agap-${focus}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }, [focus, rows]);
 
   useEffect(() => {
     if (!me) return;
@@ -72,13 +103,29 @@ export default function AgentApprovals({ compact = false, role }: { compact?: bo
     };
   }, [me, reload]);
 
+  const isOpen = (a: Approval) => open[a.id] ?? (!compact || a.id === focus);
+
   async function decide(a: Approval, decision: "approve" | "reject") {
     if (busy) return;
-    // Something that reaches the client is confirmed once more.
-    if (decision === "approve" && a.risk === "external") {
-      const ok = await confirmDialog({ title: t("confirmTitle"), text: t("confirmText"), confirmLabel: t("confirmOk"), cancelLabel: t("cancel") });
+    // The exact payload is seen before anything is approved.
+    if (decision === "approve" && approvalFields(a).length && !isOpen(a)) {
+      setOpen((m) => ({ ...m, [a.id]: true }));
+      setLook(a.id);
+      return;
+    }
+    // Something that reaches the client, moves money or touches documents
+    // is confirmed once more.
+    if (decision === "approve" && needsCarefulConfirm(a)) {
+      const external = a.risk === "external" || /client|message|send/.test(a.actionType);
+      const ok = await confirmDialog({
+        title: external ? t("confirmTitle") : t("confirmCarefulTitle"),
+        text: external ? t("confirmText") : t("confirmCarefulText"),
+        confirmLabel: external ? t("confirmOk") : t("confirmCarefulOk"),
+        cancelLabel: t("cancel"),
+      });
       if (!ok) return;
     }
+    setLook("");
     setBusy(a.id);
     const nid = `agent-approval-${a.id}`;
     try {
@@ -125,22 +172,22 @@ export default function AgentApprovals({ compact = false, role }: { compact?: bo
         {shown.map((a) => {
           const expired = !!a.expiresAt && Date.parse(a.expiresAt) <= now;
           const fields = approvalFields(a);
-          const isOpen = !!open[a.id];
-          const risk = a.risk === "external" || a.risk === "draft" ? a.risk : "other";
+          const shown = isOpen(a);
+          const risk = riskLevel(a);
           return (
-            <li key={a.id} className="agap__row" data-risk={risk} data-ai-id={`agent.approval.${a.id}`}>
+            <li key={a.id} id={`agap-${a.id}`} className={`agap__row${a.id === focus ? " is-focus" : ""}`} data-risk={risk} data-ai-id={`agent.approval.${a.id}`}>
               <div className="agap__tags">
-                <span className={`agap__risk agap__risk--${risk}`}>{t(`risk.${risk}`)}</span>
+                <span className={`agap__risk agap__risk--${risk}`}>{t(`risk.${a.risk === "external" || a.risk === "draft" ? a.risk : risk}`)}</span>
                 <span className="agap__type">{typeLabel(a)}</span>
                 {a.expiresAt ? <span className={`agap__exp${expired ? " is-late" : ""}`}>{expired ? t("expired") : t("until", { time: timeOnly(a.expiresAt, locale) })}</span> : null}
               </div>
               <p className="agap__sum">{a.summary || typeLabel(a)}</p>
               {fields.length ? (
                 <>
-                  <button type="button" className="agap__more" aria-expanded={isOpen} aria-controls={`agap-f-${a.id}`} onClick={() => setOpen((m) => ({ ...m, [a.id]: !isOpen }))}>
-                    {isOpen ? t("hide") : t("details")}
+                  <button type="button" className="agap__more" aria-expanded={shown} aria-controls={`agap-f-${a.id}`} onClick={() => setOpen((m) => ({ ...m, [a.id]: !shown }))}>
+                    {shown ? t("hide") : t("details")}
                   </button>
-                  {isOpen ? (
+                  {shown ? (
                     <dl className="agap__fields" id={`agap-f-${a.id}`}>
                       {fields.map((f) => (
                         <div key={f.key}>
@@ -149,6 +196,11 @@ export default function AgentApprovals({ compact = false, role }: { compact?: bo
                         </div>
                       ))}
                     </dl>
+                  ) : null}
+                  {look === a.id ? (
+                    <p className="agap__look" role="status">
+                      {t("lookFirst")}
+                    </p>
                   ) : null}
                 </>
               ) : null}
