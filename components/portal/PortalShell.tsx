@@ -35,6 +35,7 @@ const LexGoRobot = dynamic(() => import("@/components/lexgo/robot/LexGoRobot"), 
 // with the shell would pull the AI client into the first paint of a cabinet
 // that may never open it.
 const AiSystemAssistant = dynamic(() => import("./AiSystemAssistant"), { ssr: false });
+const AgentHost = dynamic(() => import("@/components/agent/AgentHost"), { ssr: false });
 import { CabinetProvider, useCabinetLoader } from "./SellerCabinet";
 import { ADVOCATE_NAV, CLIENT_NAV, LAWYER_NAV, TITLE_ONLY, groupsFor, type NavItem } from "./portalNav";
 import { AccountMenu, HeaderSearch, LangSelect } from "./shell/LxHeaderTools";
@@ -53,6 +54,7 @@ import {
   IconClock,
 } from "../icons";
 import { can } from "@/lib/permissions";
+import { openAgent, useAgentOn } from "@/lib/agent/store";
 
 
 // While a seller (lawyer/advocate) is `pending` admin approval they can only
@@ -133,6 +135,7 @@ export default function PortalShell({
   // The system assistant's panel. Owned here rather than by the component so
   // the robot in the corner can open it.
   const [aiOpen, setAiOpen] = useState(false);
+  const agentOn = useAgentOn();
   useAiReveal(/^nav:/, () => {
     if (window.matchMedia("(max-width: 900px)").matches) setOpenPath(pathname);
   });
@@ -312,8 +315,12 @@ export default function PortalShell({
       ) : null}
       {/* The robot in the bottom-right corner opens the system assistant;
           below 900px the assistant shows its own launcher instead. */}
-      {fullscreen ? null : <LexGoRobot onRobotClick={() => setAiOpen(true)} />}
-      <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher={fullscreen ? "none" : "auto"} />
+      {/* For the agent pilot (LexGo Agent web guide §I) the same robot and
+          the same corner button open the global agent window instead; its
+          header leads on to the system assistant. One button either way. */}
+      {fullscreen ? null : <LexGoRobot onRobotClick={() => (agentOn ? (setAiOpen(false), openAgent()) : setAiOpen(true))} />}
+      <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher={fullscreen || agentOn ? "none" : "auto"} />
+      {role === "client" ? null : <AgentHost role={role} launcher={fullscreen ? "none" : "auto"} onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}
       <div className={`psb__scrim${open ? " on" : ""}`} onClick={() => setOpenPath(null)} />
       {fullscreen ? <div className="psb__hotzone" onMouseEnter={() => setPeek(true)} /> : null}
       <aside

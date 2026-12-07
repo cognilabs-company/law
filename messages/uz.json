@@ -8779,7 +8779,16 @@
       "selecting": "Tegishli moddalar tanlanmoqda",
       "writing": "Javob yozilmoqda",
       "verifying": "Javob manbalar bilan tekshirilmoqda"
-    }
+    },
+    "win": {"title": "AI agent", "badge": "Pilot", "tagline": "Topadi va ekranda ko'rsatadi", "open": "AI agentni ochish", "close": "Yopish", "newChat": "Yangi suhbat", "guide": "Yo'riqnoma yordamchisi", "hello": "Nima qilib beray?", "lead": "Fayl, buyurtma, mijoz yoki vazifani so'rang: topib beraman, xohlasangiz ekranda ochaman.", "uiOff": "Bu akkauntda agent faqat chatda javob beradi.", "try": "Masalan", "examples": {"orders": "Bugun tushgan buyurtmalarni ekranda ko'rsat", "file": "Kecha kelgan hujjatni topib ber", "plan": "Bugungi rejamni ko'rsat", "task": "Ertaga uchun vazifa tayyorla"}, "placeholder": "Agentga yozing…", "send": "Yuborish", "voice": "Ovozli suhbat", "thinking": "O'ylayapman…", "agent": "Agent", "retry": "Qayta urinish", "approval": "Agent tasdiqingizni kutmoqda.", "approvalOpen": "Ko'rib chiqish", "notFound": "Ekranda topilmadi", "note": "Agent hech narsani o'zi saqlamaydi yoki yubormaydi."},
+    "err": {"kill": "Agent vaqtincha o'chirilgan. Birozdan keyin urinib ko'ring.", "limit": "Bugungi agent limiti tugadi. Ertaga yana urinib ko'ring.", "invalid": "So'rovni yuborib bo'lmadi. Sahifani yangilab, qayta urinib ko'ring.", "offline": "Internet aloqasi yo'q. Qayta urinib ko'ring.", "generic": "Agent javob bera olmadi. Qayta urinib ko'ring."},
+    "card": {"kind": {"file": "Fayl", "order": "Buyurtma", "client": "Mijoz", "task": "Vazifa", "other": "Reja"}, "activeOrders": "{n} ta faol buyurtma", "due": "Muddat: {date}", "open": "Ochish", "openNamed": "Ekranda ochish: {name}", "sum": "so'm"},
+    "status": {"pending": "Yangi", "active": "Faol", "completed": "Yakunlangan", "cancelled": "Bekor qilingan", "in_progress": "Jarayonda", "paid": "To'langan", "unpaid": "To'lanmagan", "refunded": "Qaytarilgan", "todo": "Bajarilishi kerak", "doing": "Jarayonda", "review": "Tekshiruvda", "done": "Bajarildi", "blocked": "To'xtab qolgan"},
+    "results": "{n} ta natija",
+    "tour": {"label": "Agent ko'rsatmasi", "step": "{n}-qadam / {total}", "close": "Yopish", "missing": "Bu joy ekranda topilmadi. Keyingi qadamga o'ting.", "back": "Orqaga", "next": "Keyingi", "done": "Tayyor"},
+    "filter": {"label": "Agent filtri", "today": "Bugun", "yesterday": "Kecha", "week": "Shu hafta", "month": "Shu oy", "range": "{from} – {to}", "day": "{date}", "clear": "Filtrni olib tashlash", "client": "Mijoz: {name}", "clientAny": "Tanlangan mijoz", "payment": "To'lov: {status}", "type": "Turi: {type}"},
+    "prefill": "Agent tayyorladi, tekshirib saqlang.",
+    "doc": {"at": "Agent ko'rsatgan joy: {page}-sahifa", "range": "Agent ko'rsatgan parcha"}
   },
   "chatPage": {"badge":"Huquqiy AI","caps":{"cites": "Qonunga havolalar bilan", "private": "Shaxsiy ma'lumotlar yashiriladi", "always": "24/7 javob beradi"},"keys":{"send": "yuborish", "newline": "yangi qator"},"search":"Chatlarni qidirish","clear":"Tozalash","groups":{"today": "Bugun", "yesterday": "Kecha", "week": "Shu hafta", "older": "Oldinroq"},"chatsError":"Chatlar tarixini yuklab bo'lmadi.","retry":"Qayta urinish","loadError":"Suhbatni ochib bo‘lmadi","copy":"Nusxa olish","copied":"Nusxa olindi","noMatch":"Hech narsa topilmadi","loadingChats":"Chatlar yuklanmoqda…","toBottom":"Oxiriga","piiShort":"Shaxsiy ma’lumotlar (telefon, email, JShShIR, pasport) yuborishdan oldin yashiriladi.",
     "guestTotalLimit": "Mehmon uchun bepul savollar tugadi. Davom etish uchun ro'yxatdan o'ting.",

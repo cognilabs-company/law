@@ -8773,7 +8773,16 @@
       "selecting": "Selecting relevant articles",
       "writing": "Writing the answer",
       "verifying": "Checking the answer against sources"
-    }
+    },
+    "win": {"title": "AI agent", "badge": "Pilot", "tagline": "Finds things and shows them on screen", "open": "Open the AI agent", "close": "Close", "newChat": "New conversation", "guide": "Service guide assistant", "hello": "What can I do for you?", "lead": "Ask about a file, order, client or task: I will find it and, if you like, open it on screen.", "uiOff": "On this account the agent answers in the chat only.", "try": "For example", "examples": {"orders": "Show today's orders on screen", "file": "Find the document that came yesterday", "plan": "Show my plan for today", "task": "Prepare a task for tomorrow"}, "placeholder": "Write to the agent…", "send": "Send", "voice": "Voice conversation", "thinking": "Thinking…", "agent": "Agent", "retry": "Try again", "approval": "The agent is waiting for your approval.", "approvalOpen": "Review", "notFound": "Not found on screen", "note": "The agent never saves or sends anything by itself."},
+    "err": {"kill": "The agent is switched off for now. Please try again a bit later.", "limit": "Today's agent limit is used up. Please try again tomorrow.", "invalid": "The request could not be sent. Reload the page and try again.", "offline": "No internet connection. Please try again.", "generic": "The agent could not answer. Please try again."},
+    "card": {"kind": {"file": "File", "order": "Order", "client": "Client", "task": "Task", "other": "Plan"}, "activeOrders": "{n} active orders", "due": "Due: {date}", "open": "Open", "openNamed": "Open on screen: {name}", "sum": "UZS"},
+    "status": {"pending": "New", "active": "Active", "completed": "Completed", "cancelled": "Cancelled", "in_progress": "In progress", "paid": "Paid", "unpaid": "Unpaid", "refunded": "Refunded", "todo": "To do", "doing": "In progress", "review": "In review", "done": "Done", "blocked": "Blocked"},
+    "results": "{n} results",
+    "tour": {"label": "Agent walkthrough", "step": "Step {n} of {total}", "close": "Close", "missing": "This spot is not on the screen. Go on to the next step.", "back": "Back", "next": "Next", "done": "Done"},
+    "filter": {"label": "Agent filter", "today": "Today", "yesterday": "Yesterday", "week": "This week", "month": "This month", "range": "{from} – {to}", "day": "{date}", "clear": "Remove the filter", "client": "Client: {name}", "clientAny": "Selected client", "payment": "Payment: {status}", "type": "Type: {type}"},
+    "prefill": "Prepared by the agent: check it and save.",
+    "doc": {"at": "Where the agent pointed: page {page}", "range": "The passage the agent pointed to"}
   },
   "chatPage": {"badge":"Legal AI","caps":{"cites": "Answers cite the law", "private": "Personal data is masked", "always": "Answers 24/7"},"keys":{"send": "send", "newline": "new line"},"search":"Search chats","clear":"Clear","groups":{"today": "Today", "yesterday": "Yesterday", "week": "This week", "older": "Earlier"},"chatsError":"Couldn't load your chat history.","retry":"Try again","loadError":"Couldn't open this conversation","copy":"Copy","copied":"Copied","noMatch":"Nothing found","loadingChats":"Loading chats…","toBottom":"Jump to latest","piiShort":"Personal data (phone, email, PINFL, passport) is masked before it is sent.",
     "guestTotalLimit": "You've used all the free guest questions. Sign up to keep going.",

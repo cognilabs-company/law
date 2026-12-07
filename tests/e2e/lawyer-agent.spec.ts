@@ -225,7 +225,7 @@ test("talking to the agent: live text, an approval asked by voice, language swit
     if (m.type === "end") ws.send(JSON.stringify({ type: "call_summary", summary: "Bugungi muddat aytildi, bitta tasdiq kutilmoqda." }));
   });
   await page.locator('[data-ai-id="agent.voice.start"]').click();
-  await expect.poll(() => voice.sent[0]).toEqual({ type: "start", language: "uz" });
+  await expect.poll(() => voice.sent[0]).toEqual({ type: "start", language: "uz", format: "pcm_s16le", sample_rate: 16000, channels: 1 });
   const card = page.locator('[data-ai-id="agent.voice"]');
   await expect(card).toContainText("Bugungi muddatlarim qaysilar?");
   await expect(card).toContainText("soat 16:00 gacha da'vo arizasi");

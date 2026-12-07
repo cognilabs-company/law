@@ -115,6 +115,9 @@ export type VoiceEvent =
   | { kind: "error"; code: string; fatal: boolean; retryAfter: number | null }
   | { kind: "closed"; reason: string }
   | { kind: "pong" }
+  // The agent drives the screen (LexGo Agent web guide §E): sent once per
+  // turn, before the answer's audio.
+  | { kind: "ui_action"; raw: Record<string, unknown> }
   | { kind: "other"; type: string };
 
 const s = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
@@ -209,6 +212,8 @@ export function parseVoiceMessage(raw: string): VoiceEvent | null {
       return { kind: "closed", reason: s(d.reason) };
     case "pong":
       return { kind: "pong" };
+    case "ui_action":
+      return { kind: "ui_action", raw: d };
     default:
       return { kind: "other", type };
   }
@@ -250,7 +255,17 @@ export type VoiceSnapshot = {
   level: number; // 0..1 mic level for the meter
 };
 
-type Opts = { wsPath: string; language: VoiceLang; callId?: string; ttsRate?: number; onApproval?: (id: string) => void };
+type Opts = {
+  wsPath: string;
+  language: VoiceLang;
+  callId?: string;
+  ttsRate?: number;
+  onApproval?: (id: string) => void;
+  // The global agent window: `ui` + `ui_context` for `start`, and the
+  // screen actions the server sends back (LexGo Agent web guide §E).
+  ui?: () => Record<string, unknown> | null;
+  onUiAction?: (raw: Record<string, unknown>) => void;
+};
 
 const WORKLET = `class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor("lexgo-mic",P);`;
 
@@ -391,7 +406,7 @@ export class AgentVoiceSession {
     this.ws = sock;
     sock.onopen = () => {
       if (this.ws !== sock) return;
-      const start: Record<string, unknown> = { type: "start", language: this.snap.language };
+      const start: Record<string, unknown> = { type: "start", language: this.snap.language, format: "pcm_s16le", sample_rate: MIC_RATE, channels: 1, ...(this.opts.ui?.() ?? {}) };
       if (this.callId) start.call_attempt_id = this.callId;
       sock.send(JSON.stringify(start));
       clearInterval(this.ping);
@@ -507,7 +522,13 @@ export class AgentVoiceSession {
       case "callout_result":
         if (ev.next === "confirm_in_app" && ev.orderId) this.set({ orderToConfirm: ev.orderId });
         break;
+      case "ui_action":
+        this.opts.onUiAction?.(ev.raw);
+        break;
       case "error":
+        // ui_invalid, ui_context_invalid, ui_result_invalid,
+        // ui_action_not_found: soft, the conversation goes on.
+        if (/^ui_/.test(ev.code)) break;
         if (ev.code === "unauthorized" && !this.reauthed) {
           // The token ran out mid-session: the server closes; the close
           // handler refreshes the token once and comes back.
@@ -578,6 +599,30 @@ export class AgentVoiceSession {
 
   clearApproval() {
     this.set({ approval: null });
+  }
+
+  private sendJson(o: Record<string, unknown>): boolean {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    const text = JSON.stringify(o);
+    // The server's control message limit is 8 KB.
+    if (text.length > 8000) return false;
+    try {
+      ws.send(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // The visible screen or selection changed (§E).
+  sendUiContext(ctx: Record<string, unknown>): boolean {
+    return this.sendJson({ type: "ui_context", ...ctx });
+  }
+
+  // Only failures are reported; the agent speaks the follow-up note.
+  sendUiResult(actionId: string, status: "ok" | "failed", code = ""): boolean {
+    return this.sendJson(code ? { type: "ui_result", action_id: actionId, status, code } : { type: "ui_result", action_id: actionId, status });
   }
 
   stop() {
