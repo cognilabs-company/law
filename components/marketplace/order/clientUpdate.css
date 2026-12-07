@@ -1,0 +1,12 @@
+/* Client status update (ClientUpdatePanel.tsx): tone and language pickers,
+   then the draft the lawyer reads, edits and sends. */
+.cupd{min-width:0}
+.cupd__pick{display:grid;gap:10px;min-width:0}
+.cupd__row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
+.cupd__row > span{font-size:.86rem;font-weight:600;color:var(--sx-ink, var(--lx-ink));min-width:72px}
+.cupd__row .segs{max-width:100%}
+.cupd__draft{display:grid;gap:8px;min-width:0}
+.cupd__hint{margin:0;font-size:.8rem;line-height:1.45;color:var(--sx-muted, var(--lx-gray));overflow-wrap:anywhere}
+.cupd__acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.cupd__acts--start{justify-content:flex-start}
+@media (max-width:480px){.cupd__acts .sx-btn{flex:1 1 auto;justify-content:center}}

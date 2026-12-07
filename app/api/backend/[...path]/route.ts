@@ -18,7 +18,10 @@ async function proxy(
   const search = req.nextUrl.search || "";
   const target = `${BACKEND}/${(path || []).join("/")}${search}`;
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // The AI assistant streams Server-Sent Events (handoff 2026-12-06 §3);
+  // everything else is JSON.
+  const wantsStream = /text\/event-stream/.test(req.headers.get("accept") || "");
+  const headers: Record<string, string> = { Accept: wantsStream ? "text/event-stream" : "application/json" };
   const ct = req.headers.get("content-type");
   if (ct) headers["content-type"] = ct;
   const auth = req.headers.get("authorization");
@@ -68,6 +71,8 @@ async function proxy(
       headers,
       body,
       redirect: "manual",
+      // A closed stream (the person pressed stop) closes the upstream call.
+      ...(wantsStream ? { signal: req.signal } : {}),
     });
   } catch {
     return new Response(JSON.stringify({ error: "backend_unreachable" }), {
@@ -76,6 +81,17 @@ async function proxy(
     });
   }
 
+  // An event stream is passed through as it arrives, never buffered.
+  if (wantsStream && res.ok && res.body && /^text\/event-stream/i.test(res.headers.get("content-type") || "")) {
+    return new Response(res.body, {
+      status: res.status,
+      headers: {
+        "content-type": res.headers.get("content-type") || "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache, no-transform",
+        "x-accel-buffering": "no",
+      },
+    });
+  }
   const buf = NULL_BODY.has(res.status) ? null : await res.arrayBuffer();
   const out = new Headers();
   const passType = res.headers.get("content-type");

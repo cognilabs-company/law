@@ -36,6 +36,7 @@ import OrderHeader from "./OrderHeader";
 import SecondOpinion from "./SecondOpinion";
 import StartWork from "./StartWork";
 import StayInLexGo from "./StayInLexGo";
+import ClientUpdatePanel from "./ClientUpdatePanel";
 import { AtmosPayPanel } from "@/components/payments/AtmosPay";
 import { ArrowLeftIcon, RefreshCwIcon, ClipboardListIcon, SearchIcon, SxIconScope, CircleAlertIcon, artStyle } from "./icons";
 import { SECTION_ID, orderAiBase, type OrderSectionProps, type OrderView } from "./types";
@@ -117,6 +118,9 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
     if (r.checklist.length) d.setChecklist(normOrderChecklist(r.raw, o.id));
     d.refresh("all");
   };
+  // FINAL agent contract §7: a status message for the client, drafted by the
+  // agent and sent only after the lawyer approves it — needs the order's chat.
+  const update = !client && !preview && o.roomId ? <ClientUpdatePanel key="client-update" orderId={o.id} aiBase={aiBase} /> : null;
   const start = !client ? <StartWork key="start" o={o} aiBase={aiBase} runtime={d.runtime} onStarted={onStarted} onRefresh={() => d.refresh("order")} /> : null;
 
   let parts: ReactNode[] = [];
@@ -176,6 +180,7 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
           {t("start.waitClient")}
         </SxNote>
       ) : null,
+      update,
       documents,
       supplemental,
       retain,
@@ -183,9 +188,9 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
       !client || o.canRequestCancellation ? cancel : null,
     ];
   } else if (phase === "in_progress") {
-    parts = [start, checklist, documents, supplemental, opinion, retain, warranty, !client || o.canRequestCancellation ? cancel : null];
+    parts = [start, checklist, update, documents, supplemental, opinion, retain, warranty, !client || o.canRequestCancellation ? cancel : null];
   } else if (phase === "review") {
-    parts = [cancel, checklist, documents, opinion, retain];
+    parts = [cancel, checklist, update, documents, opinion, retain];
   } else if (phase === "completed" || phase === "rated") {
     parts = [
       <section key="result" id={SECTION_ID.result} tabIndex={-1} className="mod-sec mod-sec--legacy">

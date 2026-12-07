@@ -26,6 +26,8 @@ import {
 } from "@/lib/services/backend";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { errDetail, logApiError } from "@/lib/http";
+import { directionErrorOf, nodesAlong, type DirectionNode } from "@/lib/services/urgentDirections";
+import { pathGap, useDirectionScope } from "@/components/portal/UrgentDirectionPicker";
 import { fmtUzs } from "@/lib/money";
 import { dateTimeFull } from "@/lib/date";
 import { statusLabel } from "@/lib/labels";
@@ -81,15 +83,6 @@ const ICONS: Record<string, typeof IconVideo> = {
   second_opinion_single: IconSecondOpinion,
   second_opinion_group: IconOpinionPanel,
 };
-const DIRECTIONS: { slug: string; area: string }[] = [
-  { slug: "jinoiy", area: "criminal" },
-  { slug: "fuqarolik", area: "civil" },
-  { slug: "oila", area: "family" },
-  { slug: "mehnat", area: "labor" },
-  { slug: "mamuriy", area: "administrative" },
-  { slug: "iqtisodiy", area: "economic" },
-  { slug: "soliq", area: "tax" },
-];
 const GROUP = "second_opinion_group";
 const VIDEO_GROUP = "video_consultation_kind";
 const VIDEO_ITEMS = ["video_consultation", "express_video_consultation"];
@@ -557,6 +550,12 @@ function OrderSheet({
   const [miss, setMiss] = useState<"" | "dirs" | "need">("");
   const [busy, setBusy] = useState(false);
   const once = useSameTickGuard();
+  // The backend's direction tree (direction_path, 2026-12-06): one row per
+  // level, the road-accident kinds under the YTX branch.
+  const dirScope = useDirectionScope(svc.key, true);
+  const dirRows = [dirScope.roots, ...nodesAlong(dirScope.roots, dirs).filter((n) => n.children.length).map((n) => n.children)];
+  const dirName = (n: DirectionNode) =>
+    n.key === dirScope.unknownKey ? t("dirUnknown") : t.has(`dirKeys.${n.key}`) ? t(`dirKeys.${n.key}`) : n.title || n.key;
   const channels = urgentChannels(svc);
   const channel = channels.includes(channelPref) ? channelPref : channels[0] || "video";
   const price = urgentPrice(svc, channel, isGroup ? lawyers : 1);
@@ -565,14 +564,20 @@ function OrderSheet({
 
   async function submit() {
     if (busy || !once()) return;
-    if (!dirs.length) return setMiss("dirs");
+    if (dirScope.asks && (dirScope.loading || pathGap(dirScope.roots, dirs))) return setMiss("dirs");
     if (need.trim().length < 10) return setMiss("need");
     setMiss("");
     setBusy(true);
     try {
-      const created = await createUrgentRequest({ serviceKind: svc.key, channel, need: need.trim(), directions: dirs, lawyerCount: isGroup ? lawyers : undefined });
+      const created = await createUrgentRequest({ serviceKind: svc.key, channel, need: need.trim(), directionPath: dirScope.asks ? [...dirScope.prefix, ...dirs] : undefined, lawyerCount: isGroup ? lawyers : undefined });
       onCreated(created, svc.key);
     } catch (e) {
+      if (directionErrorOf(e)) {
+        setDirs([]);
+        dirScope.reload();
+        setMiss("dirs");
+        return onError(t("dirStale"));
+      }
       if (isPriorPurchaseRequired(e)) return onGate(errDetail(e) || t("priorPurchase"));
       logApiError("urgent request", e);
       onError(t("sendError"));
@@ -649,23 +654,35 @@ function OrderSheet({
           {t("priorPurchaseNote")}
         </Banner>
       ) : null}
-      <div className="dx-field">
-        <span className="dx-field__l">{t("directions")}</span>
-        <span className={`dxcp-chips${miss === "dirs" ? " is-bad" : ""}`} role="group" aria-label={t("directions")}>
-          {DIRECTIONS.map((d) => (
-            <button
-              key={d.slug}
-              type="button"
-              className={dirs.includes(d.slug) ? "is-on" : ""}
-              aria-pressed={dirs.includes(d.slug)}
-              onClick={() => (setDirs((cur) => (cur.includes(d.slug) ? cur.filter((x) => x !== d.slug) : [...cur, d.slug])), setMiss((m) => (m === "dirs" ? "" : m)))}
-            >
-              {te.has(`areas.${d.area}`) ? te(`areas.${d.area}`) : d.slug}
-            </button>
-          ))}
-        </span>
-        {miss === "dirs" ? <small className="dx-field__e">{t("missDirection")}</small> : <small className="dx-field__h">{t("directionsHint")}</small>}
-      </div>
+      {dirScope.asks ? (
+        <div className="dx-field">
+          <span className="dx-field__l">{t("directions")}</span>
+          {dirScope.loading ? (
+            <Loading label={t("directions")} />
+          ) : (
+            dirRows.map((row, level) => (
+              <span key={level} className={`dxcp-chips${miss === "dirs" ? " is-bad" : ""}`} role="group" aria-label={level ? t("dirMore") : t("directions")}>
+                {row.map((n) => (
+                  <button
+                    key={n.key}
+                    type="button"
+                    className={dirs[level] === n.key ? "is-on" : ""}
+                    aria-pressed={dirs[level] === n.key}
+                    onClick={() => (setDirs([...dirs.slice(0, level), n.key]), setMiss((m) => (m === "dirs" ? "" : m)))}
+                  >
+                    {dirName(n)}
+                  </button>
+                ))}
+              </span>
+            ))
+          )}
+          {miss === "dirs" ? (
+            <small className="dx-field__e">{t(pathGap(dirScope.roots, dirs) === "partial" ? "missDirectionSub" : "missDirection")}</small>
+          ) : (
+            <small className="dx-field__h">{t("directionsHint")}</small>
+          )}
+        </div>
+      ) : null}
       <Field label={t("need")} error={miss === "need" ? t("missNeed", { n: 10 }) : undefined} hint={miss === "need" ? undefined : t("needHint")}>
         <TextArea value={need} onChange={(v) => (setNeed(v), v.trim().length >= 10 && setMiss((m) => (m === "need" ? "" : m)))} placeholder={t("needPh")} rows={4} />
       </Field>

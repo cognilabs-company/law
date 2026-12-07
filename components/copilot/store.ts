@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth, type Role, type Session } from "@/lib/auth";
+import type { CopilotPartial } from "@/lib/services/aiStream";
 import { inDesk, tellDesk, useInDesk } from "@/lib/deskBridge";
 import {
   copilotClip,
@@ -48,6 +49,14 @@ export type CopilotTurn = {
   error: CopilotErrorKind | null;
   actions: Record<string, CopilotActionOutcome>;
   feedback: CopilotFeedback | null;
+  // What has arrived of a streamed answer (kept, marked unfinished, when the
+  // stream fails part-way).
+  partial?: CopilotPartial | null;
+  // The server's own words for a failed stream (shown instead of ours).
+  failNote?: string;
+  // A stream failure the server called final: the retry asks the JSON
+  // endpoint instead (handoff §3.10).
+  viaFull?: boolean;
 };
 
 export type CopilotConv = {
@@ -90,7 +99,8 @@ export type CopilotAction =
   | { type: "ask"; key: string; turn: CopilotTurn }
   | { type: "retry"; key: string; turnId: string }
   | { type: "answer"; key: string; turnId: string; reply: CopilotReply }
-  | { type: "fail"; key: string; turnId: string; error: CopilotErrorKind }
+  | { type: "partial"; key: string; turnId: string; partial: CopilotPartial }
+  | { type: "fail"; key: string; turnId: string; error: CopilotErrorKind; partial?: CopilotPartial | null; note?: string; viaFull?: boolean }
   | { type: "action"; key: string; turnId: string; actionId: string; outcome: CopilotActionOutcome }
   | { type: "feedback"; key: string; turnId: string; feedback: CopilotFeedback }
   | { type: "drafts" }
@@ -171,11 +181,24 @@ export function copilotReduce(s: CopilotState, a: CopilotAction): CopilotState {
     case "ask":
       return patchConv(s, a.key, (c) => ({ ...c, turns: [...c.turns, a.turn].slice(-MAX_TURNS) }));
     case "retry":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null }));
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null, partial: null, failNote: "" }));
+    case "partial":
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, partial: a.partial } : t));
     case "answer":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, status: "done", reply: a.reply, error: null, actions: {}, feedback: null } : t));
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, status: "done", reply: a.reply, error: null, actions: {}, feedback: null, partial: null, failNote: "" } : t));
     case "fail":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, status: a.error === "aborted" ? "canceled" : "failed", error: a.error } : t));
+      return patchTurn(s, a.key, a.turnId, (t) =>
+        t.status === "sending"
+          ? {
+              ...t,
+              status: a.error === "aborted" ? "canceled" : "failed",
+              error: a.error,
+              partial: a.partial === undefined ? (t.partial ?? null) : a.partial,
+              failNote: a.note ?? "",
+              viaFull: a.viaFull ?? t.viaFull,
+            }
+          : t,
+      );
     case "action":
       return patchTurn(s, a.key, a.turnId, (t) => ({ ...t, actions: { ...t.actions, [a.actionId]: a.outcome } }));
     case "feedback":

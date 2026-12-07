@@ -11,6 +11,7 @@ import { fmtUzs } from "@/lib/money";
 import { profileTabHref } from "@/lib/profileTabs";
 import { isPathHidden } from "@/lib/roleNav";
 import type { CanOptions } from "@/lib/permissions";
+import { agentNotifLink } from "@/lib/services/lawyerAgent";
 
 export const NOTIF_CATEGORIES = ["all", "orders", "payments", "chat", "documents", "system", "marketing"] as const;
 export type NotifTab = (typeof NOTIF_CATEGORIES)[number];
@@ -219,6 +220,12 @@ function rawNotifLink(event: string, category: NotifCategory, data: Dict, role: 
   // §8: the order went to another lawyer — it is no longer this one's.
   if (event === "marketplace.assignment_revoked" && role !== "client") return `/portal/${role}/marketplace-orders`;
   if (!role) return "";
+  // FINAL agent contract §5/§6: an approval opens on the AI page, a deadline
+  // reminder on its order, an agent call or missed call on the agent tab.
+  if (role !== "client") {
+    const agent = agentNotifLink(event, data, role);
+    if (agent !== null) return agent;
+  }
   if (event.startsWith("support.")) {
     const ticket = encodeURIComponent(asStr(data.ticket_id).trim());
     if (event === "support.ticket_created" || event === "support.ticket_transferred_to_you") {

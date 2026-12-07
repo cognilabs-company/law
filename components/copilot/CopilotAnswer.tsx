@@ -36,6 +36,7 @@ import type { Role } from "@/lib/auth";
 import { getRoleNavState, isPathHidden, subscribeRoleNav } from "@/lib/roleNav";
 import { copilotRoute, type CopilotActionPreview, type CopilotEntityRef, type CopilotHighlight } from "@/lib/services/copilotPanel";
 import type { CopilotActionOutcome, CopilotFeedback, CopilotTurn } from "./store";
+import CopilotLegalBlock from "./CopilotLegal";
 
 const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -202,13 +203,13 @@ function ActionCard({ action, outcome, related, route, base, onSave, onGo, onDra
       ) : null}
       {action.content ? (
         <>
-          <div className={`cpl-act__pv${more || !long ? " is-open" : ""}`}>{action.content}</div>
-          {long ? (
-            <button type="button" className="cpl-link" aria-expanded={more} onClick={() => setMore((v) => !v)} data-ai-id={`${base}.more`}>
-              <ChevronDownIcon {...ICON} size={14} className={more ? "cpl-rot" : undefined} />
-              {more ? t("action.less") : t("action.more")}
-            </button>
-          ) : null}
+            <div className={`cpl-act__pv${more || !long ? " is-open" : ""}`}>{action.content}</div>
+            {long ? (
+              <button type="button" className="cpl-link" aria-expanded={more} onClick={() => setMore((v) => !v)} data-ai-id={`${base}.more`}>
+                <ChevronDownIcon {...ICON} size={14} className={more ? "cpl-rot" : undefined} />
+                {more ? t("action.less") : t("action.more")}
+              </button>
+            ) : null}
         </>
       ) : null}
       <footer className="cpl-act__f">
@@ -427,7 +428,26 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
   return (
     <article className="cpl-turn" data-status={turn.status}>
       <p className="cpl-me">{turn.ask}</p>
-      {turn.status === "sending" ? (
+      {turn.status === "sending" && turn.partial && (turn.partial.text.trim() || turn.partial.sources.length) ? (
+        // A streamed answer as it arrives (handoff 2026-12-06 §3).
+        <div className="cpl-ai cpl-ai--live" aria-busy="true">
+          <span className="cpl-ai__av" aria-hidden="true">
+            <SparklesIcon {...ICON} size={14} />
+          </span>
+          <div className="cpl-ai__body">
+            {turn.partial.text.trim() ? <CopilotText text={turn.partial.text} /> : null}
+            <span className="cpl-wait cpl-wait--live">
+              <span className="cpl-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>{t("writing")}</span>
+            </span>
+            <CopilotLegalBlock legal={turn.partial} base={base} live />
+          </div>
+        </div>
+      ) : turn.status === "sending" ? (
         <div className="cpl-wait">
           <span className="cpl-dots" aria-hidden="true">
             <i />
@@ -437,9 +457,25 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
           <span>{t("thinking")}</span>
         </div>
       ) : turn.status === "failed" || turn.status === "canceled" ? (
+        <>
+        {turn.partial?.text.trim() ? (
+          // What arrived before the stream broke, marked unfinished (§3.5).
+          <div className="cpl-ai cpl-ai--cut">
+            <span className="cpl-ai__av" aria-hidden="true">
+              <SparklesIcon {...ICON} size={14} />
+            </span>
+            <div className="cpl-ai__body">
+              <CopilotText text={turn.partial.text} />
+              <p className="cpl-note cpl-note--warn">
+                <TriangleAlertIcon {...ICON} size={14} />
+                <span>{t("unfinished")}</span>
+              </p>
+            </div>
+          </div>
+        ) : null}
         <div className={`cpl-err${turn.status === "canceled" ? " cpl-err--soft" : ""}`} role={turn.status === "failed" ? "alert" : undefined}>
           {turn.status === "failed" ? <CircleAlertIcon {...ICON} /> : <InfoIcon {...ICON} />}
-          <span>{t(`err.${turn.error ?? "other"}`)}</span>
+          <span>{turn.status === "failed" && turn.failNote ? turn.failNote : t(`err.${turn.error ?? "other"}`)}</span>
           {turn.error !== "role" && !denied ? (
             <button type="button" onClick={() => onRetry(turn)} disabled={busy} data-ai-id={`copilot.turn.${index}.retry`}>
               <RotateCcwIcon {...ICON} size={14} />
@@ -447,6 +483,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
             </button>
           ) : null}
         </div>
+        </>
       ) : reply ? (
         <div className={`cpl-ai cpl-ai--${reply.intent}`} data-provider={reply.provider || undefined}>
           <span className="cpl-ai__av" aria-hidden="true">
@@ -497,6 +534,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
                   );
                 })
               : null}
+            {reply.legal ? <CopilotLegalBlock legal={reply.legal} base={base} /> : null}
             {sources.length ? (
               <div className="cpl-src">
                 <span className="cpl-src__t">{t("basedOn")}</span>
@@ -529,11 +567,12 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
                       <small>{x.ok ? t("tool.ok") : x.status ? t("tool.failedCode", { code: x.status }) : t("tool.failed")}</small>
                     </li>
                   ))}
-                  {reply.confidence !== null ? <li className="cpl-det__conf">{t("confidence", { value: Math.round(reply.confidence * 100) })}</li> : null}
+                  {/* Never a percentage on a legal answer (§12.4). */}
+                  {reply.confidence !== null && !reply.legal ? <li className="cpl-det__conf">{t("confidence", { value: Math.round(reply.confidence * 100) })}</li> : null}
                 </ul>
               </details>
             ) : null}
-            <Feedback key={reply.requestId} sent={turn.feedback} base={`${base}.feedback`} onRate={(fb) => onRate(turn, fb)} />
+            {reply.askRating ? <Feedback key={reply.requestId} sent={turn.feedback} base={`${base}.feedback`} onRate={(fb) => onRate(turn, fb)} /> : null}
           </div>
         </div>
       ) : null}
