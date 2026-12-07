@@ -41,13 +41,14 @@ body[data-guide="on"] .agt-launch{display:none!important}
 .agt-card__t{font-size:.88rem;font-weight:700;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 .agt-card__meta{font-size:.76rem;line-height:1.4;color:var(--gray);overflow-wrap:anywhere}
 .agt-card__note{font-size:.76rem;font-style:italic;line-height:1.4;color:var(--gray2);overflow-wrap:anywhere}
-.agt-card__amt{flex:none;font-size:.8rem;font-weight:800;color:var(--ink);white-space:nowrap}
+.agt-card__amt{font-size:.8rem;font-weight:800;line-height:1.35;color:var(--ink);white-space:nowrap}
 .agt-card__open{display:inline-flex;flex:none;align-items:center;gap:3px;padding:6px 8px 6px 10px;border:0;border-radius:var(--pill);background:var(--dk-tint-blue, #EEF4FF);color:var(--dk-acc-strong, var(--b700));font:inherit;font-size:.78rem;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .15s}
 .agt-card__open:hover{background:var(--dk-tint-blue-2, #DCE9FF)}
 .agt-card__open:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .agt-card__open svg{width:14px;height:14px}
-@container (max-width:300px){.agt-card__amt{display:none}}
-.agt-msg{container-type:inline-size}
+.agt-msg,.agt-results__list{container-type:inline-size}
+/* a narrow window: Open keeps its arrow (and its label for screen readers) */
+@container (max-width:280px){.agt-card__open{padding:7px}.agt-card__open span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 
 /* result lists: their own scroll inside the window */
 .agt-results{display:flex;flex-direction:column;gap:8px;min-width:0}

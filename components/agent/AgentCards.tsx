@@ -76,9 +76,9 @@ export function AgentCardView({ card, onOpen }: { card: AgentCard; onOpen?: (car
         <small className="agt-card__k">{t(`kind.${card.kind}`)}</small>
         <b className="agt-card__t">{title || "—"}</b>
         {meta.length ? <span className="agt-card__meta">{meta.join(" · ")}</span> : null}
+        {amount ? <span className="agt-card__amt sx-num">{amount}</span> : null}
         {note ? <span className="agt-card__note">{note}</span> : null}
       </div>
-      {amount ? <span className="agt-card__amt sx-num">{amount}</span> : null}
       {openable ? (
         <button type="button" className="agt-card__open" onClick={() => onOpen?.(card)} aria-label={t("openNamed", { name: title || t(`kind.${card.kind}`) })}>
           <span>{t("open")}</span>
