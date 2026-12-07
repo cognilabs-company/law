@@ -1,13 +1,7 @@
 "use client";
 
-import AgentApprovals from "@/components/portal/AgentApprovals";
-import AiAssistant from "@/components/portal/AiAssistant";
+import SellerAssistant from "@/components/portal/agent/SellerAssistant";
 
 export default function AssistantPage() {
-  return (
-    <>
-      <AgentApprovals role="advocate" />
-      <AiAssistant />
-    </>
-  );
+  return <SellerAssistant role="advocate" />;
 }

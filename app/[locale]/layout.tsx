@@ -12,6 +12,7 @@ import "../globals.css";
 import { AuthProvider } from "@/lib/auth";
 import SessionExpiryWatcher from "@/components/auth/SessionExpiryWatcher";
 import IncomingCallWatcher from "@/components/portal/IncomingCallWatcher";
+import AgentCallHost from "@/components/portal/agent/AgentCallHost";
 import PaymentReturnWatcher from "@/components/portal/PaymentReturnWatcher";
 import ClickPaymentPrompt from "@/components/payments/ClickPaymentPrompt";
 import RemoteAssistHost from "@/components/remoteAssist/RemoteAssistHost";
@@ -124,6 +125,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <ChromeGate>
               <SessionExpiryWatcher />
               <IncomingCallWatcher />
+              <AgentCallHost />
               <RemoteAssistHost />
               <LiveOfficeHeartbeat />
               <PaymentReturnWatcher />
