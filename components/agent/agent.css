@@ -16,6 +16,8 @@ body[data-guide="on"] .agt-launch{display:none!important}
 .portal:has(.sup--chat) .agt-launch{display:none}
 
 .agt.ains{z-index:61}
+/* the tagline wraps instead of ending in an ellipsis */
+.agt .ains__id>span{overflow:visible;white-space:normal;text-overflow:clip;overflow-wrap:anywhere}
 .agt__body{gap:12px}
 .agt-msg,.agt-note{min-width:0}
 .agt-note{background:var(--dk-warn-bg, #FFF8E6);box-shadow:inset 0 0 0 1px var(--dk-bd-warn, #F3DFA6)}

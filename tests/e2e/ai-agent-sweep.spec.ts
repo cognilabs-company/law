@@ -68,6 +68,7 @@ async function check(page: Page, scope: string): Promise<string[]> {
           const cs = getComputedStyle(el);
           const clipped = el.scrollWidth > el.clientWidth + 1 && cs.overflow !== "visible" && cs.overflowX !== "auto" && cs.overflowX !== "scroll";
           if (clipped && el.children.length === 0 && el.tagName !== "TEXTAREA") out.push(`clip ${name}`);
+          else if (clipped && cs.textOverflow === "ellipsis") out.push(`ellipsis ${name}`);
         }
       // A squeezed text column next to the voice button or a tip's badge.
       for (const m of document.querySelectorAll<HTMLElement>(".agt-card__m,.agt-voice__t")) {

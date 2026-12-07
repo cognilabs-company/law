@@ -233,8 +233,10 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
             // — focus only, never a press (rule 3). Someone typing elsewhere
             // on the page keeps their caret (rule 5).
             await sleep(250);
-            submit.scrollIntoView({ block: "nearest" });
             const host = submit.closest("form, [role=dialog], .amodal");
+            // The lawyer reads the form from its top, the agent's note first.
+            const note = host?.querySelector<HTMLElement>(".agt-prefill");
+            (note ?? submit).scrollIntoView({ block: "nearest" });
             if (!typing() || (host && host.contains(document.activeElement))) submit.focus({ preventScroll: true });
           })();
         },
