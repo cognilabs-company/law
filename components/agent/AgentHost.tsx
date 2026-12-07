@@ -186,7 +186,9 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
           return el ? focusInput(el) : false;
         },
         openModal: async (id) => {
-          const opener = aiModalOpener(id);
+          // The page that registers the opener may still be arriving.
+          let opener = aiModalOpener(id);
+          for (let t0 = Date.now(); !opener && Date.now() - t0 < ROUTE_WAIT_MS; opener = aiModalOpener(id)) await sleep(100);
           if (opener) opener();
           else if (!(await revealTarget(id))) return false;
           const t0 = Date.now();
@@ -227,9 +229,13 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
           void (async () => {
             const submit = (await waitForTarget(`${form}.submit`, 1500, undefined, false)) as HTMLElement | null;
             if (!submit) return;
+            // Let the dialog place its own first focus, then move it to Save
+            // — focus only, never a press (rule 3). Someone typing elsewhere
+            // on the page keeps their caret (rule 5).
+            await sleep(250);
             submit.scrollIntoView({ block: "nearest" });
-            // Focus Save, never press it (rule 3).
-            if (!typing()) submit.focus({ preventScroll: true });
+            const host = submit.closest("form, [role=dialog], .amodal");
+            if (!typing() || (host && host.contains(document.activeElement))) submit.focus({ preventScroll: true });
           })();
         },
         tour: (steps) => patchAgent({ tour: { steps, index: 0 }, open: false }),

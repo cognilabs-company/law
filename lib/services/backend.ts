@@ -7378,6 +7378,9 @@ export type WorkspaceFolder = {
   name: string;
   parentId?: string;
   caseId?: string;
+  // The client a folder belongs to, when the server says (the agent opens
+  // "that client's folder" by client id).
+  clientId?: string;
   status: string;
   starred: boolean;
   size: number;
@@ -7393,6 +7396,7 @@ function normFolder(v: unknown): WorkspaceFolder {
     name: asStr(d.name),
     parentId: asStr(d.parent_id) || undefined,
     caseId: asStr(d.case_id) || undefined,
+    clientId: asStr(d.client_id ?? d.client_user_id) || undefined,
     status: asStr(d.status),
     starred: Boolean(d.starred),
     size: asNum(d.size),
