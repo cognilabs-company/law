@@ -16,6 +16,7 @@ import TwoFactorCard from "@/components/portal/TwoFactorCard";
 import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
+import SttPrefsCard from "@/components/portal/SttPrefsCard";
 import AccountAudit from "@/components/portal/AccountAudit";
 import { IconBell, IconEdit, IconMail, IconPhone, IconShieldCheck, IconUser } from "@/components/icons";
 
@@ -97,7 +98,12 @@ function StaffProfileInner() {
         <AccountAudit />
       </div>
     ),
-    notifications: <NotificationPrefsCard />,
+    notifications: (
+      <div className="cprofile__stack">
+        <NotificationPrefsCard />
+        <SttPrefsCard />
+      </div>
+    ),
   };
   const items: TabItem<StaffTab>[] = TABS.map((k) => {
     const Icon = TAB_ICON[k];

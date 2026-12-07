@@ -919,3 +919,132 @@ html[data-theme="dark"] .mxm__bub { box-shadow: none }
 .mxm__bub--call .mxm__text { display: inline-flex; min-width: 0 }
 /* the time never breaks ("20:4 / 6" on a phone); the words wrap instead */
 .mxm__bub--call .mxm__meta { float: none; flex: none; margin: 1px 0 0; white-space: nowrap }
+
+/* ── live dictation (kd3): hold the button, the words appear in the field ── */
+.mxr__field { flex: 1; min-width: 0; position: relative; display: flex }
+.mxr__field[data-live] textarea { color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent }
+/* the field's own text, drawn over it: settled words in ink, the tail gray */
+.mxr__mirror {
+  position: absolute;
+  inset: 0;
+  padding: 9px 4px;
+  font: 400 .95rem/1.4 var(--fb);
+  color: var(--mx-ink);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mxr__ghost { color: var(--mx-faint) }
+/* while listening the words get the room: no attaching or emoji meanwhile */
+.mxr__bar[data-live] :is(.mxa, .mxe) { display: none }
+/* a phone keeps room to read: the keyboard has emoji, the dictation button takes their place */
+@media (max-width: 400px) {
+  .mxr__bar[data-dict] .mxe { display: none }
+}
+.mxr__dict { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+.mxr__bar .mxr__dict[data-on] { color: var(--mx-err); background: var(--mx-err-bg) }
+.mxr__dictlang {
+  position: absolute;
+  right: 2px;
+  bottom: 3px;
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: var(--mx-panel);
+  box-shadow: 0 0 0 1px var(--mx-line);
+  font: 700 .54rem/1 var(--fb);
+  letter-spacing: .02em;
+  color: var(--mx-muted);
+  pointer-events: none;
+}
+/* the strip above the field while listening */
+.mxd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--mx-err) 5%, var(--mx-panel));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mx-err) 40%, transparent);
+  animation: mxDrop .14s ease-out both;
+  transition: transform .08s linear;
+}
+.mxd__live { flex: 1 1 120px; min-width: 0; display: flex; align-items: center; gap: 10px }
+.mxd .mxd__wave { height: 26px; color: var(--mx-err) }
+.mxd[data-phase="connecting"] .mxv__dot, .mxd[data-phase="finishing"] .mxv__dot { background: var(--mx-faint) }
+.mxd__state { flex: 0 1 auto; min-width: 0; font-size: .76rem; font-weight: 600; line-height: 1.3; color: var(--mx-muted) }
+.mxd__lang, .mxdp__chip {
+  flex: none;
+  min-width: 28px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: var(--mx-raise);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+  font: 700 .68rem/1 var(--fb);
+  text-align: center;
+  color: var(--mx-muted);
+}
+.mxd__acts { display: flex; gap: 4px; margin-left: auto }
+.mxd__done { color: var(--mx-acc) }
+/* the panel a tap opens: how it works, the language, hands-free start */
+.mxdp {
+  margin-bottom: 8px;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: var(--mx-raise);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+  animation: mxDrop .14s ease-out both;
+}
+.mxdp__head { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.mxdp__head b { font: 700 .92rem/1.3 var(--fb); color: var(--mx-ink) }
+.mxdp__how { margin: 2px 0 10px; font-size: .8rem; line-height: 1.45; color: var(--mx-muted) }
+.mxdp__gl { margin: 0 0 6px; font: 600 .76rem/1.3 var(--fb); color: var(--mx-ink) }
+.mxdp__opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 6px }
+.mxdp__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mx-panel);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+  font: 500 .86rem/1.3 var(--fb);
+  color: var(--mx-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.mxdp__opt:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--mx-acc) }
+.mxdp__opt[data-on] { box-shadow: inset 0 0 0 1.5px var(--mx-acc); font-weight: 600 }
+.mxdp__opt[data-on] .mxdp__chip { background: var(--mx-acc); color: #fff; box-shadow: none }
+.mxdp__opt:disabled { cursor: default; opacity: .7 }
+.mxdp__opt:focus-visible, .mxdp__start:focus-visible { outline: 2px solid var(--b400); outline-offset: 2px }
+.mxdp__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 10px }
+.mxdp__foot small { flex: 1 1 160px; font-size: .76rem; line-height: 1.4; color: var(--mx-muted) }
+.mxdp__start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--b600);
+  color: #fff;
+  font: 600 .84rem/1.2 var(--fb);
+  cursor: pointer;
+}
+.mxdp__start:hover { background: var(--b700) }
+.mxdp__start svg { width: 16px; height: 16px; flex: none }
+@media (prefers-reduced-motion: reduce) {
+  .mxd, .mxdp { animation: none; transition: none }
+}
+
+/* a dictation variant: the language, the script under it */
+.sttv { display: flex; flex-direction: column; min-width: 0; gap: 1px; text-align: left }
+.sttv__n { font-weight: inherit; line-height: 1.25 }
+.sttv__s { font-size: .76rem; font-weight: 500; line-height: 1.25; color: var(--mx-muted, var(--gray)) }
