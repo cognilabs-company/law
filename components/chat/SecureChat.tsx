@@ -61,6 +61,8 @@ import { VoiceNotePlayer } from "@/components/portal/AttachmentPreview";
 import { fetchAndDeliver } from "@/lib/download";
 import ImageLightbox from "./ImageLightbox";
 import CallRoom from "./CallRoom";
+import ChatReplyAssist from "@/components/lawyerAi/ChatReplyAssist";
+import { subscribeComposerPrefill, takeComposerPrefill } from "@/lib/lawyerAi/composerBus";
 import { copilotChatSurface, openCopilot, useCopilotAvailable } from "@/components/copilot/store";
 import {
   IconSparkle,
@@ -1695,6 +1697,24 @@ export default function SecureChat({
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }
+  // A reply the AI proposed for this chat (the "AI javob" panel or the AI
+  // agent's prefill action) lands in the composer for the lawyer to edit;
+  // it is never sent on its own.
+  useEffect(() => {
+    const put = (v: string) => {
+      setText(v);
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        sizeInput();
+      });
+    };
+    const early = takeComposerPrefill(roomId);
+    if (early) put(early.text);
+    return subscribeComposerPrefill((p) => {
+      if (p.roomId && p.roomId !== roomId) return;
+      if (takeComposerPrefill(roomId)) put(p.text);
+    });
+  }, [roomId]);
   // A tap elsewhere closes the open message actions.
   useEffect(() => {
     if (!actFor) return;
@@ -2221,6 +2241,7 @@ export default function SecureChat({
               </div>
             ) : null}
             <AttachTray items={pending} onRemove={dropPending} onClear={clearPending} />
+            {voice ? null : <ChatReplyAssist roomId={roomId} text={text} setText={setText} inputRef={inputRef} onSized={sizeInput} />}
             {voice ? (
               <VoiceBar rec={voice} onSend={sendVoice} onClose={() => setVoice(null)} />
             ) : (

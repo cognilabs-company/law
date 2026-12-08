@@ -42,6 +42,7 @@ import { SECTION_ID, orderAiBase, type OrderSectionProps, type OrderView } from 
 import { useOrderDetail, type OrderDetail } from "./useOrderDetail";
 import { useOrderPayouts } from "./useOrderPayouts";
 import type { Payout } from "@/lib/services/payouts";
+import IntakeLauncher from "@/components/lawyerAi/IntakeLauncher";
 
 function focusSection(id: string): boolean {
   if (typeof document === "undefined") return false;
@@ -356,6 +357,7 @@ export function OrderDetailView({
                 }}
               />
             </div>
+            {view === "seller" ? <IntakeLauncher context={{ order_id: o.id }} title={o.clientName || o.serviceTitle || o.workId || undefined} /> : null}
             <OrderRouteCard o={o} view={view} aiBase={aiBase} />
             <div className="mod__facts">
               <OrderFacts o={o} view={view} aiBase={aiBase} runtime={d.runtime} onRefresh={() => d.refresh("order")} />

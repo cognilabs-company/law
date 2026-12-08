@@ -13,6 +13,7 @@ import { notify } from "@/lib/toast";
 import Select from "@/components/Select";
 import CheckBox from "@/components/CheckBox";
 import { groupsFor } from "../portalNav";
+import { useLaiAny } from "@/lib/lawyerAi/useLai";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
 
 // "Xato va takliflar" (reference/design-lexgo-1920/1c, 2c): the same page for
@@ -62,7 +63,8 @@ export default function FeedbackPage({ role }: { role: "client" | "advocate" | "
   const [subjPh, subjRef] = useFitPlaceholder([t("subjectPh"), t("subjectPhShort")]);
   const locale = useLocale();
   const pathname = usePathname();
-  const sections = useMemo(() => groupsFor(role).flatMap((g) => g.items).filter((n) => n.key !== "feedback"), [role]);
+  const lawyerAiOn = useLaiAny();
+  const sections = useMemo(() => groupsFor(role).flatMap((g) => g.items).filter((n) => n.key !== "feedback" && (n.key !== "lawyerAi" || lawyerAiOn)), [role, lawyerAiOn]);
   const [kind, setKind] = useState<Kind>("bug");
   const [section, setSection] = useState(sections[0]?.key ?? "dashboard");
   const [subject, setSubject] = useState("");
