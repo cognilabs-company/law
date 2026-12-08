@@ -37,6 +37,7 @@ const LexGoRobot = dynamic(() => import("@/components/lexgo/robot/LexGoRobot"), 
 const AiSystemAssistant = dynamic(() => import("./AiSystemAssistant"), { ssr: false });
 import { CabinetProvider, useCabinetLoader } from "./SellerCabinet";
 import { ADVOCATE_NAV, CLIENT_NAV, LAWYER_NAV, TITLE_ONLY, groupsFor, type NavItem } from "./portalNav";
+import { useLaiAny } from "@/lib/lawyerAi/useLai";
 import { AccountMenu, HeaderSearch, LangSelect } from "./shell/LxHeaderTools";
 import { LxHeaderProvider, type LxHeader } from "./shell/lxHeader";
 import { useNavBadges } from "./shell/useNavBadges";
@@ -91,6 +92,8 @@ export default function PortalShell({
   // in the sidebar, the mobile drawer or the desktop; RoleRouteGuard blocks
   // their URLs.
   const { hides } = useRoleNav();
+  // The Lawyer AI row exists only for the pilot account (404 elsewhere).
+  const lawyerAiOn = useLaiAny();
   const pathname = usePathname();
   const router = useRouter();
   // The mobile sidebar is open only on the path it was opened on, so navigating closes it.
@@ -230,7 +233,7 @@ export default function PortalShell({
   const baseNav = role === "advocate" ? ADVOCATE_NAV : role === "lawyer" ? LAWYER_NAV : CLIENT_NAV;
   const teamTasks: NavItem = { href: `/portal/${role}/team-tasks`, key: "teamTasks", Icon: IconClipboardCheck };
   const canTeam = can(session, "tasks.view");
-  const nav = (canTeam ? [...baseNav, teamTasks] : baseNav).filter((n) => !hides(n.href));
+  const nav = (canTeam ? [...baseNav, teamTasks] : baseNav).filter((n) => !hides(n.href) && (n.key !== "lawyerAi" || lawyerAiOn));
   const titleOnly = TITLE_ONLY[role].filter((n) => !hides(n.href));
   const navLabel = (key: string) => tx(`nav.${role}.${key}`);
   // Title lookup spans the title-only routes too, so a page that is not in

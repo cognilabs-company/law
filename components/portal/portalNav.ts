@@ -25,6 +25,7 @@ import {
   User,
   Users,
   Video,
+  WandSparkles,
   Zap,
 } from "lucide-react";
 import { IconBell, IconDocSearch, IconFileText, IconGem, IconPackage, IconUserPlus } from "../icons";
@@ -94,6 +95,9 @@ function sellerGroups(role: "advocate" | "lawyer"): NavGroup[] {
           ? { href: `${p}/organization`, key: "organization", Icon: Building2 }
           : { href: `${p}/documents`, key: "documents", Icon: Files },
         { href: `${p}/assistant`, key: "ai", Icon: Sparkles },
+        // Lawyer AI (templates, intake questions, call transcripts): only for
+        // the pilot account; PortalShell drops the row for everyone else.
+        { href: `${p}/lawyer-ai`, key: "lawyerAi", Icon: WandSparkles },
         // The lawyer's AI chat had its own row in the old cabinet; after the
         // 1920 redesign it was reachable only from the header search.
         ...(role === "lawyer" ? [{ href: `${p}/ai`, key: "aiChat", Icon: Bot }] : []),
