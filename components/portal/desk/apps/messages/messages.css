@@ -204,3 +204,8 @@ html[data-theme="dark"] .dx--mac .dxm-msg:not(.is-me) .dxm-voice__b>svg{color:#3
 .dx-app--messages:has(.dxm-call) .dxm-side{display:none}
 /* In another program's pane: that pane has its own header. */
 .dxm-conv.is-pane .dxm-head{display:none}
+/* a sent voice message turned into text (CHAT_LIVE_STT): the chat's .vtx in the desk's own tokens */
+.dxm-bub .vtx{--mx-on:color-mix(in srgb,var(--x-acc) 12%,transparent);--mx-acc:var(--x-acc);--mx-muted:var(--x-ink2);--mx-raise:var(--x-fill2);--mx-line:var(--x-sep);--mx-err:var(--x-err);margin:4px 6px 2px}
+.dx--mac .dxm-msg.is-me .vtx{--mx-on:rgba(255,255,255,.2);--mx-acc:#fff;--mx-muted:rgba(255,255,255,.9);--mx-raise:rgba(255,255,255,.14);--mx-line:rgba(255,255,255,.3);--mx-err:#fff}
+.dx--mac .dxm-msg.is-me .vtx__langs button[aria-pressed="true"]{background:#fff;color:var(--x-acc)}
+.dxm-bub .vtx .vtx__hide{color:var(--mx-acc)}

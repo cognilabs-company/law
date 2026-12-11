@@ -40,6 +40,7 @@ import RatingBreakdown from "@/components/marketplace/RatingBreakdown";
 import IdentityVerify from "@/components/portal/IdentityVerify";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
+import SttPrefsCard from "@/components/portal/SttPrefsCard";
 import AccountAudit from "@/components/portal/AccountAudit";
 import AccountDataCard from "@/components/portal/AccountDataCard";
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
@@ -554,7 +555,12 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
         <AccountDataCard supportHref={`/portal/${session?.role === "advocate" ? "advocate" : "lawyer"}/support`} />
       </div>
     ),
-    notifications: <NotificationPrefsCard />,
+    notifications: (
+      <div className="cprofile__stack">
+        <NotificationPrefsCard />
+        <SttPrefsCard />
+      </div>
+    ),
   };
   const items: TabItem<SellerTab>[] = SELLER_TABS.map((k) => {
     const Icon = TAB_ICON[k];

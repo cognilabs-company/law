@@ -42,6 +42,9 @@ import {
 import { ArrowDown, ArrowLeft, Bot, Copy, EllipsisVertical, Lock as LockIcon, Reply, RotateCw, Trash2, UploadCloud, Users as UsersIcon } from "lucide-react";
 import { dropRoom, noteRoomMessage, useRoom } from "./messenger/rooms";
 import { AttachMenu, AttachTray, EmojiPicker, VoiceBar, type PendingFile } from "./messenger/ComposerParts";
+import { DictateButton, DictationMirror, DictationPanel, DictationStrip, useDictation } from "./messenger/Dictation";
+import { VoiceTranscriptBox } from "./messenger/VoiceTranscript";
+import { emitVtEvent, parseVtEvent } from "@/lib/stt/voiceTranscript";
 import { breakName, dayLabel, excerpt, initialsOf, peerOf, roleLabel as peerRole, toneOf } from "./messenger/format";
 import ChatFilePreview, { canPreviewFile } from "./ChatFilePreview";
 import { roomOrderLock, subscribeOrderLock, type OrderLock } from "@/components/marketplace/order/lock";
@@ -370,6 +373,8 @@ function Attachment({ roomId, msg, t }: { roomId: string; msg: LocalMsg; t: Retu
         ) : (
           <span className="sattach__wait">{err ? t("attachFailed") : msg.pending ? t("attachSending") : t("attachLoading")}</span>
         )}
+        {/* Sent and playable: the server can turn it into text (CHAT_LIVE_STT). */}
+        {src && msg.id && !msg.pending && !msg.failed ? <VoiceTranscriptBox roomId={roomId} messageId={msg.id} /> : null}
       </span>
     );
 
@@ -1243,6 +1248,12 @@ export default function SecureChat({
             emitRoomCallEvent(roomId, o);
             return;
           }
+          // A voice message's text is ready (or failed): not a new message.
+          const vt = parseVtEvent(o);
+          if (vt) {
+            emitVtEvent({ ...vt, roomId: vt.roomId || roomId });
+            return;
+          }
           if (o && o.event === "error") {
             const code = Number(o.status_code) || 0;
             const detail = typeof o.detail === "string" ? o.detail : "";
@@ -1712,6 +1723,18 @@ export default function SecureChat({
       call: (kind) => void beginCall(kind),
       ttl: (hours) => void applyTtl(hours),
     };
+  });
+
+  // Live dictation (kd3): only for accounts the backend has opened it for;
+  // when it cannot run, the voice message recorder is offered instead.
+  const dict = useDictation({
+    userId: session?.id,
+    text,
+    setText,
+    inputRef,
+    resize: sizeInput,
+    onVoiceFallback: voiceOk ? () => void startVoice() : undefined,
+    scope: roomId,
   });
 
   function reloadHistory() {
@@ -2221,20 +2244,34 @@ export default function SecureChat({
               </div>
             ) : null}
             <AttachTray items={pending} onRemove={dropPending} onClear={clearPending} />
+            {voice ? null : (
+              <>
+                <DictationPanel d={dict} />
+                <DictationStrip d={dict} />
+              </>
+            )}
             {voice ? (
               <VoiceBar rec={voice} onSend={sendVoice} onClose={() => setVoice(null)} />
             ) : (
-              <div className="mxr__bar" data-ai-target="chat-room:composer" data-ai-label={t("placeholder")}>
-                <AttachMenu disabled={!canAttach} busy={attachBusy} onPick={pickFile} />
+              <div className="mxr__bar" data-ai-target="chat-room:composer" data-ai-label={t("placeholder")} data-dict={dict.available ? "" : undefined} data-live={dict.active ? "" : undefined}>
+                <AttachMenu disabled={!canAttach || dict.active} busy={attachBusy} onPick={pickFile} />
+                <span className="mxr__field" data-live={dict.active ? "" : undefined}>
                 <textarea
                   ref={inputRef}
                   rows={1}
+                  readOnly={dict.active}
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);
                     sizeInput();
                   }}
                   onKeyDown={(e) => {
+                    // Dictated text is never sent on its own: Enter waits
+                    // until the session is over and the text can be checked.
+                    if (dict.active) {
+                      if (e.key === "Enter") e.preventDefault();
+                      return;
+                    }
                     // Enter sends on a keyboard; on a touch screen it is a
                     // new line and the button sends, as in every messenger.
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !window.matchMedia("(pointer: coarse)").matches) {
@@ -2244,18 +2281,21 @@ export default function SecureChat({
                     if (e.key === "Escape" && replyTo) setReplyTo(null);
                   }}
                   onPaste={onPaste}
-                  placeholder={pending.length ? t("captionPh") : t("placeholder")}
+                  placeholder={dict.active ? t("dictListening") : pending.length ? t("captionPh") : t("placeholder")}
                   aria-label={pending.length ? t("captionPh") : t("placeholder")}
                 />
-                <EmojiPicker disabled={!canAttach} onPick={insertEmoji} />
+                <DictationMirror d={dict} inputRef={inputRef} />
+                </span>
+                <EmojiPicker disabled={!canAttach || dict.active} onPick={insertEmoji} />
+                <DictateButton d={dict} />
                 {/* The mic replaces Send only while there is nothing to send,
                     so a half-written message can never be lost to a stray tap. */}
-                {!hasText && !pending.length && voiceOk ? (
+                {!hasText && !pending.length && voiceOk && !dict.active ? (
                   <button type="button" className="mxr__send mxr__send--mic" onClick={() => void startVoice()} aria-label={t("voiceRecord")} title={t("voiceRecord")}>
                     <IconMic />
                   </button>
                 ) : (
-                  <button type="button" className="mxr__send" onClick={() => void (pending.length ? sendPending() : send())} disabled={!hasText && !pending.length} aria-label={t("send")} title={t("send")}>
+                  <button type="button" className="mxr__send" onClick={() => void (pending.length ? sendPending() : send())} disabled={dict.active || (!hasText && !pending.length)} aria-label={t("send")} title={t("send")}>
                     <IconSend />
                   </button>
                 )}
