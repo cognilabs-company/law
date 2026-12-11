@@ -43,6 +43,8 @@ import { ArrowDown, ArrowLeft, Bot, Copy, EllipsisVertical, Lock as LockIcon, Re
 import { dropRoom, noteRoomMessage, useRoom } from "./messenger/rooms";
 import { AttachMenu, AttachTray, EmojiPicker, VoiceBar, type PendingFile } from "./messenger/ComposerParts";
 import { DictateButton, DictationMirror, DictationPanel, DictationStrip, useDictation } from "./messenger/Dictation";
+import { VoiceTranscriptBox } from "./messenger/VoiceTranscript";
+import { emitVtEvent, parseVtEvent } from "@/lib/stt/voiceTranscript";
 import { breakName, dayLabel, excerpt, initialsOf, peerOf, roleLabel as peerRole, toneOf } from "./messenger/format";
 import ChatFilePreview, { canPreviewFile } from "./ChatFilePreview";
 import { roomOrderLock, subscribeOrderLock, type OrderLock } from "@/components/marketplace/order/lock";
@@ -371,6 +373,8 @@ function Attachment({ roomId, msg, t }: { roomId: string; msg: LocalMsg; t: Retu
         ) : (
           <span className="sattach__wait">{err ? t("attachFailed") : msg.pending ? t("attachSending") : t("attachLoading")}</span>
         )}
+        {/* Sent and playable: the server can turn it into text (CHAT_LIVE_STT). */}
+        {src && msg.id && !msg.pending && !msg.failed ? <VoiceTranscriptBox roomId={roomId} messageId={msg.id} /> : null}
       </span>
     );
 
@@ -1242,6 +1246,12 @@ export default function SecureChat({
           }
           if (o && isCallEvent(o.event)) {
             emitRoomCallEvent(roomId, o);
+            return;
+          }
+          // A voice message's text is ready (or failed): not a new message.
+          const vt = parseVtEvent(o);
+          if (vt) {
+            emitVtEvent({ ...vt, roomId: vt.roomId || roomId });
             return;
           }
           if (o && o.event === "error") {

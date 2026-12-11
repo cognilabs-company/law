@@ -100,3 +100,11 @@ export function resetSttPrefs(): void {
   loading = null;
   set(IDLE);
 }
+
+// The account's dictation variant if the prefs are already known (null for
+// accounts without dictation). Reads only — never triggers the GET itself.
+const readVariant = () => state.prefs?.variant ?? null;
+const readNoVariant = () => null;
+export function useSttVariant(): SttVariant | null {
+  return useSyncExternalStore(subscribe, readVariant, readNoVariant);
+}

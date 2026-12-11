@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { getToken } from "@/lib/client";
 import { backoffMs, isConflict, isForbidden, refreshAccessToken } from "@/lib/http";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
+import { emitVtEvent, parseVtEvent } from "@/lib/stt/voiceTranscript";
 import { playRingtone, primeCallAudio } from "@/lib/callSounds";
 import { VoiceRecorder } from "@/lib/voiceRecorder";
 import { completeUrgentChat, deleteSecureChat, getSecureMessages, isLegacyReaction, listCalls, normSecureMsgCore, normSecureMsgFile, secureSocketUrl, sendSecureMessage, setChatAutoDelete, startCall, uploadSecureMessage, type CallSession, type LiveKitJoin, type SecureMessage } from "@/lib/services/backend";
@@ -149,6 +150,9 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
         // The keepalive's answer (2026-11-21 §7.1), not a message.
         if (isPong(o)) return ka.pong();
         if (isCallEvent(String(o.event ?? ""))) return emitRoomCallEvent(roomId, o as { event: string });
+        // A voice message's text is ready (or failed): not a new message.
+        const vt = parseVtEvent(o);
+        if (vt) return emitVtEvent({ ...vt, roomId: vt.roomId || roomId });
         if (o.event === "error") {
           const code = Number(o.status_code) || 0;
           if (code === 401) return void expired();

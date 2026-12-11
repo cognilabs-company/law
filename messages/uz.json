@@ -18931,6 +18931,27 @@
       "uz_cyrl": "Ўзбекча — кирилл",
       "ru": "Ruscha"
     },
+    "vtGo": "Matnga o‘girish",
+    "vtShow": "Matnni ko‘rsatish",
+    "vtHide": "Yashirish",
+    "vtWait": "Matnga o‘girilmoqda…",
+    "vtRetry": "Qayta urinish",
+    "vtRetryLater": "Birozdan keyin",
+    "vtLang": "Matn tili",
+    "vtLangName": {
+      "uz": "O‘zbekcha (lotin)",
+      "uz_cyrl": "Ўзбекча (кирилл)",
+      "ru": "Ruscha"
+    },
+    "vtFail": {
+      "unreadable": "Ovozni o‘qib bo‘lmadi",
+      "tooLong": "Xabar juda uzun",
+      "missing": "Ovozli fayl topilmadi",
+      "busy": "Xizmat band, keyinroq urining",
+      "empty": "Nutq topilmadi",
+      "unavailable": "Xizmat hozir ishlamayapti",
+      "failed": "Matnga o‘girib bo‘lmadi"
+    },
     "blocked": "Bu xabar bloklandi.",
     "loginRequired": "Bu maxfiy chatni ochish uchun tizimga kiring.",
     "login": "Kirish",

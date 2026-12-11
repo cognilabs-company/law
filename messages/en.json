@@ -18925,6 +18925,27 @@
       "uz_cyrl": "Uzbek — Cyrillic",
       "ru": "Russian"
     },
+    "vtGo": "To text",
+    "vtShow": "Show text",
+    "vtHide": "Hide",
+    "vtWait": "Transcribing…",
+    "vtRetry": "Try again",
+    "vtRetryLater": "In a moment",
+    "vtLang": "Text language",
+    "vtLangName": {
+      "uz": "Uzbek (Latin)",
+      "uz_cyrl": "Uzbek (Cyrillic)",
+      "ru": "Russian"
+    },
+    "vtFail": {
+      "unreadable": "The audio could not be read",
+      "tooLong": "The message is too long",
+      "missing": "The audio file is gone",
+      "busy": "Busy, try again later",
+      "empty": "No speech found",
+      "unavailable": "The service is down right now",
+      "failed": "Could not transcribe"
+    },
     "blocked": "This message was blocked.",
     "loginRequired": "Log in to open this private chat.",
     "login": "Log in",
