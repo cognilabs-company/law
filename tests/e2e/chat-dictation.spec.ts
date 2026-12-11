@@ -146,6 +146,27 @@ test("slide left cancels: the session is discarded and the typed text comes back
   expect(types(stt)).not.toContain("end");
 });
 
+test("microphone permission denied: says so, keeps the typed text, sends nothing", async ({ page }) => {
+  const mock = await openChat(page);
+  // after fakeMic, so this one wins: the browser refuses the microphone
+  await page.addInitScript(() => {
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+  });
+  const stt = await sttServer(page);
+  await gotoRoom(page);
+  await field(page).fill("Salom");
+  await press(page);
+  await expect(page.locator(".ntf__t", { hasText: "Mikrofonga ruxsat berilmadi." })).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator(".mxd")).toHaveCount(0);
+  await expect(field(page)).toHaveValue("Salom");
+  expect(stt.frames).toHaveLength(0);
+  expect(types(stt)).not.toContain("end");
+  expect(mock.calls.filter((c) => c.method === "POST" && /\/messages/.test(c.path))).toHaveLength(0);
+  // the button is still there for another try
+  await expect(page.locator(".mxr__dict")).toBeVisible();
+});
+
 test("tap: the panel picks language and script (PUT), hands-free start and Done", async ({ page }) => {
   const mock = await openChat(page);
   const stt = await sttServer(page, undefined, (ws, m) => {
