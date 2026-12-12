@@ -29,7 +29,8 @@ import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
-import { IconCalendar, IconPlus, IconClock, IconMapPin, IconClose, IconBell, IconDownload, IconChevronLeft, IconChevronRight, IconCheck, IconClipboardCheck } from "@/components/icons";
+import { IconCalendar, IconPlus, IconClock, IconMapPin, IconClose, IconBell, IconDownload, IconChevronLeft, IconChevronRight, IconCheck, IconClipboardCheck, IconSparkle } from "@/components/icons";
+import MeetingBriefing from "@/components/portal/agent/MeetingBriefing";
 
 // GM T1B-04: court hearing, investigative action, meeting, filing deadline, appeal deadline.
 const TYPES = ["hearing", "investigative", "meeting", "filing_deadline", "appeal_deadline"] as const;
@@ -114,6 +115,11 @@ export default function CalendarPanel({ ns }: { ns: string }) {
   const [calcBusy, setCalcBusy] = useState(false);
   const [calcRes, setCalcRes] = useState<DeadlineResult | null>(null);
   const [icalBusy, setIcalBusy] = useState<string | null>(null);
+  // Agent pre-meeting briefing (contract 2026-12-12): offered on a future,
+  // case-linked event; the backend decides whether it qualifies.
+  const [briefFor, setBriefFor] = useState<CalendarEvent | null>(null);
+  const tb = useTranslations("agentControls.br");
+  const canBrief = (ev: CalendarEvent) => !!ev.caseId && !["cancelled", "canceled", "done", "deleted"].includes(ev.status) && new Date(ev.startsAt).getTime() > new Date().getTime();
 
   // Events and open tasks with a due date, grouped by local day, by time.
   const items = useMemo<Item[]>(
@@ -321,6 +327,11 @@ export default function CalendarPanel({ ns }: { ns: string }) {
           {ev.reminderScheduled && ev.reminderMinutesBefore != null ? (<>{" · "}<IconBell />{beforeLabel(ev.reminderMinutesBefore)}</>) : null}
         </span>
       </div>
+      {canBrief(ev) ? (
+        <button className="calev__ical calev__brief" type="button" title={tb("open")} aria-label={tb("open")} onClick={() => setBriefFor(ev)}>
+          <IconSparkle />
+        </button>
+      ) : null}
       <button className="calev__ical" type="button" title={td("ical")} aria-label={td("ical")} disabled={icalBusy === ev.id} onClick={() => ical(ev)}>
         <IconDownload />
       </button>
@@ -514,6 +525,10 @@ export default function CalendarPanel({ ns }: { ns: string }) {
           </section>
         </aside>
       </div>
+
+      <Modal open={!!briefFor} onClose={() => setBriefFor(null)} title={tb("title")} icon={<IconSparkle />}>
+        {briefFor ? <MeetingBriefing key={briefFor.id} eventId={briefFor.id} startsAt={briefFor.startsAt} title={briefFor.title} /> : null}
+      </Modal>
 
       <Modal open={calcOpen} onClose={() => setCalcOpen(false)} title={td("title")}>
         <form className="cform" style={{ maxWidth: "none" }} onSubmit={calc}>
