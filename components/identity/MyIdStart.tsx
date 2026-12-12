@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { getMyIdConfig, myIdLaunchUrl, saveMyIdBinding, startMyIdSession, type MyIdConfig } from "@/lib/myid";
-import { Btn, Field, Spinner } from "@/components/portal/desk/kit/kit";
+import "./myid-form.css";
 
 export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
   const t = useTranslations("myid");
@@ -48,28 +48,28 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
     }
   }
 
-  if (loading) return <Spinner small />;
-  if (!config?.enabled || !config.web_enabled) return <div role="status"><p>{error || t("unavailable")}</p><Btn onClick={onCancel}>{t("back")}</Btn></div>;
+  if (loading) return <p role="status">{t("loading")}</p>;
+  if (!config?.enabled || !config.web_enabled) return <div className="myid-form" role="status"><p>{error || t("unavailable")}</p><button type="button" onClick={onCancel}>{t("cancel")}</button></div>;
 
   return (
-    <form data-myid-sensitive="true" data-ra-sensitivity="secret" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-      <p className="dxcs-lead">{t("intro")}</p>
+    <form className="myid-form" data-ai-private data-myid-sensitive="true" data-ra-sensitivity="secret" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+      <p>{t("intro")}</p>
       {config.environment !== "production" ? <p role="status">{t("sandbox")}</p> : null}
-      <Field label={t(passportMode ? "passport" : "pinfl")}>
+      <label><span>{t(passportMode ? "passport" : "pinfl")}</span>
         {passportMode ? <input className="dx-in" type="text" autoComplete="off" maxLength={9} pattern="[A-Z]{2}[0-9]{7}" required value={passData} onChange={(e) => setPassData(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 9))} disabled={busy} data-ra-sensitivity="secret" /> :
         <input className="dx-in" type="text" inputMode="numeric" autoComplete="off" maxLength={14} pattern="[0-9]{14}" required value={pinfl} onChange={(e) => setPinfl(e.target.value.replace(/[^0-9]/g, "").slice(0, 14))} disabled={busy} data-ra-sensitivity="secret" />
         }
-      </Field>
-      <Btn kind="plain" disabled={busy} onClick={() => { setPassportMode((value) => !value); setPinfl(""); setPassData(""); }}>{t(passportMode ? "usePinfl" : "usePassport")}</Btn>
-      <Field label={t("birthDate")}>
+      </label>
+      <button type="button" disabled={busy} onClick={() => { setPassportMode((value) => !value); setPinfl(""); setPassData(""); }}>{t(passportMode ? "usePinfl" : "usePassport")}</button>
+      <label><span>{t("birthDate")}</span>
         <input className="dx-in" type="date" autoComplete="off" required value={birthDate} onChange={(e) => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0, 10)} disabled={busy} data-ra-sensitivity="secret" />
-      </Field>
-      <label className="dx-field"><span><input type="checkbox" checked={isResident} onChange={(e) => setIsResident(e.target.checked)} disabled={busy} /> {t("resident")}</span></label>
-      <label className="dx-field"><span><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={busy} required /> {t("consent")}</span></label>
+      </label>
+      <label className="myid-form__check"><input type="checkbox" checked={isResident} onChange={(e) => setIsResident(e.target.checked)} disabled={busy} /><span>{t("resident")}</span></label>
+      <label className="myid-form__check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={busy} required /><span>{t("consent")}</span></label>
       {error ? <p role="alert">{error}</p> : null}
-      <span className="dxcw-tags">
-        <Btn type="submit" kind="primary" busy={busy} disabled={!consent || !identityValid || !birthDate}>{t("start")}</Btn>
-        <Btn onClick={onCancel} disabled={busy}>{t("cancel")}</Btn>
+      <span className="myid-form__actions">
+        <button type="submit" className="myid-form__primary" aria-busy={busy} disabled={busy || !consent || !identityValid || !birthDate}>{t(busy ? "completing" : "start")}</button>
+        <button type="button" onClick={onCancel} disabled={busy}>{t("cancel")}</button>
       </span>
     </form>
   );

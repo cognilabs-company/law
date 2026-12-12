@@ -18,6 +18,7 @@ import { Skeleton } from "./DataState";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
 import { IconArrowRight, IconShieldCheck } from "@/components/icons";
+import MyIdStart from "@/components/identity/MyIdStart";
 
 const provName = (p: IdentityProvider | null) => (p === "myid" ? "MyID" : "OneID");
 // The dashboard's identity picture (navy + blue line art) on a light plate.
@@ -31,6 +32,7 @@ const NID = "identity-verify";
 export default function IdentityVerify() {
   const t = useTranslations("portal.client.identity");
   const tcommon = useTranslations("common");
+  const tm = useTranslations("myid");
   const uid = useId();
   const [key, setKey] = useState(0);
   const res = useResourceOne(getIdentity, [key]);
@@ -40,6 +42,7 @@ export default function IdentityVerify() {
   const [flow, setFlow] = useState<{ state: string; provider: IdentityProvider } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [myIdForm, setMyIdForm] = useState(false);
   const [codeErr, setCodeErr] = useState("");
   const redirectedRef = useRef(false);
   // 429 → count down the server's wait; the provider buttons stay disabled.
@@ -81,6 +84,10 @@ export default function IdentityVerify() {
 
   async function start(p: IdentityProvider) {
     if (busy) return;
+    if (p === "myid") {
+      setMyIdForm(true);
+      return;
+    }
     setBusy(true);
     setProv(p);
     let leaving = false;
@@ -163,14 +170,17 @@ export default function IdentityVerify() {
 
       {res.status === "loading" && !id ? (
         <Skeleton rows={2} />
-      ) : cur?.verified ? (
+      ) : myIdForm ? <MyIdStart onCancel={() => setMyIdForm(false)} /> : cur?.verified ? (
+        <>
         <div className="idv__ok" data-ai-private>
           <span className="idv__oki"><IconShieldCheck /></span>
           <div>
-            <b>{t("verified")}</b>
-            {cur.fullName ? <span>{cur.fullName}{cur.pinfl ? ` · ${cur.pinfl}` : ""}</span> : null}
+            <b>{cur.environment && cur.environment !== "production" ? tm("sandboxVerified") : t("verified")}</b>
+            {cur.fullName ? <span>{cur.fullName}</span> : null}
           </div>
         </div>
+        {cur.provider !== "myid" ? <button className="btn btn--pri" type="button" onClick={() => setMyIdForm(true)}>MyID · {t("verify")}</button> : null}
+        </>
       ) : flow ? (
         <div className="idv__flow" data-ai-private>
           <p className="advmuted">{t("codeHint", { provider: provName(prov) })}</p>

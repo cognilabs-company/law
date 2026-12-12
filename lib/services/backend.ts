@@ -5154,6 +5154,10 @@ function normIdentity(v: unknown): IdentityStatus {
 export function isIdentityPending(s: IdentityStatus | null | undefined): boolean {
   return Boolean(s && !s.verified && IDENTITY_PENDING.test(s.status));
 }
+
+export function isProductionIdentityVerified(s: IdentityStatus | null | undefined): boolean {
+  return !!s?.verified && s.productionVerified !== false && (!s.environment || s.environment === "production");
+}
 // start either hands back a provider page to follow ("redirect") or, on a
 // staging demo provider, a state for code entry ("code"). A code that comes
 // back in the response is NEVER copied here — testers read it from server logs.

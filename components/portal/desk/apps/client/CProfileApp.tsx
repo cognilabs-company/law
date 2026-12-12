@@ -10,6 +10,7 @@ import {
   deletePaymentMethod,
   getClientProfile,
   getIdentity,
+  isProductionIdentityVerified,
   getPaymentReceipt,
   listFamilyMembers,
   listPaymentMethods,
@@ -76,7 +77,7 @@ export default function CProfileApp({ route, onRoute, openApp, openLink }: Nativ
       .then((p) => alive && (setProf(p), setFailed(false)))
       .catch(() => alive && setFailed(true));
     getIdentity()
-      .then((x) => alive && setVerified(!!x?.verified))
+      .then((x) => alive && setVerified(isProductionIdentityVerified(x)))
       .catch(() => undefined);
     return () => {
       alive = false;
