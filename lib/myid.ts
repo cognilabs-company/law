@@ -1,4 +1,4 @@
-import { http } from "./http";
+import { ApiError, errorCode, http, retryAfterSec } from "./http";
 
 export type MyIdConfig = {
   enabled: boolean;
@@ -14,7 +14,7 @@ export type MyIdSession = {
   state?: string;
   provider_session_id: string;
   provider: "myid";
-  platform: "web" | "mobile";
+  platform: "web" | "android" | "ios";
   environment: string;
   status: string;
   expires_at: string;
@@ -22,7 +22,76 @@ export type MyIdSession = {
   verified?: boolean;
   full_name?: string;
   production_verified?: boolean;
+  recover_until?: string | null;
+  verified_at?: string | null;
+  error_code?: string | null;
 };
+
+// Where a session can no longer move: nothing to confirm, nothing to cancel.
+export const MYID_TERMINAL = new Set(["verified", "failed", "cancelled", "expired", "review_required"]);
+export const isMyIdTerminal = (status: string | undefined) => !!status && MYID_TERMINAL.has(status);
+
+// A result from any environment other than production is a test: it is
+// labelled as such and never shown as the production badge.
+export const isMyIdTest = (environment: string | undefined) => !!environment && environment !== "production";
+
+// What the user is told when a MyID call fails (§8 of the 2026-12-12 guide).
+// Keys live under `myid.errors`; identity values are never echoed back.
+export type MyIdErrorKey =
+  | "auth"
+  | "mismatch"
+  | "notFound"
+  | "active"
+  | "notReady"
+  | "identityConflict"
+  | "expired"
+  | "invalid"
+  | "rateLimited"
+  | "provider"
+  | "notConfigured"
+  | "proxy"
+  | "review"
+  | "network"
+  | "generic";
+
+export function myIdErrorKey(e: unknown): MyIdErrorKey {
+  if (!(e instanceof ApiError)) return "network";
+  const code = errorCode(e);
+  switch (e.status) {
+    case 0:
+      return "network";
+    case 401:
+      return "auth";
+    case 403:
+      return "mismatch";
+    case 404:
+      return "notFound";
+    case 409:
+      if (code === "myid_session_already_active") return "active";
+      if (code === "myid_result_not_ready") return "notReady";
+      if (/identity|linked|subject|account/.test(code)) return "identityConflict";
+      return "generic";
+    case 410:
+      return "expired";
+    case 422:
+      return "invalid";
+    case 429:
+      return "rateLimited";
+    case 502:
+      return e.data.error === "backend_unreachable" ? "network" : "provider";
+    case 503:
+      if (code === "myid_not_configured") return "notConfigured";
+      if (code === "myid_trusted_client_ip_required") return "proxy";
+      if (/review|exchange|uncertain/.test(code)) return "review";
+      return "notConfigured";
+    default:
+      return "generic";
+  }
+}
+
+// Seconds to wait after a 429: the server's Retry-After, else a short
+// bounded cooldown.
+export const myIdCooldown = (e: unknown) => Math.min(retryAfterSec(e, 30), 3600);
 
 export type MyIdBinding = {
   id: string;
