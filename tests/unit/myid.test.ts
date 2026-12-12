@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MYID_BINDING_KEY, completeMyIdSession, getMyIdConfig, myIdLaunchUrl, myIdReturnPath, parseMyIdCallback, readMyIdBinding, saveMyIdBinding, startMyIdSession, type MyIdSession } from "@/lib/myid";
+import { getIdentity } from "@/lib/services/backend";
+
+const created: MyIdSession = { id: "local-session", provider_session_id: "provider-session", state: "server-nonce", provider: "myid", platform: "web", environment: "dev", status: "pending", expires_at: "2026-12-12T12:10:00Z", auth_url: "https://web.devmyid.uz/?session_id=provider-session" };
+
+function storage() {
+  const data = new Map<string, string>();
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } };
+}
+
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
+
+describe("MyID redirect binding", () => {
+  it("stores only session binding and binds it to the same account", () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-12T12:00:00Z"));
+    const store = storage();
+    vi.stubGlobal("sessionStorage", store);
+    saveMyIdBinding({ ...created, full_name: "Private Name" }, "owner-a", "/uz/portal/advocate/profile");
+    expect(JSON.parse(store.getItem(MYID_BINDING_KEY)!)).toEqual({ id: "local-session", state: "server-nonce", providerSessionId: "provider-session", ownerId: "owner-a", expiresAt: created.expires_at, returnPath: "/uz/portal/advocate/profile" });
+    expect(readMyIdBinding("owner-a", store)?.id).toBe("local-session");
+    expect(readMyIdBinding("owner-b", store)).toBeNull();
+    expect(store.getItem(MYID_BINDING_KEY)).toBeNull();
+  });
+
+  it("rejects expired and unreasonably long sessions", () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-12T12:00:00Z"));
+    const store = storage();
+    vi.stubGlobal("sessionStorage", store);
+    expect(() => saveMyIdBinding({ ...created, expires_at: "2026-12-12T11:59:59Z" }, "owner-a", "/uz/portal/client/profile")).toThrow();
+    expect(() => saveMyIdBinding({ ...created, expires_at: "2026-12-12T13:00:00Z" }, "owner-a", "/uz/portal/client/profile")).toThrow();
+  });
+
+  it("never uses a return path as an external redirect", () => {
+    for (const path of ["https://evil.example", "//evil.example", "/\\evil.example", "/uz/portal/client/profile?token=private", "/uz/login"]) expect(myIdReturnPath(path)).toBe("/uz/portal/client/profile");
+    expect(myIdReturnPath("/en/portal/lawyer/profile")).toBe("/en/portal/lawyer/profile");
+  });
+
+  it("launches only the correct MyID host and session", () => {
+    expect(myIdLaunchUrl(created)).toBe(created.auth_url);
+    for (const url of ["https://evil.example/?session_id=provider-session", "https://web.devmyid.uz.evil.example/?session_id=provider-session", "https://web.devmyid.uz/?session_id=other-session", "https://web.devmyid.uz:444/?session_id=provider-session", "https://secret@web.devmyid.uz/?session_id=provider-session"]) expect(() => myIdLaunchUrl({ ...created, auth_url: url })).toThrow();
+    expect(() => myIdLaunchUrl({ ...created, environment: "production" })).toThrow();
+  });
+
+  it("rejects duplicate callback credentials instead of choosing one", () => {
+    expect(parseMyIdCallback("?auth_code=code&session_id=provider-session")).toEqual({ code: "code", providerSessionId: "provider-session", rejected: false, invalid: false });
+    expect(parseMyIdCallback("?auth_code=first&auth_code=second&session_id=provider-session")).toMatchObject({ code: "", invalid: true });
+    expect(parseMyIdCallback("?auth_code=code&session_id=first&session_id=second")).toMatchObject({ code: "", invalid: true });
+    expect(parseMyIdCallback("?reason_code=3").rejected).toBe(true);
+  });
+});
+
+describe("MyID backend protocol", () => {
+  it("uses POST for personal details and explicit completion; never sends codes in a URL", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => { calls.push({ url: String(url), init }); return new Response(JSON.stringify(created), { headers: { "content-type": "application/json" } }); }));
+    await startMyIdSession({ consentVersion: "2026-12-12", locale: "uz", pinfl: "12345678901234", birthDate: "1990-01-01", redirectUri: "https://tezkorhimoya.uz/uz/identity/myid" });
+    await completeMyIdSession(created.id, "server-nonce", "one-time-code");
+    expect(calls[0].url).toMatch(/\/identity\/sessions$/);
+    expect(calls[0].init?.method).toBe("POST");
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ platform: "web", consent: true, consent_version: "2026-12-12", locale: "uz", pinfl: "12345678901234", is_resident: true, birth_date: "1990-01-01", redirect_uri: "https://tezkorhimoya.uz/uz/identity/myid" });
+    expect(calls[1].url).not.toContain("one-time-code");
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ state: "server-nonce", code: "one-time-code" });
+    expect(String(calls[0].init?.body)).not.toContain("client_secret");
+  });
+
+  it("does not cache configuration and preserves DEV verification provenance", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify([{ verified: true, provider: "myid", status: "verified", environment: "dev", production_verified: false }]), { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetcher);
+    await getMyIdConfig();
+    expect(fetcher.mock.calls[0]).toBeDefined();
+    expect(await getIdentity()).toMatchObject({ verified: true, environment: "dev", productionVerified: false });
+  });
+});

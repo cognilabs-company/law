@@ -78,6 +78,11 @@ async function proxy(
 
   const buf = NULL_BODY.has(res.status) ? null : await res.arrayBuffer();
   const out = new Headers();
+  if (path[0] === "identity") {
+    out.set("cache-control", "no-store, private");
+    out.set("pragma", "no-cache");
+    out.set("referrer-policy", "no-referrer");
+  }
   const passType = res.headers.get("content-type");
   if (passType) out.set("content-type", passType);
   const disp = res.headers.get("content-disposition");

@@ -5128,6 +5128,8 @@ export async function setFamilyMemberAccess(id: string, sharedAccess: boolean): 
 export type IdentityProvider = "oneid" | "myid";
 export type IdentityStatus = {
   verified: boolean;
+  environment?: string;
+  productionVerified?: boolean;
   provider: string;
   status: string; // lowercased server status ("pending", "verified", …; '' when absent)
   verifiedAt?: string;
@@ -5140,6 +5142,8 @@ function normIdentity(v: unknown): IdentityStatus {
   const status = asStr(d.status).trim().toLowerCase();
   return {
     verified: Boolean(d.verified ?? d.identity_verified) || /^(verified|approved|success)$/.test(status),
+    environment: asStr(d.environment) || undefined,
+    productionVerified: typeof d.production_verified === "boolean" ? d.production_verified : undefined,
     provider: asStr(d.provider ?? d.identity_provider),
     status,
     verifiedAt: asStr(d.verified_at ?? d.identity_verified_at) || undefined,

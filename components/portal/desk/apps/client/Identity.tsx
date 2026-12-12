@@ -7,6 +7,7 @@ import { errDetail, isDemoUnavailable, isProviderUnavailable, isRateLimited, ret
 import { fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { IconExternal, IconRefresh, IconShieldCheck } from "@/components/icons";
 import { Banner, Btn, Field, Group, Input, SettingRow, Spinner, Tag } from "../../kit/kit";
+import MyIdStart from "@/components/identity/MyIdStart";
 
 // Proving who the client is with MyID or OneID, as a settings group: the
 // two providers to choose from, the code step when the provider answers
@@ -19,6 +20,7 @@ const provName = (p: IdentityProvider | null) => (p === "myid" ? "MyID" : "OneID
 export default function Identity({ say }: { say: (m: string, tone?: "err") => void }) {
   const t = useTranslations("portal.client.identity");
   const tc = useTranslations("common");
+  const tm = useTranslations("myid");
   const [cur, setCur] = useState<IdentityStatus | null | undefined>(undefined);
   const [tick, setTick] = useState(0);
   const [prov, setProv] = useState<IdentityProvider | null>(null);
@@ -27,6 +29,7 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
   const [code, setCode] = useState("");
   const [codeErr, setCodeErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [myIdForm, setMyIdForm] = useState(false);
   const wait = useOtpTimer();
   const waiting = wait.resendIn > 0;
   useEffect(() => {
@@ -42,6 +45,10 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
 
   async function start(p: IdentityProvider) {
     if (busy) return;
+    if (p === "myid") {
+      setMyIdForm(true);
+      return;
+    }
     setBusy(true);
     setProv(p);
     try {
@@ -87,10 +94,13 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
     <Group title={t("title")} footer={cur?.verified ? undefined : t("noBiometrics")}>
       {cur === undefined ? (
         <Spinner small />
-      ) : cur?.verified ? (
-        <SettingRow icon={<IconShieldCheck />} title={t("verified")} desc={cur.fullName ? `${cur.fullName}${cur.pinfl ? ` · ${cur.pinfl}` : ""}` : undefined}>
-          <Tag tone="ok">{provName((cur.provider as IdentityProvider) || null)}</Tag>
-        </SettingRow>
+      ) : myIdForm ? <MyIdStart onCancel={() => setMyIdForm(false)} /> : cur?.verified ? (
+        <>
+          <SettingRow icon={<IconShieldCheck />} title={cur.environment && cur.environment !== "production" ? tm("sandboxVerified") : t("verified")} desc={cur.fullName || undefined}>
+            <Tag tone="ok">{provName((cur.provider as IdentityProvider) || null)}</Tag>
+          </SettingRow>
+          {cur.provider !== "myid" ? <Btn kind="primary" onClick={() => setMyIdForm(true)}>MyID · {t("verify")}</Btn> : null}
+        </>
       ) : flow ? (
         <div className="dxcz-id">
           <p className="dxcs-lead">{t("codeHint", { provider: provName(prov) })}</p>
