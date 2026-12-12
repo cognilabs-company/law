@@ -8,6 +8,7 @@ import { fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { IconExternal, IconRefresh, IconShieldCheck } from "@/components/icons";
 import { Banner, Btn, Field, Group, Input, SettingRow, Spinner, Tag } from "../../kit/kit";
 import MyIdStart from "@/components/identity/MyIdStart";
+import { isMyIdTest } from "@/lib/myid";
 
 // Proving who the client is with MyID or OneID, as a settings group: the
 // two providers to choose from, the code step when the provider answers
@@ -96,9 +97,10 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
         <Spinner small />
       ) : myIdForm ? <MyIdStart onCancel={() => setMyIdForm(false)} /> : cur?.verified ? (
         <>
-          <SettingRow icon={<IconShieldCheck />} title={cur.environment && cur.environment !== "production" ? tm("sandboxVerified") : t("verified")} desc={cur.fullName || undefined}>
-            <Tag tone="ok">{provName((cur.provider as IdentityProvider) || null)}</Tag>
+          <SettingRow icon={<IconShieldCheck />} title={isMyIdTest(cur.environment) ? tm("sandboxVerified") : t("verified")} desc={cur.fullName || undefined}>
+            {isMyIdTest(cur.environment) ? <Tag tone="warn">{tm("testTag")}</Tag> : <Tag tone="ok">{provName((cur.provider as IdentityProvider) || null)}</Tag>}
           </SettingRow>
+          {isMyIdTest(cur.environment) ? <Banner tone="warn">{tm("sandbox")}</Banner> : null}
           {cur.provider !== "myid" ? <Btn kind="primary" onClick={() => setMyIdForm(true)}>MyID · {t("verify")}</Btn> : null}
         </>
       ) : flow ? (
