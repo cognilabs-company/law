@@ -1,3 +1,5 @@
+import { createHash, createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
@@ -60,6 +62,17 @@ async function proxy(
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   const body = hasBody ? await req.arrayBuffer() : undefined;
+  if (req.method === "POST" && path.join("/") === "identity/sessions") {
+    const key = process.env.MYID_WEB_PROXY_HMAC_KEY || "";
+    const clientIp = headers["x-real-ip"] || "";
+    if (key.length >= 32 && isIP(clientIp)) {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const canonical = [timestamp, "POST", "/identity/sessions", clientIp, createHash("sha256").update(auth || "").digest("hex"), createHash("sha256").update(Buffer.from(body || new ArrayBuffer(0))).digest("hex")].join("\n");
+      headers["x-myid-client-ip"] = clientIp;
+      headers["x-myid-ip-timestamp"] = timestamp;
+      headers["x-myid-ip-signature"] = createHmac("sha256", key).update(canonical).digest("hex");
+    }
+  }
 
   let res: Response;
   try {
