@@ -1,0 +1,37 @@
+/* MyID start form and return page: the client cabinet's tokens (--lx-* in
+   the portal, the site's --ink/--line/--dk-* elsewhere), the shared .btn and
+   .segs controls; nothing here has a colour of its own. */
+.myid-form{display:grid;gap:14px;min-width:0;color:var(--lx-ink,var(--ink));--cbx-bg:var(--lx-card,var(--dk-surface,#fff))}
+.myid-form__lead{margin:0;font-size:.92rem;line-height:1.55;color:var(--lx-gray,var(--gray));overflow-wrap:anywhere}
+.myid-form__kind{margin:2px 0 0}
+.myid-form__kind .seg{white-space:normal;text-align:center}
+.myid-form__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.myid-field{display:grid;align-content:start;gap:8px;min-width:0}
+.myid-field > label,.myid-field__l{font-size:.88rem;font-weight:600;color:var(--lx-ink,var(--ink))}
+.myid-field__h{font-size:.78rem;line-height:1.4;color:var(--lx-gray,var(--gray))}
+.myid-input{
+  width:100%;min-width:0;height:48px;padding:0 14px;border:0;border-radius:12px;box-sizing:border-box;
+  background:var(--lx-chip,var(--dk-surface-2,#F2F6FC));box-shadow:inset 0 0 0 1px var(--lx-line,var(--line));
+  font:inherit;font-size:1rem;letter-spacing:.04em;color:var(--lx-ink,var(--ink));outline:none;
+}
+.myid-input:focus{background:var(--lx-card,var(--dk-surface,#fff));box-shadow:inset 0 0 0 1px var(--lx-blue,var(--b600)),0 0 0 3px rgba(22,104,240,.12)}
+.myid-input:disabled{opacity:.6}
+.myid-form__acts{display:flex;flex-wrap:wrap;gap:10px}
+.myid-form__acts .btn{white-space:normal;text-align:center}
+
+/* The DEV marker and short notes. */
+.myid-note{display:flex;align-items:flex-start;gap:10px;margin:0;padding:10px 12px;border-radius:12px;font-size:.86rem;line-height:1.5;
+  background:var(--lx-chip,var(--dk-surface-2,#F2F6FC));color:var(--lx-ink,var(--ink));overflow-wrap:anywhere}
+.myid-note--test{background:var(--lx-warn-bg,#FFF3D6);color:var(--lx-warn,#9A5B00)}
+html[data-theme="dark"] .myid-note--test{background:rgba(251,191,36,.14);color:#FBC15E}
+.myid-tag{flex:0 0 auto;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;
+  background:var(--lx-ink,var(--ink));color:var(--lx-card,#fff);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1}
+.myid-note--test .myid-tag{background:var(--lx-warn,#9A5B00);color:#fff}
+html[data-theme="dark"] .myid-note--test .myid-tag{background:#FBC15E;color:#1A1200}
+.myid-err{margin:0;padding:10px 12px;border-radius:12px;font-size:.86rem;line-height:1.45;overflow-wrap:anywhere;
+  background:var(--lx-err-bg,color-mix(in srgb,#dc2626 10%,transparent));color:var(--lx-err,var(--dk-txt-err,#b91c1c))}
+
+/* A DEV-only verification: shown as a test, never as the green badge. */
+.portal.lx .idv__ok.idv__ok--test .idv__oki,.idv__ok.idv__ok--test .idv__oki{color:var(--lx-warn,#9A5B00)}
+.idv__ok + .myid-note,.idv__ok + .idv__acts,.myid-note + .idv__acts{margin-top:12px}
+.portal.lx .idv__ok.idv__ok--test b{background:var(--lx-warn-bg);color:var(--lx-warn)}

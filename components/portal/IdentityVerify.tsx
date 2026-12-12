@@ -2,7 +2,7 @@
 
 import "./profile1920.css";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   getIdentity,
   identityStart,
@@ -18,6 +18,9 @@ import { Skeleton } from "./DataState";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
 import { IconArrowRight, IconShieldCheck } from "@/components/icons";
+import MyIdStart from "@/components/identity/MyIdStart";
+import { isMyIdTest, readMyIdBinding } from "@/lib/myid";
+import { useAuth } from "@/lib/auth";
 
 const provName = (p: IdentityProvider | null) => (p === "myid" ? "MyID" : "OneID");
 // The dashboard's identity picture (navy + blue line art) on a light plate.
@@ -31,6 +34,7 @@ const NID = "identity-verify";
 export default function IdentityVerify() {
   const t = useTranslations("portal.client.identity");
   const tcommon = useTranslations("common");
+  const tm = useTranslations("myid");
   const uid = useId();
   const [key, setKey] = useState(0);
   const res = useResourceOne(getIdentity, [key]);
@@ -40,6 +44,18 @@ export default function IdentityVerify() {
   const [flow, setFlow] = useState<{ state: string; provider: IdentityProvider } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [myIdForm, setMyIdForm] = useState(false);
+  const locale = useLocale();
+  const { session } = useAuth();
+  const owner = session?.id ?? "";
+  // A MyID check this tab started and has not finished: it can be resumed on
+  // the return page (an explicit recovery), never completed from here.
+  const [resumable, setResumable] = useState(false);
+  useEffect(() => {
+    // sessionStorage exists only in the browser, after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setResumable(!!owner && !!readMyIdBinding(owner));
+  }, [owner, key]);
   const [codeErr, setCodeErr] = useState("");
   const redirectedRef = useRef(false);
   // 429 → count down the server's wait; the provider buttons stay disabled.
@@ -81,6 +97,10 @@ export default function IdentityVerify() {
 
   async function start(p: IdentityProvider) {
     if (busy) return;
+    if (p === "myid") {
+      setMyIdForm(true);
+      return;
+    }
     setBusy(true);
     setProv(p);
     let leaving = false;
@@ -163,14 +183,20 @@ export default function IdentityVerify() {
 
       {res.status === "loading" && !id ? (
         <Skeleton rows={2} />
-      ) : cur?.verified ? (
-        <div className="idv__ok" data-ai-private>
+      ) : myIdForm ? <MyIdStart onCancel={() => setMyIdForm(false)} /> : cur?.verified ? (
+        <>
+        <div className={`idv__ok${isMyIdTest(cur.environment) ? " idv__ok--test" : ""}`} data-ai-private>
           <span className="idv__oki"><IconShieldCheck /></span>
           <div>
-            <b>{t("verified")}</b>
-            {cur.fullName ? <span>{cur.fullName}{cur.pinfl ? ` · ${cur.pinfl}` : ""}</span> : null}
+            <b>{isMyIdTest(cur.environment) ? tm("sandboxVerified") : t("verified")}</b>
+            {cur.fullName ? <span>{cur.fullName}</span> : null}
           </div>
         </div>
+        {isMyIdTest(cur.environment) ? (
+          <p className="myid-note myid-note--test" role="note"><span className="myid-tag">{tm("testTag")}</span><span>{tm("sandbox")}</span></p>
+        ) : null}
+        {cur.provider !== "myid" ? <div className="idv__acts"><button className="btn btn--pri" type="button" onClick={() => setMyIdForm(true)}>MyID · {t("verify")}</button></div> : null}
+        </>
       ) : flow ? (
         <div className="idv__flow" data-ai-private>
           <p className="advmuted">{t("codeHint", { provider: provName(prov) })}</p>
@@ -203,13 +229,25 @@ export default function IdentityVerify() {
       ) : isIdentityPending(cur) ? (
         <div className="idv__flow">
           <p className="advmuted">{t("pending")}</p>
-          <button className="btn btn--line btn--sm" type="button" disabled={busy} onClick={refresh}>
-            {t("refresh")}
-          </button>
+          <div className="idv__acts">
+            {resumable ? (
+              <a className="btn btn--pri btn--sm" href={`/${locale}/identity/myid`}>
+                {tm("resume")}
+              </a>
+            ) : null}
+            <button className="btn btn--line btn--sm" type="button" disabled={busy} onClick={refresh}>
+              {t("refresh")}
+            </button>
+          </div>
           {providers}
         </div>
       ) : (
-        providers
+        <>
+          {cur?.provider === "myid" && cur.status === "review_required" ? (
+            <p className="myid-note" role="note">{tm("status.review_required")}</p>
+          ) : null}
+          {providers}
+        </>
       )}
     </div>
   );

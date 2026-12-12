@@ -17,6 +17,7 @@ import { endLiveOfficeSession } from "./liveOfficeSession";
 import { ApiError, setForbiddenHandler, setRefreshHandler } from "./http";
 import { notify } from "./toast";
 import { normUzPhone } from "./phone";
+import { forgetMyIdBinding } from "./myid";
 import { can, hasRole, permissionsOf, rolesOf, samePermissions } from "./permissions";
 import type { PlanTier, ProfessionalProfile, RegistrationDraft } from "./types";
 import { scoreCompleteness } from "./services/registration";
@@ -94,6 +95,7 @@ const EXPIRED_NOTICE_MS = 10_000;
 // this tab's session ends or switches to another account.
 const TG_LINK_KEY = "lexgo_tg_link";
 function clearTelegramLink(): void {
+  forgetMyIdBinding();
   try {
     sessionStorage.removeItem(TG_LINK_KEY);
   } catch {

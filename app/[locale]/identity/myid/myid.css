@@ -1,0 +1,14 @@
+/* The MyID return page inside AuthSplit: the account-status card's rhythm
+   (components/account/deletion.css .adel-page) with the form's tokens. */
+.myid-page{display:grid;gap:14px;width:100%;max-width:480px;min-width:0}
+.myid-page__t{margin:0;font-size:1.5rem;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.myid-page__ic{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,#1668F0 12%,transparent);color:var(--b600,#1668F0)}
+.myid-page__ic svg{width:24px;height:24px}
+.myid-page__ic--ok{background:color-mix(in srgb,#16a34a 14%,transparent);color:#15803d}
+.myid-page__ic--test{background:#FFF3D6;color:#9A5B00}
+.myid-page__ic--bad{background:color-mix(in srgb,#dc2626 12%,transparent);color:var(--dk-txt-err,#b91c1c)}
+html[data-theme="dark"] .myid-page__ic--ok{color:#4ADE9F}
+html[data-theme="dark"] .myid-page__ic--test{background:rgba(251,191,36,.14);color:#FBC15E}
+.myid-page__ref{margin:0;font-size:.8rem;line-height:1.5;color:var(--gray);overflow-wrap:anywhere}
+.myid-page__ref code{font-size:.78rem;color:var(--ink)}
+.myid-page .myid-form__acts{margin-top:4px}

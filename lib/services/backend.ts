@@ -5128,18 +5128,22 @@ export async function setFamilyMemberAccess(id: string, sharedAccess: boolean): 
 export type IdentityProvider = "oneid" | "myid";
 export type IdentityStatus = {
   verified: boolean;
+  environment?: string;
+  productionVerified?: boolean;
   provider: string;
   status: string; // lowercased server status ("pending", "verified", …; '' when absent)
   verifiedAt?: string;
   fullName?: string;
   pinfl?: string;
 };
-const IDENTITY_PENDING = /^(pending|started|in_progress|processing)$/;
+const IDENTITY_PENDING = /^(creating|pending|started|in_progress|processing)$/;
 function normIdentity(v: unknown): IdentityStatus {
   const d = asDict(v);
   const status = asStr(d.status).trim().toLowerCase();
   return {
     verified: Boolean(d.verified ?? d.identity_verified) || /^(verified|approved|success)$/.test(status),
+    environment: asStr(d.environment) || undefined,
+    productionVerified: typeof d.production_verified === "boolean" ? d.production_verified : undefined,
     provider: asStr(d.provider ?? d.identity_provider),
     status,
     verifiedAt: asStr(d.verified_at ?? d.identity_verified_at) || undefined,
@@ -5149,6 +5153,10 @@ function normIdentity(v: unknown): IdentityStatus {
 }
 export function isIdentityPending(s: IdentityStatus | null | undefined): boolean {
   return Boolean(s && !s.verified && IDENTITY_PENDING.test(s.status));
+}
+
+export function isProductionIdentityVerified(s: IdentityStatus | null | undefined): boolean {
+  return !!s?.verified && s.productionVerified !== false && (!s.environment || s.environment === "production");
 }
 // start either hands back a provider page to follow ("redirect") or, on a
 // staging demo provider, a state for code entry ("code"). A code that comes
@@ -5175,8 +5183,9 @@ export async function identityVerifyDemo(provider: IdentityProvider, state: stri
   return normIdentity(await http("/identity/verify-demo", { method: "POST", body: JSON.stringify({ provider, state, code }) }));
 }
 export async function getIdentity(): Promise<IdentityStatus> {
-  // /identity/me returns a list of verifications; pick a verified one, else an
-  // in-progress one, else the first.
+  // /identity/me returns a list (up to 20 MyID sessions of the current
+  // environment, plus legacy provider rows): a production verification
+  // first, else a verified DEV test, else one in progress, else the latest.
   const raw = await http("/identity/me");
   const wrap = asDict(raw);
   const arr = Array.isArray(raw)
@@ -5188,7 +5197,7 @@ export async function getIdentity(): Promise<IdentityStatus> {
         : null;
   if (!arr) return normIdentity(raw ?? {});
   const all = arr.map(normIdentity);
-  return all.find((x) => x.verified) ?? all.find(isIdentityPending) ?? all[0] ?? normIdentity({});
+  return all.find(isProductionIdentityVerified) ?? all.find((x) => x.verified) ?? all.find(isIdentityPending) ?? all[0] ?? normIdentity({});
 }
 
 // ── User activity log ─────────────────────────────────────────────

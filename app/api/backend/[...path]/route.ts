@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { myIdProxyProof } from "@/lib/myidProxyProof";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,6 +61,13 @@ async function proxy(
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   const body = hasBody ? await req.arrayBuffer() : undefined;
+  // MyID web session creation: the proxy signs the trusted client IP itself
+  // (lib/myidProxyProof.ts). Browser copies of these headers are never
+  // relayed — only the allow-listed headers above are forwarded.
+  if (req.method === "POST" && path.join("/") === "identity/sessions") {
+    const proof = myIdProxyProof({ key: process.env.MYID_WEB_PROXY_HMAC_KEY || "", clientIp: headers["x-real-ip"] || "", authorization: auth || "", body: new Uint8Array(body || new ArrayBuffer(0)) });
+    if (proof) Object.assign(headers, proof);
+  }
 
   let res: Response;
   try {
@@ -78,6 +86,11 @@ async function proxy(
 
   const buf = NULL_BODY.has(res.status) ? null : await res.arrayBuffer();
   const out = new Headers();
+  if (path[0] === "identity") {
+    out.set("cache-control", "no-store, private");
+    out.set("pragma", "no-cache");
+    out.set("referrer-policy", "no-referrer");
+  }
   const passType = res.headers.get("content-type");
   if (passType) out.set("content-type", passType);
   const disp = res.headers.get("content-disposition");
