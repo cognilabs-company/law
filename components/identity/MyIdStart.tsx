@@ -64,7 +64,7 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
       </label>
       <button type="button" disabled={busy} onClick={() => { setPassportMode((value) => !value); setPinfl(""); setPassData(""); }}>{t(passportMode ? "usePinfl" : "usePassport")}</button>
       <label><span>{t("birthDate")}</span>
-        <DatePicker value={birthDate} onChange={setBirthDate} disabled={busy} max={new Date().toISOString().slice(0, 10)} />
+        <DatePicker placeholder={t("birthDate")} ariaLabel={t("birthDate")} value={birthDate} onChange={setBirthDate} disabled={busy} max={new Date().toISOString().slice(0, 10)} />
       </label>
       <CheckBox checked={isResident} onChange={setIsResident} disabled={busy}>{t("resident")}</CheckBox>
       <CheckBox checked={consent} onChange={setConsent} disabled={busy}>{t("consent")}</CheckBox>
