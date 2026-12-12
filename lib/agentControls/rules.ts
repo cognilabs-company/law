@@ -94,7 +94,7 @@ export function toneOfCode(code: string): Tone {
 export function toneOfStatus(status: string): Tone {
   if (["completed", "done", "confirmed", "executed", "active"].includes(status)) return "ok";
   if (["failed", "cancelled", "attention", "expired", "revoked", "discarded", "rejected"].includes(status)) return "stop";
-  if (["waiting_lawyer", "waiting_client", "paused", "queued", "building", "draft", "pending"].includes(status)) return "wait";
+  if (["waiting_lawyer", "waiting_client", "paused", "queued", "building", "draft", "pending", "cancelling"].includes(status)) return "wait";
   return "info";
 }
 
@@ -194,4 +194,106 @@ export function briefingRemindAt(startsAt: string, leadMinutes: number, now = Da
 export function reminderCancelPath(cancelPath: string, reminderId: string): string {
   if (/^\/agent\/reminders\/[A-Za-z0-9_-]{1,80}\/cancel$/.test(cancelPath)) return cancelPath;
   return reminderId ? `/agent/reminders/${encodeURIComponent(reminderId)}/cancel` : "";
+}
+
+// ── Workflow actions (handoff 2026-12-12) ─────────────────────────────
+// pause stops the next order from starting (the running one goes on);
+// resume is for paused and attention workflows; cancel is offered until the
+// server settles it — `cancelling` waits, nothing more can be asked.
+export type WorkflowActions = { pause: boolean; resume: boolean; cancel: boolean };
+
+export function workflowActions(status: string): WorkflowActions {
+  return {
+    pause: status === "queued" || status === "running",
+    resume: status === "paused" || status === "attention",
+    cancel: ["queued", "running", "paused", "attention"].includes(status),
+  };
+}
+
+export const RETRY_MAX_ATTEMPTS = 3;
+
+// A failed order may be retried (never a completed one), up to three
+// attempts in all, unless the server already said a retry could repeat a
+// side effect — that needs the lawyer's own review.
+export function canRetryItem(
+  workflowStatus: string,
+  item: { status: string; attempt: number },
+  manualReview: boolean,
+): boolean {
+  if (item.status !== "failed" || manualReview) return false;
+  if (item.attempt >= RETRY_MAX_ATTEMPTS) return false;
+  return workflowStatus === "attention" || workflowStatus === "failed";
+}
+
+// What the panel does after a refused workflow request.
+export function afterWorkflowError(code: string): "refresh" | "manual" | "reselect" | "" {
+  if (code === "workflow_transition_invalid") return "refresh";
+  if (code === "workflow_retry_side_effect") return "manual";
+  if (code === "context_mismatch") return "reselect";
+  return "";
+}
+
+// ── Saved command schedules ───────────────────────────────────────────
+export const SCHEDULE_MAX_RUNS = 30;
+export const SCHEDULE_MAX_DAYS = 365;
+
+// Offset of an IANA zone from UTC at an instant, in minutes (Tashkent: 300).
+export function zoneOffsetMinutes(utcMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(utcMs));
+  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const asUtc = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour") % 24, n("minute"), n("second"));
+  return Math.round((asUtc - Math.floor(utcMs / 1000) * 1000) / 60000);
+}
+
+// "2026-12-14" + "09:00" in `timeZone` → the instant and an ISO time with
+// that zone's offset ("2026-12-14T09:00:00+05:00"). Empty for bad input.
+export function zonedTime(date: string, time: string, timeZone: string): { ms: number; iso: string } {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^(\d{2}):(\d{2})$/.exec(time);
+  if (!d || !t || !timeZone) return { ms: NaN, iso: "" };
+  const wall = Date.UTC(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]);
+  let offset: number;
+  try {
+    offset = zoneOffsetMinutes(wall, timeZone);
+    offset = zoneOffsetMinutes(wall - offset * 60000, timeZone);
+  } catch {
+    return { ms: NaN, iso: "" };
+  }
+  const ms = wall - offset * 60000;
+  const sign = offset < 0 ? "-" : "+";
+  const abs = Math.abs(offset);
+  const pad = (x: number) => String(x).padStart(2, "0");
+  return { ms, iso: `${date}T${time}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}` };
+}
+
+export type ScheduleProblem = "time" | "past" | "far" | "runs" | "zone";
+
+export function scheduleProblems(input: { date: string; time: string; timeZone: string; maxRuns: number }, now = Date.now()): ScheduleProblem[] {
+  const out: ScheduleProblem[] = [];
+  if (!input.timeZone) out.push("zone");
+  const { ms } = zonedTime(input.date, input.time, input.timeZone || "UTC");
+  if (!Number.isFinite(ms)) out.push("time");
+  else if (ms <= now) out.push("past");
+  else if (ms > now + SCHEDULE_MAX_DAYS * 86_400_000) out.push("far");
+  if (!Number.isInteger(input.maxRuns) || input.maxRuns < 1 || input.maxRuns > SCHEDULE_MAX_RUNS) out.push("runs");
+  return out;
+}
+
+// The text an approval would send or save (a client message draft, a
+// status update), shown before the lawyer decides. "" when there is none.
+export function approvalPreview(payload: Record<string, unknown>): string {
+  for (const k of ["text", "message", "body", "content", "draft"]) {
+    const v = payload[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return "";
 }

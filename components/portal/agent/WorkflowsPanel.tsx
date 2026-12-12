@@ -8,7 +8,9 @@ import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { IconLayers, IconRefresh, IconPause, IconPlay, IconClose, IconClock, IconAlert, IconShieldCheck } from "@/components/icons";
 import {
   changeAgentWorkflow,
+  getAgentWorkflow,
   listAgentWorkflows,
+  WORKFLOW_PAGE,
   retryAgentWorkflowOrder,
   startAgentWorkflow,
   type AgentWorkflow,
@@ -17,7 +19,18 @@ import {
   type ExecutionPolicy,
 } from "@/lib/services/agentWorkflows";
 import { getAgentRun, getRunAuthority, type RunAuthority } from "@/lib/services/agentControls";
-import { dependencyProblems, failedPrerequisites, pruneDependencies, toneOfCode, wouldCycle } from "@/lib/agentControls/rules";
+import {
+  afterWorkflowError,
+  canRetryItem,
+  dependencyProblems,
+  failedPrerequisites,
+  pruneDependencies,
+  RETRY_MAX_ATTEMPTS,
+  toneOfCode,
+  workflowActions,
+  wouldCycle,
+} from "@/lib/agentControls/rules";
+import ApprovalReview from "./ApprovalReview";
 import { OrderChip, Pill, useAgentText, useRequestKeys, useSellerOrders } from "./shared";
 
 const MAX_ORDERS = 10;
@@ -34,7 +47,16 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
   const locale = useLocale();
   const orders = useSellerOrders();
   const keys = useRequestKeys();
+  // The first page (polled) and older pages loaded on request (has_more).
   const [items, setItems] = useState<AgentWorkflow[]>();
+  const [older, setOlder] = useState<AgentWorkflow[]>([]);
+  const [firstHasMore, setFirstHasMore] = useState(false);
+  const [olderHasMore, setOlderHasMore] = useState<boolean | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Orders whose retry the server refused as possibly repeating an effect:
+  // never offered again here (`${workflowId}:${orderId}`).
+  const [manual, setManual] = useState<Set<string>>(() => new Set());
+  const [approvalOpen, setApprovalOpen] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [goal, setGoal] = useState("");
   const [policy, setPolicy] = useState<ExecutionPolicy>("serial");
@@ -54,15 +76,23 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
     const controller = new AbortController();
     async function refresh() {
       try {
-        const workflows = await listAgentWorkflows(controller.signal);
+        const page = await listAgentWorkflows({}, controller.signal);
         if (controller.signal.aborted) return;
         onAvailability?.(true);
-        if (!pending.current) setItems(workflows);
+        if (!pending.current) {
+          setItems(page.items);
+          setFirstHasMore(page.hasMore);
+        }
       } catch (error) {
         if (controller.signal.aborted) return;
         if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
           setHidden(true);
           onAvailability?.(false);
+          return;
+        }
+        // Signed out: say so and stop asking until the page is opened again.
+        if (error instanceof ApiError && error.status === 401) {
+          setProblem(t("codes.signin"));
           return;
         }
         setProblem(t("loadFailed"));
@@ -81,7 +111,7 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
   useEffect(() => {
     if (!items) return;
     const now = Date.now();
-    const due = items
+    const due = [...items, ...older]
       .flatMap((w) => w.items)
       .filter((i) => i.runId && !i.waitingKind && i.status === "waiting_lawyer")
       .filter((i) => now - (checked.current.get(i.runId) ?? 0) > RUN_CHECK_MS)
@@ -92,9 +122,11 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
         .then((run) => setWaits((w) => (w[i.runId] === run.waitingKind ? w : { ...w, [i.runId]: run.waitingKind })))
         .catch(() => undefined);
     }
-  }, [items]);
+  }, [items, older]);
 
-  async function update(work: () => Promise<void>) {
+  // `about` names the workflow (and order) a refusal concerns, so a stale
+  // state is re-read and a risky retry is never offered again.
+  async function update(work: () => Promise<void>, about?: { workflowId: string; orderId?: string }) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
@@ -102,7 +134,17 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
     try {
       await work();
     } catch (e) {
-      setProblem(isConflict(e) && !errorCode(e) ? t("codes.request_conflict") : failure(e));
+      const c = errorCode(e);
+      setProblem(isConflict(e) && !c ? t("codes.request_conflict") : failure(e));
+      const next = afterWorkflowError(c);
+      if (next === "manual" && about?.orderId) setManual((m) => new Set(m).add(`${about.workflowId}:${about.orderId}`));
+      if (next === "reselect") {
+        setSelected([]);
+        setDeps({});
+      }
+      if ((next === "refresh" || next === "manual") && about) {
+        await getAgentWorkflow(about.workflowId).then(replace).catch(() => undefined);
+      }
     } finally {
       pending.current = false;
       setBusy(false);
@@ -110,10 +152,31 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
   }
 
   function replace(workflow: AgentWorkflow) {
-    setItems((previous) => [workflow, ...(previous ?? []).filter((item) => item.id !== workflow.id)]);
+    if (older.some((w) => w.id === workflow.id)) {
+      setOlder((list) => list.map((w) => (w.id === workflow.id ? workflow : w)));
+      return;
+    }
+    setItems((previous) => {
+      const list = previous ?? [];
+      return list.some((w) => w.id === workflow.id) ? list.map((w) => (w.id === workflow.id ? workflow : w)) : [workflow, ...list];
+    });
   }
 
-  async function keyed(signature: string, perform: (key: string) => Promise<AgentWorkflow>) {
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await listAgentWorkflows({ offset: WORKFLOW_PAGE + older.length });
+      setOlder((list) => [...list, ...page.items.filter((w) => !list.some((x) => x.id === w.id))]);
+      setOlderHasMore(page.hasMore);
+    } catch (e) {
+      setProblem(failure(e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  async function keyed(signature: string, perform: (key: string) => Promise<AgentWorkflow>, about?: { workflowId: string; orderId?: string }) {
     await update(async () => {
       const key = keys.keyFor(signature);
       try {
@@ -124,7 +187,7 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
         if (e instanceof ApiError && e.status >= 400 && e.status < 500) keys.done(signature);
         throw e;
       }
-    });
+    }, about);
   }
 
   function toggleOrder(id: string) {
@@ -146,15 +209,18 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
       const ok = await confirmDialog({ tone: "danger", title: t("wf.cancelTitle"), text: t("wf.cancelText"), confirmLabel: t("wf.cancel"), cancelLabel: t("back") });
       if (!ok) return;
     }
-    await update(async () => replace(await changeAgentWorkflow(w.id, action)));
+    await update(async () => replace(await changeAgentWorkflow(w.id, action)), { workflowId: w.id });
   }
 
   if (hidden) return null;
+  const shown = items ? [...items, ...older.filter((w) => !items.some((x) => x.id === w.id))] : undefined;
+  const hasMore = olderHasMore ?? firstHasMore;
   const problems = dependencyProblems(selected, deps);
   const text = goal.trim();
   const label = (id: string) => orders.labelOf(id);
 
   const itemNote = (w: AgentWorkflow, i: AgentWorkflowItem): { text: string; tone: "stop" | "wait" | "" } => {
+    if (manual.has(`${w.id}:${i.orderId}`)) return { text: t("wf.manualReview"), tone: "stop" };
     if (i.error === "dependency_failed") {
       const bad = failedPrerequisites(w.dependencies, w.items, i.orderId);
       return { text: bad.length ? t("wf.retryFirst", { orders: bad.map((b) => label(b).code).join(", ") }) : code(i.error), tone: "stop" };
@@ -165,7 +231,9 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
     }
     if (i.error) return { text: code(i.error), tone: toneOfCode(i.error) === "wait" ? "wait" : "stop" };
     const kind = i.waitingKind || waits[i.runId] || "";
+    if (i.status === "waiting_lawyer" && i.question) return { text: t("wf.question", { text: i.question }), tone: "wait" };
     if (i.status === "waiting_lawyer" && kind) return { text: t.has(`waiting.${kind}`) ? t(`waiting.${kind}`) : t("waiting.other"), tone: "wait" };
+    if (i.status === "waiting_client") return { text: t("waiting.client_reply"), tone: "wait" };
     return { text: "", tone: "" };
   };
 
@@ -289,13 +357,15 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
             {problems.length ? <p className="agc-alert" role="alert">{t(`wf.problem.${problems[0].kind}`)}</p> : null}
             <div className="agc-acts">
               <button className="btn btn--pri" type="submit" disabled={busy || !selected.length || !text || !!problems.length}>{t("wf.start")}</button>
-              <p className="agc-hint">{t("wf.startHint")}</p>
+              <p className="agc-hint">{t("wf.startHint")} {t("wf.limits")}</p>
             </div>
           </form>
 
-          {items.length ? (
+          {shown && shown.length ? (
             <ul className="agc-list" aria-label={t("wf.listTitle")}>
-              {items.map((w) => (
+              {shown.map((w) => {
+                const acts = workflowActions(w.status);
+                return (
                 <li className="agc-wf" key={w.id}>
                   <div className="agc-wf__h">
                     <b>{w.goal || t("wf.noGoal")}</b>
@@ -303,6 +373,7 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
                   </div>
                   <div className="agc-meta">
                     <span>{t(`wf.policies.${w.policy}`)}</span>
+                    {w.total > 0 ? <Pill tone={w.completedCount >= w.total ? "ok" : "info"}>{t("wf.progress", { done: w.completedCount, total: w.total })}</Pill> : null}
                     {w.createdAt ? <span><IconClock aria-hidden="true" />{shortDateTime(w.createdAt, locale)}</span> : null}
                     {w.waitingCount ? <Pill tone="wait">{t("wf.waitingCount", { n: w.waitingCount })}</Pill> : null}
                     {w.blockedCount ? <Pill tone="stop">{t("wf.blockedCount", { n: w.blockedCount })}</Pill> : null}
@@ -313,13 +384,15 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
                       const note = itemNote(w, i);
                       const lab = label(i.orderId);
                       const badPre = failedPrerequisites(w.dependencies, w.items, i.orderId);
-                      const canRetry = i.status === "failed" && w.status === "attention" && !badPre.length;
+                      const canRetry = canRetryItem(w.status, i, manual.has(`${w.id}:${i.orderId}`)) && !badPre.length;
+                      const spent = i.status === "failed" && i.attempt >= RETRY_MAX_ATTEMPTS;
                       const auth = i.runId ? authority[i.runId] : undefined;
                       return (
                         <li className="agc-item" key={i.orderId}>
                           <div className="agc-item__m">
                             <b><code>{lab.code}</code>{lab.title ? ` ${lab.title}` : ""}</b>
                             {note.text ? <small className={note.tone ? `is-${note.tone}` : ""}>{note.tone === "stop" ? <IconAlert aria-hidden="true" /> : null}{note.text}</small> : null}
+                            {i.attempt > 1 || spent ? <small>{spent ? t("wf.attemptsUsed") : t("wf.attempt", { n: i.attempt })}</small> : null}
                             {auth === "loading" ? <small>{t("loading")}</small> : null}
                             {auth === "error" ? <small className="is-stop">{t("wf.authorityFailed")}</small> : null}
                             {auth && typeof auth === "object" ? (
@@ -333,34 +406,52 @@ export default function WorkflowsPanel({ onAvailability }: { onAvailability?: (o
                                 <IconShieldCheck />{t("wf.authority")}
                               </button>
                             ) : null}
+                            {i.status === "waiting_lawyer" && i.approvalId ? (
+                              <button type="button" className="btn btn--pri btn--sm" aria-expanded={approvalOpen === i.approvalId} onClick={() => setApprovalOpen((a) => (a === i.approvalId ? "" : i.approvalId))}>
+                                {t("wf.reviewApproval")}
+                              </button>
+                            ) : null}
                             {canRetry ? (
-                              <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void keyed(`${w.id}:${i.orderId}`, (key) => retryAgentWorkflowOrder(w.id, i.orderId, key))}>
+                              <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void keyed(`${w.id}:${i.orderId}:${i.attempt}`, (key) => retryAgentWorkflowOrder(w.id, i.orderId, key), { workflowId: w.id, orderId: i.orderId })}>
                                 <IconRefresh />{t("wf.retry")}
                               </button>
                             ) : null}
                           </div>
+                          {i.approvalId && approvalOpen === i.approvalId ? (
+                            <ApprovalReview id={i.approvalId} onDecided={() => void getAgentWorkflow(w.id).then(replace).catch(() => undefined)} />
+                          ) : null}
                         </li>
                       );
                     })}
                   </ul>
-                  {["queued", "running", "paused", "attention"].includes(w.status) ? (
+                  {w.status === "cancelling" ? <p className="agc-hint" role="status">{t("wf.cancellingHint")}</p> : null}
+                  {acts.pause || acts.resume || acts.cancel ? (
                     <div className="agc-acts">
-                      {["queued", "running"].includes(w.status) ? (
+                      {acts.pause ? (
                         <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void change(w, "pause")}><IconPause />{t("wf.pause")}</button>
                       ) : null}
-                      {w.status === "paused" ? (
+                      {acts.resume ? (
                         <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void change(w, "resume")}><IconPlay />{t("wf.resume")}</button>
                       ) : null}
-                      <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void change(w, "cancel")}><IconClose />{t("wf.cancel")}</button>
-                      {["queued", "running"].includes(w.status) ? <p className="agc-hint">{t("wf.pauseHint")}</p> : null}
+                      {acts.cancel ? (
+                        <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void change(w, "cancel")}><IconClose />{t("wf.cancel")}</button>
+                      ) : null}
+                      {acts.pause ? <p className="agc-hint">{t("wf.pauseHint")}</p> : null}
+                      {w.status === "attention" ? <p className="agc-hint">{t("wf.attentionHint")}</p> : null}
                     </div>
                   ) : null}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           ) : (
             <p className="agc-hint">{t("wf.empty")}</p>
           )}
+          {hasMore ? (
+            <button type="button" className="btn btn--line btn--sm agc-more" disabled={loadingMore} onClick={() => void loadMore()}>
+              {loadingMore ? t("loading") : t("more")}
+            </button>
+          ) : null}
         </>
       ) : !problem ? (
         <p className="agc-hint" role="status">{t("loading")}</p>

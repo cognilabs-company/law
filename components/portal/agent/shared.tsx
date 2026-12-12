@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { errorCode } from "@/lib/http";
+import { ApiError, errorCode } from "@/lib/http";
 import { listMarketplaceOrdersPage, type MarketOrder } from "@/lib/services/marketplace";
 import { toneOfStatus, type Tone } from "@/lib/agentControls/rules";
 
@@ -28,7 +28,18 @@ export function useAgentText() {
     },
     [t],
   );
-  const failure = useCallback((e: unknown) => code(errorCode(e) || "other"), [code]);
+  // A refusal without a known code still says what to do: sign in again
+  // (401) or check the fields (422).
+  const failure = useCallback(
+    (e: unknown) => {
+      const c = errorCode(e);
+      if (c && (t.has(`codes.${c}`) || /^(authority|package|dependency)_/.test(c))) return code(c);
+      if (e instanceof ApiError && e.status === 401) return t("codes.signin");
+      if (e instanceof ApiError && e.status === 422) return t("codes.validation");
+      return code(c || "other");
+    },
+    [code, t],
+  );
   const statusPill = useCallback((s: string) => <Pill tone={toneOfStatus(s)}>{status(s)}</Pill>, [status]);
   return { t, status, code, failure, statusPill };
 }

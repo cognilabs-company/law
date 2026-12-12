@@ -117,3 +117,39 @@
   .agc-wf__h{flex-direction:column;gap:8px}
   .agc-wf__h > b{align-self:stretch}
 }
+
+/* Handoff 2026-12-12: progress, approvals inside a workflow item, saved
+   commands and their schedules. */
+.agc-ok{margin:0;padding:11px 14px;border-radius:12px;background:var(--lx-ok-bg);color:var(--lx-ok);font-size:.86rem;line-height:1.45}
+.agc-goal{margin:0;font-size:.86rem;line-height:1.5;color:var(--lx-gray);overflow-wrap:anywhere;white-space:pre-wrap}
+.agc-approval{grid-column:1 / -1;display:grid;gap:10px;padding:12px 14px;border:1px solid var(--lx-line);border-radius:12px;background:var(--lx-card)}
+.agc-approval__t{font-size:.9rem;color:var(--lx-ink);overflow-wrap:anywhere}
+.agc-approval__p{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--lx-bg)}
+.agc-approval__p small{font-size:.76rem;color:var(--lx-gray)}
+.agc-approval__p p{margin:0;font-size:.88rem;line-height:1.5;color:var(--lx-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.agc-sched{background:var(--lx-card)}
+.agc-runs{max-width:260px}
+.agc-sched__when{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px}
+/* Four tabs side by side only when each label fits on one line. */
+.agc{container:agc / inline-size}
+@container agc (max-width: 760px){
+  .agc-tabs[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container agc (max-width: 400px){
+  .agc-tabs[data-n="4"]{grid-template-columns:minmax(0,1fr)}
+}
+/* An order row with three actions (grant, approval, retry) puts them under
+   its text in a narrow card instead of squeezing the text. */
+.agc-items{container:agci / inline-size}
+@container agci (max-width: 760px){
+  .agc-item:has(.agc-item__r > :nth-child(3)){grid-template-columns:minmax(0,1fr)}
+  .agc-item:has(.agc-item__r > :nth-child(3)) .agc-item__r{justify-content:flex-start}
+}
+@container agc (max-width: 900px){
+  .agc-sched__when{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width: 560px){
+  .agc-runs{max-width:none}
+  .agc-wf .agc-sched{padding:12px}
+  .agc-sched .agc-acts .btn{flex:1 1 100%;padding-left:12px;padding-right:12px}
+}
