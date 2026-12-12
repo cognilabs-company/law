@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { getMyIdConfig, myIdLaunchUrl, saveMyIdBinding, startMyIdSession, type MyIdConfig } from "@/lib/myid";
+import DatePicker from "@/components/DatePicker";
+import CheckBox from "@/components/CheckBox";
 import "./myid-form.css";
 
 export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
@@ -62,10 +64,10 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
       </label>
       <button type="button" disabled={busy} onClick={() => { setPassportMode((value) => !value); setPinfl(""); setPassData(""); }}>{t(passportMode ? "usePinfl" : "usePassport")}</button>
       <label><span>{t("birthDate")}</span>
-        <input className="dx-in" type="date" autoComplete="off" required value={birthDate} onChange={(e) => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0, 10)} disabled={busy} data-ra-sensitivity="secret" />
+        <DatePicker value={birthDate} onChange={setBirthDate} disabled={busy} max={new Date().toISOString().slice(0, 10)} />
       </label>
-      <label className="myid-form__check"><input type="checkbox" checked={isResident} onChange={(e) => setIsResident(e.target.checked)} disabled={busy} /><span>{t("resident")}</span></label>
-      <label className="myid-form__check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={busy} required /><span>{t("consent")}</span></label>
+      <CheckBox checked={isResident} onChange={setIsResident} disabled={busy}>{t("resident")}</CheckBox>
+      <CheckBox checked={consent} onChange={setConsent} disabled={busy}>{t("consent")}</CheckBox>
       {error ? <p role="alert">{error}</p> : null}
       <span className="myid-form__actions">
         <button type="submit" className="myid-form__primary" aria-busy={busy} disabled={busy || !consent || !identityValid || !birthDate}>{t(busy ? "completing" : "start")}</button>
