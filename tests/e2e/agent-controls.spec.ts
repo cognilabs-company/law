@@ -24,7 +24,7 @@ test.describe("advocate agent controls", () => {
   test("workflows: serial stays the default; independent with a dependency is sent as chosen", async ({ page }) => {
     const sent: Body[] = [];
     const mock = await open(page, "/uz/portal/advocate/assistant", {
-      "POST /agent/workflows": (b: unknown) => (sent.push(b as Body), { status: 201, json: { ...WORKFLOWS.items[1], id: `wf-new-${sent.length}`, goal: (b as Body).goal } }),
+      "POST /agent/workflows": (b: unknown) => (sent.push(b as Body), { status: 201, json: { ...WORKFLOWS.items[2], id: `wf-new-${sent.length}`, goal: (b as Body).goal } }),
     });
     const panel = page.locator("#agc-workflows");
     await expect(panel.getByRole("heading", { name: "Ish jarayonlari" })).toBeVisible();
@@ -55,7 +55,7 @@ test.describe("advocate agent controls", () => {
   test("workflows: waiting, blocked and denied states never read as done", async ({ page }) => {
     let cancelled = 0;
     await open(page, "/uz/portal/advocate/assistant", {
-      "POST /agent/workflows/wf1/cancel": () => (++cancelled, { ...WORKFLOWS.items[0], status: "cancelling" }),
+      "POST /agent/workflows/wf1/cancel": () => (++cancelled, { ...WORKFLOWS.items[1], status: "cancelling" }),
     });
     const wf = page.locator("#agc-workflows .agc-wf").filter({ hasText: "hujjatlarni tayyorlash" });
     await expect(wf.getByText("Kutmoqda: 1")).toBeVisible();
@@ -78,7 +78,7 @@ test.describe("advocate agent controls", () => {
 
   test("workflows: a failed prerequisite is retried before its dependent", async ({ page }) => {
     const failedWf = {
-      ...WORKFLOWS.items[0],
+      ...WORKFLOWS.items[1],
       status: "attention",
       items: [
         { order_id: ORDER_A, run_id: "run-a", status: "failed", error_code: "max_steps" },

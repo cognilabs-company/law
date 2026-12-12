@@ -1,10 +1,11 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { mockBackend, signIn } from "./mock";
 import { mocksFor } from "./design1920/data";
 import { ADVOCATE_S, prepare } from "./design1920/shots";
 import { ORDER_A, agentRoutes, calendarWithCase } from "./agentControls.data";
+import { sweep } from "./agentControls.sweep";
 
 // The advocate agent controls (workflows, authority, packages, meeting
 // briefing) at the owner's 15 widths in uz/ru/en: no page-level sideways
@@ -13,59 +14,6 @@ import { ORDER_A, agentRoutes, calendarWithCase } from "./agentControls.data";
 // Run on demand: AGC_SWEEP=1 npx playwright test tests/e2e/agent-controls-sweep
 test.skip(!process.env.AGC_SWEEP, "set AGC_SWEEP=1");
 test.setTimeout(900_000);
-
-const WIDTHS = [320, 375, 430, 640, 768, 1024, 1280, 1366, 1440, 1470, 1512, 1600, 1728, 1920, 2560];
-const ONE_LINE = ".agc-pill, .agc-acts > .btn, .agc-item__r .btn, .agc-code, .agc-item code, .lxs-h .btn, .agc-tabs button, .calev__type";
-const MIN_COL = [".agc-item__m", ".calev__m", ".agc-file > .cbx", ".agc-wf__h > b"];
-
-async function check(page: Page, scope: string): Promise<string[]> {
-  await page.mouse.move(1, 1);
-  return page.evaluate(({ sel, oneLine, minCol }) => {
-    const out: string[] = [];
-    const vw = window.innerWidth;
-    if (document.documentElement.scrollWidth > vw + 1) out.push(`hscroll ${document.documentElement.scrollWidth}`);
-    const roots = [...document.querySelectorAll<HTMLElement>(sel)].filter((r) => r.getBoundingClientRect().width > 0);
-    for (const root of roots) {
-      for (const el of root.querySelectorAll<HTMLElement>("b,span,a,button,h1,h2,h3,p,li,label,small,code,legend,textarea,input")) {
-        const rc = el.getBoundingClientRect();
-        if (rc.width <= 1 || rc.height <= 1) continue;
-        if (el.closest("[hidden],[aria-hidden='true'],.sr-only")) continue;
-        if (rc.right > vw + 1) out.push(`out ${el.tagName}.${el.className} "${(el.textContent || "").trim().slice(0, 30)}"`);
-        const cs = getComputedStyle(el);
-        const clipped = el.scrollWidth > el.clientWidth + 1 && cs.overflow !== "visible" && cs.overflowX !== "auto" && cs.overflowX !== "scroll" && !["TEXTAREA", "INPUT"].includes(el.tagName);
-        if (clipped && (el.children.length === 0 || cs.textOverflow === "ellipsis")) out.push(`clip ${el.tagName}.${el.className} "${(el.textContent || "").trim().slice(0, 30)}"`);
-      }
-      // One-line controls: their own text lines only (icons ignored).
-      for (const el of root.querySelectorAll<HTMLElement>(oneLine)) {
-        if (el.getBoundingClientRect().width <= 1 || el.closest("[hidden]")) continue;
-        const tops = new Set<number>();
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-          if (!(n.textContent || "").trim()) continue;
-          const r = document.createRange();
-          r.selectNodeContents(n);
-          for (const b of r.getClientRects()) if (b.width > 0) tops.add(Math.round(b.bottom));
-        }
-        if (tops.size > 1) out.push(`wrap ${el.tagName}.${el.className} "${(el.textContent || "").trim().slice(0, 30)}"`);
-      }
-      for (const s of minCol) for (const el of root.querySelectorAll<HTMLElement>(s)) {
-        const w = el.getBoundingClientRect().width;
-        if (w > 0 && w < 110) out.push(`squeezed ${s} ${Math.round(w)}px`);
-      }
-    }
-    return [...new Set(out)].slice(0, 8);
-  }, { sel: scope, oneLine: ONE_LINE, minCol: MIN_COL });
-}
-
-async function sweep(page: Page, name: string, scope: string, bad: string[]) {
-  for (const w of WIDTHS) {
-    await page.setViewportSize({ width: w, height: 900 });
-    await page.waitForTimeout(150);
-    const r = await check(page, scope);
-    if (r.length) bad.push(`${name} @${w}: ${r.join(" | ")}`);
-  }
-  await page.setViewportSize({ width: 1470, height: 900 });
-}
 
 const T = {
   uz: { au: "Vakolatlar", pk: "Hujjat to'plamlari", indep: /Mustaqil/, waits: "kutadi", newGrant: "Yangi ruxsat", run: "Shu ruxsat bilan ishga tushirish", pick: /Buyurtmani tanlang/, review: "Ko'rib chiqish", list: "Ro'yxat", brief: "Uchrashuv oldidan brifing", schedule: "Eslatma qo'yish", authority: "Ruxsat" },
@@ -95,7 +43,7 @@ for (const lang of ["uz", "ru", "en"] as const) {
     for (const code of ["MP-10390", "MP-10372", "MP-10368"]) await wf.locator(".agc-picks").first().getByRole("button", { name: new RegExp(code) }).click();
     await wf.getByRole("radio", { name: L.indep }).click();
     await wf.locator(".agc-dep").filter({ hasText: `MP-10372 ${L.waits}` }).getByRole("button", { name: "MP-10390" }).click();
-    await wf.locator(".agc-item").filter({ hasText: "MP-10368" }).getByRole("button", { name: L.authority }).click();
+    await wf.locator(".agc-wf").filter({ hasText: "hujjatlarni tayyorlash" }).locator(".agc-item").filter({ hasText: "MP-10368" }).getByRole("button", { name: L.authority }).click();
     await sweep(page, "workflows", "#agc-panel-workflows", bad);
 
     // Authority: the grant form and the run form open.

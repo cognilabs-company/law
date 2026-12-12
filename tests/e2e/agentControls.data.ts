@@ -14,8 +14,28 @@ export const ORDER_A = "led-MP-10390";
 export const ORDER_B = "led-MP-10372";
 export const ORDER_C = "led-MP-10368";
 
+// A serial workflow that needs attention (handoff 2026-12-12): one order
+// done, one parked on a lawyer question, one parked on an approval.
+export const WF_ATTENTION = {
+  id: "wf3",
+  goal: "Sud majlisiga tayyorgarlik",
+  status: "attention",
+  execution_policy: "serial",
+  dependencies: {},
+  completed_count: 1,
+  total: 3,
+  created_at: ago(15),
+  updated_at: ago(2),
+  items: [
+    { order_id: ORDER_A, attempt: 1, run_id: "run-d", status: "completed", error_code: "", waiting: {} },
+    { order_id: ORDER_B, attempt: 1, run_id: "run-q", status: "waiting_lawyer", error_code: "", waiting: { kind: "lawyer_reply", question: "Mijoz pasport nusxasini yubordimi yoki undan qayta so'rash kerakmi?" } },
+    { order_id: ORDER_C, attempt: 2, run_id: "run-p", status: "waiting_lawyer", error_code: "", waiting: { kind: "approval", approval_id: "ap2" } },
+  ],
+};
+
 export const WORKFLOWS = {
   items: [
+    WF_ATTENTION,
     {
       id: "wf1",
       goal: "Tanlangan ishlar bo'yicha hujjatlarni tayyorlash",
@@ -25,6 +45,8 @@ export const WORKFLOWS = {
       waiting_count: 1,
       failed_count: 1,
       blocked_count: 1,
+      completed_count: 0,
+      total: 3,
       created_at: ago(40),
       items: [
         { order_id: ORDER_A, run_id: "run-a", status: "waiting_lawyer", error_code: "", waiting: { kind: "files_ready" } },
@@ -41,6 +63,8 @@ export const WORKFLOWS = {
       waiting_count: 0,
       failed_count: 0,
       blocked_count: 0,
+      completed_count: 2,
+      total: 2,
       created_at: ago(1500),
       items: [
         { order_id: ORDER_A, run_id: "run-x", status: "completed", error_code: "" },
@@ -48,7 +72,57 @@ export const WORKFLOWS = {
       ],
     },
   ],
-  total: 2,
+  limit: 50,
+  offset: 0,
+  has_more: true,
+};
+
+// The next page of the workflow list (has_more).
+export const WORKFLOWS_PAGE_2 = {
+  items: [
+    {
+      id: "wf0",
+      goal: "Eski ishlar bo'yicha hujjatlar ro'yxati",
+      status: "cancelled",
+      execution_policy: "serial",
+      dependencies: {},
+      completed_count: 1,
+      total: 2,
+      created_at: ago(6000),
+      items: [
+        { order_id: ORDER_C, attempt: 1, run_id: "run-o", status: "completed", error_code: "" },
+        { order_id: ORDER_A, attempt: 1, run_id: null, status: "cancelled", error_code: "" },
+      ],
+    },
+  ],
+  limit: 50,
+  offset: 50,
+  has_more: false,
+};
+
+// Saved commands (workflow templates), one with a weekly schedule.
+export const TEMPLATES = {
+  items: [
+    {
+      id: "tp1",
+      title: "Haftalik hujjatlar tekshiruvi",
+      order_ids: [ORDER_A, ORDER_B],
+      goal: "Tanlangan ishlarda yetishmayotgan hujjatlarni aniqlab, mijozga xabar loyihasini tayyorla.",
+      created_at: ago(60 * 24 * 3),
+      schedule: { first_at: ahead(60 * 24), timezone: "Asia/Tashkent", cadence: "weekly", max_runs: 8, runs_count: 2, next_run_at: ahead(60 * 24), active: true },
+    },
+    {
+      id: "tp2",
+      title: "Sud majlisidan oldin",
+      order_ids: [ORDER_C],
+      goal: "Ish fayllarini ko'rib chiqib, sud majlisi uchun qisqacha ma'lumot tayyorla.",
+      created_at: ago(60 * 24 * 10),
+      schedule: null,
+    },
+  ],
+  limit: 50,
+  offset: 0,
+  has_more: false,
 };
 
 export const SUPPORTED_TOOLS = ["search_law", "search_files", "get_checklist", "index_case_files", "create_task", "draft_client_message", "send_client_message"];
@@ -124,6 +198,24 @@ export const APPROVAL = {
   result: {},
 };
 
+// The approval wf3's third order waits for: a client message draft.
+export const APPROVAL_MSG = {
+  id: "ap2",
+  action_type: "send_client_message",
+  risk: "external",
+  summary: "Mijozga xabar yuborish",
+  status: "pending",
+  channel: "in_app",
+  payload_hash: "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+  requested_by_kind: "agent",
+  requested_at: ago(3),
+  expires_at: ahead(60),
+  execution_state: "",
+  decision_note: "",
+  payload: { order_id: ORDER_C, text: "Assalomu alaykum! Sud majlisi uchun pasport nusxasini ertaga yuboring." },
+  result: {},
+};
+
 export const BRIEFING = {
   event_id: "e2",
   case_id: "case-1",
@@ -144,12 +236,14 @@ export const BRIEFING = {
 
 export function agentRoutes(): Routes {
   return {
-    "/agent/workflows": WORKFLOWS,
+    "/agent/workflows": (_b: unknown, url: URL) => (url.searchParams.get("offset") === "50" ? WORKFLOWS_PAGE_2 : WORKFLOWS),
+    "/agent/workflow-templates": TEMPLATES,
     "/agent/authorities": AUTHORITIES,
     "/agent/document-packages": { items: [PACKAGE], total: 1 },
     "/agent/document-packages/files": PACKAGE_FILES,
     "/agent/document-packages/pk1": PACKAGE,
     "/agent/approvals/ap1": APPROVAL,
+    "/agent/approvals/ap2": APPROVAL_MSG,
     "/agent/runs/run-a": { id: "run-a", order_id: ORDER_A, status: "waiting_lawyer", waiting: { kind: "files_ready", step_seq: 2 }, error_code: "" },
     "/agent/runs/run-c": { id: "run-c", order_id: ORDER_C, status: "failed", waiting: {}, error_code: "authority_tool_denied" },
     "/agent/runs/run-a/authority": { authority: AUTHORITIES.items[0], legacy_default: false },
