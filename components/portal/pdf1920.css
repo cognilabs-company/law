@@ -165,3 +165,19 @@
   .lxp-kpis .lxs-kpi__v{font-size:1.35rem}
   .lxp-kpis .lxs-kpi__note{display:none}
 }
+
+/* Compact event rows (the day column, and the main list on phones): the
+   type chip and the actions share the top line; when they do not fit, the
+   actions move under the chip instead of squeezing it, and the title keeps
+   the full width below. Room for the agent briefing button (2026-12-12). */
+.calp-day .calev{display:flex;flex-wrap:wrap;align-items:center}
+.calp-day .calev__type{margin-right:auto;white-space:nowrap}
+.calp-day .calev__m{order:5;flex:1 1 100%}
+@media (max-width:640px){
+  .calp-main .calev{flex-wrap:wrap;gap:6px}
+  .calp-main .calev__type{margin-right:auto;white-space:nowrap}
+  .calp-main .calev__m{order:5;flex:1 1 100%}
+}
+/* 1101–1280px: the calendar's right column is only 280–360px wide, so its
+   cards stay one under another instead of splitting into two 140px columns. */
+@media (min-width:1101px) and (max-width:1280px){.calp .lxs-grid > .lxs-col{grid-template-columns:minmax(0,1fr)}}
