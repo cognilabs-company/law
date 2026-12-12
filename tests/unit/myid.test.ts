@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MYID_BINDING_KEY, completeMyIdSession, getMyIdConfig, myIdLaunchUrl, myIdReturnPath, parseMyIdCallback, readMyIdBinding, saveMyIdBinding, startMyIdSession, type MyIdSession } from "@/lib/myid";
-import { getIdentity } from "@/lib/services/backend";
+import { getIdentity, isProductionIdentityVerified } from "@/lib/services/backend";
 
 const created: MyIdSession = { id: "local-session", provider_session_id: "provider-session", state: "server-nonce", provider: "myid", platform: "web", environment: "dev", status: "pending", expires_at: "2026-12-12T12:10:00Z", auth_url: "https://web.devmyid.uz/?session_id=provider-session" };
 
@@ -70,5 +70,7 @@ describe("MyID backend protocol", () => {
     await getMyIdConfig();
     expect(fetcher.mock.calls[0]).toBeDefined();
     expect(await getIdentity()).toMatchObject({ verified: true, environment: "dev", productionVerified: false });
+    expect(isProductionIdentityVerified(await getIdentity())).toBe(false);
+    expect(isProductionIdentityVerified({ verified: true, provider: "myid", status: "verified", environment: "production", productionVerified: true })).toBe(true);
   });
 });

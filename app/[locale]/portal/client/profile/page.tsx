@@ -21,6 +21,7 @@ import {
   revokeSession,
   apiMe,
   getIdentity,
+  isProductionIdentityVerified,
   type MySubscription,
 } from "@/lib/services/backend";
 import { ApiError } from "@/lib/http";
@@ -172,7 +173,7 @@ function ClientProfile() {
         email={email}
         avatarUrl={avatarUrl}
         lexgoId={session?.lexgoId || ""}
-        verified={Boolean(ident.data?.verified)}
+        verified={isProductionIdentityVerified(ident.data)}
         provider={ident.data?.provider || ""}
         sub={p?.subscription}
         onEdit={() => setEditOpen(true)}

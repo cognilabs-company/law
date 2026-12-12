@@ -1,0 +1,11 @@
+.myid-form{display:grid;gap:1rem;max-width:36rem;padding:1rem 0;color:inherit}
+.myid-form p{margin:0;line-height:1.6}
+.myid-form label{display:grid;gap:.45rem;font-size:.9rem}
+.myid-form input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:2.75rem;border:1px solid var(--border,#ccd3df);border-radius:.5rem;padding:.6rem .8rem;background:var(--surface,#fff);color:inherit;font:inherit}
+.myid-form .myid-form__check{display:flex;align-items:flex-start;gap:.6rem;line-height:1.5}
+.myid-form__check input{margin:.2rem 0 0;min-width:1rem;min-height:1rem}
+.myid-form__actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.myid-form button{justify-self:start;min-height:2.5rem;padding:.6rem .9rem;border:1px solid var(--border,#ccd3df);border-radius:.5rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.myid-form .myid-form__primary{background:#113e86;color:#fff;border-color:#113e86}
+.myid-form button:disabled{opacity:.55;cursor:not-allowed}
+.myid-form [role=alert]{color:var(--danger,#b42318)}
