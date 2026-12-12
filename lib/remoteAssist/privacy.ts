@@ -35,6 +35,6 @@ export function raScreenFacts(): RaScreenFacts {
   const modal = openModalRoot();
   return {
     focusedSecret: secretField(document.activeElement),
-    modalSecret: !!modal && !!modal.querySelector(SECRET_FIELD),
+    modalSecret: !!document.querySelector('[data-myid-sensitive="true"]') || !!modal && !!modal.querySelector(SECRET_FIELD),
   };
 }
