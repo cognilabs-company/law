@@ -1,5 +1,6 @@
 "use client";
 
+import { NOTE_MIN_MEANINGFUL, meaningfulLength } from "@/lib/services/serviceWorkflow";
 import "./escalations.css";
 import { IconFlag } from "@/components/icons";
 import QueueHead from "./QueueHead";
@@ -40,7 +41,10 @@ import {
 // settlement and the evidence, then rules: rework, a partial or full
 // refund, not valid, or resolved; the backend moves the settlement.
 
-const NOTE_MIN = 5;
+// Contract 2026-12-15 §2: at least 10 meaningful characters. Corrective
+// work needs a deadline, which only the queue panel (ccx) asks for, so it
+// is not offered in this older dialog.
+const NOTE_MIN = NOTE_MIN_MEANINGFUL;
 const isMpComplaintEvent = (name: unknown) => /^marketplace\.complaint_/.test(String(name ?? ""));
 
 function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComplaint; onClose: () => void; onDone: (action: MpComplaintAction) => void; onStale: () => void; onForbidden: () => void }): ReactElement {
@@ -63,7 +67,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
   const errs = {
     action: action ? "" : t("err.action"),
     amount: action === "partial_refund" && !(amount && amount > 0 && Number.isInteger(amount)) ? t("err.amount") : "",
-    note: note.trim().length < NOTE_MIN ? t("err.note", { n: NOTE_MIN }) : "",
+    note: meaningfulLength(note) < NOTE_MIN ? t("err.note", { n: NOTE_MIN }) : "",
   };
   const shown = tried ? errs : { action: "", amount: "", note: "" };
 
@@ -112,7 +116,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
   }
 
   // Only rulings the screen can name; an unknown one is left out.
-  const options = c.actions.filter((a) => t.has(`action.${a}`) && t.has(`confirm.${a}`)).map((a) => ({ value: a, title: t(`action.${a}`), description: t.has(`actionHint.${a}`) ? t(`actionHint.${a}`) : "" }));
+  const options = c.actions.filter((a) => a !== "valid_rework" && t.has(`action.${a}`) && t.has(`confirm.${a}`)).map((a) => ({ value: a, title: t(`action.${a}`), description: t.has(`actionHint.${a}`) ? t(`actionHint.${a}`) : "" }));
   const danger = action === "full_refund" || action === "partial_refund" || action === "valid_refund";
   return (
     <SxDialog
