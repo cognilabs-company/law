@@ -1,0 +1,33 @@
+/* Service workflow 2026-12-15: result acceptance, private agreement, signature. */
+.mod .swf{display:grid;gap:12px;min-width:0}
+.portal.lx .sx.mod .swf-agr{padding:24px;border:1px solid var(--lx-line-2,var(--lx-line));border-radius:24px;background:var(--lx-card)}
+.mod .swf__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-width:0}
+.mod .swf__title{margin:0;font-size:18px;font-weight:800;color:var(--lx-ink);min-width:0;overflow-wrap:anywhere}
+.mod .swf__chip{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--lx-chip);color:var(--lx-gray);max-width:100%;overflow-wrap:anywhere}
+.mod .swf__chip[data-tone="ok"]{background:var(--lx-ok-bg,var(--lx-chip));color:var(--lx-ok)}
+.mod .swf__chip[data-tone="warn"]{background:var(--lx-warn-bg);color:var(--lx-warn)}
+.mod .swf__lead,.mod .swf__muted{margin:0;color:var(--lx-gray);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.mod .swf__fine{margin:0;color:var(--lx-gray);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+.mod .swf__left{display:block;margin-top:4px;font-variant-numeric:tabular-nums}
+.mod .swf__held{display:block;margin-top:4px;font-size:13px}
+.mod .swf__excl{margin:0;padding:10px 14px;border-radius:14px;background:var(--lx-chip);font-size:13.5px;color:var(--lx-ink);overflow-wrap:anywhere}
+.mod .swf__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.mod .swf-agr__cur,.mod .swf-new,.mod .swf-new__form,.mod .swf-sign,.mod .swf-agr__files{display:grid;gap:12px;min-width:0}
+.mod .swf-agr__subj{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--lx-ink);overflow-wrap:anywhere}
+.mod .swf-agr__sigs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.mod .swf-agr__sigs li{padding:6px 12px;border-radius:12px;border:1px dashed var(--lx-line);font-size:13.5px;color:var(--lx-gray)}
+.mod .swf-agr__sigs li[data-on]{border-style:solid;border-color:var(--lx-ok);color:var(--lx-ok);font-weight:700}
+.mod .swf-agr__sigs li[data-on]::before{content:"✓ "}
+.mod .swf-sign__l{margin:0;font-weight:700;color:var(--lx-ink)}
+.mod .swf-pad{position:relative;display:grid;gap:6px}
+.mod .swf-pad__canvas{display:block;width:100%;height:180px;border:1.5px dashed var(--lx-line);border-radius:16px;background:var(--lx-card);color:var(--lx-ink);touch-action:none;cursor:crosshair}
+.mod .swf-pad__ph{position:absolute;left:0;right:0;top:78px;text-align:center;color:var(--lx-gray);font-size:14px;pointer-events:none;padding:0 12px}
+.mod .swf-pad__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.mod .swf-pad__hint{margin:0;font-size:13px;color:var(--lx-gray);min-width:0;flex:1 1 180px}
+.mod .swf-up{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.mod .swf-ev{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mod .swf-ev li{display:grid;gap:2px;font-size:13.5px;overflow-wrap:anywhere}
+.mod .swf-ev li span{color:var(--lx-gray)}
+.mod .swf-f .sx-input{width:100%;min-width:0;box-sizing:border-box}
+.mko__travel,.mk-travel{display:grid;gap:10px;min-width:0}
+.mk-travel__note{margin:0;padding:10px 12px;border-radius:12px;background:var(--lx-warn-bg,rgba(245,158,11,.12));font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
