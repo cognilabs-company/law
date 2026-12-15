@@ -1,4 +1,5 @@
 import { http, asDict, asStr, asNum, asArr, ApiError, contactBlockedOf, errDetail, isOffline } from "@/lib/http";
+import { serviceTravelOf, travelPayload, type ServiceTravel } from "./serviceWorkflow";
 import { uzs, uzsOpt } from "@/lib/money";
 import { firstFieldError } from "@/lib/formErrors";
 import { normService, type BackendService } from "@/lib/services/backend";
@@ -39,6 +40,7 @@ export type ManagedService = {
   profileBoost: ServicePromotion | null;
   limits: PriceBand | null;
   rulesPending?: boolean;
+  travel?: ServiceTravel | null;
 };
 
 export type ServiceSeller = { id: string; name: string; lexgoId: string; role: string; accountStatus: string };
@@ -59,7 +61,9 @@ export type ManagedServices = {
   organizationId: string;
 };
 
-export type ServiceInput = { serviceId: string; selectedPrice: number; experienceNote: string; status: ServiceStatus };
+// travel: the seller's own consent (contract 2026-12-15 §4); left out when
+// untouched, so an older consent is never withdrawn by omission.
+export type ServiceInput = { serviceId: string; selectedPrice: number; experienceNote: string; status: ServiceStatus; travel?: ServiceTravel | null };
 
 export type PriceBand = {
   recommended: number;
@@ -168,6 +172,7 @@ function normManaged(v: unknown, locale: string): ManagedService {
     profileBoost: promo && !promo.serviceId ? promo : null,
     limits: normLimits(d.pricing_limits, locale),
     rulesPending: rulesPendingOf(d),
+    travel: serviceTravelOf(d),
   };
 }
 
@@ -200,6 +205,7 @@ const bodyOf = (i: ServiceInput) => ({
   // Contact details never leave the browser (lib/contactGuard).
   experience_note: stripContacts(i.experienceNote, true).text.slice(0, NOTE_MAX),
   status: i.status,
+  ...travelPayload(i.travel ?? null),
 });
 
 export async function listManagedServices(scope: ServiceScope, locale: string, signal?: AbortSignal): Promise<ManagedServices> {

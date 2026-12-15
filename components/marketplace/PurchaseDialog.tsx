@@ -1,5 +1,10 @@
 "use client";
 
+import CheckBox from "@/components/CheckBox";
+import Select from "@/components/Select";
+import { useRegionOptions } from "@/lib/useRegions";
+import { useFlowCaps } from "./order/ServiceWorkflow";
+import { travelIntakeReady, type TravelIntake } from "@/lib/services/serviceWorkflow";
 import "./profile1920.css";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
@@ -115,12 +120,18 @@ export default function PurchaseDialog({
   onStale: (what: "seller" | "service") => void;
   region?: string;
 }) {
+  const ts = useTranslations("swf.purchase");
   const t = useTranslations("marketplace.purchase");
   const ta = useTranslations("atmosPay");
   const tm = useTranslations("marketplace");
   const te = useTranslations("enums");
   const router = useRouter();
   const [note, setNote] = useState("");
+  // Contract 2026-12-15 §4: travel asked before checkout, only when on.
+  const flowCaps = useFlowCaps();
+  const regionOpts = useRegionOptions();
+  const [travel, setTravel] = useState<TravelIntake>({ required: false, region: "", acknowledged: false });
+  const [travelTried, setTravelTried] = useState(false);
   // Contacts never reach the seller: taken out as they are typed.
   const noteStrip = useContactStrip((v) => setNote(v.slice(0, NOTE_MAX)));
   const [channel, setChannel] = useState<PreferredChannel>("chat");
@@ -306,6 +317,10 @@ export default function PurchaseDialog({
   async function submit(via: PurchaseProvider | "" = provider) {
     if (sending.current || busy || done || refused || !service || price.pending || price.failed || attaching) return;
     if (findContacts(note).length) return;
+    if (flowCaps.travel && !travelIntakeReady(travel)) {
+      setTravelTried(true);
+      return;
+    }
     if (note.length > NOTE_MAX) {
       setErr(t("noteTooLong"));
       return;
@@ -325,7 +340,7 @@ export default function PurchaseDialog({
           return;
         }
       }
-      const input = { paymentProvider: via || undefined, note, preferredChannel: channel, contactSpeed: speed, preferredTime: speed ? t(`speeds.${speed}`) : "", selectedOptionIds: price.ids, urgency: speed ? URGENCY_OF[speed] : ("" as const), attachments: files, voiceMessages: voices.map(({ fileId, seconds }) => ({ fileId, seconds })), region };
+      const input = { paymentProvider: via || undefined, note, preferredChannel: channel, contactSpeed: speed, preferredTime: speed ? t(`speeds.${speed}`) : "", selectedOptionIds: price.ids, urgency: speed ? URGENCY_OF[speed] : ("" as const), attachments: files, voiceMessages: voices.map(({ fileId, seconds }) => ({ fileId, seconds })), region, travel: flowCaps.travel ? travel : null };
       const r = auto
         ? await requestMarketplaceMatch(service.id, input)
         : pkg
@@ -356,6 +371,8 @@ export default function PurchaseDialog({
         // (2026-11-21 contract §1: Click and ATMOS only).
         if (PROVIDER_LIST_ERRORS.includes(marketErrorCode(e))) refreshCheckoutProviders();
         setProvErr(via);
+      } else if (marketErrorCode(e) === "seller_travel_not_consented") {
+        setErr(ts("sellerNoTravel"));
       } else if (marketErrorCode(e)) {
         const code = marketErrorCode(e);
         setErr(marketErr(e, t("error")));
@@ -700,6 +717,35 @@ export default function PurchaseDialog({
               <IntakeAttachments files={files} voices={voices} onFiles={setFiles} onVoices={setVoices} onBusy={onAttachBusy} compact />
             </div>
             <ContactGuardNote hits={noteHits} removed={noteStrip.removed} verifiedLine={false} peer="specialist" />
+            {flowCaps.travel ? (
+              <fieldset className="mk-buy__ch mk-travel" data-ai-id="marketplace.purchase.travel">
+                <legend>{ts("question")}</legend>
+                <div className="mk-seg">
+                  {[false, true].map((v) => (
+                    <button key={String(v)} type="button" className="mk-seg__b" aria-pressed={travel.required === v} onClick={() => setTravel((x) => ({ ...x, required: v }))} data-ai-id={`marketplace.purchase.travel.${v ? "yes" : "no"}`}>
+                      {v ? ts("yes") : ts("no")}
+                    </button>
+                  ))}
+                </div>
+                {travel.required ? (
+                  <>
+                    <div className="mk-in">
+                      <span id={`${formId}-trr`}>{ts("region")}</span>
+                      <Select value={travel.region} labelId={`${formId}-trr`} placeholder={ts("regionPh")} onChange={(v) => setTravel((x) => ({ ...x, region: v }))} options={regionOpts} />
+                    </div>
+                    <p className="mk-travel__note">{ts("costs")}</p>
+                    <CheckBox checked={travel.acknowledged} onChange={(on) => setTravel((x) => ({ ...x, acknowledged: on }))} invalid={travelTried && !travel.acknowledged}>
+                      {ts("ack")}
+                    </CheckBox>
+                    {travelTried && !travelIntakeReady(travel) ? (
+                      <p className="mk-err" role="alert">
+                        {travel.region ? ts("ackRequired") : ts("regionRequired")}
+                      </p>
+                    ) : null}
+                  </>
+                ) : null}
+              </fieldset>
+            ) : null}
             <fieldset className="mk-buy__ch" data-ai-target="marketplace:purchase-contact-speed" data-ai-id="marketplace.purchase.contact-speed" data-ai-type="select" data-ai-label={t("speed")}>
               <legend>{t("speed")}</legend>
               <div className="mk-seg mk-seg--speed">

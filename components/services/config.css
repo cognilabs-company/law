@@ -73,3 +73,9 @@ html[data-theme="dark"] .svcfg-req .svcfg-req__c.is-unmet{box-shadow:inset 0 0 0
 .svterms[open]>summary>.svterms__chev{transform:rotate(180deg)}
 .svterms__body{padding:4px 14px 14px}
 @media (prefers-reduced-motion:reduce){.svterms>summary>.svterms__chev{transition:none}.svterms,.svterms[open]>.svterms__body{transition:none;animation:none}}
+
+/* Travel consent (contract 2026-12-15 §4). */
+.svtravel{display:grid;gap:10px;min-width:0}
+.svtravel__regions{display:flex;flex-wrap:wrap;gap:6px}
+.svtravel__r{padding:6px 12px;border-radius:999px;border:1px solid var(--line,#d6dce6);background:transparent;color:inherit;font:inherit;font-size:.82rem;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.svtravel__r.is-on{border-color:var(--blue,#2563eb);background:var(--blue-tint,rgba(37,99,235,.1));color:var(--blue,#2563eb);font-weight:700}
