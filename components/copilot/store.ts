@@ -20,6 +20,7 @@ import {
   type CopilotReply,
   type CopilotSurface,
 } from "@/lib/services/copilotPanel";
+import type { LegalDepth, LegalLive } from "@/lib/services/legalResearch";
 
 export type CopilotOpenOptions = {
   surface: CopilotSurface;
@@ -48,6 +49,12 @@ export type CopilotTurn = {
   error: CopilotErrorKind | null;
   actions: Record<string, CopilotActionOutcome>;
   feedback: CopilotFeedback | null;
+  // The research depth the question was sent with (kept for a retry).
+  depth?: LegalDepth | null;
+  // What the stream has shown so far: progress, sources, partial text. Kept
+  // after a failure or cancel, so the text already read stays on screen.
+  live?: LegalLive | null;
+  startedAt?: number;
 };
 
 export type CopilotConv = {
@@ -89,6 +96,7 @@ export type CopilotAction =
   | { type: "reset"; sessionId: string }
   | { type: "ask"; key: string; turn: CopilotTurn }
   | { type: "retry"; key: string; turnId: string }
+  | { type: "live"; key: string; turnId: string; live: LegalLive }
   | { type: "answer"; key: string; turnId: string; reply: CopilotReply }
   | { type: "fail"; key: string; turnId: string; error: CopilotErrorKind }
   | { type: "action"; key: string; turnId: string; actionId: string; outcome: CopilotActionOutcome }
@@ -169,9 +177,13 @@ export function copilotReduce(s: CopilotState, a: CopilotAction): CopilotState {
       return next.tab === "chat" ? next : { ...next, tab: "chat" };
     }
     case "ask":
-      return patchConv(s, a.key, (c) => ({ ...c, turns: [...c.turns, a.turn].slice(-MAX_TURNS) }));
+      return patchConv(s, a.key, (c) => ({ ...c, turns: [...c.turns, { ...a.turn, startedAt: a.turn.startedAt ?? Date.now() }].slice(-MAX_TURNS) }));
     case "retry":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null }));
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null, live: null, startedAt: Date.now() }));
+    case "live":
+      // Only the request still running may write its progress, and only into
+      // its own turn (a stream never lands in another chat).
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" && (!t.live || t.live.requestId === a.live.requestId) ? { ...t, live: a.live } : t));
     case "answer":
       return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, status: "done", reply: a.reply, error: null, actions: {}, feedback: null } : t));
     case "fail":

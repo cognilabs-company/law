@@ -1518,6 +1518,421 @@ html[data-theme="dark"] {
   }
 }
 
+/* ── GPU legal AI (2026-12-15): research depth, live progress, sources ── */
+.cpl-compose {
+  position: relative;
+}
+.cpl-depth {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 7px;
+}
+.cpl-depth__l {
+  min-width: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gray);
+}
+.cpl-depth__btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 9px 3px 10px;
+  border: 0;
+  border-radius: var(--pill, 999px);
+  background: var(--dk-surface-2, #f3f6fa);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.cpl-depth__btn svg:first-child {
+  color: var(--dk-acc, var(--b600));
+}
+.cpl-depth__btn:hover:not(:disabled),
+.cpl-depth__btn[aria-expanded="true"] {
+  background: var(--dk-tint-blue, #f5f9ff);
+  box-shadow: inset 0 0 0 1px var(--dk-bd-blue, #a9cbff);
+}
+.cpl-depth__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cpl-depth__btn:focus-visible,
+.cpl-depth__opt:focus-visible,
+.cpl-ls__go:focus-visible {
+  outline: 2px solid var(--b400, #5ca8ff);
+  outline-offset: 2px;
+}
+.cpl-depth__pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: min(300px, 100%);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--dk-surface, #fff);
+  box-shadow: 0 18px 40px -18px rgba(11, 31, 69, 0.45), 0 0 0 1px var(--line);
+  animation: cplIn 0.16s ease both;
+}
+.cpl-depth__opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cpl-depth__opt:hover,
+.cpl-depth__opt[aria-checked="true"] {
+  background: var(--dk-tint-blue, #f5f9ff);
+}
+.cpl-depth__tx {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.cpl-depth__tx b {
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.cpl-depth__tx small {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--gray);
+}
+.cpl-depth__ok {
+  flex: none;
+  color: var(--dk-acc, var(--b600));
+}
+.cpl-depth__note {
+  margin: 4px 0 0;
+  padding: 7px 10px 3px;
+  border-top: 1px solid var(--line);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: var(--gray);
+}
+
+.cpl-rs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.8rem;
+}
+.cpl-rs__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.cpl-rs__now {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.cpl-rs__now svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dk-acc, var(--b600));
+}
+.cpl-rs__clock,
+.cpl-rs__at,
+.cpl-rs__sum time {
+  flex: none;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  color: var(--gray);
+}
+.cpl-rs__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.cpl-rs__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--gray);
+}
+.cpl-rs__list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 2px 0 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--dk-surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--line);
+  list-style: none;
+  animation: cplIn 0.2s ease both;
+}
+.cpl-rs__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.cpl-rs__list li > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--gray2);
+}
+.cpl-rs__list li[data-state="ok"] > svg {
+  color: var(--dk-txt-ok, #067647);
+}
+.cpl-rs__list li[data-state="run"] > svg {
+  color: var(--dk-acc, var(--b600));
+}
+.cpl-rs__list li[data-state="warn"] > svg {
+  color: var(--dk-txt-warn, #b54708);
+}
+.cpl-rs__list li[data-state="fail"] > svg {
+  color: var(--dk-txt-err, #b42318);
+}
+.cpl-rs__tx {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.cpl-rs__tx small {
+  font-size: 0.72rem;
+  color: var(--gray);
+}
+.cpl-rs__ref {
+  font-style: italic;
+}
+.cpl-rs__done summary {
+  max-width: 100%;
+}
+.cpl-rs__sum {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.cpl-rs__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cpl-rs__stats,
+.cpl-rs__note {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--gray);
+}
+.cpl-rs__note {
+  font-size: 0.7rem;
+}
+.cpl-stream .cpl-text > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--dk-acc, var(--b500));
+  animation: cplCaret 1s steps(2, jump-none) infinite;
+}
+@keyframes cplCaret {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+.cpl-tag--warn {
+  align-self: flex-start;
+  background: var(--dk-warn-bg, #fff8e6);
+  color: var(--dk-txt-warn, #8a5300);
+}
+
+.cpl-legal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.cpl-ls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cpl-ls__t {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gray);
+}
+.cpl-ls__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cpl-ls__more .cpl-ls__list {
+  margin-top: 6px;
+}
+.cpl-ls__it {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--dk-surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cpl-ls__n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: var(--dk-tint-blue, #eaf2ff);
+  color: var(--dk-acc, var(--b600));
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cpl-ls__n--none {
+  width: 22px;
+  background: var(--dk-surface-2, #f1f5fb);
+}
+.cpl-ls__tx {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--gray);
+  overflow-wrap: anywhere;
+}
+.cpl-ls__tx b {
+  font-weight: 700;
+  color: var(--ink);
+}
+.cpl-ls__miss {
+  font-style: italic;
+}
+.cpl-ls__go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -3px -4px -3px 0;
+  border-radius: 8px;
+  color: var(--dk-acc, var(--b600));
+  transition: background 0.15s ease;
+}
+.cpl-ls__go:hover {
+  background: var(--dk-tint-blue, #f5f9ff);
+}
+.cpl-ls__web {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--gray);
+}
+.cpl-ls__web svg {
+  flex: none;
+  margin-top: 2px;
+}
+.cpl-legal__box > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cpl-legal__line {
+  font-weight: 500;
+}
+.cpl-legal__box--info {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--dk-surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--gray);
+}
+.cpl-legal__box--info b {
+  color: var(--ink);
+}
+/* Inside a collapsible (.cpl-det), its list rules must not stretch the
+   number badge or the text pieces of a source or a step. */
+.cpl-det .cpl-ls__it,
+.cpl-det .cpl-rs__list li {
+  align-items: flex-start;
+}
+.cpl-det .cpl-ls__n,
+.cpl-det .cpl-ls__go {
+  flex: none;
+}
+.cpl-det .cpl-ls__tx,
+.cpl-det .cpl-rs__tx {
+  flex: 1;
+}
+.cpl-det .cpl-ls__tx span,
+.cpl-det .cpl-rs__tx span {
+  flex: none;
+}
+
 @media (max-width: 1023px) {
   .cpl-scrim {
     position: fixed;
@@ -1608,7 +2023,10 @@ html[data-theme="dark"] {
   .cpl-act__ask,
   .cpl-det ul,
   .cpl-dots i,
-  .cpl-spin {
+  .cpl-spin,
+  .cpl-depth__pop,
+  .cpl-rs__list,
+  .cpl-stream .cpl-text > :last-child::after {
     animation: none;
   }
   .cpl-dots i {
