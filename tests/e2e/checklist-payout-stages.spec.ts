@@ -69,7 +69,7 @@ test("seller: the 30% and the 40% items are two stages with their own progress; 
   await expect(final.locator(".cps__t b")).toHaveText("Yakuniy 40% bosqichi");
   await expect(final.locator(".mck-item")).toHaveCount(2);
   await expect(final.locator(".cps__count")).toHaveText("0 / 2 bajarildi");
-  await expect(final).toContainText("15 daqiqalik baholash va shikoyat oynasi yopilgach");
+  await expect(final).toContainText("2 soatlik baholash va shikoyat oynasi yopilgach");
   await expect(final.locator(".cps__badge")).toHaveText("Yakunlangach");
   // The 30% group comes first, the final one after it.
   const order = await page.locator(".cps").evaluateAll((els) => els.map((e) => e.getAttribute("data-stage")));

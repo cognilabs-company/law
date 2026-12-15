@@ -13,6 +13,7 @@ import { useMarketError } from "./useMarketError";
 import { markRefused, useRefused } from "./order/refused";
 import { isForbidden } from "@/lib/http";
 import { useCountdown } from "@/lib/useCountdown";
+import { decisionConflictOf } from "@/lib/services/serviceWorkflow";
 import { useGuardedField } from "@/components/ui/ContactGuardNote";
 
 const RESULT_MAX = 4000;
@@ -294,6 +295,7 @@ export function ComplaintPanel({ o, onFiled, onExpired }: { o: MarketOrder; onFi
 
 export function RatingPanel({ o, onRated, onExpired }: { o: MarketOrder; onRated: () => void; onExpired?: () => void }) {
   const t = useTranslations("marketplace.orderExtras");
+  const tsw = useTranslations("swf.acceptance");
   const marketErr = useMarketError();
   const left = useLeftLabel();
   const [value, setValue] = useState(0);
@@ -353,7 +355,14 @@ export function RatingPanel({ o, onRated, onExpired }: { o: MarketOrder; onRated
       onRated();
     } catch (e) {
       const msg = marketErr(e, t("rating.error"));
-      if (marketErrorCode(e) === "rating_window_closed") {
+      const conflict = decisionConflictOf(e);
+      if (conflict && conflict !== "rating_window_closed") {
+        // The state moved on (decided, new version, window closed): re-read
+        // the order and say so; the rating is never replayed.
+        setErr(tsw(`conflict.${conflict}`));
+        setValue(0);
+        onRated();
+      } else if (marketErrorCode(e) === "rating_window_closed") {
         setClosed(true);
       } else {
         setErr(msg);
