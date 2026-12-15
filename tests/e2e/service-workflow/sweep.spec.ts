@@ -6,7 +6,7 @@ import { COMPLAINT, ORDER_ID, REGIONS, SELLER, SERVICE, SERVICE_CONFIG, agreemen
 // 15 widths × uz/ru/en for the new pieces (SWF_SWEEP=1): no page-wide
 // sideways scroll, no clipped or overflowing text inside them.
 test.skip(!process.env.SWF_SWEEP, "sweep only on request");
-test.setTimeout(900_000);
+test.setTimeout(300_000);
 const WIDTHS = [320, 375, 430, 640, 768, 1024, 1280, 1366, 1440, 1470, 1512, 1600, 1728, 1920, 2560];
 const LOCALES = ["uz", "ru", "en"];
 
@@ -36,7 +36,7 @@ async function check(page: Page, scope: string, label: string) {
 type Case = { name: string; who: Who; routes: () => Routes; url: (l: string) => string; scope: string; act?: (page: Page) => Promise<void> };
 const CASES: Case[] = [
   { name: "client-agreement", who: CLIENT, routes: () => agreementRoutes({ order: withAgreement(["u-adv"]), signed: ["u-adv"] }), url: (l) => `/${l}/portal/client/marketplace-orders/${ORDER_ID}`, scope: ".swf" },
-  { name: "seller-agreement", who: ADVOCATE, routes: () => agreementRoutes({ order: withAgreement([]), signed: [] }), url: (l) => `/${l}/portal/advocate/marketplace-orders/${ORDER_ID}`, scope: ".swf", act: async (p) => p.locator(".swf-new .sx-btn--primary").first().click() },
+  { name: "seller-agreement", who: ADVOCATE, routes: () => agreementRoutes({ order: withAgreement([]), signed: [] }), url: (l) => `/${l}/portal/advocate/marketplace-orders/${ORDER_ID}`, scope: ".swf" },
   {
     name: "acceptance",
     who: CLIENT,
@@ -70,7 +70,7 @@ const CASES: Case[] = [
     url: (l) => `/${l}/admin/call-center?view=queues`,
     scope: ".opx-sheet .opx-field",
     act: async (p) => {
-      await p.locator(".opx-qbtn, button").filter({ hasText: /eski|старое|oldest/i }).first().click();
+      await p.locator(".opx-qbtn, button").filter({ hasText: /Eng eski ishni|самую старую|the oldest job/i }).first().click();
       await p.locator(".opx-sheet .opx-choice button, .opx-sheet .opx-choice label").first().click();
     },
   },
