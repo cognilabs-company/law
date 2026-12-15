@@ -18,7 +18,10 @@ async function proxy(
   const search = req.nextUrl.search || "";
   const target = `${BACKEND}/${(path || []).join("/")}${search}`;
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // A Server-Sent Events request (the legal AI's /api/ai/assistant/stream)
+  // asks for the stream; everything else stays JSON.
+  const wantsStream = /\btext\/event-stream\b/i.test(req.headers.get("accept") || "");
+  const headers: Record<string, string> = { Accept: wantsStream ? "text/event-stream" : "application/json" };
   const ct = req.headers.get("content-type");
   if (ct) headers["content-type"] = ct;
   const auth = req.headers.get("authorization");
@@ -68,11 +71,28 @@ async function proxy(
       headers,
       body,
       redirect: "manual",
+      // A stream the browser stops (the person pressed stop, or left) is
+      // stopped upstream too, so the research does not run on for no one.
+      ...(wantsStream ? { signal: req.signal } : {}),
     });
   } catch {
     return new Response(JSON.stringify({ error: "backend_unreachable" }), {
       status: 502,
       headers: { "content-type": "application/json" },
+    });
+  }
+
+  // An event stream is passed through as it arrives — never buffered — with
+  // the headers that keep any proxy in front of this one from buffering it.
+  const upstreamType = res.headers.get("content-type") || "";
+  if (res.ok && res.body && /\btext\/event-stream\b/i.test(upstreamType)) {
+    return new Response(res.body, {
+      status: res.status,
+      headers: {
+        "content-type": upstreamType,
+        "cache-control": "no-cache, no-transform",
+        "x-accel-buffering": "no",
+      },
     });
   }
 
