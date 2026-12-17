@@ -1,5 +1,4 @@
 "use client";
-import PhoneRecording from "@/components/crm/PhoneRecording";
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,7 +25,10 @@ import {
   type CrmLead,
   type CrmMeta,
 } from "@/lib/services/crm";
+import PhoneRecording from "@/components/crm/PhoneRecording";
 import { useCrmEvents } from "@/lib/crm/useCrm";
+import { phone } from "@/lib/phone/engine";
+import { WEB_PHONE, useLeadPhone } from "@/lib/phone/usePhone";
 import { prettyPhone } from "../../now/feed";
 import { Note } from "../../panel/bits";
 import { IcCheck, IcPhone, IcUser } from "../../icons";
@@ -40,7 +42,9 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
   const ttel = useTranslations("crm.tel");
   const locale = useLocale();
   const crmErr = useCrmErr();
+  const tp = useTranslations("crm.phone");
   const tel = meta.telephony;
+  const webPhone = tel.enabled && tel.provider === WEB_PHONE;
   const recordings = crmCan(meta, "crm.calls.recordings.view");
   const canStart = leadCan(lead, "start_call") && crmCan(meta, "crm.calls.start");
   const [calls, setCalls] = useState<CrmCall[] | null>(null);
@@ -76,10 +80,12 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
     if (ev.invalidate.includes("all") || ((ev.invalidate.includes("call") || ev.name === "crm.call.completed") && (ev.leadId === lead.id || (ev.callId && calls?.some((c) => c.id === ev.callId))))) void load();
   });
 
+  const reload = useCallback(() => void load(), [load]);
+  const desk = useLeadPhone(lead.id, reload);
   const start = async () => {
     if (starting || !contact) return;
-    if (tel.enabled && tel.provider === "livekit_sip") {
-      window.dispatchEvent(new CustomEvent("crm:phone", { detail: { lead_id: lead.id, contact_id: contact, purpose } }));
+    if (webPhone) {
+      if (desk.call(contact, purpose, phones?.find((x) => x.id === contact)?.value ?? "")) setPurpose("");
       return;
     }
     setStarting(true);
@@ -98,7 +104,10 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
   const replace = (c: CrmCall) => setCalls((cur) => (cur ?? []).map((x) => (x.id === c.id ? { ...x, ...c } : x)));
   const active = (calls ?? []).find((c) => !callEnded(c));
   const past = (calls ?? []).filter((c) => callEnded(c));
-  const inCall = !!active;
+  // A call that goes through the web phone: its own state is the freshest,
+  // else the one the history says is still open.
+  const onPhone = desk.current ?? (active?.provider === WEB_PHONE ? active : null);
+  const inCall = !!active || !!desk.current;
   useEffect(() => {
     onDrafting(inCall);
     return () => onDrafting(false);
@@ -108,11 +117,11 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
     <div className="opx-cd-pane">
       <p className="opx-cd-telline" data-on={tel.enabled || undefined}>
         <IcPhone size={15} />
-        <span>{tel.enabled ? ttel("on", { provider: tel.provider }) : ttel("off")}</span>
+        <span>{webPhone ? ttel("onWeb") : tel.enabled ? ttel("on", { provider: tel.provider }) : ttel("off")}</span>
         {tel.liveTranscription ? <Pill tone="ok">{t("liveOn")}</Pill> : null}
       </p>
 
-      {canStart && !active ? (
+      {canStart && !active && !desk.current ? (
         <section className="opx-cd-blk" aria-label={t("startTitle")}>
           <h4>
             <IcPhone size={16} />
@@ -126,7 +135,7 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
                 <SelectInput label={t("contact")} value={contact} onChange={setPicked} options={phones.map((p) => ({ value: p.id, label: [prettyPhone(p.value), p.label].filter(Boolean).join(" · ") }))} invalid={bad === "contact_id"} />
                 <TextInput label={t("purpose")} value={purpose} onChange={setPurpose} max={500} placeholder={t("purposePh")} />
               </div>
-              <button type="button" className="opx-pbtn opx-cd-self-start" onClick={() => void start()} disabled={starting || !contact} aria-busy={starting || undefined}>
+              <button type="button" className="opx-pbtn opx-cd-self-start" onClick={() => void start()} disabled={starting || desk.starting || !contact} aria-busy={starting || undefined}>
                 <IcPhone size={16} />
                 {t("start")}
               </button>
@@ -137,13 +146,28 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
         </section>
       ) : null}
 
-      {active && active.provider !== "livekit_sip" ? <ActiveCall key={active.id} meta={meta} call={active} onChange={replace} /> : null}
+      {active && active.provider !== WEB_PHONE ? <ActiveCall key={active.id} meta={meta} call={active} onChange={replace} /> : null}
+      {onPhone ? (
+        <section className="opx-cd-blk" aria-label={t("active")}>
+          <h4>
+            <span className="opx-cd-livedot" aria-hidden="true" />
+            {t(`s.${t.has(`s.${onPhone.status}`) ? onPhone.status : "other"}`)}
+          </h4>
+          <p className="opx-cd-sub">{tp(desk.current?.id === onPhone.id ? "lead.live" : "lead.elsewhereCall")}</p>
+          {desk.current?.id === onPhone.id ? (
+            <button type="button" className="opx-pbtn opx-cd-self-start" onClick={() => phone.setOpen(true)}>
+              <IcPhone size={16} />
+              {tp("open")}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       {err && !calls ? (
         <Failed text={err} retry={t("retry")} onRetry={() => void load()} />
       ) : calls === null ? (
         <Shim h={90} />
-      ) : !past.length && !active ? (
+      ) : !past.length && !active && !desk.current ? (
         <Empty icon={<IcPhone size={22} />} title={t("none")} />
       ) : past.length ? (
         <ol className="opx-cd-calllog">
@@ -166,7 +190,7 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
                 ) : null}
               </span>
               {recordings && c.recordingUrl ? (
-                <PhoneRecording path={c.recordingUrl} label={t("recording")} />
+                <PhoneRecording path={c.recordingUrl} className="opx-pbtn opx-cd-btn-sm" />
               ) : null}
             </li>
           ))}

@@ -119,12 +119,12 @@ export default async function LocaleLayout({ children, params }: Props) {
             <ProductAnalytics />
           </ChromeGate>
           <AuthProvider>
-            <PhoneDesk />
             <RoleNavHost />
             <DeletionPendingHost />
             <ChromeGate>
               <SessionExpiryWatcher />
               <IncomingCallWatcher />
+              <PhoneDesk />
               <RemoteAssistHost />
               <LiveOfficeHeartbeat />
               <PaymentReturnWatcher />

@@ -1,5 +1,4 @@
 "use client";
-import PhoneRecording from "@/components/crm/PhoneRecording";
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -30,9 +29,12 @@ import {
   type CrmMeta,
 } from "@/lib/services/crm";
 import { useCrmEvents } from "@/lib/crm/useCrm";
+import { phone } from "@/lib/phone/engine";
+import { WEB_PHONE, useLeadPhone } from "@/lib/phone/usePhone";
 import { Empty, useCrmError } from "./bits";
 import { CrmSelect } from "./fields";
 import { pathKey, textOf } from "./CopilotPanel";
+import PhoneRecording from "./PhoneRecording";
 
 // A lead's calls (contract 13cb257 §14): start one on a phone contact (the
 // backend refuses without one), read the Uzbek recording-consent text it
@@ -45,7 +47,10 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
   const t = useTranslations("crm.calls");
   const locale = useLocale();
   const crmErr = useCrmError();
+  const tp = useTranslations("crm.phone");
+  const ttel = useTranslations("crm.tel");
   const tel = meta.telephony;
+  const webPhone = tel.enabled && tel.provider === WEB_PHONE;
   const recordings = crmCan(meta, "crm.calls.recordings.view");
   const canStart = leadCan(lead, "start_call") && crmCan(meta, "crm.calls.start");
   const [calls, setCalls] = useState<CrmCall[] | null>(null);
@@ -97,10 +102,12 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
     if (ev.invalidate.includes("all") || ((ev.invalidate.includes("call") || ev.name === "crm.call.completed") && (ev.leadId === lead.id || (ev.callId && calls?.some((c) => c.id === ev.callId))))) void load();
   });
 
+  const reload = useCallback(() => void load(), [load]);
+  const desk = useLeadPhone(lead.id, reload);
   const start = async () => {
     if (starting || !contact) return;
-    if (tel.enabled && tel.provider === "livekit_sip") {
-      window.dispatchEvent(new CustomEvent("crm:phone", { detail: { lead_id: lead.id, contact_id: contact, purpose } }));
+    if (webPhone) {
+      if (desk.call(contact, purpose, phones?.find((x) => x.id === contact)?.value ?? "")) setPurpose("");
       return;
     }
     setStarting(true);
@@ -119,16 +126,19 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
   const replace = (c: CrmCall) => setCalls((cur) => (cur ?? []).map((x) => (x.id === c.id ? { ...x, ...c } : x)));
   const active = (calls ?? []).find((c) => !callEnded(c));
   const past = (calls ?? []).filter((c) => callEnded(c));
+  // A call that goes through the web phone: its own state is the freshest,
+  // else the one the history says is still open.
+  const onPhone = desk.current ?? (active?.provider === WEB_PHONE ? active : null);
 
   return (
     <div className="crm-callpane">
       <p className="crm-telline" data-on={tel.enabled || undefined}>
         <IconPhone aria-hidden="true" />
-        <span>{tel.enabled ? t("telOn") : t("telOff")}</span>
+        <span>{webPhone ? ttel("onWeb") : tel.enabled ? t("telOn") : t("telOff")}</span>
         {tel.liveTranscription ? <em>{t("liveOn")}</em> : null}
       </p>
 
-      {canStart && !active ? (
+      {canStart && !active && !desk.current ? (
         <section className="crm-card crm-callstart" aria-labelledby="crm-cs-t">
           <h4 className="crm-card__h" id="crm-cs-t">
             <IconPhone aria-hidden="true" />
@@ -148,8 +158,8 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
                   <input className="crm-input" value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} placeholder={t("purposePh")} />
                 </label>
               </div>
-              {tel.recordingConsentRequired ? <p className="crm-sub">{t("consentFirst")}</p> : null}
-              <button type="button" className="crm-btn crm-btn--pri" onClick={() => void start()} disabled={starting || !contact} aria-busy={starting || undefined} style={{ justifySelf: "start" }}>
+              {tel.recordingConsentRequired && !webPhone ? <p className="crm-sub">{t("consentFirst")}</p> : null}
+              <button type="button" className="crm-btn crm-btn--pri" onClick={() => void start()} disabled={starting || desk.starting || !contact} aria-busy={starting || undefined} style={{ justifySelf: "start" }}>
                 <IconPhone aria-hidden="true" />
                 {t("start")}
               </button>
@@ -163,7 +173,22 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
         </section>
       ) : null}
 
-      {active && active.provider !== "livekit_sip" ? <ActiveCall meta={meta} call={active} onChange={replace} /> : null}
+      {active && active.provider !== WEB_PHONE ? <ActiveCall meta={meta} call={active} onChange={replace} /> : null}
+      {onPhone ? (
+        <section className="crm-card crm-callstart" aria-label={t("active")}>
+          <h4 className="crm-card__h">
+            <span className="crm-livedot" aria-hidden="true" />
+            {t(`s.${t.has(`s.${onPhone.status}`) ? onPhone.status : "other"}`)}
+          </h4>
+          <p className="crm-sub">{tp(desk.current?.id === onPhone.id ? "lead.live" : "lead.elsewhereCall")}</p>
+          {desk.current?.id === onPhone.id ? (
+            <button type="button" className="crm-btn" onClick={() => phone.setOpen(true)} style={{ justifySelf: "start" }}>
+              <IconPhone aria-hidden="true" />
+              {tp("open")}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       {err && !calls ? (
         <div className="crm-err" role="alert">
@@ -176,7 +201,7 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
         </div>
       ) : calls === null ? (
         <span className="crm-sk crm-sk--block" style={{ height: 90 }} />
-      ) : !past.length && !active ? (
+      ) : !past.length && !active && !desk.current ? (
         <Empty icon={<IconPhone />} title={t("none")} text={canStart ? t("noneText") : undefined} />
       ) : past.length ? (
         <ol className="crm-calllog">
@@ -199,7 +224,7 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
                 ) : null}
               </span>
               {recordings && c.recordingUrl ? (
-                <PhoneRecording path={c.recordingUrl} label={t("recording")} />
+                <PhoneRecording path={c.recordingUrl} className="crm-btn crm-btn--sm" />
               ) : null}
             </li>
           ))}

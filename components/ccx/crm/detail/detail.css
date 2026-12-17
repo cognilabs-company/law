@@ -3224,6 +3224,7 @@ html[data-opx-theme="light"] .opx-cd-slash {
 
   .opx-cd-cycles li > :last-child,
   .opx-cd-calllog li > a,
+  .opx-cd-calllog li > .thp-rec,
   .opx-cd-orders__st {
     grid-column: 2;
     justify-self: start;
