@@ -1,0 +1,17 @@
+.th-phone{position:fixed;z-index:1000;right:24px;bottom:86px;color:#133533;font:500 14px/1.45 system-ui,sans-serif}
+.th-phone section{position:absolute;bottom:55px;right:0;display:flex;flex-direction:column;gap:12px;width:min(368px,92vw);max-height:calc(100dvh - 170px);overflow:auto;background:#fff;border:1px solid #ccdeda;border-radius:22px;box-shadow:0 15px 48px #102f3330;padding:18px}
+.th-phone header,.th-phone form,.th-phone section>div{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.th-phone section>div:empty{display:none}
+.th-phone button,.th-phone select,.th-phone input,.th-phone textarea{font:inherit;border-radius:12px;padding:10px 12px;min-width:0;border:1px solid #dbe8e5;background:white;color:inherit}
+.th-phone button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;background:#e4f3ef;border:0;transition:filter .15s}
+.th-phone button:hover{filter:brightness(.95)}
+.th-phone button:disabled{opacity:.55;cursor:default}
+.th-phone .th-launch,.th-phone form button{background:#006e60;color:white}
+.th-phone .th-launch{padding:13px 17px;border-radius:28px;box-shadow:0 3px 18px #07302d33}
+.th-phone .th-end{background:#b63143;color:white}
+.th-phone input{flex:1;width:160px}
+.th-phone strong{font-weight:650;letter-spacing:-.02em}
+.th-phone header strong{font-size:18px}
+.th-phone section .th-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.th-phone p{margin:0}
+.th-phone [role=alert]{color:#9b3140}

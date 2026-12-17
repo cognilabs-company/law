@@ -1,4 +1,5 @@
 "use client";
+import PhoneRecording from "@/components/crm/PhoneRecording";
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -30,7 +31,7 @@ import { prettyPhone } from "../../now/feed";
 import { Note } from "../../panel/bits";
 import { IcCheck, IcPhone, IcUser } from "../../icons";
 import { pathKey, textOf } from "./aiText";
-import { IcMic, IcPlay, IcSend, IcSpark } from "./glyphs";
+import { IcMic, IcSend, IcSpark } from "./glyphs";
 import { Check, Empty, Failed, Pill, Seg, SelectInput, Shim, TextArea, TextInput } from "./kit";
 import { useCrmErr } from "../leads/util";
 
@@ -77,6 +78,10 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
 
   const start = async () => {
     if (starting || !contact) return;
+    if (tel.enabled && tel.provider === "livekit_sip") {
+      window.dispatchEvent(new CustomEvent("crm:phone", { detail: { lead_id: lead.id, contact_id: contact, purpose } }));
+      return;
+    }
     setStarting(true);
     try {
       const c = await startLeadCall(lead.id, { contactId: contact, purpose }, recordings);
@@ -132,7 +137,7 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
         </section>
       ) : null}
 
-      {active ? <ActiveCall key={active.id} meta={meta} call={active} onChange={replace} /> : null}
+      {active && active.provider !== "livekit_sip" ? <ActiveCall key={active.id} meta={meta} call={active} onChange={replace} /> : null}
 
       {err && !calls ? (
         <Failed text={err} retry={t("retry")} onRetry={() => void load()} />
@@ -161,10 +166,7 @@ export function CallsPane({ meta, lead, phones, onDrafting }: { meta: CrmMeta; l
                 ) : null}
               </span>
               {recordings && c.recordingUrl ? (
-                <a className="opx-pbtn opx-cd-btn-sm" href={c.recordingUrl} target="_blank" rel="noreferrer">
-                  <IcPlay size={14} />
-                  {t("recording")}
-                </a>
+                <PhoneRecording path={c.recordingUrl} label={t("recording")} />
               ) : null}
             </li>
           ))}

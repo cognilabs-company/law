@@ -1,4 +1,5 @@
 "use client";
+import PhoneRecording from "@/components/crm/PhoneRecording";
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -98,6 +99,10 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
 
   const start = async () => {
     if (starting || !contact) return;
+    if (tel.enabled && tel.provider === "livekit_sip") {
+      window.dispatchEvent(new CustomEvent("crm:phone", { detail: { lead_id: lead.id, contact_id: contact, purpose } }));
+      return;
+    }
     setStarting(true);
     try {
       const c = await startLeadCall(lead.id, { contactId: contact, purpose }, recordings);
@@ -158,7 +163,7 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
         </section>
       ) : null}
 
-      {active ? <ActiveCall meta={meta} call={active} onChange={replace} /> : null}
+      {active && active.provider !== "livekit_sip" ? <ActiveCall meta={meta} call={active} onChange={replace} /> : null}
 
       {err && !calls ? (
         <div className="crm-err" role="alert">
@@ -194,9 +199,7 @@ export function LeadCalls({ meta, lead }: { meta: CrmMeta; lead: CrmLead }): Rea
                 ) : null}
               </span>
               {recordings && c.recordingUrl ? (
-                <a className="crm-btn crm-btn--sm" href={c.recordingUrl} target="_blank" rel="noreferrer">
-                  {t("recording")}
-                </a>
+                <PhoneRecording path={c.recordingUrl} label={t("recording")} />
               ) : null}
             </li>
           ))}
