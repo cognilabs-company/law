@@ -28,6 +28,8 @@ const BACKGROUND: Routes = {
   "POST /internal/live-office/heartbeat": {},
   "POST /studio/constructors/[^/]+/visits": {},
   "POST /studio/activity/heartbeat": {},
+  // Telephony is off unless a test turns it on (tests/e2e/phoneServer.ts).
+  "POST /phone/presence": { enabled: false },
 };
 
 // Every spec runs as a visitor who has already accepted all cookies, so the
