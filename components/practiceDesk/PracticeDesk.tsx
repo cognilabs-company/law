@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
+import { Check, Plus, Trash2 } from "lucide-react";
+import DeskFrame, { DeskNote, DeskSkeleton, DeskTag } from "@/components/deskFrame/DeskFrame";
 import TimePicker from "@/components/TimePicker";
 import { errDetail, isAborted, isForbidden, isRouteMissing } from "@/lib/http";
 import { notify } from "@/lib/toast";
@@ -45,6 +46,7 @@ const ISSUE_TEXT = {
   same: "Boshlanish va tugash vaqti bir xil bo'lmasligi kerak.",
 } as const;
 
+const BACK = { href: "/workspace/pro", label: "Mutaxassislar" };
 const dirLabel = (k: string) => DIRECTION_COPY[k]?.label ?? k;
 
 function Switch({ on, onChange, label, hint, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: ReactNode; disabled?: boolean }): ReactElement {
@@ -58,6 +60,20 @@ function Switch({ on, onChange, label, hint, disabled }: { on: boolean; onChange
         <i aria-hidden="true" />
       </button>
     </div>
+  );
+}
+
+function Section({ id, title, hint, children }: { id: string; title: ReactNode; hint: string; children: ReactNode }): ReactElement {
+  return (
+    <section className="df-sec" aria-labelledby={id}>
+      <div className="df-sec__grid">
+        <div>
+          <h2 id={id}>{title}</h2>
+          <p>{hint}</p>
+        </div>
+        <div className="pd-body">{children}</div>
+      </div>
+    </section>
   );
 }
 
@@ -100,41 +116,39 @@ export default function PracticeDesk(): ReactElement {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  const TITLE = "Amaliyot sozlamalari";
+  const LEAD = "Yo'nalishlar, navbatchilik va ish jadvalingiz shu yerda boshqariladi.";
+
   if (load.status === "loading") {
     return (
-      <main className="pd" aria-busy="true">
-        <Head />
-        <div className="pd-skel" aria-hidden="true" />
-        <div className="pd-skel" aria-hidden="true" />
-        <span className="pd-sr" role="status">
-          Yuklanmoqda…
-        </span>
-      </main>
+      <DeskFrame title={TITLE} lead={LEAD} back={BACK} className="pd" busy>
+        <DeskSkeleton rows={3} />
+      </DeskFrame>
     );
   }
 
   if (load.status === "forbidden") {
     return (
-      <main className="pd">
-        <Head />
-        <p className="pd-note" role="note">
-          Bu sahifa faqat advokat va yuristlar uchun. Hisobingiz bu rolga ega emas.
-        </p>
-      </main>
+      <DeskFrame title={TITLE} lead={LEAD} back={BACK} className="pd">
+        <DeskNote tone="warn">Bu sahifa faqat advokat va yuristlar uchun. Hisobingiz bu rolga ega emas.</DeskNote>
+      </DeskFrame>
     );
   }
 
   if (load.status === "error" || !data || !draft) {
     return (
-      <main className="pd">
-        <Head />
-        <div className="pd-note" data-tone="bad" role="alert">
-          <span>Ma'lumotlarni yuklab bo'lmadi. Aloqani tekshirib, qayta urinib ko'ring.</span>
-          <button type="button" className="pd-btn" onClick={() => (setLoad({ status: "loading" }), void fetchNow())}>
-            Qayta yuklash
-          </button>
-        </div>
-      </main>
+      <DeskFrame title={TITLE} lead={LEAD} back={BACK} className="pd">
+        <DeskNote
+          tone="bad"
+          action={
+            <button type="button" className="df-btn df-btn--sm" onClick={() => (setLoad({ status: "loading" }), void fetchNow())}>
+              Qayta yuklash
+            </button>
+          }
+        >
+          Ma'lumotlarni yuklab bo'lmadi. Aloqani tekshirib, qayta urinib ko'ring.
+        </DeskNote>
+      </DeskFrame>
     );
   }
 
@@ -174,24 +188,29 @@ export default function PracticeDesk(): ReactElement {
   }
 
   return (
-    <main className="pd">
-      <Head role={data.role} active={data.active} />
-
+    <DeskFrame
+      title={TITLE}
+      lead={LEAD}
+      back={BACK}
+      className="pd"
+      meta={
+        <>
+          <DeskTag tone="info">{advocate ? "Advokat" : "Yurist"}</DeskTag>
+          <DeskTag tone={data.active ? "ok" : "mute"}>{data.active ? "Faol" : "Faol emas"}</DeskTag>
+        </>
+      }
+    >
       {pendingSaved.length ? (
-        <p className="pd-note" data-tone="warn" role="status">
-          <span>
-            <b>Ko'rib chiqilmoqda: </b>
-            {pendingSaved.map(dirLabel).join(", ")}. Yo'nalish tasdiqlanishi kutilmoqda.
-          </span>
-        </p>
+        <DeskNote tone="warn">
+          <b>Ko'rib chiqilmoqda: </b>
+          {pendingSaved.map(dirLabel).join(", ")}. Yo'nalish tasdiqlanishi kutilmoqda.
+        </DeskNote>
       ) : null}
       {data.rejected.length ? (
-        <p className="pd-note" data-tone="bad" role="status">
-          <span>
-            <b>Rad etilgan: </b>
-            {data.rejected.map(dirLabel).join(", ")}. Kerak bo'lsa, yo'nalishni qayta tanlab yuboring yoki qo'llab-quvvatlashga murojaat qiling.
-          </span>
-        </p>
+        <DeskNote tone="bad">
+          <b>Rad etilgan: </b>
+          {data.rejected.map(dirLabel).join(", ")}. Kerak bo'lsa, yo'nalishni qayta tanlab yuboring yoki qo'llab-quvvatlashga murojaat qiling.
+        </DeskNote>
       ) : null}
 
       <form
@@ -202,30 +221,24 @@ export default function PracticeDesk(): ReactElement {
         }}
         noValidate
       >
-        <section className="pd-card" aria-labelledby="pd-dir">
-          <header className="pd-card__h">
-            <h2 id="pd-dir">Asosiy yo'nalishlar</h2>
-            <p>{advocate ? "Qaysi turdagi ishlarni qabul qilishingizni belgilang." : "Yuristlar fuqarolik va iqtisodiy ishlar bo'yicha ishlaydi."}</p>
-          </header>
+        <Section id="pd-dir" title="Asosiy yo'nalishlar" hint={advocate ? "Qaysi turdagi ishlarni qabul qilishingizni belgilang." : "Yuristlar fuqarolik va iqtisodiy ishlar bo'yicha ishlaydi."}>
           <div className="pd-dirs" role="group" aria-labelledby="pd-dir">
             {allowed.map((k) => {
               const on = draft.directions.includes(k);
               const approved = data.approved.includes(k);
               const rejected = data.rejected.includes(k);
               const inSaved = data.directions.includes(k);
-              const state = approved ? "approved" : rejected ? "rejected" : on ? "pending" : "";
+              const tone = approved ? "ok" : rejected ? "bad" : "warn";
               const stateText = approved ? "Tasdiqlangan" : rejected ? "Rad etilgan" : on ? (inSaved ? "Ko'rib chiqilmoqda" : "Saqlangach ko'rib chiqiladi") : "";
               return (
-                <button key={k} type="button" className="pd-dir" aria-pressed={on} data-state={state || undefined} onClick={() => patch({ directions: toggle(draft.directions, k) })}>
+                <button key={k} type="button" className="pd-dir" aria-pressed={on} onClick={() => patch({ directions: toggle(draft.directions, k) })}>
                   <span className="pd-dir__box" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 8.5l3.2 3L13 4.5" />
-                    </svg>
+                    <Check size={14} strokeWidth={2.6} />
                   </span>
                   <span className="pd-dir__txt">
                     <b>{DIRECTION_COPY[k].label}</b>
                     <small>{DIRECTION_COPY[k].hint}</small>
-                    {stateText ? <em className="pd-tag" data-state={state}>{stateText}</em> : null}
+                    {stateText ? <DeskTag tone={tone}>{stateText}</DeskTag> : null}
                   </span>
                 </button>
               );
@@ -236,15 +249,17 @@ export default function PracticeDesk(): ReactElement {
               Kamida bitta yo'nalishni tanlang.
             </p>
           ) : null}
-        </section>
+        </Section>
 
-        <section className="pd-card" aria-labelledby="pd-spec">
-          <header className="pd-card__h">
-            <h2 id="pd-spec">
+        <Section
+          id="pd-spec"
+          title={
+            <>
               Torroq ixtisoslik <span className="pd-opt">ixtiyoriy</span>
-            </h2>
-            <p>Tanlasangiz, sizga keladigan ishlar faqat shu ixtisosliklar bilan cheklanadi. Tanlamasangiz, yo'nalishingizdagi barcha ishlar keladi.</p>
-          </header>
+            </>
+          }
+          hint="Tanlasangiz, sizga keladigan ishlar faqat shu ixtisosliklar bilan cheklanadi. Tanlamasangiz, yo'nalishingizdagi barcha ishlar keladi."
+        >
           {choiceList.length ? (
             <div className="pd-chips" role="group" aria-labelledby="pd-spec">
               {choiceList.map((c) => {
@@ -259,13 +274,9 @@ export default function PracticeDesk(): ReactElement {
           ) : (
             <p className="pd-muted">Hozircha tanlash uchun ixtisosliklar ro'yxati yo'q.</p>
           )}
-        </section>
+        </Section>
 
-        <section className="pd-card" aria-labelledby="pd-duty">
-          <header className="pd-card__h">
-            <h2 id="pd-duty">Navbatchilik</h2>
-            <p>Yagona navbatchilik tugmasi yoqilgan paytda siz buyurtmalarni qabul qilishga tayyor hisoblanasiz.</p>
-          </header>
+        <Section id="pd-duty" title="Navbatchilik" hint="Yagona navbatchilik tugmasi yoqilgan paytda siz buyurtmalarni qabul qilishga tayyor hisoblanasiz.">
           <div className="pd-sws">
             <Switch on={draft.onDuty} onChange={(v) => patch({ onDuty: v })} label="Navbatchilik" hint={draft.onDuty ? "Siz hozir navbatchisiz." : "Hozir navbatchi emassiz."} />
             {advocate ? (
@@ -286,13 +297,9 @@ export default function PracticeDesk(): ReactElement {
               </>
             ) : null}
           </div>
-        </section>
+        </Section>
 
-        <section className="pd-card" aria-labelledby="pd-sch">
-          <header className="pd-card__h">
-            <h2 id="pd-sch">Ish jadvali</h2>
-            <p>Hafta kunlari va soatlarni belgilang. Tugash vaqti boshlanishdan oldin bo'lsa, ish ertasi kuniga o'tadi (masalan, 22:00–06:00).</p>
-          </header>
+        <Section id="pd-sch" title="Ish jadvali" hint="Hafta kunlari va soatlarni belgilang. Tugash vaqti boshlanishdan oldin bo'lsa, ish ertasi kuniga o'tadi (masalan, 22:00–06:00).">
           {draft.schedule.length ? (
             <ul className="pd-rows">
               {draft.schedule.map((r, i) => {
@@ -307,15 +314,16 @@ export default function PracticeDesk(): ReactElement {
                       ))}
                     </div>
                     <div className="pd-row__time">
-                      <label>
+                      <label className="df-field">
                         <span>Boshlanishi</span>
                         <TimePicker value={r.start} onChange={(v) => setRow(i, { start: v })} placeholder="09:00" ariaLabel={`${i + 1}-qator: boshlanish vaqti`} step={15} />
                       </label>
-                      <label>
+                      <label className="df-field">
                         <span>Tugashi</span>
                         <TimePicker value={r.end} onChange={(v) => setRow(i, { end: v })} placeholder="18:00" ariaLabel={`${i + 1}-qator: tugash vaqti`} step={15} />
                       </label>
-                      <button type="button" className="pd-btn pd-btn--ghost" onClick={() => patch({ schedule: draft.schedule.filter((_, j) => j !== i) })} aria-label={`${i + 1}-qatorni o'chirish`}>
+                      <button type="button" className="df-btn df-btn--quiet df-btn--danger df-btn--sm" onClick={() => patch({ schedule: draft.schedule.filter((_, j) => j !== i) })} aria-label={`${i + 1}-qatorni o'chirish`}>
+                        <Trash2 size={15} aria-hidden="true" />
                         O'chirish
                       </button>
                     </div>
@@ -332,47 +340,24 @@ export default function PracticeDesk(): ReactElement {
           ) : (
             <p className="pd-muted">Jadval qo'shilmagan.</p>
           )}
-          <button type="button" className="pd-btn" disabled={draft.schedule.length >= SCHEDULE_MAX} onClick={() => patch({ schedule: [...draft.schedule, { days: [1, 2, 3, 4, 5], start: "09:00", end: "18:00" }] })}>
-            + Vaqt oralig'i qo'shish
+          <button type="button" className="df-btn df-btn--sm" disabled={draft.schedule.length >= SCHEDULE_MAX} onClick={() => patch({ schedule: [...draft.schedule, { days: [1, 2, 3, 4, 5], start: "09:00", end: "18:00" }] })}>
+            <Plus size={16} aria-hidden="true" />
+            Vaqt oralig'i qo'shish
           </button>
-        </section>
+        </Section>
 
         <div className="pd-bar" data-dirty={dirty || undefined}>
           <span className="pd-bar__txt" role="status">
             {dirty ? "Saqlanmagan o'zgarishlar bor" : "Barcha o'zgarishlar saqlangan"}
           </span>
-          <button type="button" className="pd-btn" disabled={!dirty || saving} onClick={() => (setDraft(saved), setTried(false))}>
+          <button type="button" className="df-btn" disabled={!dirty || saving} onClick={() => (setDraft(saved), setTried(false))}>
             Bekor qilish
           </button>
-          <button type="submit" className="pd-btn pd-btn--pri" disabled={!dirty || saving}>
+          <button type="submit" className="df-btn df-btn--pri" disabled={!dirty || saving}>
             {saving ? "Saqlanmoqda…" : "Saqlash"}
           </button>
         </div>
       </form>
-    </main>
-  );
-}
-
-function Head({ role, active }: { role?: "advokat" | "yurist"; active?: boolean }): ReactElement {
-  return (
-    <header className="pd-head">
-      <Link href="/workspace/pro" className="pd-back">
-        <span aria-hidden="true">←</span> Mutaxassislar
-      </Link>
-      <div className="pd-head__row">
-        <div className="pd-head__txt">
-          <h1>Amaliyot sozlamalari</h1>
-          <p>Yo'nalishlar, navbatchilik va ish jadvalingiz shu yerda boshqariladi.</p>
-        </div>
-        {role ? (
-          <div className="pd-badges">
-            <span className="pd-badge">{role === "advokat" ? "Advokat" : "Yurist"}</span>
-            <span className="pd-badge" data-on={active || undefined}>
-              {active ? "Faol" : "Faol emas"}
-            </span>
-          </div>
-        ) : null}
-      </div>
-    </header>
+    </DeskFrame>
   );
 }

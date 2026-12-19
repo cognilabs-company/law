@@ -17,7 +17,11 @@ export default function ClientLawyersPage(props: { q: string; area: string; regi
     <MarketDirectory
       variant="portal"
       initialSellerType={props.type}
+      key={[props.mode,props.q,props.area,props.region].join("|")}
       initialMode={props.mode}
+      initialServiceQuery={props.q}
+      initialServiceArea={props.area}
+      initialServiceRegion={props.region}
       initialRadius={props.radius}
       initialNearbyService={props.service}
       renderSpecialists={({ matchedIds }) => (

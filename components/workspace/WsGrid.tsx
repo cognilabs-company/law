@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { GripVertical, Maximize2 } from "lucide-react";
 import {
   COLORS,
   KIND_LABEL,
@@ -137,7 +138,7 @@ export default function WsGrid({ widgets, metrics, editing, locale, freshKeys, o
                       }
                     }}
                   >
-                    <span aria-hidden="true">⠿</span>
+                    <GripVertical size={16} aria-hidden="true" />
                   </button>
                 )}
                 <div className="wsp-card__tt">
@@ -153,7 +154,7 @@ export default function WsGrid({ widgets, metrics, editing, locale, freshKeys, o
                     aria-label={`${m.label}: batafsil ko'rish`}
                     title="Batafsil"
                   >
-                    <span aria-hidden="true">⤢</span>
+                    <Maximize2 size={15} aria-hidden="true" />
                   </button>
                 )}
               </header>

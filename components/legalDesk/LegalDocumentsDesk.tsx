@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocale } from "next-intl";
+import { ArrowLeft, Plus, Upload } from "lucide-react";
+import DeskFrame from "@/components/deskFrame/DeskFrame";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { errDetail, isAborted, isConflict, isForbidden } from "@/lib/http";
@@ -414,7 +416,7 @@ export default function LegalDocumentsDesk() {
       <div className="ld-editor" onKeyDown={onKeys}>
         <div className="ld-editor__bar">
           <button type="button" className="ld-tolist" onClick={closeDoc}>
-            <span aria-hidden>←</span> {t.toList}
+            <ArrowLeft size={16} aria-hidden="true" /> {t.toList}
           </button>
           <div className="ld-editor__badges">
             {doc ? (
@@ -599,32 +601,25 @@ export default function LegalDocumentsDesk() {
   }
 
   return (
-    <div className={`ld${sel !== null ? " ld--detail" : ""}`}>
-      <header className="ld-head">
-        <Link href="/workspace/legal" className="ld-back">
-          <span aria-hidden>←</span> {t.back}
-        </Link>
-        <div className="ld-head__row">
-          <div>
-            <h1>{t.title}</h1>
-            <p className="ld-lead">{t.lead}</p>
-          </div>
-          <div className="ld-row">
-            <button
-              type="button"
-              className="ld-btn ld-btn--line"
-              disabled={!signedIn || archived}
-              onClick={() => fileRef.current?.click()}
-            >
-              {t.importFile}
-            </button>
-            <button type="button" className="ld-btn ld-btn--solid" disabled={!signedIn} onClick={() => guard(() => startNew())}>
-              {t.newDoc}
-            </button>
-          </div>
-        </div>
-      </header>
-
+    <DeskFrame
+      title={t.title}
+      lead={t.lead}
+      back={{ href: "/workspace/legal", label: t.back }}
+      className={`ld${sel !== null ? " ld--detail" : ""}`}
+      wide
+      actions={
+        <>
+          <button type="button" className="ld-btn ld-btn--line" disabled={!signedIn || archived} onClick={() => fileRef.current?.click()}>
+            <Upload size={16} aria-hidden="true" />
+            {t.importFile}
+          </button>
+          <button type="button" className="ld-btn ld-btn--solid" disabled={!signedIn} onClick={() => guard(() => startNew())}>
+            <Plus size={16} aria-hidden="true" />
+            {t.newDoc}
+          </button>
+        </>
+      }
+    >
       <div className="ld-grid">
         <aside className="ld-side" aria-label={t.listLabel}>
           <div className="ld-filters">
@@ -668,6 +663,6 @@ export default function LegalDocumentsDesk() {
 
       <ConfirmDialog ask={ask} cancelLabel={t.cancel} onClose={() => setAsk(null)} />
       <input ref={fileRef} type="file" accept=".txt,.md,.markdown,.text,text/plain,text/markdown" hidden onChange={(e) => void onFile(e)} />
-    </div>
+    </DeskFrame>
   );
 }

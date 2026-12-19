@@ -17,6 +17,7 @@ export type HomeCopy = {
   };
   adv: { badge: string; title: string; text: string; p1: string; p2: string; p3: string; cta: string };
   svc: { kicker: string; open: string };
+  ui: { popular: string; resume: string; account: string };
   mine: {
     title: string;
     lead: string;
@@ -49,7 +50,7 @@ export type HomeCopy = {
 const uz: HomeCopy = {
   intro: {
     title: "Nimaga yordam kerak?",
-    lead: "Xizmatni tanlang yoki shoshilinch holatda quyidagi uch yo'ldan birini bosing. Hammasi bir joyda.",
+    lead: "Vaziyatingizni yozing yoki xizmatni ro‘yxatdan tanlang.",
   },
   sos: {
     title: "Shoshilinch yordam",
@@ -76,6 +77,7 @@ const uz: HomeCopy = {
     cta: "Tezkor advokatni ochish",
   },
   svc: { kicker: "Xizmatlar", open: "Ochish" },
+  ui: { popular: "Ko'p so'raladi", resume: "Davom ettiring", account: "To'lovlar va murojaatlar" },
   mine: {
     title: "Mening ishlarim",
     lead: "Buyurtmalar, to'lovlar, konsultatsiyalar va murojaatlar holati.",
@@ -138,6 +140,7 @@ const ru: HomeCopy = {
     cta: "Открыть «Срочный адвокат»",
   },
   svc: { kicker: "Услуги", open: "Открыть" },
+  ui: { popular: "Часто ищут", resume: "Продолжите", account: "Платежи и обращения" },
   mine: {
     title: "Мои дела",
     lead: "Состояние заказов, платежей, консультаций и обращений.",
@@ -200,6 +203,7 @@ const en: HomeCopy = {
     cta: "Open Urgent advocate",
   },
   svc: { kicker: "Services", open: "Open" },
+  ui: { popular: "Often searched", resume: "Pick up where you left off", account: "Payments and requests" },
   mine: {
     title: "My matters",
     lead: "The state of your orders, payments, consultations and requests.",

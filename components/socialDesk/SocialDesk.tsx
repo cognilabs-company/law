@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { useLocale } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { RefreshCw } from "lucide-react";
+import DeskFrame from "@/components/deskFrame/DeskFrame";
 import { errDetail, isForbidden, isAborted, parseServerTime } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import {
@@ -123,20 +124,20 @@ export default function SocialDesk({ space }: { space: Space }): ReactElement {
   };
 
   return (
-    <div className="sd" data-space={space}>
-      <header className="sd-head">
-        <Link className="sd-back" href={`/workspace/${space}`}>
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          {c.back}
-        </Link>
-        <div className="sd-head__row">
-          <div className="sd-head__txt">
-            <h1>{c.title[space]}</h1>
-            <p>{c.lead[space]}</p>
-          </div>
-          <button type="button" className="sd-btn sd-btn--ghost" onClick={() => void fetchNow(true)} disabled={load.status === "loading"}>{c.refresh}</button>
-        </div>
-      </header>
+    <DeskFrame
+      title={c.title[space]}
+      lead={c.lead[space]}
+      back={{ href: `/workspace/${space}`, label: c.back }}
+      className="sd"
+      wide
+      busy={load.status === "loading"}
+      actions={
+        <button type="button" className="sd-btn" onClick={() => void fetchNow(true)} disabled={load.status === "loading"}>
+          <RefreshCw size={16} aria-hidden="true" />
+          {c.refresh}
+        </button>
+      }
+    >
 
       {load.status === "loading" ? (
         <div className="sd-skel" role="status" aria-live="polite" aria-label={c.loading}>
@@ -235,7 +236,7 @@ export default function SocialDesk({ space }: { space: Space }): ReactElement {
           )}
         </>
       ) : null}
-    </div>
+    </DeskFrame>
   );
 }
 

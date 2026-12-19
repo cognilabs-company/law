@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { DataTable, Delta, MetricView } from "./WsCharts";
 import { fmtValue, type DetailMode, type Metric } from "./wsCore";
 
@@ -44,7 +45,7 @@ export default function WsDetail({ metric, initial, locale, busy, onClose, onExp
             <h2 id="wsp-detail-t">{metric.label}</h2>
           </div>
           <button type="button" className="wsp-icon" onClick={() => ref.current?.close()} aria-label="Yopish">
-            <span aria-hidden="true">✕</span>
+            <X size={18} aria-hidden="true" />
           </button>
         </header>
         <div className="wsp-dialog__sum">

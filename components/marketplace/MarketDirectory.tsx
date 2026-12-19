@@ -98,6 +98,7 @@ export default function MarketDirectory({
   initialQuery = "",
   initialSellerType = "",
   initialMode,
+  initialServiceQuery="", initialServiceArea="", initialServiceRegion="",
   initialRadius,
   initialNearbyService,
   preview,
@@ -109,6 +110,9 @@ export default function MarketDirectory({
   initialQuery?: string;
   initialSellerType?: string;
   initialMode?: string;
+  initialServiceQuery?: string;
+  initialServiceRegion?: string;
+  initialServiceArea?: string;
   initialRadius?: string;
   initialNearbyService?: string;
   preview?: DirectoryPreview;
@@ -143,9 +147,9 @@ export default function MarketDirectory({
 
   const [q, setQ] = useState(initialQuery);
   // The services banner's search, read by the service cards under it.
-  const [svcQ, setSvcQ] = useState("");
+  const [svcQ, setSvcQ] = useState(initialServiceQuery);
   const svcRef = useRef<HTMLDivElement>(null);
-  const [region, setRegion] = useState("");
+  const [region, setRegion] = useState(initialMode==="services" ? initialServiceRegion : "");
   const [spec, setSpec] = useState<string | null>(null);
   const [category, setCategory] = useState("");
   const [service, setService] = useState("");
@@ -830,6 +834,7 @@ export default function MarketDirectory({
       {mode === "services" ? (
         <div ref={svcRef} className="mk-svcwrap">
         <ServiceBrowser
+          initialArea={initialServiceArea}
           embedded
           query={svcQ}
           bought={bought}

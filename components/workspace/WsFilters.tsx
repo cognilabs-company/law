@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CalendarRange, ChevronDown } from "lucide-react";
 import {
   COMPARE_LABEL,
   EMPTY_FILTERS,
@@ -31,9 +32,34 @@ function initialMode(f: Filters): CompareMode {
 }
 
 export default function WsFilters({ applied, loading, onApply }: Props) {
-  const [form, setForm] = useState<Filters>(() => applied.date_from || applied.date_to ? applied : {...applied,...presetRange("30")});
+  const [form, setForm] = useState<Filters>(() =>
+    applied.date_from || applied.date_to ? applied : { ...applied, ...presetRange("30") },
+  );
   const [mode, setMode] = useState<CompareMode>(() => initialMode(applied));
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pid = useId();
   const set = (k: keyof Filters, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   const finish = (f: Filters, m: CompareMode): Filters =>
     m !== "custom" && f.date_from && f.date_to ? { ...f, ...compareRange(f.date_from, f.date_to, m) } : f;
@@ -42,6 +68,8 @@ export default function WsFilters({ applied, loading, onApply }: Props) {
     const r = presetRange(p);
     return r.date_from === applied.date_from && r.date_to === applied.date_to;
   });
+  const defaultRange = !applied.date_from && !applied.date_to;
+  const current: Preset | undefined = activePreset ?? (defaultRange ? "30" : undefined);
 
   const choose = (p: Preset) => {
     const m = mode === "custom" ? "previous" : mode;
@@ -56,123 +84,152 @@ export default function WsFilters({ applied, loading, onApply }: Props) {
     setForm((f) => finish(f, m));
   };
 
-  const hasOther = EXTRA_FILTERS.some((x) => form[x.key]);
-  const defaultRange = !applied.date_from && !applied.date_to;
+  const extraCount = EXTRA_FILTERS.filter((x) => applied[x.key]).length;
+  const shown = current
+    ? current === "month"
+      ? "Joriy oy"
+      : `Oxirgi ${PRESET_LABEL[current]}`
+    : `${applied.date_from || "…"} — ${applied.date_to || "…"}`;
 
   return (
-    <form
-      className="wsp-filters"
-      aria-label="Davr va filtrlar"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onApply(finish(form, mode));
-      }}
-    >
-      <div className="wsp-filters__top">
-        <div className="wsp-seg" role="group" aria-label="Tez tanlash">
-          {(Object.keys(PRESET_LABEL) as Preset[]).map((p) => (
-            <button key={p} type="button" aria-pressed={activePreset === p || (defaultRange && p === "30")} onClick={() => choose(p)}>
-              {PRESET_LABEL[p]}
-            </button>
-          ))}
-        </div>
-        <p className="wsp-filters__hint">
-          {defaultRange
-            ? "Hozir: oxirgi 30 kun, oldingi 30 kun bilan solishtirilmoqda."
-            : `Hozir: ${applied.date_from || "…"} — ${applied.date_to || "…"}${
-                applied.compare_from ? `, solishtirish: ${applied.compare_from} — ${applied.compare_to || "…"}` : ""
-              }`}
-        </p>
-      </div>
-      <details className="wsp-period">
-        <summary>{hasOther ? "Filtrlar faol · O‘zgartirish" : "Davrni solishtirish va filtrlar"}</summary>
-      <div className="wsp-filters__grid">
-        <label className="wsp-field">
-          <span>Davr boshi</span>
-          <input
-            type="date"
-            value={form.date_from}
-            max={form.date_to || undefined}
-            onChange={(e) => {
-              const v = e.target.value;
-              setForm((f) => finish({ ...f, date_from: v }, mode));
-            }}
-          />
-        </label>
-        <label className="wsp-field">
-          <span>Davr oxiri</span>
-          <input
-            type="date"
-            value={form.date_to}
-            min={form.date_from || undefined}
-            onChange={(e) => {
-              const v = e.target.value;
-              setForm((f) => finish({ ...f, date_to: v }, mode));
-            }}
-          />
-        </label>
-        <label className="wsp-field">
-          <span>Solishtirish</span>
-          <select value={mode} onChange={(e) => changeMode(e.target.value as CompareMode)}>
-            {(Object.keys(COMPARE_LABEL) as CompareMode[]).map((m) => (
-              <option key={m} value={m}>
-                {COMPARE_LABEL[m]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="wsp-field">
-          <span>Solishtirish boshi</span>
-          <input
-            type="date"
-            value={form.compare_from}
-            disabled={mode !== "custom"}
-            onChange={(e) => set("compare_from", e.target.value)}
-          />
-        </label>
-        <label className="wsp-field">
-          <span>Solishtirish oxiri</span>
-          <input
-            type="date"
-            value={form.compare_to}
-            disabled={mode !== "custom"}
-            onChange={(e) => set("compare_to", e.target.value)}
-          />
-        </label>
-      </div>
-      <details className="wsp-more" open={hasOther || undefined}>
-        <summary>Qo&apos;shimcha filtrlar</summary>
-        <div className="wsp-filters__grid">
-          {EXTRA_FILTERS.map((x) => (
-            <label key={x.key} className="wsp-field">
-              <span>{x.label}</span>
-              <input
-                type="text"
-                value={form[x.key]}
-                placeholder={x.hint}
-                onChange={(e) => set(x.key, e.target.value)}
-              />
-            </label>
-          ))}
-        </div>
-      </details>
-      <div className="wsp-filters__act">
-        <button type="submit" className="wsp-btn wsp-btn--pri" disabled={loading}>
-          {loading ? "Yangilanmoqda…" : "Qo'llash"}
-        </button>
-        <button
-          type="button"
-          className="wsp-btn wsp-btn--quiet"
-          onClick={() => {
-            setForm(EMPTY_FILTERS);
-            setMode("previous");
-            onApply(EMPTY_FILTERS);
+    <div className="wsf" ref={root}>
+      <button
+        ref={trigger}
+        type="button"
+        className="wsf__btn"
+        aria-expanded={open}
+        aria-controls={pid}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <CalendarRange size={16} aria-hidden="true" />
+        <span className="wsf__txt">
+          <b>{shown}</b>
+          <small>
+            {applied.compare_from || defaultRange ? "oldingi davr bilan solishtirish" : "solishtirishsiz"}
+          </small>
+        </span>
+        {extraCount > 0 && (
+          <em className="wsr__badge">
+            {extraCount}
+            <span className="sr-only"> ta filtr faol</span>
+          </em>
+        )}
+        <ChevronDown size={15} aria-hidden="true" className="wsf__chev" data-open={open || undefined} />
+      </button>
+
+      {open && (
+        <form
+          id={pid}
+          role="dialog"
+          aria-label="Davr va filtrlar"
+          className="wsf__pop"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onApply(finish(form, mode));
           }}
         >
-          Tozalash
-        </button>
-      </div>
-      </details>
-    </form>
+          <fieldset className="wsf__sec">
+            <legend>Davr</legend>
+            <div className="wsf__presets">
+              {(Object.keys(PRESET_LABEL) as Preset[]).map((p) => (
+                <button key={p} type="button" aria-pressed={current === p} onClick={() => choose(p)}>
+                  {PRESET_LABEL[p]}
+                </button>
+              ))}
+            </div>
+            <div className="wsf__row">
+              <label className="wsp-field">
+                <span>Boshi</span>
+                <input
+                  type="date"
+                  value={form.date_from}
+                  max={form.date_to || undefined}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setForm((f) => finish({ ...f, date_from: v }, mode));
+                  }}
+                />
+              </label>
+              <label className="wsp-field">
+                <span>Oxiri</span>
+                <input
+                  type="date"
+                  value={form.date_to}
+                  min={form.date_from || undefined}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setForm((f) => finish({ ...f, date_to: v }, mode));
+                  }}
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset className="wsf__sec">
+            <legend>Solishtirish</legend>
+            <label className="wsp-field">
+              <span>Qaysi davr bilan</span>
+              <select value={mode} onChange={(e) => changeMode(e.target.value as CompareMode)}>
+                {(Object.keys(COMPARE_LABEL) as CompareMode[]).map((m) => (
+                  <option key={m} value={m}>
+                    {COMPARE_LABEL[m]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="wsf__row">
+              <label className="wsp-field">
+                <span>Solishtirish boshi</span>
+                <input
+                  type="date"
+                  value={form.compare_from}
+                  disabled={mode !== "custom"}
+                  onChange={(e) => set("compare_from", e.target.value)}
+                />
+              </label>
+              <label className="wsp-field">
+                <span>Solishtirish oxiri</span>
+                <input
+                  type="date"
+                  value={form.compare_to}
+                  disabled={mode !== "custom"}
+                  onChange={(e) => set("compare_to", e.target.value)}
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset className="wsf__sec">
+            <legend>Qo&apos;shimcha filtrlar</legend>
+            <div className="wsf__row">
+              {EXTRA_FILTERS.map((x) => (
+                <label key={x.key} className="wsp-field">
+                  <span>{x.label}</span>
+                  <input type="text" value={form[x.key]} placeholder={x.hint} onChange={(e) => set(x.key, e.target.value)} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="wsf__act">
+            <button
+              type="button"
+              className="wsp-btn wsp-btn--quiet"
+              onClick={() => {
+                setForm(EMPTY_FILTERS);
+                setMode("previous");
+                onApply(EMPTY_FILTERS);
+              }}
+            >
+              Tozalash
+            </button>
+            <button type="submit" className="wsp-btn wsp-btn--pri" disabled={loading}>
+              {loading ? "Yangilanmoqda…" : "Qo'llash"}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }

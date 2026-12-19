@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { ArrowLeft, Check, Search, X } from "lucide-react";
+import DeskFrame, { DeskNote, DeskSkeleton, DeskTag } from "@/components/deskFrame/DeskFrame";
 import { Link } from "@/i18n/navigation";
 import { errDetail, isAborted, isConflict, isForbidden, isRouteMissing } from "@/lib/http";
 import { getReviews, initialDecisions, pendingCount, putReview, type Decision, type PracticeReview as Review } from "./api";
@@ -11,6 +13,9 @@ type Filter = "pending" | "decided" | "all";
 type Notice = { tone: "ok" | "warn" | "bad"; text: string } | null;
 
 const LICENSE_HREF = "/admin/call-center?tab=licenses";
+const BACK = { href: "/workspace/admin", label: "Ish maydoni" };
+const TITLE = "Amaliyot yo'nalishlarini tekshirish";
+const LEAD = "Advokat va yuristlar tanlagan yo'nalishlarni tasdiqlang yoki rad eting. Har bir yo'nalish bo'yicha alohida qaror kerak.";
 
 const DIRECTION_LABEL: Record<string, string> = {
   criminal: "Jinoiy ishlar",
@@ -31,18 +36,12 @@ const dirLabel = (k: string) => DIRECTION_LABEL[k] ?? k;
 const roleLabel = (r: string) => ROLE_LABEL[r] ?? r;
 const norm = (s: string) => s.toLocaleLowerCase("uz").trim();
 
-function initials(name: string): string {
-  const p = name.trim().split(/\s+/).filter(Boolean);
-  if (!p.length) return "?";
-  return (p[0][0] + (p.length > 1 ? p[1][0] : "")).toLocaleUpperCase("uz");
-}
-
-function stateOf(r: Review): { label: string; tone: "wait" | "ok" | "mix" | "none" } {
-  if (!r.directions.length) return { label: "Yo'nalish yo'q", tone: "none" };
+function stateOf(r: Review): { label: string; tone: "warn" | "ok" | "bad" | "mute" } {
+  if (!r.directions.length) return { label: "Yo'nalish yo'q", tone: "mute" };
   const left = pendingCount(r);
-  if (left > 0) return { label: `${left} ta kutilmoqda`, tone: "wait" };
-  if (r.rejected.length && !r.approved.length) return { label: "Rad etilgan", tone: "mix" };
-  if (r.rejected.length) return { label: "Qisman tasdiqlangan", tone: "mix" };
+  if (left > 0) return { label: `${left} ta kutilmoqda`, tone: "warn" };
+  if (r.rejected.length && !r.approved.length) return { label: "Rad etilgan", tone: "bad" };
+  if (r.rejected.length) return { label: "Qisman tasdiqlangan", tone: "warn" };
   return { label: "Tasdiqlangan", tone: "ok" };
 }
 
@@ -164,39 +163,34 @@ export default function PracticeReview(): ReactElement {
 
   if (load.status === "loading" && !rows.length) {
     return (
-      <main className="pr" aria-busy="true">
-        <Head />
-        <div className="pr-skel" aria-hidden="true" />
-        <div className="pr-skel" aria-hidden="true" />
-        <span className="pr-sr" role="status">
-          Yuklanmoqda…
-        </span>
-      </main>
+      <DeskFrame title={TITLE} lead={LEAD} back={BACK} className="pr" busy>
+        <DeskSkeleton rows={4} />
+      </DeskFrame>
     );
   }
 
   if (load.status === "forbidden") {
     return (
-      <main className="pr">
-        <Head />
-        <p className="pr-note" role="alert" data-tone="bad">
-          Bu sahifa faqat tekshiruvchilar uchun. Hisobingizda kirish huquqi yo'q.
-        </p>
-      </main>
+      <DeskFrame title={TITLE} lead={LEAD} back={BACK} className="pr">
+        <DeskNote tone="bad">Bu sahifa faqat tekshiruvchilar uchun. Hisobingizda kirish huquqi yo'q.</DeskNote>
+      </DeskFrame>
     );
   }
 
   if (load.status === "error") {
     return (
-      <main className="pr">
-        <Head />
-        <div className="pr-note" data-tone="bad" role="alert">
-          <span>Ro'yxatni yuklab bo'lmadi. Aloqani tekshirib, qayta urinib ko'ring.</span>
-          <button type="button" className="pr-btn" onClick={() => void reload()}>
-            Qayta yuklash
-          </button>
-        </div>
-      </main>
+      <DeskFrame title={TITLE} lead={LEAD} back={BACK} className="pr">
+        <DeskNote
+          tone="bad"
+          action={
+            <button type="button" className="df-btn df-btn--sm" onClick={() => void reload()}>
+              Qayta yuklash
+            </button>
+          }
+        >
+          Ro'yxatni yuklab bo'lmadi. Aloqani tekshirib, qayta urinib ko'ring.
+        </DeskNote>
+      </DeskFrame>
     );
   }
 
@@ -204,74 +198,59 @@ export default function PracticeReview(): ReactElement {
   const missing = selected ? selected.directions.filter((k) => !decisions[k]).length : 0;
 
   return (
-    <main className="pr">
-      <Head />
+    <DeskFrame title={TITLE} lead={LEAD} back={BACK} className="pr" wide>
+      {notice && !selected ? <DeskNote tone={notice.tone}>{notice.text}</DeskNote> : null}
 
-      <div className="pr-tools">
-        <div className="pr-seg" role="group" aria-label="Holat bo'yicha filtr">
-          {FILTERS.map((f) => (
-            <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
-              {f.label}
-              <span>{counts[f.key]}</span>
-            </button>
-          ))}
-        </div>
-        <div className="pr-find">
-          <label className="pr-sr" htmlFor="pr-q">
-            Ism bo'yicha qidirish
-          </label>
-          <input id="pr-q" type="search" value={query} placeholder="Ism bo'yicha qidirish" autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
-          {roles.length > 1 ? (
-            <>
-              <label className="pr-sr" htmlFor="pr-role">
-                Rol
+      <div className="df-split" data-open={!!selected}>
+        <section className="df-split__list" aria-label="Mutaxassislar ro'yxati">
+          <div className="pr-filter">
+            <div className="pr-tabs" role="group" aria-label="Holat bo'yicha filtr">
+              {FILTERS.map((f) => (
+                <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
+                  {f.label}
+                  <span>{counts[f.key]}</span>
+                </button>
+              ))}
+            </div>
+            <div className="pr-find">
+              <Search size={16} aria-hidden="true" />
+              <label className="df-sr" htmlFor="pr-q">
+                Ism bo'yicha qidirish
               </label>
-              <select id="pr-role" value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="">Barcha rollar</option>
-                {roles.map((r) => (
-                  <option key={r} value={r}>
-                    {roleLabel(r)}
-                  </option>
-                ))}
-              </select>
-            </>
-          ) : null}
-        </div>
-      </div>
-
-      {notice && !selected ? (
-        <p className="pr-note" data-tone={notice.tone} role="status">
-          {notice.text}
-        </p>
-      ) : null}
-
-      <div className="pr-grid">
-        <section aria-label="Mutaxassislar ro'yxati">
+              <input id="pr-q" type="search" value={query} placeholder="Ism bo'yicha qidirish" autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
+            </div>
+            {roles.length > 1 ? (
+              <>
+                <label className="df-sr" htmlFor="pr-role">
+                  Rol
+                </label>
+                <select id="pr-role" className="df-input" value={role} onChange={(e) => setRole(e.target.value)}>
+                  <option value="">Barcha rollar</option>
+                  {roles.map((r) => (
+                    <option key={r} value={r}>
+                      {roleLabel(r)}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : null}
+          </div>
           {visible.length === 0 ? (
-            <p className="pr-empty">
-              {rows.length === 0
-                ? "Hozircha tekshiruvga mutaxassis yo'q."
-                : "Tanlangan filtr bo'yicha hech kim topilmadi."}
-            </p>
+            <p className="df-empty">{rows.length === 0 ? "Hozircha tekshiruvga mutaxassis yo'q." : "Tanlangan filtr bo'yicha hech kim topilmadi."}</p>
           ) : (
-            <ul className="pr-list">
+            <ul className="df-rows">
               {visible.map((r) => {
                 const st = stateOf(r);
                 return (
                   <li key={r.userId}>
-                    <button type="button" className="pr-row" aria-current={r.userId === selectedId || undefined} onClick={() => open(r)}>
-                      <span className="pr-av" aria-hidden="true">
-                        {initials(r.name)}
-                      </span>
-                      <span className="pr-row__main">
-                        <b>{r.name || "Ismsiz foydalanuvchi"}</b>
-                        <small>
-                          {roleLabel(r.role)}
-                          {r.directions.length ? ` · ${r.directions.length} ta yo'nalish` : ""}
-                        </small>
-                      </span>
-                      <span className="pr-chip" data-tone={st.tone}>
-                        {st.label}
+                    <button type="button" className="df-rowbtn" aria-current={r.userId === selectedId} onClick={() => open(r)}>
+                      <b>{r.name || "Ismsiz foydalanuvchi"}</b>
+                      <small>
+                        {roleLabel(r.role)}
+                        {r.directions.length ? ` · ${r.directions.length} ta yo'nalish` : ""}
+                      </small>
+                      <span>
+                        <DeskTag tone={st.tone}>{st.label}</DeskTag>
                       </span>
                     </button>
                   </li>
@@ -281,44 +260,49 @@ export default function PracticeReview(): ReactElement {
           )}
         </section>
 
-        <section className="pr-detail" ref={detailRef} tabIndex={-1} aria-label="Tekshiruv tafsilotlari">
+        <section className="df-split__view pr-detail" ref={detailRef} tabIndex={-1} aria-label="Tekshiruv tafsilotlari">
+          <button
+            type="button"
+            className="df-btn df-btn--quiet df-btn--sm df-split__back"
+            onClick={() => {
+              setSelectedId(null);
+              setConfirming(false);
+            }}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Ro'yxatga qaytish
+          </button>
           {!selected ? (
-            <p className="pr-empty">Qaror qabul qilish uchun ro'yxatdan mutaxassisni tanlang.</p>
+            <p className="df-empty">Qaror qabul qilish uchun ro'yxatdan mutaxassisni tanlang.</p>
           ) : (
-            <>
-              <header className="pr-detail__head">
-                <span className="pr-av pr-av--lg" aria-hidden="true">
-                  {initials(selected.name)}
-                </span>
-                <div>
-                  <h2>{selected.name || "Ismsiz foydalanuvchi"}</h2>
-                  <p>
-                    {roleLabel(selected.role)}
-                    {selected.sos ? " · SOS xizmatida" : ""}
-                  </p>
-                </div>
+            <div className="pr-case">
+              <header className="pr-case__head">
+                <h2>{selected.name || "Ismsiz foydalanuvchi"}</h2>
+                <p>
+                  {roleLabel(selected.role)}
+                  {selected.sos ? " · SOS xizmatida" : ""}
+                </p>
               </header>
 
               {selected.specialties.length ? (
-                <p className="pr-spec">
-                  <span>Mutaxassisliklari:</span> {selected.specialties.join(", ")}
-                </p>
+                <dl className="df-dl">
+                  <dt>Mutaxassisliklari</dt>
+                  <dd>{selected.specialties.join(", ")}</dd>
+                </dl>
               ) : null}
 
               <p className="pr-hint">
                 Har bir yo'nalish bo'yicha qaror kerak. Profil yoki litsenziya to'liq bo'lmasa, server qarorni qabul qilmaydi.{" "}
-                <Link href={LICENSE_HREF} className="pr-link">
+                <Link href={LICENSE_HREF} className="df-link">
                   Litsenziyani tekshirish
                 </Link>
               </p>
 
               {selected.directions.length === 0 ? (
-                <p className="pr-note" data-tone="warn">
-                  Mutaxassis hali yo'nalish tanlamagan.
-                </p>
+                <DeskNote tone="warn">Mutaxassis hali yo'nalish tanlamagan.</DeskNote>
               ) : (
                 <fieldset className="pr-dirs" disabled={saving}>
-                  <legend className="pr-sr">Yo'nalishlar bo'yicha qarorlar</legend>
+                  <legend className="df-sr">Yo'nalishlar bo'yicha qarorlar</legend>
                   {selected.directions.map((k) => {
                     const v = decisions[k];
                     const set = (d: Decision) => {
@@ -330,9 +314,11 @@ export default function PracticeReview(): ReactElement {
                         <span className="pr-dir__name">{dirLabel(k)}</span>
                         <div className="pr-choice">
                           <button type="button" role="radio" aria-checked={v === "approved"} data-kind="ok" onClick={() => set("approved")}>
+                            <Check size={15} aria-hidden="true" />
                             Tasdiqlash
                           </button>
                           <button type="button" role="radio" aria-checked={v === "rejected"} data-kind="no" onClick={() => set("rejected")}>
+                            <X size={15} aria-hidden="true" />
                             Rad etish
                           </button>
                         </div>
@@ -342,11 +328,7 @@ export default function PracticeReview(): ReactElement {
                 </fieldset>
               )}
 
-              {notice ? (
-                <p className="pr-note" data-tone={notice.tone} role={notice.tone === "bad" ? "alert" : "status"}>
-                  {notice.text}
-                </p>
-              ) : null}
+              {notice ? <DeskNote tone={notice.tone}>{notice.text}</DeskNote> : null}
 
               {confirming ? (
                 <div className="pr-confirm" ref={confirmRef} tabIndex={-1} role="alertdialog" aria-labelledby="pr-cf-t" aria-describedby="pr-cf-d">
@@ -361,37 +343,26 @@ export default function PracticeReview(): ReactElement {
                     ))}
                   </ul>
                   <div className="pr-actions">
-                    <button type="button" className="pr-btn pr-btn--ghost" onClick={() => setConfirming(false)} disabled={saving}>
+                    <button type="button" className="df-btn" onClick={() => setConfirming(false)} disabled={saving}>
                       Bekor qilish
                     </button>
-                    <button type="button" className="pr-btn pr-btn--main" onClick={() => void submit()} disabled={saving} aria-busy={saving}>
+                    <button type="button" className="df-btn df-btn--pri" onClick={() => void submit()} disabled={saving} aria-busy={saving}>
                       {saving ? "Yuborilmoqda…" : "Ha, yuborish"}
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="pr-actions">
-                  {selected.directions.length > 0 && !allDecided ? (
-                    <span className="pr-left">Qaror kutayotgan yo'nalish: {missing}</span>
-                  ) : null}
-                  <button type="button" className="pr-btn pr-btn--main" disabled={!allDecided || saving} onClick={() => setConfirming(true)}>
+                  {selected.directions.length > 0 && !allDecided ? <span className="pr-left">Qaror kutayotgan yo'nalish: {missing}</span> : null}
+                  <button type="button" className="df-btn df-btn--pri" disabled={!allDecided || saving} onClick={() => setConfirming(true)}>
                     Qarorni ko'rib chiqish
                   </button>
                 </div>
               )}
-            </>
+            </div>
           )}
         </section>
       </div>
-    </main>
-  );
-}
-
-function Head(): ReactElement {
-  return (
-    <header className="pr-head">
-      <h1>Amaliyot yo'nalishlarini tekshirish</h1>
-      <p>Advokat va yuristlar tanlagan yo'nalishlarni tasdiqlang yoki rad eting. Har bir yo'nalish bo'yicha alohida qaror kerak.</p>
-    </header>
+    </DeskFrame>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import AssistConsent from "@/components/support/AssistConsent";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -226,7 +227,7 @@ export default function PortalShell({
   if (!ready || !session || session.role !== role) return <div className="portal portal--redirect" aria-busy="true"><span className="rf__spinner" /></div>;
   // Locked (or not yet known) seller route: chrome only, never the page itself.
   const hideBody = routeLocked || routeUnknown;
-  const gated = hideBody ? <div className="portal--gated" aria-busy="true"><span className="rf__spinner" /></div> : children;
+  const gated = hideBody ? <div className="portal--gated" aria-busy="true"><span className="rf__spinner" /></div> : <>{role==="client" && <AssistConsent />}{children}</>;
 
   const baseNav = role === "advocate" ? ADVOCATE_NAV : role === "lawyer" ? LAWYER_NAV : CLIENT_NAV;
   const teamTasks: NavItem = { href: `/portal/${role}/team-tasks`, key: "teamTasks", Icon: IconClipboardCheck };

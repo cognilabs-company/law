@@ -1,6 +1,7 @@
 "use client";
 
 import "./serviceBrowser.css";
+import { LEGAL_AREAS } from "@/lib/legalAreas";
 import { useMemo, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { IconArrowRight, IconBriefcase, IconCheck, IconSearch, IconStarRate, IconUsers } from "@/components/icons";
@@ -28,6 +29,7 @@ export default function ServiceBrowser({
   onPick,
   bought,
   query,
+  initialArea,
   embedded = false,
 }: {
   services: readonly ServiceOption[];
@@ -40,6 +42,7 @@ export default function ServiceBrowser({
   // Under the services banner the search lives in the banner: it hands the
   // text in, and this view drops its own title, lead and search box.
   query?: string;
+  initialArea?: string;
   embedded?: boolean;
 }): ReactElement {
   const t = useTranslations("marketplace.byService");
@@ -67,14 +70,18 @@ export default function ServiceBrowser({
   }, [services]);
   const usedCats = useMemo(() => [...new Set(cards.filter((c) => c.sellers > 0).map((c) => c.categoryId))].filter((id) => catLabel.has(id)), [cards, catLabel]);
 
+  const [area,setArea] = useState(()=>LEGAL_AREAS.find(a=>a.key===initialArea));
+  const areaText=useTranslations("lxClient.area");
   const needle = q.trim().toLowerCase();
   const shown = cards
+    .filter(c=>!area||area.terms.some(term=>(c.label+" "+(catLabel.get(c.categoryId)??"")).toLowerCase().includes(term)))
     .filter((c) => (!cat || c.categoryId === cat) && (!needle || c.label.toLowerCase().includes(needle) || (catLabel.get(c.categoryId) ?? "").toLowerCase().includes(needle)))
     // Services someone offers first, the most offered on top.
     .sort((a, b) => Number(b.sellers > 0) - Number(a.sellers > 0) || b.sellers - a.sellers || a.label.localeCompare(b.label));
 
   return (
     <section className="mksv" aria-label={t("title")} data-ai-target="marketplace:services" data-ai-id="marketplace.by-service">
+      {area && <button type="button" style={{background:"#eef2fd",color:"#2346bd",borderRadius:8,padding:"10px 14px",border:0,cursor:"pointer"}} onClick={()=>setArea(undefined)}>{areaText(area.key+".t")} ×</button>}
       {embedded ? null : (
         <header className="mksv__h">
           <div>

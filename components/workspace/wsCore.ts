@@ -29,6 +29,9 @@ export const SPACE_LEAD: Record<Space, string> = {
 
 export type QuickLink = { space: Space; href: string; label: string; hint: string };
 export const QUICK_LINKS: QuickLink[] = [
+  { space:"admin", href:"/workspace/admin/urgent-documents", label:"SOS tariflari", hint:"Hujjatlar narxi va muddati" },
+  { space:"web", href:"/workspace/web/urgent-documents", label:"SOS hujjatlari", hint:"Shoshilinch hujjat buyurtmasi" },
+  { space:"pro", href:"/workspace/pro/urgent-documents", label:"SOS hujjatlari", hint:"Biriktirilgan hujjatlarni tayyorlash" },
   { space: "crm", href: "/workspace/crm/sos", label: "SOS navbati", hint: "Shoshilinch murojaatlar" },
   { space: "pro", href: "/workspace/pro/sos", label: "SOS takliflari", hint: "Navbatchi advokat uchun" },
   { space: "developer", href: "/workspace/developer/inbox", label: "AI tasdiqlari", hint: "Marketing sozlamalarini tekshirish" },

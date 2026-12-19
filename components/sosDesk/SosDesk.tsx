@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
+import DeskFrame, { DeskNote, DeskSkeleton, DeskTag } from "@/components/deskFrame/DeskFrame";
 import { useAuth } from "@/lib/auth";
 import { errDetail, isAborted, isForbidden, parseServerTime } from "@/lib/http";
 import { notify } from "@/lib/toast";
@@ -29,9 +31,9 @@ const STATUS: Record<string, string> = {
   operator_ringing: "Operator qo'ng'irog'i",
   operator_pending: "Operator kutilmoqda",
   operator_connected: "Operator ulangan",
-  ready_for_assignment: "Yurist tayinlashga tayyor",
-  lawyer_offered: "Yuristga taklif yuborilgan",
-  assigned: "Yurist tayinlangan",
+  ready_for_assignment: "Advokat tayinlashga tayyor",
+  lawyer_offered: "Advokatga taklif yuborilgan",
+  assigned: "Advokat tayinlangan",
   on_the_way: "Yo'lda",
   arrived: "Yetib kelgan",
   completed: "Yakunlangan",
@@ -114,44 +116,80 @@ export default function SosDesk({ space }: { space: SosSpace }): ReactElement {
   const title = space === "crm" ? "SOS navbati" : "SOS chaqiruvlari";
   const lead =
     space === "crm"
-      ? "Kelayotgan SOS murojaatlarini qabul qiling, yo'nalishni belgilang va yurist taklif qiling."
+      ? "Kelayotgan SOS murojaatlarini qabul qiling, yo'nalishni belgilang va advokat taklif qiling."
       : "Sizga yuborilgan takliflar va faol chaqiruvlar.";
 
+  const [picked, setPicked] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const current = items.find((i) => i.id === picked) ?? items[0] ?? null;
+  const locale = typeof navigator !== "undefined" ? navigator.language : "uz";
+
   return (
-    <main className="so">
-      <header className="so-head">
-        <div>
-          <h1>{title}</h1>
-          <p>{lead}</p>
-        </div>
-        <button type="button" className="so-btn" onClick={() => void refresh(true)}>
+    <DeskFrame
+      title={title}
+      lead={lead}
+      back={{ href: `/workspace/${space}`, label: space === "crm" ? "Ish maydoni" : "Mutaxassis maydoni" }}
+      className="so"
+      wide
+      busy={load.status === "loading"}
+      actions={
+        <button type="button" className="df-btn" onClick={() => void refresh(true)}>
+          <RefreshCw size={16} aria-hidden="true" />
           Yangilash
         </button>
-      </header>
-      {stale && load.status === "ready" ? (
-        <p className="so-note" role="status">
-          Ro'yxatni yangilab bo'lmadi. Ko'rsatilayotgan ma'lumot eskirgan bo'lishi mumkin.
-        </p>
-      ) : null}
-      {load.status === "loading" ? <p className="so-empty" role="status">Yuklanmoqda…</p> : null}
-      {load.status === "forbidden" ? <p className="so-err" role="alert">Bu bo'limga kirish uchun ruxsatingiz yo'q.</p> : null}
+      }
+    >
+      {stale && load.status === "ready" ? <DeskNote tone="warn">Ro'yxatni yangilab bo'lmadi. Ko'rsatilayotgan ma'lumot eskirgan bo'lishi mumkin.</DeskNote> : null}
+      {load.status === "loading" ? <DeskSkeleton rows={3} /> : null}
+      {load.status === "forbidden" ? <DeskNote tone="bad">Bu bo'limga kirish uchun ruxsatingiz yo'q.</DeskNote> : null}
       {load.status === "error" ? (
-        <div className="so-err" role="alert">
-          SOS ro'yxatini yuklab bo'lmadi.{" "}
-          <button type="button" className="so-link" onClick={() => void refresh(false)}>
-            Qayta urinish
-          </button>
+        <DeskNote
+          tone="bad"
+          action={
+            <button type="button" className="df-btn df-btn--sm" onClick={() => void refresh(false)}>
+              Qayta urinish
+            </button>
+          }
+        >
+          SOS ro'yxatini yuklab bo'lmadi.
+        </DeskNote>
+      ) : null}
+      {load.status === "ready" && items.length === 0 ? <p className="df-empty">Hozircha faol SOS murojaatlari yo'q.</p> : null}
+      {load.status === "ready" && current ? (
+        <div className="df-split" data-open={mobileOpen}>
+          <nav className="df-split__list" aria-label="SOS murojaatlari">
+            <ul className="df-rows">
+              {items.map((it) => (
+                <li key={it.id}>
+                  <button
+                    type="button"
+                    className="df-rowbtn"
+                    aria-current={it.id === current.id}
+                    onClick={() => {
+                      setPicked(it.id);
+                      setMobileOpen(true);
+                    }}
+                  >
+                    <b>{it.title || it.category || "SOS murojaati"}</b>
+                    <span className="so-rowmeta">
+                      <DeskTag tone={it.status === "completed" ? "ok" : it.status.startsWith("operator") ? "warn" : "info"}>{STATUS[it.status] ?? it.status}</DeskTag>
+                      <small>{when(it.createdAt, locale)}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <section className="df-split__view" aria-label="Tanlangan murojaat">
+            <button type="button" className="df-btn df-btn--quiet df-btn--sm df-split__back" onClick={() => setMobileOpen(false)}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              Ro'yxatga qaytish
+            </button>
+            <SosCard key={current.id} item={current} space={space} me={me} specialties={specialties} rev={rev} onChanged={() => void refresh(true)} />
+          </section>
         </div>
       ) : null}
-      {load.status === "ready" && items.length === 0 ? <p className="so-empty">Hozircha faol SOS murojaatlari yo'q.</p> : null}
-      <ul className="so-list">
-        {items.map((it) => (
-          <li key={it.id}>
-            <SosCard item={it} space={space} me={me} specialties={specialties} rev={rev} onChanged={() => void refresh(true)} />
-          </li>
-        ))}
-      </ul>
-    </main>
+    </DeskFrame>
   );
 }
 
@@ -201,7 +239,8 @@ function SosCard({
   const st = item.status;
   const owned = !!me && item.operatorUserId === me;
   const mine = !!me && item.sellerUserId === me;
-  const unclaimed = !item.operatorUserId && (st === "operator_ringing" || st === "operator_pending");
+  const isDocument = item.category === "urgent_document";
+  const unclaimed = !item.operatorUserId && (isDocument || st === "operator_ringing" || st === "operator_pending");
   const canDirection = space === "crm" && owned && st === "operator_connected" && item.paymentStatus !== "paid";
   const paid = item.paymentStatus === "paid";
   const canOffer = space === "crm" && owned && paid && (st === "operator_connected" || st === "ready_for_assignment");
@@ -212,18 +251,16 @@ function SosCard({
   const next = NEXT[st];
 
   return (
-    <article className="so-card">
-      <div className="so-card__top">
-        <span className="so-badge">{STATUS[st] ?? st}</span>
-        {item.paymentStatus ? (
-          <span className={`so-badge ${paid ? "so-badge--ok" : "so-badge--mute"}`}>{PAYMENT[item.paymentStatus] ?? item.paymentStatus}</span>
-        ) : null}
+    <article className="so-case">
+      <div className="so-case__top">
+        <DeskTag tone="info">{STATUS[st] ?? st}</DeskTag>
+        {item.paymentStatus ? <DeskTag tone={paid ? "ok" : "warn"}>{PAYMENT[item.paymentStatus] ?? item.paymentStatus}</DeskTag> : null}
         <time className="so-time">{when(item.createdAt, locale)}</time>
       </div>
       <h2>{item.title || item.category || "SOS murojaati"}</h2>
       {item.description ? <p className="so-desc">{item.description}</p> : null}
-      <dl className="so-meta">
-        {item.category ? <><dt>Toifa</dt><dd>{item.category}</dd></> : null}
+      <dl className="df-dl">
+        {item.category ? <><dt>Toifa</dt><dd>{isDocument ? "Shoshilinch hujjat" : item.category}</dd></> : null}
         {item.region ? <><dt>Hudud</dt><dd>{item.region}</dd></> : null}
         {item.direction ? <><dt>Yo'nalish</dt><dd>{dirLabel(item.direction)}</dd></> : null}
         {item.specialty ? <><dt>Mutaxassislik</dt><dd>{item.specialty}</dd></> : null}
@@ -234,11 +271,11 @@ function SosCard({
         <div className="so-actions">
           <button
             type="button"
-            className="so-btn so-btn--pri"
+            className="df-btn df-btn--pri"
             disabled={!!busy}
-            onClick={() => void run("claim", () => claimSos(item.id), "Qo'ng'iroq boshlandi.", "SOS'ni qabul qilib bo'lmadi.")}
+            onClick={() => void run("claim", () => claimSos(item.id), isDocument ? "Murojaat sizga biriktirildi." : "Qo'ng'iroq boshlandi.", "SOS'ni qabul qilib bo'lmadi.")}
           >
-            {busy === "claim" ? "Ulanmoqda…" : "Qabul qilish va bepul qo'ng'iroq"}
+            {busy === "claim" ? "Kuting…" : isDocument ? "Nazoratga olish" : "Qabul qilish va bepul qo'ng'iroq"}
           </button>
         </div>
       ) : null}
@@ -270,7 +307,7 @@ function SosCard({
             </label>
             <button
               type="button"
-              className="so-btn"
+              className="df-btn"
               disabled={!dirValue || !!busy}
               onClick={() =>
                 void run(
@@ -317,7 +354,7 @@ function SosCard({
               </label>
               {!saved && <p>Avval yo‘nalishni saqlang.</p>}
               {!confirm ? (
-                <button type="button" className="so-btn" disabled={!amountOk || !!busy} onClick={() => setConfirm(true)}>
+                <button type="button" className="df-btn" disabled={!amountOk || !!busy} onClick={() => setConfirm(true)}>
                   To'lov so'rovi
                 </button>
               ) : null}
@@ -331,7 +368,7 @@ function SosCard({
               <div className="so-actions">
                 <button
                   type="button"
-                  className="so-btn so-btn--pri"
+                  className="df-btn df-btn--pri"
                   disabled={!amountOk || !!busy}
                   onClick={async () => {
                     if (await run("pay", () => requestPayment(item.id, amountNum, provider), "To'lov so'rovi yuborildi.", "To'lov so'rovini yuborib bo'lmadi.")) setConfirm(false);
@@ -339,7 +376,7 @@ function SosCard({
                 >
                   {busy === "pay" ? "Yuborilmoqda…" : "Tasdiqlash va yuborish"}
                 </button>
-                <button type="button" className="so-btn" disabled={!!busy} onClick={() => setConfirm(false)}>
+                <button type="button" className="df-btn" disabled={!!busy} onClick={() => setConfirm(false)}>
                   Bekor qilish
                 </button>
               </div>
@@ -361,7 +398,7 @@ function SosCard({
           <div className="so-actions">
             <button
               type="button"
-              className="so-btn so-btn--pri"
+              className="df-btn df-btn--pri"
               disabled={!!busy}
               onClick={() =>
                 void run("adv", () => advanceSos(item.id, next.to, (dest || item.destination).trim() || undefined), "Holat yangilandi.", "Holatni yangilab bo'lmadi.")
@@ -373,7 +410,7 @@ function SosCard({
         </div>
       ) : null}
 
-      {error ? <p className="so-err" role="alert">{error}</p> : null}
+      {error ? <DeskNote tone="bad">{error}</DeskNote> : null}
     </article>
   );
 }
@@ -399,9 +436,9 @@ function Candidates({ id, rev, busy, run }: { id: string; rev: number; busy: str
   }, [id, rev]);
 
   return (
-    <section className="so-step" aria-label="Yurist taklif qilish">
+    <section className="so-step" aria-label="Advokat taklif qilish">
       <h3>Mos mutaxassislar</h3>
-      {err ? <p className="so-err" role="alert">{err}</p> : null}
+      {err ? <DeskNote tone="bad">{err}</DeskNote> : null}
       {list === null && !err ? <p className="so-empty">Yuklanmoqda…</p> : null}
       {list && list.length === 0 ? <p className="so-empty">Bu yo'nalish bo'yicha mos mutaxassis topilmadi.</p> : null}
       <ul className="so-cands">
@@ -415,7 +452,7 @@ function Candidates({ id, rev, busy, run }: { id: string; rev: number; busy: str
             </div>
             <button
               type="button"
-              className="so-btn"
+              className="df-btn"
               disabled={!!busy}
               onClick={() => {
                 setPick(c.userId);
@@ -450,11 +487,11 @@ function Offer({ item, busy, run }: { item: SosItem; busy: string; run: Run }): 
           {clock}
         </strong>
       </p>
-      {expired ? <p className="so-note">Javob muddati tugadi.</p> : null}
+      {expired ? <DeskNote tone="warn">Javob muddati tugadi.</DeskNote> : null}
       <div className="so-actions">
         <button
           type="button"
-          className="so-btn so-btn--pri"
+          className="df-btn df-btn--pri"
           disabled={!!busy || expired}
           onClick={() => void run("accept", () => respondOffer(item.id, "accept"), "Taklif qabul qilindi.", "Taklifni qabul qilib bo'lmadi.")}
         >
@@ -462,7 +499,7 @@ function Offer({ item, busy, run }: { item: SosItem; busy: string; run: Run }): 
         </button>
         <button
           type="button"
-          className="so-btn"
+          className="df-btn"
           disabled={!!busy || expired}
           onClick={() => void run("reject", () => respondOffer(item.id, "reject"), "Taklif rad etildi.", "Taklifni rad etib bo'lmadi.")}
         >

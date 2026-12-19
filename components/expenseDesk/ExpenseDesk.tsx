@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, CalendarClock, Inbox, Plus, Repeat, RotateCcw, Search, ShieldAlert } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { CalendarClock, Inbox, Plus, Repeat, RotateCcw, Search, ShieldAlert } from "lucide-react";
+import DeskFrame from "@/components/deskFrame/DeskFrame";
 import { isAborted, isForbidden } from "@/lib/http";
 import { fmtDate } from "@/lib/date";
 import { notify } from "@/lib/toast";
@@ -158,47 +158,39 @@ export default function ExpenseDesk() {
     void refresh();
   };
 
-  const back = (
-    <Link href="/workspace/admin" className="xd-back">
-      <ArrowLeft aria-hidden size={16} strokeWidth={1.75} />
-      Ish maydoniga qaytish
-    </Link>
-  );
+  const backLink = { href: "/workspace/admin", label: "Ish maydoni" };
+  const LEAD = "Kompaniya xarajatlari, to'lov muddatlari va bo'limlar byudjeti bir joyda.";
 
   if (state.denied) {
     return (
-      <div className="xd">
-        <div className="xd-wrap">
-          {back}
-          <div className="xd-empty">
-            <span className="xd-empty__ic">
-              <ShieldAlert aria-hidden size={22} strokeWidth={1.6} />
-            </span>
-            <h1>Xarajatlar</h1>
-            <p>{state.denied}</p>
-          </div>
+      <DeskFrame title="Xarajatlar" lead={LEAD} back={backLink} className="xd">
+        <div className="xd-empty">
+          <span className="xd-empty__ic">
+            <ShieldAlert aria-hidden size={22} strokeWidth={1.6} />
+          </span>
+          <p>{state.denied}</p>
         </div>
-      </div>
+      </DeskFrame>
     );
   }
 
   return (
-    <div className="xd">
+    <DeskFrame
+      title="Xarajatlar"
+      lead={LEAD}
+      back={backLink}
+      className="xd"
+      busy={state.loading}
+      actions={
+        manage ? (
+          <button type="button" className="xd-btn xd-btn--pri" onClick={() => setCreating(true)}>
+            <Plus aria-hidden size={16} strokeWidth={2} />
+            Yangi xarajat
+          </button>
+        ) : null
+      }
+    >
       <div className="xd-wrap">
-        {back}
-        <header className="xd-head">
-          <div>
-            <h1>Xarajatlar</h1>
-            <p>Kompaniya xarajatlari, to'lov muddatlari va bo'limlar byudjeti bir joyda.</p>
-          </div>
-          {manage ? (
-            <button type="button" className="xd-btn xd-btn--pri" onClick={() => setCreating(true)}>
-              <Plus aria-hidden size={16} strokeWidth={2} />
-              Yangi xarajat
-            </button>
-          ) : null}
-        </header>
-
         {state.loading ? (
           <div className="xd-skel" aria-busy="true" aria-label="Yuklanmoqda">
             <span />
@@ -224,33 +216,32 @@ export default function ExpenseDesk() {
             ) : null}
 
             {totals.length ? (
-              <section className="xd-totals" aria-label="Valyutalar bo'yicha jami">
-                {totals.map((t) => (
-                  <article key={t.currency} className="xd-total">
-                    <header>
-                      <h2>{t.currency}</h2>
-                      <span>{t.count} ta xarajat</span>
-                    </header>
-                    <dl>
-                      <div>
-                        <dt>Kutilayotgan</dt>
-                        <dd className="xd-num">{moneyText(t.open, t.currency, locale)}</dd>
-                      </div>
-                      <div className={t.overdue > 0 ? "is-late" : ""}>
-                        <dt>Muddati o'tgan</dt>
-                        <dd className="xd-num">{moneyText(t.overdue, t.currency, locale)}</dd>
-                      </div>
-                      <div>
-                        <dt>{SOON_DAYS} kun ichida</dt>
-                        <dd className="xd-num">{moneyText(t.soon, t.currency, locale)}</dd>
-                      </div>
-                      <div>
-                        <dt>To'langan</dt>
-                        <dd className="xd-num">{moneyText(t.paid, t.currency, locale)}</dd>
-                      </div>
-                    </dl>
-                  </article>
-                ))}
+              <section className="df-tablewrap" aria-label="Valyutalar bo'yicha jami">
+                <table className="df-table xd-totals">
+                  <thead>
+                    <tr>
+                      <th scope="col">Valyuta</th>
+                      <th scope="col" className="df-num">Kutilayotgan</th>
+                      <th scope="col" className="df-num">Muddati o'tgan</th>
+                      <th scope="col" className="df-num">{SOON_DAYS} kun ichida</th>
+                      <th scope="col" className="df-num">To'langan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {totals.map((t) => (
+                      <tr key={t.currency}>
+                        <th scope="row">
+                          {t.currency}
+                          <small>{t.count} ta xarajat</small>
+                        </th>
+                        <td className="df-num">{moneyText(t.open, t.currency, locale)}</td>
+                        <td className={t.overdue > 0 ? "df-num is-late" : "df-num"}>{moneyText(t.overdue, t.currency, locale)}</td>
+                        <td className="df-num">{moneyText(t.soon, t.currency, locale)}</td>
+                        <td className="df-num">{moneyText(t.paid, t.currency, locale)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </section>
             ) : null}
 
@@ -468,6 +459,6 @@ export default function ExpenseDesk() {
           }}
         />
       ) : null}
-    </div>
+    </DeskFrame>
   );
 }

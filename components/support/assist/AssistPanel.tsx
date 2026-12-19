@@ -1,4 +1,5 @@
 "use client";
+import AssistConsent from "@/components/support/AssistConsent";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentType, type KeyboardEvent, type ReactNode, type SVGProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -335,6 +336,7 @@ export default function AssistPanel({
                 );
               })}
             </div>
+            <AssistConsent key={ticketId} ticket={ticketId} tab={cur ?? ""} />
             {shown.map((k) =>
               seen[k] || cur === k ? (
                 <div key={k} id={`${uid}-panel-${k}`} role="tabpanel" aria-labelledby={`${uid}-tab-${k}`} hidden={cur !== k} className="sasst__sec">

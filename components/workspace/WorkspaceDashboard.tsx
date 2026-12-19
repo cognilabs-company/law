@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLocale } from "next-intl";
+import { Menu, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { ApiError, errDetail, isAborted, isConflict } from "@/lib/http";
@@ -10,6 +11,8 @@ import WsGrid from "./WsGrid";
 import WsDetail from "./WsDetail";
 import WsChooser from "./WsChooser";
 import WsFilters from "./WsFilters";
+import WsRail from "./WsRail";
+import { HeroChart, KpiStrip } from "./WsCharts";
 import WsReports from "./WsReports";
 import WsRequests, { WsDevQueue } from "./WsRequests";
 import {
@@ -60,7 +63,9 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
   const [mode, setMode] = useState<Mode>("view");
   const [draft, setDraft] = useState<Config | null>(null);
   const [chooser, setChooser] = useState(false);
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ key: string; mode: "table" | "bars" } | null>(null);
+  const [railOpen, setRailOpen] = useState(false);
+  const [heroKey, setHeroKey] = useState("");
   const [prefill, setPrefill] = useState("");
   const [busy, setBusy] = useState(false);
   const [imgBusy, setImgBusy] = useState(false);
@@ -113,6 +118,35 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
     return ok.length ? ok : [space];
   }, [data, space]);
   const links = QUICK_LINKS.filter((l) => spaces.includes(l.space));
+
+  const summary = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Metric[] = [];
+    for (const w of widgets) {
+      const m = metricMap.get(w.metric);
+      if (!m || seen.has(m.key) || m.rows.length > 1 || m.value === null) continue;
+      seen.add(m.key);
+      list.push(m);
+      if (list.length === 4) break;
+    }
+    const opts: Metric[] = [];
+    const taken = new Set<string>();
+    for (const w of widgets) {
+      const m = metricMap.get(w.metric);
+      if (m && m.rows.length > 1 && !taken.has(m.key)) {
+        taken.add(m.key);
+        opts.push(m);
+      }
+    }
+    const hero = opts.find((o) => o.key === heroKey) ?? opts[0] ?? null;
+    return { kpis: list, options: opts, hero };
+  }, [widgets, metricMap, heroKey]);
+
+  const restWidgets = useMemo(() => {
+    const used = new Set(summary.kpis.map((m) => m.key));
+    if (summary.hero) used.add(summary.hero.key);
+    return widgets.filter((w) => !used.has(w.metric));
+  }, [widgets, summary]);
 
   const setWidgets = (next: Widget[]) => setDraft((d) => (d ? { ...d, widgets: next } : d));
 
@@ -253,11 +287,12 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
     }
   };
 
-  const detailWidget = widgets.find((w) => w.id === detailId) ?? null;
-  const detailMetric = detailWidget ? metricMap.get(detailWidget.metric) : undefined;
+  const detailMetric = detail ? metricMap.get(detail.key) : undefined;
+  const openMetric = (m: Metric, mode: "table" | "bars" = "table") => setDetail({ key: m.key, mode });
+  const closeRail = useCallback(() => setRailOpen(false), []);
 
   const askAbout = (m: Metric) => {
-    setDetailId(null);
+    setDetail(null);
     setPrefill(`«${m.label}» ko'rsatkichini o'zgartirish`);
     setView("requests");
   };
@@ -296,58 +331,75 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
     );
   }
 
-  const tabs: { id: View; label: string; badge?: string }[] = [
-    { id: "panel", label: "Panel" },
-    { id: "reports", label: "Hisobotlar" },
-    { id: "requests", label: "So'rovlar", badge: freshCount ? String(freshCount) : undefined },
-    ...(developer ? [{ id: "queue" as View, label: "Dasturchi navbati", badge: openQueue ? String(openQueue) : undefined }] : []),
-  ];
+  const activeView: View = view === "queue" && !developer ? "panel" : view;
+  const viewTitle: Record<View, string> = {
+    panel: SPACE_LABEL[space],
+    reports: "Hisobotlar",
+    requests: "Dasturchiga so'rovlar",
+    queue: "Dasturchi navbati",
+  };
+  const viewLead: Record<View, string> = {
+    panel: SPACE_LEAD[space],
+    reports: `${SPACE_LABEL[space]}: ko'rsatkichlarni tanlang va Excel faylga yuklab oling.`,
+    requests: "Yangi ko'rsatkich yoki hisobot kerak bo'lsa, shu yerda yozing.",
+    queue: "Ochiq so'rovlarni jarayonga oling va tayyor ko'rsatkich biriktiring.",
+  };
 
   return (
     <div className="wsp" data-bg={bg ? "" : undefined}>
       <div className="wsp-canvas" style={canvasStyle} aria-hidden="true" />
+      <WsRail
+        space={space}
+        spaces={spaces}
+        links={links}
+        view={activeView}
+        developer={developer}
+        freshCount={freshCount}
+        openQueue={openQueue}
+        name={session.name}
+        roleLine={session.role}
+        open={railOpen}
+        onView={setView}
+        onClose={closeRail}
+      />
       <div className="wsp-wrap">
         <header className="wsp-head">
-          <div>
-            <p className="wsp-eyebrow">Ish maydoni</p>
-            <h1>{SPACE_LABEL[space]}</h1>
-            <p className="wsp-lead">{SPACE_LEAD[space]}</p>
+          <button
+            type="button"
+            className="wsp-menu"
+            onClick={() => setRailOpen(true)}
+            aria-label="Menyuni ochish"
+            aria-expanded={railOpen}
+            aria-controls="wsr-rail"
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+          <div className="wsp-head__t">
+            <h1>{viewTitle[activeView]}</h1>
+            <p className="wsp-lead">{viewLead[activeView]}</p>
           </div>
-          {links.length > 0 && (
-            <details className="wsp-shortcuts">
-              <summary>Tez o‘tish</summary>
-            <nav className="wsp-quick" aria-label="Tez o'tish">
-              {links.map((l) => (
-                <Link key={l.href} href={l.href} title={l.hint}>
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
-            </details>
-          )}
-        </header>
-
-        <nav className="wsp-spaces" aria-label="Ish maydonlari">
-          {spaces.map((s) => (
-            <Link key={s} href={`/workspace/${s}`} aria-current={s === space ? "page" : undefined}>
-              {SPACE_LABEL[s]}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="wsp-views" role="group" aria-label="Bo'lim">
-          {tabs.map((t) => (
-            <button key={t.id} type="button" aria-pressed={view === t.id} onClick={() => setView(t.id)}>
-              {t.label}
-              {t.badge && (
-                <span className="wsp-count">
-                  {t.badge}
-                  <span className="sr-only"> ta yangi</span>
-                </span>
-              )}
+          <div className="wsp-head__a">
+            {(activeView === "panel" || activeView === "reports") && (
+              <WsFilters key={JSON.stringify(filters)} applied={filters} loading={loading} onApply={setFilters} />
+            )}
+            <button
+              type="button"
+              className="wsp-icon wsp-icon--box"
+              onClick={refresh}
+              aria-label="Ma'lumotlarni yangilash"
+              title="Yangilash"
+              data-spin={loading || undefined}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
             </button>
-          ))}
-        </div>
+            {activeView === "panel" && mode === "view" && !!data && (
+              <button type="button" className="wsp-btn" onClick={startEdit}>
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                <span>Sozlash</span>
+              </button>
+            )}
+          </div>
+        </header>
 
         {res.error && (
           <div className="wsp-alert" role="alert">
@@ -358,24 +410,26 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
           </div>
         )}
 
-        {(view === "panel" || view === "reports") && (
-          <WsFilters key={JSON.stringify(filters)} applied={filters} loading={loading} onApply={setFilters} />
-        )}
-
-        <div aria-busy={loading || undefined} className="wsp-main">
+        <div aria-busy={loading || undefined} className="wsp-main" data-loading={loading || undefined}>
           {!data && !res.error && <div className="wsp-skel" aria-label="Yuklanmoqda" />}
 
-          {data && view === "panel" && (
+          {data && activeView === "panel" && (
             <>
-              <div className="wsp-bar" role="toolbar" aria-label="Panel sozlamalari">
-                {mode === "view" && (
-                  <>
-                    <p className="wsp-bar__t">{`Ko'rsatkichlar: ${widgets.length} ta`}</p>
-                    <button type="button" className="wsp-btn wsp-btn--pri" onClick={startEdit}>
-                      Panelni sozlash
-                    </button>
-                  </>
-                )}
+              {mode === "view" && (
+                <>
+                  <KpiStrip metrics={summary.kpis} locale={locale} fresh={freshKeys} onOpen={(m) => openMetric(m)} />
+                  {summary.hero && (
+                    <HeroChart
+                      metric={summary.hero}
+                      options={summary.options}
+                      locale={locale}
+                      onPick={setHeroKey}
+                      onOpen={(m) => openMetric(m, "bars")}
+                    />
+                  )}
+                </>
+              )}
+              <div className="wsp-bar" role="toolbar" aria-label="Panel sozlamalari" hidden={mode === "view"}>
                 {mode !== "view" && (
                   <>
                     <p className="wsp-bar__t">
@@ -487,19 +541,24 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
                 />
               )}
 
-              <WsGrid
-                widgets={widgets}
-                metrics={metricMap}
-                editing={editing}
-                locale={locale}
-                freshKeys={freshKeys}
-                onOpen={(w) => setDetailId(w.id)}
-                onChange={setWidgets}
-              />
+              {(mode !== "view" || widgets.length === 0 || restWidgets.length > 0) && (
+                <>
+                  {mode === "view" && widgets.length > 0 && <h2 className="wsp-sub">Boshqa ko&apos;rsatkichlar</h2>}
+                  <WsGrid
+                    widgets={mode === "view" ? restWidgets : widgets}
+                    metrics={metricMap}
+                    editing={editing}
+                    locale={locale}
+                    freshKeys={freshKeys}
+                    onOpen={(w) => setDetail({ key: w.metric, mode: w.detail })}
+                    onChange={setWidgets}
+                  />
+                </>
+              )}
             </>
           )}
 
-          {data && view === "reports" && (
+          {data && activeView === "reports" && (
             <WsReports
               metrics={metrics}
               filters={filters}
@@ -512,7 +571,7 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
             />
           )}
 
-          {data && view === "requests" && (
+          {data && activeView === "requests" && (
             <WsRequests
               requests={spaceRequests}
               metrics={metricMap}
@@ -529,14 +588,14 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
         </div>
       </div>
 
-      {detailWidget && detailMetric && (
+      {detail && detailMetric && (
         <WsDetail
-          key={detailWidget.id}
+          key={detail.key}
           metric={detailMetric}
-          initial={detailWidget.detail}
+          initial={detail.mode}
           locale={locale}
           busy={busy}
-          onClose={() => setDetailId(null)}
+          onClose={() => setDetail(null)}
           onExport={(k) => void exportKeys([k])}
           onRequest={askAbout}
         />
