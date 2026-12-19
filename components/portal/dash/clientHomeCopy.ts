@@ -113,7 +113,7 @@ const uz: HomeCopy = {
 const ru: HomeCopy = {
   intro: {
     title: "С чем вам помочь?",
-    lead: "Выберите услугу или, если дело срочное, один из трёх путей ниже. Всё в одном месте.",
+    lead: "Опишите ситуацию в двух словах или выберите услугу из списка.",
   },
   sos: {
     title: "Срочная помощь",
@@ -176,7 +176,7 @@ const ru: HomeCopy = {
 const en: HomeCopy = {
   intro: {
     title: "What do you need help with?",
-    lead: "Pick a service, or in an emergency choose one of the three paths below. Everything is in one place.",
+    lead: "Describe your situation in a few words or pick a service from the list.",
   },
   sos: {
     title: "Urgent help",

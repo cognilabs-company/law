@@ -4,20 +4,25 @@ import { useEffect, useMemo, useRef } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  BadgeCheck,
+  ClipboardCheck,
   Code,
   FileSpreadsheet,
   FileText,
   Globe,
   Headphones,
-  LayoutDashboard,
+  Inbox,
   Landmark,
+  LayoutDashboard,
   ListChecks,
   Megaphone,
   MessageSquarePlus,
   Scale,
+  ScrollText,
   Shield,
-  UserRound,
+  Siren,
   Users,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -26,7 +31,7 @@ import { SPACE_LABEL, type QuickLink, type Space } from "./wsCore";
 
 export type RailView = "panel" | "reports" | "requests" | "queue";
 
-const SPACE_ICON: Record<Space, LucideIcon> = {
+export const SPACE_ICON: Record<Space, LucideIcon> = {
   admin: Landmark,
   crm: Headphones,
   marketing: Megaphone,
@@ -36,6 +41,23 @@ const SPACE_ICON: Record<Space, LucideIcon> = {
   legal: FileText,
   developer: Code,
 };
+
+export function linkIcon(href: string): LucideIcon {
+  if (href.endsWith("/urgent-documents")) return ScrollText;
+  if (href.endsWith("/sos")) return Siren;
+  if (href.endsWith("/inbox")) return href.includes("/developer/") ? ClipboardCheck : Inbox;
+  if (href.endsWith("/practice")) return BadgeCheck;
+  if (href.endsWith("/documents")) return FileText;
+  if (href.endsWith("/expenses")) return Wallet;
+  return ArrowUpRight;
+}
+
+export const VIEW_META: { id: RailView; label: string; Icon: LucideIcon }[] = [
+  { id: "panel", label: "Ko'rsatkichlar", Icon: LayoutDashboard },
+  { id: "reports", label: "Hisobotlar", Icon: FileSpreadsheet },
+  { id: "requests", label: "So'rovlar", Icon: MessageSquarePlus },
+  { id: "queue", label: "Dasturchi navbati", Icon: ListChecks },
+];
 
 type Props = {
   space: Space;
@@ -84,12 +106,8 @@ export default function WsRail({
     return [...map.entries()];
   }, [links]);
 
-  const items: { id: RailView; label: string; Icon: LucideIcon; badge: number }[] = [
-    { id: "panel", label: "Ko'rsatkichlar", Icon: LayoutDashboard, badge: 0 },
-    { id: "reports", label: "Hisobotlar", Icon: FileSpreadsheet, badge: 0 },
-    { id: "requests", label: "So'rovlar", Icon: MessageSquarePlus, badge: freshCount },
-    ...(developer ? [{ id: "queue" as RailView, label: "Dasturchi navbati", Icon: ListChecks, badge: openQueue }] : []),
-  ];
+  const badges: Record<RailView, number> = { panel: 0, reports: 0, requests: freshCount, queue: openQueue };
+  const items = VIEW_META.filter((v) => v.id !== "queue" || developer);
 
   const initials =
     name
@@ -117,27 +135,10 @@ export default function WsRail({
         </div>
 
         <div className="wsr__scroll">
-          <nav aria-label="Ish maydonlari" className="wsr__grp">
-            <p className="wsr__h">Maydonlar</p>
-            <ul>
-              {spaces.map((s) => {
-                const Icon = SPACE_ICON[s];
-                return (
-                  <li key={s}>
-                    <Link href={`/workspace/${s}`} aria-current={s === space ? "page" : undefined} onClick={onClose}>
-                      <Icon size={17} aria-hidden="true" />
-                      <span>{SPACE_LABEL[s]}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-
           <div className="wsr__grp" role="group" aria-label={`${SPACE_LABEL[space]} bo'limlari`}>
             <p className="wsr__h">{SPACE_LABEL[space]}</p>
             <ul>
-              {items.map(({ id, label, Icon, badge }) => (
+              {items.map(({ id, label, Icon }) => (
                 <li key={id}>
                   <button
                     type="button"
@@ -147,11 +148,11 @@ export default function WsRail({
                       onClose();
                     }}
                   >
-                    <Icon size={17} aria-hidden="true" />
+                    <Icon size={20} aria-hidden="true" />
                     <span>{label}</span>
-                    {badge > 0 && (
+                    {badges[id] > 0 && (
                       <em className="wsr__badge">
-                        {badge}
+                        {badges[id]}
                         <span className="sr-only"> ta</span>
                       </em>
                     )}
@@ -161,20 +162,40 @@ export default function WsRail({
             </ul>
           </div>
 
+          <nav aria-label="Ish maydonlari" className="wsr__grp">
+            <p className="wsr__h">Maydonlar</p>
+            <ul>
+              {spaces.map((s) => {
+                const Icon = SPACE_ICON[s];
+                return (
+                  <li key={s}>
+                    <Link href={`/workspace/${s}`} aria-current={s === space ? "page" : undefined} onClick={onClose}>
+                      <Icon size={20} aria-hidden="true" />
+                      <span>{SPACE_LABEL[s]}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
           {groups.length > 0 && (
-            <nav aria-label="Vositalar" className="wsr__tools">
+            <nav aria-label="Vositalar">
               {groups.map(([s, list]) => (
                 <div key={s} className="wsr__grp">
                   <p className="wsr__h">{`Vositalar · ${SPACE_LABEL[s]}`}</p>
                   <ul>
-                    {list.map((l) => (
-                      <li key={l.href}>
-                        <Link href={l.href} title={l.hint} onClick={onClose}>
-                          <ArrowUpRight size={17} aria-hidden="true" />
-                          <span>{l.label}</span>
-                        </Link>
-                      </li>
-                    ))}
+                    {list.map((l) => {
+                      const Icon = linkIcon(l.href);
+                      return (
+                        <li key={l.href}>
+                          <Link href={l.href} title={l.hint} onClick={onClose}>
+                            <Icon size={20} aria-hidden="true" />
+                            <span>{l.label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}
@@ -185,7 +206,7 @@ export default function WsRail({
         <div className="wsr__foot">
           <div className="wsr__me">
             <span className="wsr__av" aria-hidden="true">
-              {initials || <UserRound size={16} />}
+              {initials || <Users size={16} />}
             </span>
             <span className="wsr__who">
               <b>{name || "Profil"}</b>
@@ -193,7 +214,7 @@ export default function WsRail({
             </span>
           </div>
           <Link href="/" className="wsr__back" onClick={onClose}>
-            <ArrowLeft size={16} aria-hidden="true" />
+            <ArrowLeft size={18} aria-hidden="true" />
             <span>Saytga qaytish</span>
           </Link>
         </div>

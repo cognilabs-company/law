@@ -91,8 +91,8 @@ export const KIND_LABEL: Record<WidgetKind, string> = {
 };
 export const SIZE_LABEL: Record<WidgetSize, string> = { s: "Kichik", m: "O'rta", l: "Katta" };
 export const COLORS: { id: string; label: string }[] = [
-  { id: "teal", label: "Zumrad" },
-  { id: "blue", label: "Ko'k" },
+  { id: "teal", label: "Indigo" },
+  { id: "blue", label: "Havorang" },
   { id: "violet", label: "Binafsha" },
   { id: "amber", label: "Sariq" },
   { id: "rose", label: "Pushti" },
@@ -404,6 +404,32 @@ export function fmtValue(v: number | null, unit: string, locale: string): string
   const n = fmtNumber(v, locale);
   if (!unit) return n;
   return unit === "%" ? `${n}%` : `${n} ${unit}`;
+}
+
+export function fmtCompact(v: number, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(v);
+  } catch {
+    return fmtNumber(v, locale);
+  }
+}
+
+export function niceTicks(max: number, count = 4): number[] {
+  const top = max > 0 ? max : 1;
+  const raw = top / count;
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const frac = raw / pow;
+  const step = (frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 2.5 ? 2.5 : frac <= 5 ? 5 : 10) * pow;
+  const out: number[] = [];
+  for (let v = 0; v <= top + step * 0.999; v += step) out.push(Math.round(v * 1e6) / 1e6);
+  return out;
+}
+
+export function periodLabel(f: Filters): string {
+  if (f.date_from && f.date_to) return `${f.date_from} — ${f.date_to}`;
+  if (f.date_from) return `${f.date_from} dan`;
+  if (f.date_to) return `${f.date_to} gacha`;
+  return "Oxirgi 30 kun";
 }
 
 export function changePct(value: number | null, previous: number | null): number | null {

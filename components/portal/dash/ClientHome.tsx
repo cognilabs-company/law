@@ -133,7 +133,7 @@ export default function ClientHome() {
 
   const find = (e: FormEvent) => {
     e.preventDefault();
-    const qs = new URLSearchParams({mode:'services'});
+    const qs = new URLSearchParams({ mode: "services" });
     if (q.trim()) qs.set("q", q.trim());
     if (region) qs.set("region", region);
     router.push(`/portal/client/lawyers${qs.size ? `?${qs}` : ""}`);
@@ -153,9 +153,9 @@ export default function ClientHome() {
 
   return (
     <div className="ch">
-      <div className="ch-top">
-        <div className="ch-main">
-          <section className="ch-find" aria-labelledby="ch-find-h">
+      <div className="ch-layout">
+        <div className="ch-col ch-col--main">
+          <section className="ch-card ch-find" aria-labelledby="ch-find-h">
             <h2 id="ch-find-h">{c.intro.title}</h2>
             <p>{c.intro.lead}</p>
             <form className="ch-bar" onSubmit={find} role="search">
@@ -183,244 +183,245 @@ export default function ClientHome() {
           </section>
 
           {active.length || orders.status === "error" || orders.status === "loading" ? (
-          <section className="ch-resume" aria-labelledby="ch-ord-h">
-            <div className="ch-head">
-              <h2 id="ch-ord-h">
-                {active.length ? c.ui.resume : c.mine.ordersT}
-                {active.length ? <span className="ch-count">{active.length}</span> : null}
-              </h2>
+            <section className="ch-card ch-resume" aria-labelledby="ch-ord-h">
+              <div className="ch-ch">
+                <div className="ch-ch__t">
+                  <h2 id="ch-ord-h">
+                    {active.length ? c.ui.resume : c.mine.ordersT}
+                    {active.length ? <span className="ch-count">{active.length}</span> : null}
+                  </h2>
+                </div>
+                <Link href="/portal/client/marketplace-orders" className="ch-more">
+                  {t("works.all")}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </div>
+              {awaitingPay > 0 ? (
+                <div className="ch-due" role="status">
+                  <span>{fill(c.mine.payDue, { n: awaitingPay })}</span>
+                  <Link href="/portal/client/marketplace-orders">{c.mine.payDueCta}</Link>
+                </div>
+              ) : null}
+              {orders.status === "loading" ? (
+                <div className="ch-skels"><div className="ch-skel" /><div className="ch-skel" /></div>
+              ) : orders.status === "error" ? (
+                <div className="ch-note">
+                  <b>{t("works.error")}</b>
+                  <button type="button" className="ch-btn ch-btn--line" onClick={() => void orders.refresh()}>{c.mine.retry}</button>
+                </div>
+              ) : (
+                <ul className="ch-orders">
+                  {active.slice(0, 3).map((o) => (
+                    <li key={o.id}><WorkRow o={o} label={statusLabel(o.status)} locale={locale} /></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
+
+          <section className="ch-card ch-svcs" aria-labelledby="ch-svcs-h">
+            <div className="ch-ch">
+              <div className="ch-ch__t">
+                <h2 id="ch-svcs-h">{t("services.title")}</h2>
+                <p>{t("services.sub")}</p>
+              </div>
               <Link href="/portal/client/marketplace-orders" className="ch-more">
-                {t("works.all")}
+                {t("services.mine")}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </div>
-            {awaitingPay > 0 ? (
-              <div className="ch-due" role="status">
-                <span>{fill(c.mine.payDue, { n: awaitingPay })}</span>
-                <Link href="/portal/client/marketplace-orders">{c.mine.payDueCta}</Link>
+            <ul className="ch-cat ch-cat--lg" data-tour="services">
+              {SERVICES.map((s) => (
+                <li key={s.key}>
+                  <Link href={s.href} className="ch-item">
+                    <span className="ch-item__ic" aria-hidden="true"><s.Icon /></span>
+                    <span className="ch-item__b">
+                      <b>{t(`services.${s.key}.t`)}</b>
+                      <span>{t(`services.${s.key}.s`)}</span>
+                    </span>
+                    <ChevronRight className="ch-item__go" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="ch-card ch-areas" aria-labelledby="ch-areas-h" data-tour="areas">
+            <div className="ch-ch">
+              <div className="ch-ch__t">
+                <h2 id="ch-areas-h">{t("areas.title")}</h2>
+                <p>{t("areas.sub")}</p>
               </div>
-            ) : null}
-            {orders.status === "loading" ? (
+              <Link href="/portal/client/lawyers" className="ch-more">
+                {t("areas.all")}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
+            <ul className="ch-cat">
+              {LEGAL_AREAS.map((a) => (
+                <li key={a.key}>
+                  <Link href={`/portal/client/lawyers?mode=services&area=${a.key}`} className="ch-item" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
+                    <span className="ch-item__ic" aria-hidden="true"><a.Icon /></span>
+                    <span className="ch-item__b">
+                      <b>{t(`area.${a.key}.t`)}</b>
+                      <span>{t(`area.${a.key}.s`)}</span>
+                    </span>
+                    <ChevronRight className="ch-item__go" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="ch-card ch-expsec" aria-labelledby="ch-exp-h">
+            <div className="ch-ch">
+              <div className="ch-ch__t">
+                <h2 id="ch-exp-h">{t("experts.title")}</h2>
+              </div>
+              <Link href="/portal/client/lawyers" className="ch-more">
+                {t("experts.all")}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
+            {experts.status === "loading" ? (
               <div className="ch-skels"><div className="ch-skel" /><div className="ch-skel" /></div>
-            ) : orders.status === "error" ? (
+            ) : experts.status === "error" || !experts.data.length ? (
               <div className="ch-note">
-                <b>{t("works.error")}</b>
-                <button type="button" className="ch-btn ch-btn--line" onClick={() => void orders.refresh()}>{c.mine.retry}</button>
+                <b>{experts.status === "error" ? t("experts.error") : t("experts.empty")}</b>
+                {experts.status === "error" ? null : <span>{t("experts.emptyText")}</span>}
               </div>
             ) : (
-              <ul className="ch-orders">
-                {active.slice(0, 3).map((o) => (
-                  <li key={o.id}><WorkRow o={o} label={statusLabel(o.status)} locale={locale} /></li>
+              <ul className="ch-experts">
+                {experts.data.map((s) => (
+                  <li key={s.userId} className="ch-exp">
+                    <span className="ch-exp__av" role="img" aria-label={t("experts.photo", { name: personName(s.name) })}>{initials(personName(s.name) || "L")}</span>
+                    <div className="ch-exp__b">
+                      <Link href={`/portal/client/lawyers/${s.userId}`} className="ch-exp__name">{personName(s.name)}</Link>
+                      <span className="ch-exp__m">
+                        {sellerTypeLabel(tm, s.sellerType)}
+                        {s.verified ? <span className="ch-ok"><CircleCheck aria-hidden="true" />{t("experts.verified")}</span> : null}
+                        {s.region ? <span className="ch-geo"><MapPin aria-hidden="true" />{regionLabel(te, s.region)}</span> : null}
+                      </span>
+                      <span className="ch-exp__tags">
+                        {(s.categories.length ? s.categories.map((x) => x.title) : s.specializations.map((x) => specLabel(te, x))).slice(0, 2).join(" · ")}
+                      </span>
+                    </div>
+                    <div className="ch-exp__act">
+                      <Link href={`/portal/client/lawyers/${s.userId}`} className="ch-btn ch-btn--line">{t("experts.consult")}</Link>
+                      <Link href={`/portal/client/lawyers/${s.userId}#services`} className="ch-icon" aria-label={t("experts.message")}><MessageSquareText aria-hidden="true" /></Link>
+                    </div>
+                  </li>
                 ))}
               </ul>
             )}
           </section>
-          ) : null}
-      <section className="ch-block" aria-labelledby="ch-svcs-h">
-        <div className="ch-head">
-          <div>
-            <h2 id="ch-svcs-h">{t("services.title")}</h2>
-            <p>{t("services.sub")}</p>
-          </div>
-          <Link href="/portal/client/marketplace-orders" className="ch-more">
-            {t("services.mine")}
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </div>
-        <ul className="ch-cat ch-cat--lg" data-tour="services">
-          {SERVICES.map((s) => (
-            <li key={s.key}>
-              <Link href={s.href} className="ch-item">
-                <span className="ch-item__ic" aria-hidden="true"><s.Icon /></span>
-                <span className="ch-item__b">
-                  <b>{t(`services.${s.key}.t`)}</b>
-                  <span>{t(`services.${s.key}.s`)}</span>
-                </span>
-                <ChevronRight className="ch-item__go" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
         </div>
 
-        <aside className="ch-sos" aria-labelledby="ch-sos-h">
-          <h2 id="ch-sos-h"><span className="ch-sos__dot" aria-hidden="true" />{c.sos.title}</h2>
-          <p className="ch-sos__lead">{c.sos.lead}</p>
-          <ul className="ch-paths">
-            <li>
-              <a className="ch-path ch-path--call" href={HOTLINE_TEL} data-ai-target="sos:call">
-                <span className="ch-path__ic" aria-hidden="true"><Phone /></span>
-                <span className="ch-path__b">
-                  <span className="ch-path__t">{c.sos.callT}</span>
-                  <span className="ch-path__s">{c.sos.callS}</span>
-                  <b className="ch-path__num">{HOTLINE}</b>
-                </span>
-              </a>
-            </li>
-            <li>
-              <Link className="ch-path" href="/workspace/web/urgent-documents" data-ai-target="sos:documents">
-                <span className="ch-path__ic" aria-hidden="true"><FileText /></span>
-                <span className="ch-path__b">
-                  <span className="ch-path__t">{c.sos.docsT}</span>
-                  <span className="ch-path__s">{c.sos.docsS}</span>
-                </span>
-                <ChevronRight className="ch-path__go" aria-hidden="true" />
-              </Link>
-            </li>
-            <li>
-              <Link className="ch-path" href="/portal/client/sos" data-ai-target="sos:attendance">
-                <span className="ch-path__ic" aria-hidden="true"><Siren /></span>
-                <span className="ch-path__b">
-                  <span className="ch-path__t">{c.sos.atT}</span>
-                  <span className="ch-path__s">{c.sos.atS}</span>
-                </span>
-                <ChevronRight className="ch-path__go" aria-hidden="true" />
-              </Link>
-            </li>
-          </ul>
-          {showMins && usage ? (
-            <div className="ch-mins" role="group" aria-label={minsText}>
-              <b>{minsText}</b>
-              <i aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round((usage.remainingSeconds / usage.limitSeconds) * 100))}%` }} /></i>
-              {usage.resetAt ? <span>{fill(c.sos.minutesReset, { date: fmtDate(usage.resetAt, locale) })}</span> : null}
+        <div className="ch-col ch-col--side">
+          <aside className="ch-card ch-sos" aria-labelledby="ch-sos-h">
+            <div className="ch-ch">
+              <div className="ch-ch__t">
+                <h2 id="ch-sos-h"><span className="ch-sos__dot" aria-hidden="true" />{c.sos.title}</h2>
+              </div>
             </div>
-          ) : null}
-          <Link href="/portal/client/urgent" className="ch-adv" data-tour="urgent-advokat">
-            <span className="ch-adv__ic" aria-hidden="true"><Video /></span>
-            <span className="ch-adv__b">
-              <b>{c.adv.title}</b>
-              <span><Clock aria-hidden="true" />{c.adv.badge}</span>
-            </span>
-            <ChevronRight className="ch-path__go" aria-hidden="true" />
-          </Link>
-        </aside>
-      </div>
-
-
-
-      <section className="ch-block" aria-labelledby="ch-areas-h" data-tour="areas">
-        <div className="ch-head">
-          <div>
-            <h2 id="ch-areas-h">{t("areas.title")}</h2>
-            <p>{t("areas.sub")}</p>
-          </div>
-          <Link href="/portal/client/lawyers" className="ch-more">
-            {t("areas.all")}
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </div>
-        <ul className="ch-cat">
-          {LEGAL_AREAS.map((a) => (
-            <li key={a.key}>
-              <Link href={`/portal/client/lawyers?mode=services&area=${a.key}`} className="ch-item" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
-                <span className="ch-item__ic" aria-hidden="true"><a.Icon /></span>
-                <span className="ch-item__b">
-                  <b>{t(`area.${a.key}.t`)}</b>
-                  <span>{t(`area.${a.key}.s`)}</span>
+            <div className="ch-sos__body">
+              <p className="ch-sos__lead">{c.sos.lead}</p>
+              <ul className="ch-paths">
+                <li>
+                  <a className="ch-path ch-path--call" href={HOTLINE_TEL} data-ai-target="sos:call">
+                    <span className="ch-path__ic" aria-hidden="true"><Phone /></span>
+                    <span className="ch-path__b">
+                      <span className="ch-path__t">{c.sos.callT}</span>
+                      <span className="ch-path__s">{c.sos.callS}</span>
+                      <b className="ch-path__num">{HOTLINE}</b>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <Link className="ch-path" href="/workspace/web/urgent-documents" data-ai-target="sos:documents">
+                    <span className="ch-path__ic" aria-hidden="true"><FileText /></span>
+                    <span className="ch-path__b">
+                      <span className="ch-path__t">{c.sos.docsT}</span>
+                      <span className="ch-path__s">{c.sos.docsS}</span>
+                    </span>
+                    <ChevronRight className="ch-path__go" aria-hidden="true" />
+                  </Link>
+                </li>
+                <li>
+                  <Link className="ch-path" href="/portal/client/sos" data-ai-target="sos:attendance">
+                    <span className="ch-path__ic" aria-hidden="true"><Siren /></span>
+                    <span className="ch-path__b">
+                      <span className="ch-path__t">{c.sos.atT}</span>
+                      <span className="ch-path__s">{c.sos.atS}</span>
+                    </span>
+                    <ChevronRight className="ch-path__go" aria-hidden="true" />
+                  </Link>
+                </li>
+              </ul>
+              {showMins && usage ? (
+                <div className="ch-mins" role="group" aria-label={minsText}>
+                  <b>{minsText}</b>
+                  <i aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round((usage.remainingSeconds / usage.limitSeconds) * 100))}%` }} /></i>
+                  {usage.resetAt ? <span>{fill(c.sos.minutesReset, { date: fmtDate(usage.resetAt, locale) })}</span> : null}
+                </div>
+              ) : null}
+              <Link href="/portal/client/urgent" className="ch-adv" data-tour="urgent-advokat">
+                <span className="ch-adv__ic" aria-hidden="true"><Video /></span>
+                <span className="ch-adv__b">
+                  <b>{c.adv.title}</b>
+                  <span><Clock aria-hidden="true" />{c.adv.badge}</span>
                 </span>
-                <ChevronRight className="ch-item__go" aria-hidden="true" />
+                <ChevronRight className="ch-path__go" aria-hidden="true" />
               </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </div>
+          </aside>
 
-      <section className="ch-block" aria-labelledby="ch-exp-h">
-        <div className="ch-head">
-          <h2 id="ch-exp-h">{t("experts.title")}</h2>
-          <Link href="/portal/client/lawyers" className="ch-more">
-            {t("experts.all")}
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </div>
-        {experts.status === "loading" ? (
-          <div className="ch-skels"><div className="ch-skel" /><div className="ch-skel" /></div>
-        ) : experts.status === "error" || !experts.data.length ? (
-          <div className="ch-note">
-            <b>{experts.status === "error" ? t("experts.error") : t("experts.empty")}</b>
-            {experts.status === "error" ? null : <span>{t("experts.emptyText")}</span>}
-          </div>
-        ) : (
-          <ul className="ch-experts">
-            {experts.data.map((s) => (
-              <li key={s.userId} className="ch-exp">
-                <span className="ch-exp__av" role="img" aria-label={t("experts.photo", { name: personName(s.name) })}>{initials(personName(s.name) || "L")}</span>
-                <div className="ch-exp__b">
-                  <Link href={`/portal/client/lawyers/${s.userId}`} className="ch-exp__name">{personName(s.name)}</Link>
-                  <span className="ch-exp__m">
-                    {sellerTypeLabel(tm, s.sellerType)}
-                    {s.verified ? <span className="ch-ok"><CircleCheck aria-hidden="true" />{t("experts.verified")}</span> : null}
-                    {s.region ? <span className="ch-geo"><MapPin aria-hidden="true" />{regionLabel(te, s.region)}</span> : null}
-                  </span>
-                  <span className="ch-exp__tags">
-                    {(s.categories.length ? s.categories.map((x) => x.title) : s.specializations.map((x) => specLabel(te, x))).slice(0, 2).join(" · ")}
-                  </span>
-                </div>
-                <div className="ch-exp__act">
-                  <Link href={`/portal/client/lawyers/${s.userId}`} className="ch-btn ch-btn--line">{t("experts.consult")}</Link>
-                  <Link href={`/portal/client/lawyers/${s.userId}#services`} className="ch-icon" aria-label={t("experts.message")}><MessageSquareText aria-hidden="true" /></Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section className="ch-card ch-ai" aria-labelledby="ch-ai-h">
+            <div className="ch-ch">
+              <div className="ch-ch__t">
+                <h2 id="ch-ai-h">{t("aiHero.badge")}<span className="ch-tag ch-tag--acc">{t("aiHero.free")}</span></h2>
+              </div>
+            </div>
+            <p className="ch-ai__lead">{t("aiHero.lead")}</p>
+            <form className="ch-ask" onSubmit={sendAsk} data-tour="ai-ask">
+              <textarea
+                rows={3}
+                value={ask}
+                onChange={(e) => setAsk(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    openAi(ask);
+                  }
+                }}
+                placeholder={t("aiHero.ph")}
+                aria-label={t("aiHero.ph")}
+              />
+              <button type="submit" className="ch-btn">
+                {t("aiHero.send")}
+                <ArrowRight aria-hidden="true" />
+              </button>
+            </form>
+            <div className="ch-try">
+              <span>{t("aiHero.tryLabel")}</span>
+              {AI_PROMPTS.map((k) => (
+                <button key={k} type="button" onClick={() => openAi(t(`aiHero.p.${k}`))}>{t(`aiHero.p.${k}`)}</button>
+              ))}
+            </div>
+            <div className="ch-ai__links">
+              <button type="button" className="ch-more" onClick={() => setWhoOpen(true)}>
+                <UserRoundSearch aria-hidden="true" />
+                {t("ask.who")}
+              </button>
+              <Link href="/portal/client/ai" className="ch-more">
+                {t("aiHero.open")}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
 
-      <section className="ch-ai" aria-labelledby="ch-ai-h">
-        <div className="ch-ai__h">
-          <div>
-            <h2 id="ch-ai-h">{t("aiHero.badge")}<span className="ch-tag">{t("aiHero.free")}</span></h2>
-            <p>{t("aiHero.lead")}</p>
-          </div>
-          <div className="ch-ai__links">
-            <button type="button" className="ch-more" onClick={() => setWhoOpen(true)}>
-              <UserRoundSearch aria-hidden="true" />
-              {t("ask.who")}
-            </button>
-            <Link href="/portal/client/ai" className="ch-more">
-              {t("aiHero.open")}
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-        <form className="ch-ask" onSubmit={sendAsk} data-tour="ai-ask">
-          <textarea
-            rows={2}
-            value={ask}
-            onChange={(e) => setAsk(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                openAi(ask);
-              }
-            }}
-            placeholder={t("aiHero.ph")}
-            aria-label={t("aiHero.ph")}
-          />
-          <button type="submit" className="ch-btn">
-            {t("aiHero.send")}
-            <ArrowRight aria-hidden="true" />
-          </button>
-        </form>
-        <div className="ch-try">
-          <span>{t("aiHero.tryLabel")}</span>
-          {AI_PROMPTS.map((k) => (
-            <button key={k} type="button" onClick={() => openAi(t(`aiHero.p.${k}`))}>{t(`aiHero.p.${k}`)}</button>
-          ))}
-        </div>
-      </section>
-
-      <section className="ch-block" aria-labelledby="ch-mine-h">
-        <div className="ch-head">
-          <div>
-            <h2 id="ch-mine-h">{c.ui.account}</h2>
-            <p>{c.mine.lead}</p>
-          </div>
-        </div>
-        <div className="ch-ledgers">
-          <section className="ch-ledger" aria-labelledby="ch-pay-h">
-            <div className="ch-ledger__h">
+          <section className="ch-card ch-pay" aria-labelledby="ch-pay-h">
+            <div className="ch-ch">
               <h3 id="ch-pay-h">{c.mine.paymentsT}</h3>
               <Link href="/portal/client/payments" className="ch-more">{c.mine.paymentsAll}<ArrowRight aria-hidden="true" /></Link>
             </div>
@@ -450,8 +451,8 @@ export default function ClientHome() {
             )}
           </section>
 
-          <section className="ch-ledger" aria-labelledby="ch-con-h">
-            <div className="ch-ledger__h">
+          <section className="ch-card ch-con" aria-labelledby="ch-con-h">
+            <div className="ch-ch">
               <h3 id="ch-con-h">{c.mine.consultT}</h3>
               <Link href="/portal/client/urgent" className="ch-more">{c.mine.consultAll}<ArrowRight aria-hidden="true" /></Link>
             </div>
@@ -485,8 +486,8 @@ export default function ClientHome() {
             )}
           </section>
 
-          <section className="ch-ledger" aria-labelledby="ch-sup-h">
-            <div className="ch-ledger__h">
+          <section className="ch-card ch-sup" aria-labelledby="ch-sup-h">
+            <div className="ch-ch">
               <h3 id="ch-sup-h">{c.mine.supportT}</h3>
               <Link href="/portal/client/support" className="ch-more">{c.mine.supportAll}<ArrowRight aria-hidden="true" /></Link>
             </div>
@@ -519,44 +520,44 @@ export default function ClientHome() {
             ) : null}
             <Link href="/portal/client/support" className="ch-btn ch-btn--line ch-ledger__cta">{c.mine.supportCta}</Link>
           </section>
-        </div>
-      </section>
 
-      {giftClosed ? (
-        <section className="ch-gift ch-gift--slim" aria-label={t("gift.title")}>
-          <Gift aria-hidden="true" />
-          <b>{t("gift.title")}</b>
-          <Link href="/portal/client/subscription?tab=gifts" className="ch-more">{t("gift.cta")}<ArrowRight aria-hidden="true" /></Link>
-        </section>
-      ) : (
-        <section className="ch-gift" aria-labelledby="ch-gift-h">
-          <Gift className="ch-gift__ic" aria-hidden="true" />
-          <div className="ch-gift__b">
-            <h2 id="ch-gift-h">{t("gift.title")}</h2>
-            <p>{t("gift.text")}</p>
-            <div className="ch-gift__foot">
-              <Link href="/portal/client/subscription?tab=gifts" className="ch-btn">{t("gift.cta")}</Link>
-              {referral.data[0] ? (
-                <Link href="/portal/client/referrals" className="ch-more">
-                  <Users aria-hidden="true" />
-                  {t("gift.ref", { n: referral.data[0].joined })}
-                </Link>
-              ) : null}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ch-icon"
-            aria-label={t("gift.close")}
-            onClick={() => {
-              setGiftClosed(true);
-              try { localStorage.setItem(GIFT_KEY, "1"); } catch { /* ignore */ }
-            }}
-          >
-            <X aria-hidden="true" />
-          </button>
-        </section>
-      )}
+          {giftClosed ? (
+            <section className="ch-card ch-gift ch-gift--slim" aria-label={t("gift.title")}>
+              <Gift aria-hidden="true" />
+              <b>{t("gift.title")}</b>
+              <Link href="/portal/client/subscription?tab=gifts" className="ch-more">{t("gift.cta")}<ArrowRight aria-hidden="true" /></Link>
+            </section>
+          ) : (
+            <section className="ch-card ch-gift" aria-labelledby="ch-gift-h">
+              <Gift className="ch-gift__ic" aria-hidden="true" />
+              <div className="ch-gift__b">
+                <h2 id="ch-gift-h">{t("gift.title")}</h2>
+                <p>{t("gift.text")}</p>
+                <div className="ch-gift__foot">
+                  <Link href="/portal/client/subscription?tab=gifts" className="ch-btn">{t("gift.cta")}</Link>
+                  {referral.data[0] ? (
+                    <Link href="/portal/client/referrals" className="ch-more">
+                      <Users aria-hidden="true" />
+                      {t("gift.ref", { n: referral.data[0].joined })}
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="ch-icon"
+                aria-label={t("gift.close")}
+                onClick={() => {
+                  setGiftClosed(true);
+                  try { localStorage.setItem(GIFT_KEY, "1"); } catch { /* ignore */ }
+                }}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </section>
+          )}
+        </div>
+      </div>
 
       <Modal open={whoOpen} onClose={() => setWhoOpen(false)} title={t("who.title")}>
         <div className="cdwho">

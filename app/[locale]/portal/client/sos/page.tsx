@@ -97,6 +97,7 @@ export default function ClientSos() {
   return (
     <div className="cs">
       <header className="cs-hero">
+        <span className="cs-hero__ic" aria-hidden="true"><Siren /></span>
         <div className="cs-hero__b">
           <p className="cs-hero__lead">{t("subtitle")}</p>
           <p className="cs-hero__note">{tx("sos.heroNote")}</p>

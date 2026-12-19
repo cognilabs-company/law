@@ -1,5 +1,5 @@
 .pd {
-  max-width: 1000px;
+  max-width: 1080px;
 }
 .pd-form {
   display: block;
@@ -193,8 +193,9 @@
   padding: 0 8px;
   background: var(--df-surface);
   border: 1px solid var(--df-line-strong);
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--df-r-sm);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -202,11 +203,6 @@
   border-color: var(--df-acc);
 }
 .pd-day[aria-pressed="true"] {
-  background: var(--df-ink);
-  border-color: var(--df-ink);
-  color: #fff;
-}
-html[data-theme="dark"] .pd-day[aria-pressed="true"] {
   background: var(--df-acc);
   border-color: var(--df-acc);
   color: var(--df-on);
@@ -236,9 +232,11 @@ html[data-theme="dark"] .pd-day[aria-pressed="true"] {
   align-items: center;
   justify-content: flex-end;
   margin-top: 8px;
-  padding: 14px 0;
-  background: var(--df-paper);
-  border-top: 1px solid var(--df-line);
+  padding: 12px 16px;
+  background: var(--df-surface);
+  border: 1px solid var(--df-line);
+  border-radius: var(--df-r);
+  box-shadow: 0 4px 16px -4px rgba(16, 24, 40, 0.1);
 }
 .pd-bar__txt {
   margin-right: auto;

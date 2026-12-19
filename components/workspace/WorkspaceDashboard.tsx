@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLocale } from "next-intl";
-import { Menu, RefreshCw, SlidersHorizontal } from "lucide-react";
+import {
+  ChevronRight,
+  Download,
+  FileSpreadsheet,
+  Gauge,
+  MessageSquarePlus,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { ApiError, errDetail, isAborted, isConflict } from "@/lib/http";
@@ -11,8 +19,9 @@ import WsGrid from "./WsGrid";
 import WsDetail from "./WsDetail";
 import WsChooser from "./WsChooser";
 import WsFilters from "./WsFilters";
-import WsRail from "./WsRail";
-import { HeroChart, KpiStrip } from "./WsCharts";
+import WsHeader, { type SearchItem } from "./WsHeader";
+import WsRail, { SPACE_ICON, VIEW_META, linkIcon } from "./WsRail";
+import { HeroChart, KpiStrip, ShareCard } from "./WsCharts";
 import WsReports from "./WsReports";
 import WsRequests, { WsDevQueue } from "./WsRequests";
 import {
@@ -52,6 +61,45 @@ const failText = (e: unknown, fallback: string): string => {
   if (e instanceof ApiError && e.status === 403) return "Bu bo'limni ko'rishga ruxsatingiz yo'q.";
   return errDetail(e) || fallback;
 };
+
+function Skeleton() {
+  return (
+    <div className="wsp-skels" aria-busy="true" aria-label="Yuklanmoqda" role="status">
+      <div className="wsp-skels__k">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="wsp-skel wsp-skel--k" />
+        ))}
+      </div>
+      <div className="wsp-skel wsp-skel--c" />
+    </div>
+  );
+}
+
+type Quick = { id: string; label: string; hint: string; Icon: LucideIcon; run?: () => void; href?: string };
+
+function QuickRow({ q }: { q: Quick }) {
+  const body = (
+    <>
+      <span className="wsp-quick__i" aria-hidden="true">
+        <q.Icon size={18} />
+      </span>
+      <span className="wsp-quick__t">
+        <b>{q.label}</b>
+        <small>{q.hint}</small>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="wsp-quick__go" />
+    </>
+  );
+  return q.href ? (
+    <Link href={q.href} className="wsp-quick">
+      {body}
+    </Link>
+  ) : (
+    <button type="button" className="wsp-quick" onClick={q.run}>
+      {body}
+    </button>
+  );
+}
 
 export default function WorkspaceDashboard({ space }: { space: Space }) {
   const { session, ready } = useAuth();
@@ -297,6 +345,88 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
     setView("requests");
   };
 
+  const searchItems: SearchItem[] = [
+    ...VIEW_META.filter((v) => v.id !== "queue" || developer).map(
+      (v): SearchItem => ({
+        id: `view-${v.id}`,
+        group: "Bo'limlar",
+        label: v.label,
+        hint: SPACE_LABEL[space],
+        Icon: v.Icon,
+        run: () => setView(v.id),
+      }),
+    ),
+    {
+      id: "act-export",
+      group: "Amallar",
+      label: "Hammasini Excel (XLSX) qilib yuklash",
+      hint: "Joriy davr va filtrlar bo'yicha",
+      Icon: Download,
+      run: () => void exportKeys(null),
+    },
+    ...(data
+      ? [
+          {
+            id: "act-edit",
+            group: "Amallar",
+            label: "Panelni sozlash",
+            hint: "Ko'rsatkichlarni qo'shish, tartiblash, rang tanlash",
+            Icon: SlidersHorizontal,
+            run: startEdit,
+          } satisfies SearchItem,
+        ]
+      : []),
+    {
+      id: "act-request",
+      group: "Amallar",
+      label: "Dasturchiga so'rov yuborish",
+      hint: "Yangi ko'rsatkich yoki hisobot uchun",
+      Icon: MessageSquarePlus,
+      run: () => setView("requests"),
+    },
+    ...spaces.map(
+      (s): SearchItem => ({
+        id: `space-${s}`,
+        group: "Maydonlar",
+        label: SPACE_LABEL[s],
+        hint: SPACE_LEAD[s],
+        Icon: SPACE_ICON[s],
+        href: `/workspace/${s}`,
+      }),
+    ),
+    ...links.map(
+      (l): SearchItem => ({
+        id: `tool-${l.href}`,
+        group: "Vositalar",
+        label: l.label,
+        hint: `${SPACE_LABEL[l.space]}: ${l.hint}`,
+        Icon: linkIcon(l.href),
+        href: l.href,
+      }),
+    ),
+    ...metrics.map(
+      (m): SearchItem => ({
+        id: `metric-${m.key}`,
+        group: "Ko'rsatkichlar",
+        label: m.label,
+        hint: m.section,
+        Icon: Gauge,
+        run: () => {
+          setView("panel");
+          openMetric(m);
+        },
+      }),
+    ),
+  ];
+
+  const spaceTools = links.filter((l) => l.space === space);
+  const quick: Quick[] = [
+    { id: "reports", label: "Hisobot markazi", hint: "Ko'rsatkichlarni tanlab, Excelga yuklash", Icon: FileSpreadsheet, run: () => setView("reports") },
+    { id: "export", label: "Hammasini yuklash", hint: "Joriy davr uchun XLSX fayl", Icon: Download, run: () => void exportKeys(null) },
+    { id: "edit", label: "Panelni sozlash", hint: "Kartochkalar, tartib va ranglar", Icon: SlidersHorizontal, run: startEdit },
+    { id: "request", label: "Dasturchiga so'rov", hint: "Yangi ko'rsatkich kerak bo'lsa", Icon: MessageSquarePlus, run: () => setView("requests") },
+  ];
+
   const bg = config.bg;
   const canvasStyle = bg
     ? ({
@@ -309,7 +439,9 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
     return (
       <div className="wsp">
         <div className="wsp-wrap">
-          <div className="wsp-skel" aria-busy="true" aria-label="Yuklanmoqda" />
+          <div className="wsp-body">
+            <Skeleton />
+          </div>
         </div>
       </div>
     );
@@ -319,13 +451,15 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
     return (
       <div className="wsp">
         <div className="wsp-wrap">
-          <section className="wsp-panel wsp-gate">
-            <h1>Ish maydoni</h1>
-            <p>Ko&apos;rsatkichlarni ko&apos;rish uchun tizimga kiring.</p>
-            <Link className="wsp-btn wsp-btn--pri" href="/login">
-              Tizimga kirish
-            </Link>
-          </section>
+          <div className="wsp-body">
+            <section className="wsp-panel wsp-gate">
+              <h1>Ish maydoni</h1>
+              <p>Ko&apos;rsatkichlarni ko&apos;rish uchun tizimga kiring.</p>
+              <Link className="wsp-btn wsp-btn--pri" href="/login">
+                Tizimga kirish
+              </Link>
+            </section>
+          </div>
         </div>
       </div>
     );
@@ -333,8 +467,8 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
 
   const activeView: View = view === "queue" && !developer ? "panel" : view;
   const viewTitle: Record<View, string> = {
-    panel: SPACE_LABEL[space],
-    reports: "Hisobotlar",
+    panel: `${SPACE_LABEL[space]} paneli`,
+    reports: "Hisobot markazi",
     requests: "Dasturchiga so'rovlar",
     queue: "Dasturchi navbati",
   };
@@ -363,43 +497,50 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
         onClose={closeRail}
       />
       <div className="wsp-wrap">
-        <header className="wsp-head">
-          <button
-            type="button"
-            className="wsp-menu"
-            onClick={() => setRailOpen(true)}
-            aria-label="Menyuni ochish"
-            aria-expanded={railOpen}
-            aria-controls="wsr-rail"
-          >
-            <Menu size={20} aria-hidden="true" />
-          </button>
-          <div className="wsp-head__t">
-            <h1>{viewTitle[activeView]}</h1>
-            <p className="wsp-lead">{viewLead[activeView]}</p>
+        <WsHeader
+          items={searchItems}
+          loading={loading}
+          railOpen={railOpen}
+          name={session.name}
+          roleLine={session.role}
+          onMenu={() => setRailOpen(true)}
+          onRefresh={refresh}
+        />
+
+        <div className="wsp-body">
+          <div className="wsp-page">
+            <div className="wsp-page__t">
+              <nav className="wsp-crumb" aria-label="Joriy sahifa">
+                <span>Ish maydoni</span>
+                <ChevronRight size={14} aria-hidden="true" />
+                <span>{SPACE_LABEL[space]}</span>
+              </nav>
+              <h1>{viewTitle[activeView]}</h1>
+              <p className="wsp-lead">{viewLead[activeView]}</p>
+            </div>
+            <div className="wsp-page__a">
+              {(activeView === "panel" || activeView === "reports") && (
+                <WsFilters key={JSON.stringify(filters)} applied={filters} loading={loading} onApply={setFilters} />
+              )}
+              {activeView === "panel" && mode === "view" && !!data && (
+                <button type="button" className="wsp-btn wsp-btn--pri" onClick={startEdit}>
+                  <SlidersHorizontal size={16} aria-hidden="true" />
+                  <span>Panelni sozlash</span>
+                </button>
+              )}
+            </div>
           </div>
-          <div className="wsp-head__a">
-            {(activeView === "panel" || activeView === "reports") && (
-              <WsFilters key={JSON.stringify(filters)} applied={filters} loading={loading} onApply={setFilters} />
-            )}
-            <button
-              type="button"
-              className="wsp-icon wsp-icon--box"
-              onClick={refresh}
-              aria-label="Ma'lumotlarni yangilash"
-              title="Yangilash"
-              data-spin={loading || undefined}
-            >
-              <RefreshCw size={16} aria-hidden="true" />
-            </button>
-            {activeView === "panel" && mode === "view" && !!data && (
-              <button type="button" className="wsp-btn" onClick={startEdit}>
-                <SlidersHorizontal size={16} aria-hidden="true" />
-                <span>Sozlash</span>
+
+          <nav className="wsp-tabs" aria-label="Maydon bo'limlari">
+            {VIEW_META.filter((v) => v.id !== "queue" || developer).map(({ id, label, Icon }) => (
+              <button key={id} type="button" aria-current={activeView === id ? "page" : undefined} onClick={() => setView(id)}>
+                <Icon size={16} aria-hidden="true" />
+                <span>{label}</span>
+                {id === "requests" && freshCount > 0 && <em className="wsr__badge">{freshCount}</em>}
+                {id === "queue" && openQueue > 0 && <em className="wsr__badge">{openQueue}</em>}
               </button>
-            )}
-          </div>
-        </header>
+            ))}
+          </nav>
 
         {res.error && (
           <div className="wsp-alert" role="alert">
@@ -411,7 +552,7 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
         )}
 
         <div aria-busy={loading || undefined} className="wsp-main" data-loading={loading || undefined}>
-          {!data && !res.error && <div className="wsp-skel" aria-label="Yuklanmoqda" />}
+          {!data && !res.error && <Skeleton />}
 
           {data && activeView === "panel" && (
             <>
@@ -419,13 +560,16 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
                 <>
                   <KpiStrip metrics={summary.kpis} locale={locale} fresh={freshKeys} onOpen={(m) => openMetric(m)} />
                   {summary.hero && (
-                    <HeroChart
-                      metric={summary.hero}
-                      options={summary.options}
-                      locale={locale}
-                      onPick={setHeroKey}
-                      onOpen={(m) => openMetric(m, "bars")}
-                    />
+                    <div className="wsp-hero">
+                      <HeroChart
+                        metric={summary.hero}
+                        options={summary.options}
+                        locale={locale}
+                        onPick={setHeroKey}
+                        onOpen={(m) => openMetric(m, "bars")}
+                      />
+                      <ShareCard metric={summary.hero} locale={locale} />
+                    </div>
                   )}
                 </>
               )}
@@ -541,20 +685,50 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
                 />
               )}
 
-              {(mode !== "view" || widgets.length === 0 || restWidgets.length > 0) && (
-                <>
-                  {mode === "view" && widgets.length > 0 && <h2 className="wsp-sub">Boshqa ko&apos;rsatkichlar</h2>}
-                  <WsGrid
-                    widgets={mode === "view" ? restWidgets : widgets}
-                    metrics={metricMap}
-                    editing={editing}
-                    locale={locale}
-                    freshKeys={freshKeys}
-                    onOpen={(w) => setDetail({ key: w.metric, mode: w.detail })}
-                    onChange={setWidgets}
-                  />
-                </>
-              )}
+              <div className="wsp-cols" data-edit={mode !== "view" || undefined}>
+                <div className="wsp-cols__main">
+                  {(mode !== "view" || widgets.length === 0 || restWidgets.length > 0) && (
+                    <>
+                      {mode === "view" && widgets.length > 0 && <h2 className="wsp-sub">Boshqa ko&apos;rsatkichlar</h2>}
+                      <WsGrid
+                        widgets={mode === "view" ? restWidgets : widgets}
+                        metrics={metricMap}
+                        editing={editing}
+                        locale={locale}
+                        freshKeys={freshKeys}
+                        onOpen={(w) => setDetail({ key: w.metric, mode: w.detail })}
+                        onChange={setWidgets}
+                      />
+                    </>
+                  )}
+                </div>
+                {mode === "view" && (
+                  <aside className="wsp-aside" aria-label="Tezkor amallar">
+                    <section className="wsp-box" aria-labelledby="wsp-quick-t">
+                      <h2 id="wsp-quick-t" className="wsp-box__t">
+                        Tezkor amallar
+                      </h2>
+                      <div className="wsp-quicks">
+                        {quick.map((q) => (
+                          <QuickRow key={q.id} q={q} />
+                        ))}
+                      </div>
+                    </section>
+                    {spaceTools.length > 0 && (
+                      <section className="wsp-box" aria-labelledby="wsp-tools-t">
+                        <h2 id="wsp-tools-t" className="wsp-box__t">
+                          {`${SPACE_LABEL[space]} vositalari`}
+                        </h2>
+                        <div className="wsp-quicks">
+                          {spaceTools.map((l) => (
+                            <QuickRow key={l.href} q={{ id: l.href, label: l.label, hint: l.hint, Icon: linkIcon(l.href), href: l.href }} />
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </aside>
+                )}
+              </div>
             </>
           )}
 
@@ -585,6 +759,7 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
           {data && view === "queue" && developer && (
             <WsDevQueue requests={data.requests} metrics={metrics} busy={busy} onAct={devAct} />
           )}
+        </div>
         </div>
       </div>
 
