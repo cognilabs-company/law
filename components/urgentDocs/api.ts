@@ -18,7 +18,8 @@ export type DocItem = {
   amount: number;
   revision: number;
 };
-export type DocsState = { manage: boolean; role: string; catalog: CatalogEntry[]; items: DocItem[] };
+export type OfferTimeout = { revision: number; seconds: number };
+export type DocsState = { manage: boolean; role: string; catalog: CatalogEntry[]; items: DocItem[]; offerTimeout?: OfferTimeout };
 export type DocProvider = "click" | "atmos";
 
 const numOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -45,6 +46,10 @@ export async function getDocs(signal?: AbortSignal): Promise<DocsState> {
   const d = asDict(await http<unknown>("/workspace/urgent-documents", { signal }));
   return {
     manage: d.manage === true,
+    offerTimeout: d.manage === true && d.offer_timeout ? {
+      revision: asNum(asDict(d.offer_timeout).revision),
+      seconds: asNum(asDict(d.offer_timeout).seconds),
+    } : undefined,
     role: asStr(d.role),
     catalog: asArr(d.catalog).map((raw): CatalogEntry => {
       const r = asDict(raw);
@@ -59,6 +64,10 @@ export async function getDocs(signal?: AbortSignal): Promise<DocsState> {
     }),
     items: asArr(d.items).map(toItem),
   };
+}
+
+export async function saveTimeout(body: OfferTimeout): Promise<void> {
+  await http("/workspace/urgent-documents/offer-timeout", { method: "PUT", body: JSON.stringify(body) });
 }
 
 export async function saveCatalog(code: string, body: { price: number; minutes: number; revision: number; enabled: boolean }): Promise<void> {

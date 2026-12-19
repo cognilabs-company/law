@@ -89,6 +89,7 @@ export default function HistoryPanel({
                 <li key={`${v.revision}-${v.createdAt}`} className={`ld-tl__i${active ? " is-on" : ""}`}>
                   <div className="ld-tl__top">
                     <b>{t.versionN(v.revision)}</b>
+                    {v.restoredFrom ? ` ← ${t.versionN(v.restoredFrom)}` : ""}
                     {v.status && <span className={`ld-pill ld-pill--${v.status}`}>{statusLabel(v.status)}</span>}
                   </div>
                   <p className="ld-tl__meta">
@@ -107,7 +108,7 @@ export default function HistoryPanel({
                     >
                       {t.compareWithCurrent}
                     </button>
-                    {canRestore && (
+                    {canRestore && v.revision < doc.revision && (
                       <button type="button" className="ld-link" disabled={busy} onClick={() => onRestore(v)}>
                         {t.restore}
                       </button>

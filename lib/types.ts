@@ -89,6 +89,7 @@ export type ProfessionalProfile = {
 
 // Draft carried through the multi-step registration wizard.
 export type RegistrationDraft = {
+  sosEnabled?: boolean;
   accountType: AccountType | null;
   phone: string;
   phoneVerified: boolean;

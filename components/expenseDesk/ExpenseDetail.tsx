@@ -44,11 +44,11 @@ export default function ExpenseDetail({
   const attempt = useRef<{ key: string; id: string } | null>(null);
 
   const canPay = approve && open;
-  const canCancel = manage && open;
-  const canStop = manage && open && recurring;
+  const canCancel = manage && expense.status === "planned";
+  const canStop = manage && recurring;
 
   const run = async (body: ExpenseAction, done: string) => {
-    const key = JSON.stringify(body);
+    const key = JSON.stringify([expense.id, body]);
     if (!attempt.current || attempt.current.key !== key) attempt.current = { key, id: newRequestId() };
     setBusy(true);
     setError("");
@@ -172,7 +172,7 @@ export default function ExpenseDetail({
             <h3>{step === "cancel" ? "Xarajatni bekor qilamizmi?" : "Seriyani to'xtatamizmi?"}</h3>
             <p className="xd-help">
               {step === "cancel"
-                ? "Bu xarajat bo'yicha keyingi to'lovlar kutilmaydi. Qayd etilgan to'lovlar tarixda saqlanadi."
+                ? "Faqat shu xarajat bekor qilinadi. Takroriy jadval bo‘lsa, keyingi xarajatlar saqlanadi."
                 : "Keyingi takrorlanishlar yaratilmaydi. Mavjud va to'langan yozuvlar o'z joyida qoladi."}
             </p>
           </div>

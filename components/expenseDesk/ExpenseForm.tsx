@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import DatePicker from "@/components/DatePicker";
 import Sheet from "./Sheet";
@@ -11,6 +11,7 @@ import {
   createExpense,
   failureOf,
   moneyText,
+  newRequestId,
   parseAmount,
   todayYmd,
   type Interval,
@@ -77,7 +78,9 @@ export default function ExpenseForm({
     if (k === "installment" && !INSTALLMENT.includes(interval)) setIntervalValue("monthly");
   };
 
+  const attempt = useRef<{ key: string; id: string } | null>(null);
   const submit = async () => {
+    if (busy) return;
     const next: Record<string, string> = {};
     if (!category.trim()) next.category = "Kategoriya kiriting.";
     if (kind === "installment" && share <= 0) next.amount = "To‘lov miqdori yetarli emas.";
@@ -110,7 +113,10 @@ export default function ExpenseForm({
     setBusy(true);
     setFailure("");
     try {
-      await createExpense(body);
+      const key = JSON.stringify(body);
+      if (attempt.current?.key !== key) attempt.current = { key, id: newRequestId() };
+      await createExpense(body, attempt.current.id);
+      attempt.current = null;
       onSaved();
     } catch (e) {
       const f = failureOf(e);

@@ -166,6 +166,9 @@ export default function WorkspaceDashboard({ space }: { space: Space }) {
     return ok.length ? ok : [space];
   }, [data, space]);
   const links = QUICK_LINKS.filter((l) => spaces.includes(l.space));
+  if (data?.canRouteDocuments) {
+    links.push({ space, href: "/workspace/admin/document-routing", label: "Hujjatlar yo‘nalishi", hint: "Yo‘nalishi aniqlanmagan arizalarni taqsimlash" });
+  }
 
   const summary = useMemo(() => {
     const seen = new Set<string>();

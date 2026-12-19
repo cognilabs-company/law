@@ -37,7 +37,7 @@ export default function UrgentDocs({ space }: { space: DocSpace }): ReactElement
   const manage = state?.manage === true && space==="admin";
   const client = !!state && !manage && state.role === "client";
 
-  const title = manage ? "Shoshilinch hujjatlar narxi va muddati" : client ? "Jinoyat ishi bo‘yicha shoshilinch hujjat" : "Shoshilinch hujjatlar";
+  const title = manage ? "SOS muddatlari va hujjat narxlari" : client ? "Jinoyat ishi bo‘yicha shoshilinch hujjat" : "Shoshilinch hujjatlar";
   const lead = manage
     ? "Har bir hujjat uchun narx, tayyorlash muddati va mavjudligini belgilang."
     : client

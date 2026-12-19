@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import DeskFrame, { DeskNote, DeskSkeleton, DeskTag } from "@/components/deskFrame/DeskFrame";
+import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { errDetail, isAborted, isForbidden, parseServerTime } from "@/lib/http";
 import { notify } from "@/lib/toast";
@@ -139,6 +140,11 @@ export default function SosDesk({ space }: { space: SosSpace }): ReactElement {
         </button>
       }
     >
+      {space === "pro" && load.status === "ready" && (
+        <DeskNote action={<Link className="df-btn" href="/workspace/pro/attendance">Maslahatlarni ochish</Link>}>
+          Tergov yoki sud bo‘yicha taklifni qabul qilgach, mijoz bilan maslahatni shu bo‘limda boshlang.
+        </DeskNote>
+      )}
       {stale && load.status === "ready" ? <DeskNote tone="warn">Ro'yxatni yangilab bo'lmadi. Ko'rsatilayotgan ma'lumot eskirgan bo'lishi mumkin.</DeskNote> : null}
       {load.status === "loading" ? <DeskSkeleton rows={3} /> : null}
       {load.status === "forbidden" ? <DeskNote tone="bad">Bu bo'limga kirish uchun ruxsatingiz yo'q.</DeskNote> : null}
@@ -260,7 +266,7 @@ function SosCard({
       <h2>{item.title || item.category || "SOS murojaati"}</h2>
       {item.description ? <p className="so-desc">{item.description}</p> : null}
       <dl className="df-dl">
-        {item.category ? <><dt>Toifa</dt><dd>{isDocument ? "Shoshilinch hujjat" : item.category}</dd></> : null}
+        {item.category ? <><dt>Toifa</dt><dd>{isDocument ? "Shoshilinch hujjat" : item.category === "urgent_attendance" ? "Tergov yoki sudda ishtirok" : item.category}</dd></> : null}
         {item.region ? <><dt>Hudud</dt><dd>{item.region}</dd></> : null}
         {item.direction ? <><dt>Yo'nalish</dt><dd>{dirLabel(item.direction)}</dd></> : null}
         {item.specialty ? <><dt>Mutaxassislik</dt><dd>{item.specialty}</dd></> : null}

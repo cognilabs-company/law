@@ -29,6 +29,9 @@ export const SPACE_LEAD: Record<Space, string> = {
 
 export type QuickLink = { space: Space; href: string; label: string; hint: string };
 export const QUICK_LINKS: QuickLink[] = [
+  { space: "admin", href: "/workspace/admin/attendance", label: "Tergov va sud tariflari", hint: "SOS maslahat va qatnashish narxlari" },
+  { space: "web", href: "/workspace/web/attendance", label: "Advokat chaqirish", hint: "Tergov yoki sudda shoshilinch ishtirok" },
+  { space: "pro", href: "/workspace/pro/attendance", label: "Tergov va sud", hint: "SOS maslahatlari va manzilga chiqish" },
   { space:"admin", href:"/workspace/admin/urgent-documents", label:"SOS tariflari", hint:"Hujjatlar narxi va muddati" },
   { space:"web", href:"/workspace/web/urgent-documents", label:"SOS hujjatlari", hint:"Shoshilinch hujjat buyurtmasi" },
   { space:"pro", href:"/workspace/pro/urgent-documents", label:"SOS hujjatlari", hint:"Biriktirilgan hujjatlarni tayyorlash" },
@@ -69,6 +72,7 @@ export type Overview = {
   metrics: Metric[];
   requests: WsRequest[];
   developer: boolean;
+  canRouteDocuments?: boolean;
 };
 
 export type WidgetKind = "kpi" | "bars" | "donut" | "table";
@@ -288,6 +292,7 @@ export function normalizeOverview(raw: unknown): Overview {
     metrics,
     requests,
     developer: d.developer === true,
+    canRouteDocuments: d.can_route_documents === true,
   };
 }
 

@@ -20,11 +20,12 @@ export type Expense = {
   note: string;
   status: ExpenseStatus;
   paid: number;
+  remaining?: number;
   series_id: string;
   payments: Payment[];
 };
 
-export type Desk = { manage: boolean; approve: boolean; items: Expense[] };
+export type Desk = { totals?: Record<string, unknown>; manage: boolean; approve: boolean; items: Expense[] };
 
 export type NewExpense = {
   installment_total?: number | null;
@@ -92,6 +93,7 @@ function readExpense(v: unknown): Expense {
     note: asStr(d.note),
     status: isStatus(status) ? status : "planned",
     paid: asNum(d.paid),
+    remaining: d.remaining == null ? undefined : asNum(d.remaining),
     series_id: asStr(d.series_id),
     payments: asArr(d.payments).map(readPayment),
   };
@@ -99,11 +101,11 @@ function readExpense(v: unknown): Expense {
 
 export async function loadDesk(signal?: AbortSignal): Promise<Desk> {
   const d = asDict(await http("/workspace/expenses", { signal }));
-  return { manage: d.manage === true, approve: d.approve === true, items: asArr(d.items).map(readExpense).filter((x) => x.id) };
+  return { totals: asDict(d.totals_by_currency), manage: d.manage === true, approve: d.approve === true, items: asArr(d.items).map(readExpense).filter((x) => x.id) };
 }
 
-export async function createExpense(input: NewExpense): Promise<void> {
-  await http("/workspace/expenses", { method: "POST", body: JSON.stringify(input) });
+export async function createExpense(input: NewExpense, requestId: string): Promise<void> {
+  await http("/workspace/expenses", { method: "POST", body: JSON.stringify({ ...input, request_id: requestId }) });
 }
 
 export async function actOnExpense(id: string, body: ExpenseAction, requestId: string): Promise<void> {
@@ -132,7 +134,7 @@ export function failureOf(e: unknown): Failure {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function todayYmd(now = new Date()): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
 function dayNumber(ymd: string): number {
@@ -164,7 +166,7 @@ export function addInterval(ymd: string, interval: Interval, times: number): str
   return `${ny}-${pad(nm + 1)}-${pad(Math.min(d, last))}`;
 }
 
-export const remainingOf = (x: Expense): number => (x.status === "cancelled" || x.status === "paid" ? 0 : Math.max(0, x.amount - x.paid));
+export const remainingOf = (x: Expense): number => (x.status === "cancelled" || x.status === "paid" ? 0 : Math.max(0, x.remaining ?? (Math.round(x.amount * 100) - Math.round(x.paid * 100)) / 100));
 export const isOpen = (x: Expense): boolean => x.status === "planned" || x.status === "partial";
 
 export type DueState = "overdue" | "today" | "soon" | "later" | "closed";
@@ -206,13 +208,14 @@ export function parseAmount(text: string): number {
   return Number(cleaned);
 }
 
-export type CurrencyTotals = { currency: string; open: number; overdue: number; soon: number; paid: number; count: number };
+export type CurrencyTotals = { currency: string; planned: number; open: number; overdue: number; soon: number; paid: number; count: number };
 
-export function totalsByCurrency(items: Expense[], today: string): CurrencyTotals[] {
+export function totalsByCurrency(items: Expense[], today: string, totals?: Record<string, unknown>): CurrencyTotals[] {
   const map = new Map<string, CurrencyTotals>();
   for (const x of items) {
     if (x.status === "cancelled") continue;
-    const row = map.get(x.currency) ?? { currency: x.currency, open: 0, overdue: 0, soon: 0, paid: 0, count: 0 };
+    const row = map.get(x.currency) ?? { currency: x.currency, planned: 0, open: 0, overdue: 0, soon: 0, paid: 0, count: 0 };
+    row.planned += x.amount;
     row.paid += x.paid;
     row.count += 1;
     const left = remainingOf(x);
@@ -223,6 +226,14 @@ export function totalsByCurrency(items: Expense[], today: string): CurrencyTotal
       else if (s === "today" || s === "soon") row.soon += left;
     }
     map.set(x.currency, row);
+  }
+  for (const row of map.values()) {
+    if (!totals?.[row.currency]) continue;
+    const values = asDict(totals?.[row.currency]);
+    row.planned = asNum(values.planned, row.planned);
+    row.paid = asNum(values.paid, row.paid);
+    row.open = asNum(values.remaining, row.open);
+    row.overdue = asNum(values.overdue, row.overdue);
   }
   return [...map.values()].sort((a, b) => a.currency.localeCompare(b.currency));
 }

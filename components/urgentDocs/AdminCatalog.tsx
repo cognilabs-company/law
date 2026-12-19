@@ -4,7 +4,7 @@ import { useState, type ReactElement } from "react";
 import { Check } from "lucide-react";
 import { DeskTag } from "@/components/deskFrame/DeskFrame";
 import { errDetail, isConflict } from "@/lib/http";
-import { money, saveCatalog, statusOf, when, type CatalogEntry, type DocsState } from "./api";
+import { money, saveCatalog, saveTimeout, statusOf, when, type CatalogEntry, type DocsState, type OfferTimeout } from "./api";
 
 type Draft = { price: string; minutes: string; enabled: boolean };
 
@@ -75,10 +75,53 @@ function Row({ entry, onChanged }: { entry: CatalogEntry; onChanged: () => void 
   );
 }
 
+function TimeoutForm({ value, onChanged }: { value: OfferTimeout; onChanged: () => void }): ReactElement {
+  const [input, setInput] = useState(String(value.seconds));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const seconds = Number(input);
+  const valid = /^\d+$/.test(input) && seconds >= 5 && seconds <= 3600;
+
+  async function save() {
+    if (!valid || busy || value.seconds === seconds) return;
+    setBusy(true);
+    setError("");
+    try {
+      await saveTimeout({ seconds, revision: value.revision });
+      await onChanged();
+    } catch (e) {
+      setError(isConflict(e) ? "Boshqa administrator muddatni o‘zgartirdi. Yangilashni bosing." : errDetail(e) || "Saqlab bo‘lmadi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="ud-timeout">
+      <h2 id="ud-timeout" className="ud-h2">SOS taklifiga javob berish vaqti</h2>
+      <p className="ud-sub" role="status">Hozir advokatga {value.seconds} soniya beriladi. Yangi muddat faqat keyingi SOS takliflariga qo‘llanadi.</p>
+      <form className="ud-actions" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <label>
+          Muddat (soniya){" "}
+          <input className="df-input ud-narrow" inputMode="numeric" value={input} disabled={busy}
+            onChange={(e) => { setInput(e.target.value); setError(""); }} aria-invalid={!valid} aria-describedby="ud-seconds" />
+        </label>
+        <button type="submit" className="df-btn df-btn--pri" disabled={!valid || busy || seconds === value.seconds}>
+          {busy ? "Saqlanmoqda…" : "Saqlash"}
+        </button>
+        <button type="button" className="df-btn" disabled={busy || input === "60"} onClick={() => { setInput("60"); setError(""); }}>60 soniyaga qaytarish</button>
+      </form>
+      <p id="ud-seconds" className={valid ? "ud-sub" : "ud-sub ud-bad"}>5 dan 3600 gacha butun son kiriting.</p>
+      {error && <p className="ud-sub ud-bad" role="alert">{error}</p>}
+    </section>
+  );
+}
+
 export default function AdminCatalog({ state, onChanged }: { state: DocsState; onChanged: () => void }): ReactElement {
   return (
     <>
-      <section aria-labelledby="ud-cat">
+      {state.offerTimeout && <TimeoutForm key={state.offerTimeout.revision} value={state.offerTimeout} onChanged={onChanged} />}
+      <section aria-labelledby="ud-cat" className="ud-gap">
         <h2 id="ud-cat" className="ud-h2">Hujjatlar ro'yxati</h2>
         {state.catalog.length === 0 ? (
           <p className="df-empty">Hujjat turlari hali qo'shilmagan.</p>

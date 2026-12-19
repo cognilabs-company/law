@@ -110,7 +110,6 @@ export default function RegisterFlow() {
     funnel.current.phone = true;
     track("phone_entered");
   }, [phoneOk]);
-  const [sosEnabled, setSosEnabled] = useState(false);
   const [idx, setIdx] = useState(0);
   const [creating, setCreating] = useState(false);
   const [missing, setMissing] = useState<string[]>([]); // shown in red when a gated button is tapped
@@ -191,7 +190,7 @@ export default function RegisterFlow() {
   // The details a code is issued for; any change (the channel included) needs
   // a new code.
   const keyOf = (d: RegistrationDraft) =>
-    JSON.stringify([d.accountType, d.phone, d.profile.firstName, d.profile.lastName, d.profile.middleName, d.profile.region, d.password, d.otpDeliveryMethod, d.referralCode ?? ""]);
+    JSON.stringify([d.accountType, d.phone, d.profile.firstName, d.profile.lastName, d.profile.middleName, d.profile.region, d.password, d.otpDeliveryMethod, d.referralCode ?? "", d.profile.practiceAreas, d.sosEnabled === true]);
   function setProfile(patch: Partial<ProfessionalProfile>) {
     setDraft((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
   }
@@ -308,8 +307,10 @@ export default function RegisterFlow() {
     setDraft((d) => ({
       ...d,
       accountType: type,
+      sosEnabled: type === "advocate" && d.accountType === type && d.sosEnabled === true,
       profile: {
         ...d.profile,
+        practiceAreas: d.accountType === type ? d.profile.practiceAreas : [],
         stats: type === "advocate" ? ZERO_STATS : d.profile.stats,
       },
     }));
@@ -457,7 +458,7 @@ export default function RegisterFlow() {
       if (draft.accountType === "advocate" || draft.accountType === "lawyer") {
         await savePracticeAtSignup(draft.accountType === "advocate" ? "advokat" : "yurist", {
           areas: draft.profile.practiceAreas,
-          sos: sosEnabled,
+          sos: draft.sosEnabled === true,
           workDays: draft.profile.workDays ?? ["mon", "tue", "wed", "thu", "fri"],
           workFrom: draft.profile.workFrom ?? "09:00",
           workTo: draft.profile.workTo ?? "18:00",
@@ -991,7 +992,7 @@ export default function RegisterFlow() {
                 <div>
                   <label>{t("advocate.expertise.areas")}</label>
                   <ChipMulti options={AREA_KEYS.map((k) => ({ value: k, label: te(`areas.${k}`) }))} value={p.practiceAreas} onChange={(v) => setProfile({ practiceAreas: v })} />
-                  <label><input type="checkbox" checked={sosEnabled} onChange={(e) => setSosEnabled(e.target.checked)} /> SOS navbatchiligida shoshilinch xizmat ko‘rsataman</label>
+                  <label><input type="checkbox" checked={draft.sosEnabled === true} onChange={(e) => setDraft({ ...draft, sosEnabled: e.target.checked })} /> SOS navbatchiligida shoshilinch xizmat ko‘rsataman</label>
                 </div>
                 <div>
                   <label>{t("advocate.expertise.regions")}</label>

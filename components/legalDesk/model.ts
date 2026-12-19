@@ -13,6 +13,7 @@ export type Version = {
   status: string;
   createdAt: string;
   author: string;
+  restoredFrom?: number;
 };
 
 export type LegalDoc = {
@@ -44,6 +45,7 @@ function normVersion(v: unknown): Version {
     status: asStr(d.status),
     createdAt: asStr(d.created_at),
     author: authorOf(d.author),
+    restoredFrom: asNum(d.restored_from, 0),
   };
 }
 
@@ -80,7 +82,7 @@ export async function createDocument(input: { title: string; kind: Kind; body: s
 
 export async function updateDocument(
   id: string,
-  input: { title: string; body: string; revision: number; status: Status },
+  input: { title: string; body: string; revision: number; status: Status; restore_revision?: number },
 ): Promise<LegalDoc> {
   const data = await http<unknown>(`/workspace/documents/${encodeURIComponent(id)}`, {
     method: "PUT",
@@ -89,9 +91,9 @@ export async function updateDocument(
   return normDoc(data);
 }
 
-export async function fetchCanPublish(signal?: AbortSignal): Promise<boolean> {
+export async function fetchDocumentRights(signal?: AbortSignal) {
   const data = await http<unknown>("/workspace/overview?space=legal", { signal });
-  return asDict(data).can_publish === true;
+  return { edit: asDict(data).can_edit_documents === true, publish: asDict(data).can_publish === true };
 }
 
 export type DiffRow = { type: "eq" | "add" | "del"; text: string; a: number | null; b: number | null };

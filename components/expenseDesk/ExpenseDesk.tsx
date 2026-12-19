@@ -93,7 +93,7 @@ export default function ExpenseDesk() {
   const vendors = useMemo(() => distinct(items, (x) => x.vendor), [items]);
   const currencies = useMemo(() => distinct(items, (x) => x.currency), [items]);
 
-  const totals = useMemo(() => totalsByCurrency(items, today), [items, today]);
+  const totals = useMemo(() => totalsByCurrency(items, today, desk?.totals), [items, today, desk?.totals]);
   const budgets = useMemo(() => budgetsByDepartment(items), [items]);
 
   const reminders = useMemo(
@@ -221,7 +221,8 @@ export default function ExpenseDesk() {
                   <thead>
                     <tr>
                       <th scope="col">Valyuta</th>
-                      <th scope="col" className="df-num">Kutilayotgan</th>
+                      <th scope="col" className="df-num">Reja</th>
+                      <th scope="col" className="df-num">Qoldiq</th>
                       <th scope="col" className="df-num">Muddati o'tgan</th>
                       <th scope="col" className="df-num">{SOON_DAYS} kun ichida</th>
                       <th scope="col" className="df-num">To'langan</th>
@@ -234,6 +235,7 @@ export default function ExpenseDesk() {
                           {t.currency}
                           <small>{t.count} ta xarajat</small>
                         </th>
+                        <td className="df-num">{moneyText(t.planned, t.currency, locale)}</td>
                         <td className="df-num">{moneyText(t.open, t.currency, locale)}</td>
                         <td className={t.overdue > 0 ? "df-num is-late" : "df-num"}>{moneyText(t.overdue, t.currency, locale)}</td>
                         <td className="df-num">{moneyText(t.soon, t.currency, locale)}</td>

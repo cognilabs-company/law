@@ -15,7 +15,7 @@ import {
   KINDS,
   STATUSES,
   createDocument,
-  fetchCanPublish,
+  fetchDocumentRights,
   foldText,
   listDocuments,
   updateDocument,
@@ -37,6 +37,11 @@ const countWords = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 const snippetOf = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 120);
 
 export default function LegalDocumentsDesk() {
+  const { session } = useAuth();
+  return <LegalSession key={session?.id || "signed-out"} />;
+}
+
+function LegalSession() {
   const locale = useLocale();
   const t = copyFor(locale);
   const { session, ready } = useAuth();
@@ -46,6 +51,7 @@ export default function LegalDocumentsDesk() {
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [failure, setFailure] = useState<"load" | "forbidden">("load");
   const [attempt, setAttempt] = useState(0);
+  const [canEdit, setCanEdit] = useState(false);
   const [canPublish, setCanPublish] = useState(false);
 
   const [sel, setSel] = useState<string | null>(null);
@@ -79,9 +85,12 @@ export default function LegalDocumentsDesk() {
         setPhase("error");
       },
     );
-    fetchCanPublish(ctl.signal).then(
+    fetchDocumentRights(ctl.signal).then(
       (v) => {
-        if (!ctl.signal.aborted) setCanPublish(v);
+        if (!ctl.signal.aborted) {
+          setCanPublish(v.publish);
+          setCanEdit(v.edit);
+        }
       },
       () => {},
     );
@@ -168,15 +177,15 @@ export default function LegalDocumentsDesk() {
     toast(isForbidden(e) ? t.forbidden : errDetail(e) || t.saveFail, { tone: "err" });
   };
 
-  const save = async (status: Status, ok: string, over?: { title?: string; body?: string; revision?: number; toText?: boolean }) => {
+  const save = async (status: Status, ok: string, over?: { title?: string; body?: string; revision?: number; toText?: boolean; source?: number }) => {
     if (!doc || busy) return;
     const title = (over?.title ?? draft.title).trim();
     const body = over?.body ?? draft.body;
     if (!title) return toast(t.titleRequired, { tone: "err" });
-    if ((status === "review" || status === "published") && !body.trim()) return toast(t.bodyRequired, { tone: "err" });
+    if (!body.trim()) return toast(t.bodyRequired, { tone: "err" });
     setBusy(true);
     try {
-      await updateDocument(doc.id, { title, body, revision: over?.revision ?? doc.revision, status });
+      await updateDocument(doc.id, { title, body, revision: over?.revision ?? doc.revision, status, restore_revision: over?.source });
       await refetch();
       setConflict(null);
       if (over?.toText) setTab("text");
@@ -237,7 +246,7 @@ export default function LegalDocumentsDesk() {
       title: t.restoreTitle,
       body: t.restoreBody(v.revision) + (dirty ? t.restoreDirty : ""),
       action: t.restore,
-      run: () => void save("draft", t.restoredOk, { title: v.title || draft.title, body: v.body, toText: true }),
+      run: () => void save("draft", t.restoredOk, { title: v.title || draft.title, body: v.body, toText: true, source: v.revision }),
     });
 
   const askForce = () => {
@@ -308,6 +317,7 @@ export default function LegalDocumentsDesk() {
 
   const archived = doc?.status === "archived";
   const status = doc?.status;
+  const readOnly = !canEdit || archived || status === "published";
   const words = countWords(draft.body);
 
   let side: ReactNode;
@@ -406,7 +416,7 @@ export default function LegalDocumentsDesk() {
       <div className="ld-empty">
         <h2>{t.pickTitle}</h2>
         <p>{t.pickLead}</p>
-        <button type="button" className="ld-btn ld-btn--solid" onClick={() => guard(() => startNew())}>
+        <button type="button" className="ld-btn ld-btn--solid" disabled={!canEdit} onClick={() => guard(() => startNew())}>
           {t.newDoc}
         </button>
       </div>
@@ -447,7 +457,7 @@ export default function LegalDocumentsDesk() {
               <button type="button" className="ld-btn ld-btn--line" onClick={() => void loadLatest()}>
                 {t.conflictLoad}
               </button>
-              <button type="button" className="ld-btn ld-btn--solid" disabled={busy} onClick={askForce}>
+              <button type="button" className="ld-btn ld-btn--solid" disabled={busy || !canEdit || !dirty || conflict.server.status === "published" || conflict.server.status === "archived"} onClick={askForce}>
                 {t.conflictForce}
               </button>
             </div>
@@ -461,7 +471,7 @@ export default function LegalDocumentsDesk() {
               className="ld-title"
               value={draft.title}
               placeholder={t.titlePh}
-              readOnly={archived}
+              readOnly={readOnly}
               maxLength={200}
               onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
             />
@@ -508,7 +518,7 @@ export default function LegalDocumentsDesk() {
                 className="ld-body"
                 value={draft.body}
                 placeholder={t.bodyPh}
-                readOnly={archived}
+                readOnly={readOnly}
                 spellCheck
                 onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))}
               />
@@ -539,7 +549,7 @@ export default function LegalDocumentsDesk() {
               locale={locale}
               t={t}
               busy={busy}
-              canRestore={true}
+              canRestore={canEdit && status !== "published"}
               onRestore={askRestore}
             />
           </div>
@@ -552,17 +562,17 @@ export default function LegalDocumentsDesk() {
                 {busy ? t.saving : t.create}
               </button>
             )}
-            {doc && (status === "draft" || status === "review") && (
+            {doc && canEdit && (status === "draft" || status === "review") && (
               <button type="button" className="ld-btn ld-btn--solid" disabled={busy || !dirty} onClick={() => void save(status, t.saved)}>
                 {busy ? t.saving : t.save}
               </button>
             )}
-            {doc && status === "draft" && (
+            {doc && canEdit && status === "draft" && (
               <button type="button" className="ld-btn ld-btn--line" disabled={busy} onClick={() => void save("review", t.toReviewOk)}>
                 {t.toReview}
               </button>
             )}
-            {doc && (status === "review" || status === "archived") && (
+            {doc && (status === "review" || (canEdit && status === "archived")) && (
               <button type="button" className={`ld-btn ${status === "archived" ? "ld-btn--solid" : "ld-btn--line"}`} disabled={busy} onClick={() => void save("draft", t.draftOk)}>
                 {t.toDraft}
               </button>
@@ -572,13 +582,13 @@ export default function LegalDocumentsDesk() {
                 {t.publish}
               </button>
             )}
-            {doc && status === "published" && (
+            {doc && canPublish && status === "published" && (
               <button type="button" className="ld-btn ld-btn--line" disabled={busy} onClick={askUnpublish}>
                 {t.unpublish}
               </button>
             )}
-            {doc && status !== "archived" && (
-              <button type="button" className="ld-btn ld-btn--ghost" disabled={busy} onClick={askArchive}>
+            {doc && canPublish && status !== "archived" && (
+              <button type="button" className="ld-btn ld-btn--ghost" disabled={busy || dirty} onClick={askArchive}>
                 {t.archive}
               </button>
             )}
@@ -609,11 +619,11 @@ export default function LegalDocumentsDesk() {
       wide
       actions={
         <>
-          <button type="button" className="ld-btn ld-btn--line" disabled={!signedIn || archived} onClick={() => fileRef.current?.click()}>
+          <button type="button" className="ld-btn ld-btn--line" disabled={!signedIn || readOnly} onClick={() => fileRef.current?.click()}>
             <Upload size={16} aria-hidden="true" />
             {t.importFile}
           </button>
-          <button type="button" className="ld-btn ld-btn--solid" disabled={!signedIn} onClick={() => guard(() => startNew())}>
+          <button type="button" className="ld-btn ld-btn--solid" disabled={!signedIn || !canEdit} onClick={() => guard(() => startNew())}>
             <Plus size={16} aria-hidden="true" />
             {t.newDoc}
           </button>

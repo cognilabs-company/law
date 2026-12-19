@@ -272,6 +272,8 @@ function tgLink(d: Dict): string {
 export type RegisterStartResult = OtpChallenge & { telegramBotLink: string };
 export async function registerStart(input: {
   role: BackendRole;
+  directions?: string[];
+  sos?: boolean;
   name: string;
   firstName?: string;
   lastName?: string;

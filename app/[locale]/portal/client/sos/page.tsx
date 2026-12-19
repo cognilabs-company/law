@@ -19,7 +19,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { createSosRequest, getClientProfile, type SosRequest, type SosUsage } from "@/lib/services/backend";
 import { ApiError } from "@/lib/http";
 import { fmtDate } from "@/lib/date";
@@ -107,6 +107,10 @@ export default function ClientSos() {
 
       <div className="cs-grid">
         <div className="cs-main">
+          <nav className="cs-cats" aria-label="Shoshilinch xizmatlar">
+            <Link className="cs-cat" href="/workspace/web/urgent-documents"><span className="cs-cat__ic"><FileSignature aria-hidden="true" /></span><span className="cs-cat__t">Shoshilinch hujjat tayyorlash</span></Link>
+            <Link className="cs-cat" href="/workspace/web/attendance"><span className="cs-cat__ic"><Gavel aria-hidden="true" /></span><span className="cs-cat__t">Tergov yoki sudga advokat chaqirish</span></Link>
+          </nav>
           {stage === "idle" ? (
             <form className="cs-form" onSubmit={(e) => { e.preventDefault(); void trigger(); }}>
               <h2>{t("formTitle")}</h2>

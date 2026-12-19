@@ -18,6 +18,7 @@ import { ApiError, setForbiddenHandler, setRefreshHandler } from "./http";
 import { notify } from "./toast";
 import { normUzPhone } from "./phone";
 import { can, hasRole, permissionsOf, rolesOf, samePermissions } from "./permissions";
+import { signupPractice } from "@/components/practiceDesk/api";
 import type { PlanTier, ProfessionalProfile, RegistrationDraft } from "./types";
 import { scoreCompleteness } from "./services/registration";
 import { readReferral } from "./referral";
@@ -455,8 +456,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // never in the response; 409/429/offline errors reach the caller.
   const startRegistration = useCallback(async (draft: RegistrationDraft) => {
     const role = (draft.accountType ?? "client") as Role;
+    const backendRole = toBackendRole(role);
+    const practice = backendRole === "advokat" || backendRole === "yurist"
+      ? signupPractice(backendRole, { areas: draft.profile.practiceAreas, sos: draft.sosEnabled })
+      : null;
     return registerStart({
-      role: toBackendRole(role),
+      role: backendRole,
+      ...(practice ? { directions: practice.directions, sos: practice.sos } : {}),
       name: draft.profile.name,
       firstName: draft.profile.firstName,
       lastName: draft.profile.lastName,

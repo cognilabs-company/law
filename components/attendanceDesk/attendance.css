@@ -1,0 +1,13 @@
+.df .at-stack{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.df .at-stack p{margin:0}
+.df .at-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));align-items:end;gap:12px}
+.df .at-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.df .at-stack .df-card{min-width:0}
+.df .at-stack .df-btn{white-space:normal;text-align:center}
+.df .at-options{display:grid;border:0;margin:0;padding:0;gap:8px;min-width:0}
+.df .at-options legend{margin-bottom:10px;font-weight:600}
+.df .at-option{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer;border:1px solid var(--df-line);padding:14px;border-radius:12px}
+.df .at-option:has(input:checked){border-color:var(--df-acc);background:var(--df-info-bg)}
+.df .at-option span{flex:1 1 130px}
+.df .at-stack input[type=radio],.df .at-stack input[type=checkbox]{accent-color:var(--df-acc);width:18px;height:18px}
+.df .at-date{font-size:13px;color:var(--df-mute)}
