@@ -9,6 +9,7 @@ import { useDemoTools } from "@/lib/demoTools";
 import LanguageSwitcher from "../LanguageSwitcher";
 import ThemeToggle from "../ThemeToggle";
 import FeedbackButton from "@/components/internal/feedback/FeedbackButton";
+import WorkspaceNav from "@/components/workspaceNav/WorkspaceNav";
 import { isRopAccount } from "@/components/crm/rop/ropNav";
 import { useAiReveal } from "@/lib/guide/targets";
 import { fuzzyContains } from "@/lib/searchMatch";
@@ -577,6 +578,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 <span>HRM</span>
               </Link>
             ) : null}
+            <WorkspaceNav variant="admin" />
             <FeedbackButton />
             <ThemeToggle variant="square" />
             <LanguageSwitcher />

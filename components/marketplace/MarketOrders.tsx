@@ -9,6 +9,7 @@ import { initials } from "@/lib/lawyers";
 import { personName } from "@/lib/labels";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import Modal from "@/components/admin/Modal";
+import HandSelect from "@/components/Select";
 import { Notice } from "@/components/admin/AdminBits";
 import { IconArrowRight, IconChat, IconCheck, IconClock, IconCoins, IconPackage, IconPause, IconPhone, IconRefresh, IconSearch, IconSparkle, IconVideo, IconClose, IconUser } from "@/components/icons";
 import { errDetail, isForbidden } from "@/lib/http";
@@ -24,6 +25,11 @@ import { useAiReveal } from "@/lib/guide/targets";
 import {
   MARKET_EVENT,
   cancelMarketplaceOrder,
+  cancelReasonProblem,
+  CANCEL_REASON_CODES,
+  CANCEL_REASON_LABELS,
+  isCancelReasonCode,
+  type CancelReasonCode,
   listMarketplaceOrders,
   listSellerAssignments,
   marketChatHref,
@@ -347,8 +353,8 @@ export default function MarketOrders({ view }: { view: View }) {
         danger
         onClose={() => setCancelFor(null)}
         refused={(o) => refusedFor(o.id, "cancel")}
-        run={async (o, text) => {
-          const r = await cancelMarketplaceOrder(o.id, text, o.urls.cancel).catch((e: unknown) => {
+        run={async (o, text, code) => {
+          const r = await cancelMarketplaceOrder(o.id, text, o.urls.cancel, code).catch((e: unknown) => {
             // Refused: the dialog keeps the message, the Cancel action goes.
             if (isForbidden(e)) markRefused(o.id, "cancel");
             throw e;
@@ -1004,9 +1010,11 @@ function ActionDialog({
   onClose: () => void;
   // The action was refused for this order: the confirm button is not offered.
   refused?: (o: MarketOrder) => boolean;
-  run: (o: MarketOrder, text: string) => Promise<void>;
+  run: (o: MarketOrder, text: string, code: CancelReasonCode) => Promise<void>;
 }) {
   const [text, setText] = useState("");
+  const [code, setCode] = useState("");
+  const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const once = useSameTickGuard();
   const [err, setErr] = useState("");
@@ -1015,6 +1023,8 @@ function ActionDialog({
   if (key !== prevKey) {
     setPrevKey(key);
     setText("");
+    setCode("");
+    setProblem("");
     setErr("");
   }
   if (!order) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
@@ -1022,10 +1032,16 @@ function ActionDialog({
 
   async function go() {
     if (busy || !once()) return;
+    const bad = cancelReasonProblem(code, text);
+    if (bad || !isCancelReasonCode(code)) {
+      setProblem(bad);
+      return;
+    }
+    setProblem("");
     setBusy(true);
     setErr("");
     try {
-      await run(target, text);
+      await run(target, text, code);
       onClose();
     } catch (e) {
       setErr(errDetail(e) || errLabel);
@@ -1043,10 +1059,35 @@ function ActionDialog({
           {target.workId ? <span className="wid">{target.workId}</span> : null}
         </div>
         <p>{lead}</p>
+        <div className="mk-in" role="group" aria-label="Bekor qilish sababi">
+          <span id="mko-cancel-code-l">Bekor qilish sababi *</span>
+          <HandSelect
+            value={code}
+            onChange={(v) => {
+              setCode(v);
+              setProblem("");
+            }}
+            options={[{ value: "", label: "Sababni tanlang" }, ...CANCEL_REASON_CODES.map((c) => ({ value: c as string, label: CANCEL_REASON_LABELS[c] }))]}
+            ariaLabel="Bekor qilish sababi"
+          />
+          {problem && !isCancelReasonCode(code) ? <Notice ok={false} msg={problem} /> : null}
+        </div>
         <label className="mk-in">
-          <span>{label}</span>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} rows={3} maxLength={500} />
+          <span>{code === "other" ? "Sababni yozing *" : `${label} (ixtiyoriy)`}</span>
+          <textarea
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setProblem("");
+            }}
+            placeholder={placeholder}
+            rows={3}
+            maxLength={500}
+            aria-required={code === "other" || undefined}
+            aria-invalid={problem && code === "other" ? true : undefined}
+          />
         </label>
+        {problem && code === "other" ? <Notice ok={false} msg={problem} /> : null}
         {err ? <Notice ok={false} msg={err} /> : null}
         {/* the dialog's foot: the way back first, the action on the right */}
         <div className="mk-buy__acts olx-act__foot">

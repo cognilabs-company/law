@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import WorkspaceNav from "@/components/workspaceNav/WorkspaceNav";
 import { routing } from "@/i18n/routing";
 import { IconLogo, IconLogoText } from "@/components/icons";
 import FeedbackButton from "@/components/internal/feedback/FeedbackButton";
@@ -242,6 +243,7 @@ export default function CcxShell({ nav: navIn, activeHref, title, openCount, use
               <IcSearch size={19} />
             </button>
           ) : null}
+          <WorkspaceNav variant="ccx" />
           <CcxStatus />
           <div className="opx-me" ref={menuBox}>
             <button type="button" className="opx-me__btn" data-on={onProfile || undefined} aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((v) => !v)} aria-label={tx("account")}>

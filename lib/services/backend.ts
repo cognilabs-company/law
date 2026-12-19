@@ -5297,10 +5297,14 @@ function normSos(v: unknown): SosRequest {
 }
 export async function createSosRequest(input: {
   category: string;
+  direction?: string;
   description: string;
   phone?: string;
 }): Promise<SosRequest> {
-  return normSos(await http("/sos", { method: "POST", body: JSON.stringify(input) }));
+  const category = input.category;
+  const result = normSos(await http("/sos", { method: "POST", body: JSON.stringify({...input, category}) }));
+  if (!result.id) throw new Error("sos_missing_id");
+  return result;
 }
 
 // ── Referral program ──────────────────────────────────────────────

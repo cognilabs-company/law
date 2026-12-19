@@ -28,6 +28,8 @@ export default function ClientSos() {
   const t = useTranslations("portal.client.sos");
   const tx = useTranslations("lxSos");
   const router = useRouter();
+  const [direction, setDirection] = useState("");
+  const [failed, setFailed] = useState(false);
   const [cat, setCat] = useState("");
   const [desc, setDesc] = useState("");
   const [stage, setStage] = useState<"idle" | "connecting" | "connected" | "sent" | "limit">("idle");
@@ -52,9 +54,10 @@ export default function ClientSos() {
   async function trigger() {
     if (busy) return;
     setBusy(true);
+    setFailed(false);
     setStage("connecting");
     try {
-      const r = await createSosRequest({ category: cat || "other", description: desc.trim() });
+      const r = await createSosRequest({ category: cat || "other", description: desc.trim(), direction: direction || undefined });
       setReq(r);
       setStage(r.roomId ? "connected" : "sent");
     } catch (e) {
@@ -65,8 +68,8 @@ export default function ClientSos() {
         setStage("limit");
         return;
       }
-      // Fail-soft: the emergency is logged locally; an operator calls back.
-      setStage("sent");
+      setFailed(true);
+      setStage("idle");
     } finally {
       setBusy(false);
     }
@@ -113,6 +116,14 @@ export default function ClientSos() {
                 </button>
               ))}
             </div>
+              <label style={{display:"grid",gap:8,marginBlock:12}}>
+                {t("direction")}
+                <select style={{padding:12,borderRadius:12,border:"1px solid currentColor",background:"Canvas",color:"CanvasText"}} value={direction} onChange={e=>setDirection(e.target.value)}>
+                  <option value="">{t("unsure")}</option>
+                  {["criminal","administrative","civil","economic"].map(k=><option key={k} value={k}>{t(k)}</option>)}
+                </select>
+              </label>
+              {failed && <p role="alert">{t("failed")} <a href={HOTLINE_TEL}>{HOTLINE}</a></p>}
             <label className="sos2__lbl sosi-lbl" htmlFor="sosi-desc">{t("descLabel")}</label>
             <textarea
               id="sosi-desc"

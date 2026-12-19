@@ -11,6 +11,7 @@ import { hasInternalAccess, canInternal, getMyMessages, getMyToday, internalRole
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import FeedbackButton from "@/components/internal/feedback/FeedbackButton";
 import CommandPalette from "@/components/internal/CommandPalette";
+import WorkspaceNav from "@/components/workspaceNav/WorkspaceNav";
 import { IconChevronDown, IconChevronLeft, IconClose, IconLogo, IconLogoText, IconMenu, IconMoreHorizontal } from "@/components/icons";
 import { NAV_GROUPS, activeNav, navAllowed, navHref, navId, navMatches, type NavBadge, type NavItem } from "./nav";
 import { useExecScope } from "@/lib/useExecScope";
@@ -233,6 +234,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
           <CommandPalette groups={groups} />
           <div className="ptop__sp">
+            <WorkspaceNav variant="hn" />
             <FeedbackButton />
             <LanguageSwitcher />
             <NotificationsBell />

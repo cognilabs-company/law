@@ -14,6 +14,7 @@ import { listCrmLeads } from "@/lib/services/crm";
 import { listApprovalDrafts } from "@/lib/services/crmAutomation";
 import { useCrmEvents, useCrmMeta } from "@/lib/crm/useCrm";
 import { AccountMenu, LangSelect } from "@/components/portal/shell/LxHeaderTools";
+import WorkspaceNav from "@/components/workspaceNav/WorkspaceNav";
 import { LiveDot } from "../bits";
 import { ROP_NAV, ropActive, ropVisible, type RopItem } from "./ropNav";
 import { RopCtx } from "./ropCtx";
@@ -180,6 +181,7 @@ export default function RopShell({
                     <span>HRM</span>
                   </Link>
                 ) : null}
+                <WorkspaceNav variant="pill" />
                 <LangSelect />
                 <AccountMenu name={name} profileHref={profileHref} isAdmin={false} onLogout={onLogout} />
               </div>

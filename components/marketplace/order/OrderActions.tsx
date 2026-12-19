@@ -11,7 +11,8 @@ import { Field } from "@/components/admin/studio/sx/form/Field";
 import { TextArea } from "@/components/admin/studio/sx/form/TextArea";
 import { errDetail, isForbidden, parseServerTime } from "@/lib/http";
 import { startCall } from "@/lib/services/backend";
-import { cancelMarketplaceOrder, marketChatHref, type MarketOrder, type MarketPhase } from "@/lib/services/marketplace";
+import { CANCEL_REASON_CODES, CANCEL_REASON_LABELS, cancelMarketplaceOrder, cancelReasonProblem, isCancelReasonCode, marketChatHref, type MarketOrder, type MarketPhase } from "@/lib/services/marketplace";
+import { ChoiceCards } from "@/components/admin/studio/sx/form/ChoiceCards";
 import type { OrderChecklist } from "@/lib/services/marketRuntime";
 import CompleteOrderDialog from "../CompleteOrderDialog";
 import SupplementalDialog from "../SupplementalDialog";
@@ -55,6 +56,9 @@ export default function OrderActions({
   const [completeOpen, setCompleteOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [reasonCode, setReasonCode] = useState("");
+  const [reasonProblem, setReasonProblem] = useState("");
+  const codeId = useId();
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelErr, setCancelErr] = useState<SxDialogErrorText>(null);
   const refusedFor = useRefused();
@@ -92,17 +96,26 @@ export default function OrderActions({
     if (cancelBusy) return;
     setCancelOpen(false);
     setReason("");
+    setReasonCode("");
+    setReasonProblem("");
     setCancelErr(null);
   }
 
   async function runCancel() {
     if (cancelBusy) return;
+    const problem = cancelReasonProblem(reasonCode, reason);
+    if (problem || !isCancelReasonCode(reasonCode)) {
+      setReasonProblem(problem);
+      return;
+    }
+    setReasonProblem("");
     setCancelBusy(true);
     setCancelErr(null);
     try {
-      const r = await cancelMarketplaceOrder(o.id, reason, o.urls.cancel);
+      const r = await cancelMarketplaceOrder(o.id, reason, o.urls.cancel, reasonCode);
       setCancelOpen(false);
       setReason("");
+      setReasonCode("");
       onChanged({ status: r.status, paymentStatus: r.paymentStatus, canCancel: false });
     } catch (e) {
       const fallback = to("cancelError");
@@ -155,7 +168,7 @@ export default function OrderActions({
           title={to("cancelTitle")}
           description={o.paymentStatus === "paid" ? t("actions.cancelPaidLead") : to("cancelLead")}
           busy={cancelBusy}
-          dirty={!!reason.trim()}
+          dirty={!!reason.trim() || !!reasonCode}
           size="sm"
           aiId={`${aiBase}.cancel-modal`}
           footer={
@@ -171,8 +184,36 @@ export default function OrderActions({
             </>
           }
         >
-          <Field id={reasonId} label={to("reason")}>
-            {(a11y) => <TextArea {...a11y} value={reason} onChange={setReason} placeholder={to("reasonPh")} maxLength={REASON_MAX} counter minRows={3} />}
+          <Field id={codeId} label="Bekor qilish sababi" as="fieldset" required error={reasonProblem && !isCancelReasonCode(reasonCode) ? reasonProblem : ""}>
+            {(a11y) => (
+              <ChoiceCards
+                {...a11y}
+                value={reasonCode}
+                onChange={(v) => {
+                  setReasonCode(v);
+                  setReasonProblem("");
+                }}
+                options={CANCEL_REASON_CODES.map((c) => ({ value: c, title: CANCEL_REASON_LABELS[c] }))}
+                columns={1}
+                required
+              />
+            )}
+          </Field>
+          <Field id={reasonId} label={reasonCode === "other" ? "Sababni yozing" : "Izoh (ixtiyoriy)"} required={reasonCode === "other"} error={reasonProblem && reasonCode === "other" ? reasonProblem : ""}>
+            {(a11y) => (
+              <TextArea
+                {...a11y}
+                value={reason}
+                onChange={(v) => {
+                  setReason(v);
+                  setReasonProblem("");
+                }}
+                placeholder={to("reasonPh")}
+                maxLength={REASON_MAX}
+                counter
+                minRows={3}
+              />
+            )}
           </Field>
           <SxDialogError error={cancelErr} />
         </SxDialog>

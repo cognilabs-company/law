@@ -1,0 +1,77 @@
+.wsnav {
+  --wsnav-accent: #0f766e;
+  --wsnav-accent-soft: rgba(15, 118, 110, 0.1);
+  --wsnav-ring: rgba(15, 118, 110, 0.35);
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+html[data-theme="dark"] .wsnav {
+  --wsnav-accent: #5eead4;
+  --wsnav-accent-soft: rgba(94, 234, 212, 0.12);
+  --wsnav-ring: rgba(94, 234, 212, 0.4);
+}
+
+.wsnav svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.wsnav:hover,
+.wsnav[aria-expanded="true"],
+.wsnav.is-here {
+  color: var(--wsnav-accent);
+  border-color: var(--wsnav-ring);
+}
+.wsnav:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--wsnav-ring);
+}
+.wsnav:active {
+  transform: scale(0.97);
+}
+
+.wsnav--admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.12));
+  border-radius: 12px;
+  background: var(--mc-card-solid, var(--dk-surface, #fff));
+  color: var(--ink, #0f172a);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wsnav--icon.is-here {
+  background: var(--wsnav-accent-soft);
+}
+
+.wsnav--pill.is-here {
+  background: var(--wsnav-accent-soft);
+}
+
+@media (max-width: 900px) {
+  .wsnav--pill,
+  .wsnav--admin {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .wsnav--pill .wsnav__t,
+  .wsnav--admin .wsnav__t {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wsnav {
+    transition: none;
+  }
+  .wsnav:active {
+    transform: none;
+  }
+}

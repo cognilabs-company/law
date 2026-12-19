@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { cancelMarketplaceOrder, listMarketplaceOrders, marketChatHref, marketErrorCode, marketPhaseOf, marketStageOf, rateMarketplaceOrder, MARKET_EVENT, type MarketOrder, type MarketStage } from "@/lib/services/marketplace";
+import { CANCEL_REASON_CODES, CANCEL_REASON_LABELS, cancelReasonProblem, isCancelReasonCode, cancelMarketplaceOrder, listMarketplaceOrders, marketChatHref, marketErrorCode, marketPhaseOf, marketStageOf, rateMarketplaceOrder, MARKET_EVENT, type MarketOrder, type MarketStage } from "@/lib/services/marketplace";
 import { getSecureMessageFileAt, startCall } from "@/lib/services/backend";
 import { onUserSocketResync } from "@/lib/userSocket";
 import { errDetail } from "@/lib/http";
@@ -12,7 +12,7 @@ import { shortDateTime } from "@/lib/date";
 import { matchesSearch } from "@/lib/searchText";
 import { ratingLeftMs, useTick } from "@/components/marketplace/OrderExtras";
 import { IconAlert, IconCheck, IconChat, IconClock, IconClose, IconDownload, IconFileText, IconInbox, IconPhone, IconRefresh, IconSearch, IconStarRate, IconTag, IconUsers, IconVideo } from "@/components/icons";
-import { App, Banner, Btn, Dialog, Empty, Field, Loading, Search, Sidebar, Table, Tag, TextArea, Tool, Toolbar, useOs, useToast, type Col, type NavSection, type Tone } from "../../kit/kit";
+import { App, Banner, Btn, Dialog, Empty, Field, Loading, Search, Select, Sidebar, Table, Tag, TextArea, Tool, Toolbar, useOs, useToast, type Col, type NavSection, type Tone } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import { StarPicker, StarsView } from "./bits";
 import "./client.css";
@@ -312,15 +312,23 @@ function Sheet({ o, money, openLink, onChanged, onError }: { o: MarketOrder; mon
 function CancelDialog({ o, onClose, onDone }: { o: MarketOrder; onClose: () => void; onDone: () => void }) {
   const t = useTranslations("marketplace.orders");
   const [reason, setReason] = useState("");
+  const [code, setCode] = useState("");
+  const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const once = useSameTickGuard();
   const [err, setErr] = useState("");
   async function run() {
     if (busy || !once()) return;
+    const bad = cancelReasonProblem(code, reason);
+    if (bad || !isCancelReasonCode(code)) {
+      setProblem(bad);
+      return;
+    }
+    setProblem("");
     setBusy(true);
     setErr("");
     try {
-      await cancelMarketplaceOrder(o.id, reason.trim());
+      await cancelMarketplaceOrder(o.id, reason.trim(), "", code);
       onDone();
     } catch (e) {
       setErr(errDetail(e) || t("cancelError"));
@@ -346,8 +354,29 @@ function CancelDialog({ o, onClose, onDone }: { o: MarketOrder; onClose: () => v
       }
     >
       <p className="dx-dlg__text">{t("cancelLead")}</p>
-      <Field label={t("reason")}>
-        <TextArea value={reason} onChange={setReason} placeholder={t("reasonPh")} rows={3} maxLength={500} ariaLabel={t("reason")} />
+      <Field label="Bekor qilish sababi" error={problem && !isCancelReasonCode(code) ? problem : undefined}>
+        <Select
+          value={code}
+          onChange={(v) => {
+            setCode(v);
+            setProblem("");
+          }}
+          options={[{ value: "", label: "Sababni tanlang" }, ...CANCEL_REASON_CODES.map((c) => ({ value: c as string, label: CANCEL_REASON_LABELS[c] }))]}
+          ariaLabel="Bekor qilish sababi"
+        />
+      </Field>
+      <Field label={code === "other" ? "Sababni yozing" : "Izoh (ixtiyoriy)"} error={problem && code === "other" ? problem : undefined}>
+        <TextArea
+          value={reason}
+          onChange={(v) => {
+            setReason(v);
+            setProblem("");
+          }}
+          placeholder={t("reasonPh")}
+          rows={3}
+          maxLength={500}
+          ariaLabel={code === "other" ? "Sababni yozing" : "Izoh (ixtiyoriy)"}
+        />
       </Field>
       {err ? <Banner tone="err" title={err} /> : null}
     </Dialog>

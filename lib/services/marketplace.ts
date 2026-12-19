@@ -437,6 +437,7 @@ export const PAYMENT_PROVIDER_ERRORS: readonly string[] = [
 // After these the provider list itself is stale: it is asked again.
 export const PROVIDER_LIST_ERRORS: readonly string[] = ["payment_provider_not_configured", "marketplace_payment_provider_invalid", "payment_provider_not_allowed", "payment_provider_removed"];
 export type PurchaseInput = {
+  practiceDirection?: string;
   paymentProvider?: PurchaseProvider;
   note: string;
   preferredChannel: PreferredChannel;
@@ -458,6 +459,7 @@ export function purchaseBodyOf(input: PurchaseInput): Record<string, unknown> {
     // Click integration §4 names it contact_channel (chat | audio | video).
     contact_channel: input.preferredChannel,
   };
+  if (input.practiceDirection) body.practice_direction = input.practiceDirection;
   const time = (input.preferredTime ?? "").trim();
   if (time) body.preferred_time = time;
   if (input.contactSpeed) body.contact_speed = input.contactSpeed;
@@ -1434,11 +1436,45 @@ function orderOf(v: unknown): Dict {
   return asDict(asDict(v).order);
 }
 
-export async function cancelMarketplaceOrder(orderId: string, reason: string, url = ""): Promise<{ status: string; paymentStatus: string }> {
+export const CANCEL_REASON_CODES = ["price_high", "no_advocate", "changed_mind", "advocate_declined", "unreachable", "other"] as const;
+export type CancelReasonCode = (typeof CANCEL_REASON_CODES)[number];
+
+export const CANCEL_REASON_LABELS: Record<CancelReasonCode, string> = {
+  price_high: "Narx qimmatlik qildi",
+  no_advocate: "Advokat topilmadi",
+  changed_mind: "Mijoz fikridan qaytdi",
+  advocate_declined: "Advokat buyurtmani rad etdi",
+  unreachable: "Mijoz bilan bog‘lanib bo‘lmadi",
+  other: "Boshqa sabab",
+};
+
+export const CANCEL_REASON_MAX = 500;
+
+export function isCancelReasonCode(v: unknown): v is CancelReasonCode {
+  return typeof v === "string" && (CANCEL_REASON_CODES as readonly string[]).includes(v);
+}
+
+export function cancelReasonProblem(code: string, text: string): string {
+  if (!isCancelReasonCode(code)) return "Bekor qilish sababini tanlang.";
+  if (code === "other" && !text.trim()) return "“Boshqa sabab”ni tanlagan bo‘lsangiz, sababni yozib bering.";
+  return "";
+}
+
+export function cancelReasonBody(code: CancelReasonCode, text: string): { reason: string; reason_code: CancelReasonCode } {
+  return { reason: (text.trim() || CANCEL_REASON_LABELS[code]).slice(0, CANCEL_REASON_MAX), reason_code: code };
+}
+
+export async function cancelMarketplaceOrder(orderId: string, reason: string, url = "", reasonCode?: CancelReasonCode): Promise<{ status: string; paymentStatus: string }> {
+  let body: Record<string, unknown> = { reason: reason.trim() };
+  if (reasonCode !== undefined) {
+    const problem = cancelReasonProblem(reasonCode, reason);
+    if (problem) throw new Error(problem);
+    body = cancelReasonBody(reasonCode, reason);
+  }
   const o = orderOf(
     await http(marketActionPath(url, `/marketplace/me/orders/${encodeURIComponent(orderId)}/cancel`, MARKET_ACTION_TAIL.cancel), {
       method: "POST",
-      body: JSON.stringify({ reason: reason.trim() }),
+      body: JSON.stringify(body),
     }),
   );
   return { status: asStr(o.status, "cancelled").toLowerCase(), paymentStatus: asStr(o.payment_status, "cancelled").toLowerCase() };

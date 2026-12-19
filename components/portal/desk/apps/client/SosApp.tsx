@@ -32,6 +32,8 @@ type Stage = "idle" | "connecting" | "connected" | "sent" | "limit";
 
 export default function SosApp({ openLink }: NativeProps) {
   const t = useTranslations("portal.client.sos");
+  const [direction, setDirection] = useState("");
+  const [failed, setFailed] = useState(false);
   const [cat, setCat] = useState("");
   const [desc, setDesc] = useState("");
   const [stage, setStage] = useState<Stage>("idle");
@@ -41,9 +43,10 @@ export default function SosApp({ openLink }: NativeProps) {
 
   async function trigger() {
     if (stage === "connecting") return;
+    setFailed(false);
     setStage("connecting");
     try {
-      const r = await createSosRequest({ category: cat || "other", description: desc.trim() });
+      const r = await createSosRequest({ category: cat || "other", description: desc.trim(), direction: direction || undefined });
       setReq(r);
       setStage(r.roomId ? "connected" : "sent");
     } catch (e) {
@@ -54,8 +57,8 @@ export default function SosApp({ openLink }: NativeProps) {
         setStage("limit");
         return;
       }
-      // Fail-soft, as on the web: the emergency is logged and an operator calls back.
-      setStage("sent");
+      setFailed(true);
+      setStage("idle");
     }
   }
 
@@ -104,6 +107,14 @@ export default function SosApp({ openLink }: NativeProps) {
                   </button>
                 ))}
               </div>
+              <label style={{display:"grid",gap:8,marginBlock:12}}>
+                {t("direction")}
+                <select style={{padding:12,borderRadius:12,border:"1px solid currentColor",background:"Canvas",color:"CanvasText"}} value={direction} onChange={e=>setDirection(e.target.value)}>
+                  <option value="">{t("unsure")}</option>
+                  {["criminal","administrative","civil","economic"].map(k=><option key={k} value={k}>{t(k)}</option>)}
+                </select>
+              </label>
+              {failed && <p role="alert">{t("failed")} <a href={HOTLINE_TEL}>{HOTLINE}</a></p>}
               <span className="dxcz-l">{t("descLabel")}</span>
               <TextArea value={desc} onChange={setDesc} placeholder={t("descPh")} rows={4} ariaLabel={t("descLabel")} />
               <button type="submit" className="dxcz-go">

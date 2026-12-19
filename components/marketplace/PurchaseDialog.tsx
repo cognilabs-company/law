@@ -120,6 +120,8 @@ export default function PurchaseDialog({
   const tm = useTranslations("marketplace");
   const te = useTranslations("enums");
   const router = useRouter();
+  const sosLabels = useTranslations("portal.client.sos");
+  const [practiceDirection, setPracticeDirection] = useState("");
   const [note, setNote] = useState("");
   // Contacts never reach the seller: taken out as they are typed.
   const noteStrip = useContactStrip((v) => setNote(v.slice(0, NOTE_MAX)));
@@ -325,7 +327,7 @@ export default function PurchaseDialog({
           return;
         }
       }
-      const input = { paymentProvider: via || undefined, note, preferredChannel: channel, contactSpeed: speed, preferredTime: speed ? t(`speeds.${speed}`) : "", selectedOptionIds: price.ids, urgency: speed ? URGENCY_OF[speed] : ("" as const), attachments: files, voiceMessages: voices.map(({ fileId, seconds }) => ({ fileId, seconds })), region };
+      const input = { practiceDirection, paymentProvider: via || undefined, note, preferredChannel: channel, contactSpeed: speed, preferredTime: speed ? t(`speeds.${speed}`) : "", selectedOptionIds: price.ids, urgency: speed ? URGENCY_OF[speed] : ("" as const), attachments: files, voiceMessages: voices.map(({ fileId, seconds }) => ({ fileId, seconds })), region };
       const r = auto
         ? await requestMarketplaceMatch(service.id, input)
         : pkg
@@ -681,6 +683,13 @@ export default function PurchaseDialog({
                 {t("changeSeller")}
               </button>
             ) : null}
+            <label className="mk-in">
+              <span>{sosLabels("direction")}</span>
+              <select value={practiceDirection} onChange={e=>setPracticeDirection(e.target.value)}>
+                <option value="">—</option>
+                {["civil","economic","criminal","administrative"].map(k=><option key={k} value={k}>{sosLabels(k)}</option>)}
+              </select>
+            </label>
             <div className="mk-buy__compose">
               <label className="mk-in mk-buy__main" data-ai-target="marketplace:purchase-note" data-ai-private>
                 <span>{t("note")}</span>

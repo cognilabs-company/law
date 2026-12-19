@@ -17,6 +17,7 @@ import { useAiReveal } from "@/lib/guide/targets";
 import { initials } from "@/lib/lawyers";
 import NotificationBell from "./NotificationBell";
 import SupportMenu from "./SupportMenu";
+import WorkspaceNav from "../workspaceNav/WorkspaceNav";
 import MarketWatcher from "../marketplace/MarketWatcher";
 import SellerHeaderSlot from "./SellerHeaderSlot";
 import { listenToDesk, tellDesk } from "@/lib/deskBridge";
@@ -447,6 +448,7 @@ export default function PortalShell({
               </div>
               <div className="ptop__sp lx-top__tools">
                 <HeaderSearch role={role} pages={nav.concat(titleOnly).filter((n) => !isLocked(role, n.key, limited, actions))} label={navLabel} />
+                <WorkspaceNav variant="pill" />
                 <SupportMenu role={role} text={tx("help")} />
                 <NotificationBell role={role} />
                 <LangSelect />

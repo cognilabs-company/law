@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { isReferralShape, readReferral, referralFromUrl, validateReferral } from "@/lib/referral";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
-import { ApiError, errDetail, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
+import { ApiError, errDetail, logApiError, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import { consentsFor, currentConsents, listLegalConsents, type RegisterStartResult } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { clearPendingRegistration, savePendingRegistration } from "@/lib/consents";
@@ -37,6 +37,7 @@ import PasswordInput from "../PasswordInput";
 import ConsentChecklist from "../legal/ConsentChecklist";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import { fmtInt } from "@/lib/date";
+import { savePracticeAtSignup } from "@/components/practiceDesk/api";
 
 const ZERO_STATS: AdvocateStats = {
   totalCases: 0,
@@ -72,7 +73,7 @@ function readSavedDraft(): SavedDraft | null {
 export function clearRegDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } }
 const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const LANG_KEYS = ["uz", "ru", "en", "kaa", "tr", "ar"] as const;
-const AREA_KEYS = ["criminal", "economic", "civil", "family", "labor", "administrative", "tax", "ip", "migration", "realEstate"] as const;
+const AREA_KEYS = ["criminal", "economic", "civil", "administrative"] as const;
 // Recommended hourly range (so'm) per specialization until the catalogue provides one (T1-08).
 const PRICE_HINT: Record<string, [number, number]> = { criminalAdmin: [300000, 800000], economicCivil: [250000, 700000], both: [300000, 800000] };
 
@@ -109,6 +110,7 @@ export default function RegisterFlow() {
     funnel.current.phone = true;
     track("phone_entered");
   }, [phoneOk]);
+  const [sosEnabled, setSosEnabled] = useState(false);
   const [idx, setIdx] = useState(0);
   const [creating, setCreating] = useState(false);
   const [missing, setMissing] = useState<string[]>([]); // shown in red when a gated button is tapped
@@ -452,6 +454,15 @@ export default function RegisterFlow() {
         router.replace("/login");
         return;
       }
+      if (draft.accountType === "advocate" || draft.accountType === "lawyer") {
+        await savePracticeAtSignup(draft.accountType === "advocate" ? "advokat" : "yurist", {
+          areas: draft.profile.practiceAreas,
+          sos: sosEnabled,
+          workDays: draft.profile.workDays ?? ["mon", "tue", "wed", "thu", "fri"],
+          workFrom: draft.profile.workFrom ?? "09:00",
+          workTo: draft.profile.workTo ?? "18:00",
+        }).catch((e) => logApiError("register.practice", e));
+      }
       // One more onboarding screen (Telegram) before the portal — the account
       // now has a live session, so stop the "creating" overlay and show it.
       setCreating(false);
@@ -511,6 +522,11 @@ export default function RegisterFlow() {
         needPw();
         break;
       case "lawyerBasic":
+        if (!p.practiceAreas.some((k) => k === "civil" || k === "economic")) m.push(t("advocate.expertise.areas"));
+        needName();
+        if (!p.region) m.push(t("fields.region"));
+        needPw();
+        break;
       case "personal":
         needName();
         if (!p.region) m.push(t("fields.region"));
@@ -521,7 +537,7 @@ export default function RegisterFlow() {
         if (!p.specialization?.trim()) m.push(t("advocate.specialization"));
         break;
       case "expertise":
-        if (!p.practiceAreas.length) m.push(t("advocate.expertise.areas"));
+        if (!p.practiceAreas.some((k) => AREA_KEYS.some((field) => field === k))) m.push(t("advocate.expertise.areas"));
         if (!(p.serviceRegions ?? []).length) m.push(t("advocate.expertise.regions"));
         if (!p.languages.length) m.push(t("fields.languages"));
         break;
@@ -841,6 +857,14 @@ export default function RegisterFlow() {
                     <input type="number" min={0} value={p.experienceYears ?? ""} onChange={(e) => setProfile({ experienceYears: parseInt(e.target.value || "0", 10) || 0 })} placeholder={t("fields.experiencePh")} />
                   </div>
                 </div>
+                <div>
+                  <label>{t("advocate.expertise.areas")}</label>
+                  <ChipMulti
+                    options={(["civil", "economic"] as const).map((k) => ({ value: k, label: te(`areas.${k}`) }))}
+                    value={p.practiceAreas.filter((k) => k === "civil" || k === "economic")}
+                    onChange={(v) => setProfile({ practiceAreas: v })}
+                  />
+                </div>
                 <div className="rf__benefit">
                   <b>{t("advocate.expBenefitTitle")}</b>
                   <p>{t("lawyer.expBenefit")}</p>
@@ -967,6 +991,7 @@ export default function RegisterFlow() {
                 <div>
                   <label>{t("advocate.expertise.areas")}</label>
                   <ChipMulti options={AREA_KEYS.map((k) => ({ value: k, label: te(`areas.${k}`) }))} value={p.practiceAreas} onChange={(v) => setProfile({ practiceAreas: v })} />
+                  <label><input type="checkbox" checked={sosEnabled} onChange={(e) => setSosEnabled(e.target.checked)} /> SOS navbatchiligida shoshilinch xizmat ko‘rsataman</label>
                 </div>
                 <div>
                   <label>{t("advocate.expertise.regions")}</label>
