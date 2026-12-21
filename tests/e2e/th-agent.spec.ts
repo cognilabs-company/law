@@ -29,11 +29,12 @@ test("professional: case card follows the order, invites the client, keeps case 
   await pickOrder(page, "MP-10427");
   await expect(page.locator(".tha-case")).toContainText("Da'vo muddati");
   await expect(page.locator(".tha-case .thai-intake")).toContainText("Mijoz savollarga javob bermoqda");
-  // The professional never gets the client's phone button.
-  await expect(page.getByRole("button", { name: "Telefon orqali javob berish" })).toHaveCount(0);
+  // No telephone callback anywhere in this integration.
+  await expect(page.getByRole("button", { name: /Telefon orqali/ })).toHaveCount(0);
   await pickOrder(page, "MP-10431");
   await expect(page.locator(".tha-case")).toContainText("Ijara shartnomasidagi garov");
-  await page.getByRole("button", { name: "Mijozga taklif yuborish" }).click();
+  await page.getByRole("button", { name: "Mijozni taklif qilish" }).click();
+  await page.locator(".amodal__c").getByRole("button", { name: "Mijozni taklif qilish" }).click();
   await expect(page.locator(".tha-case .thai-intake")).toContainText("Mijoz roziligi kutilmoqda");
   expect(mock.count("POST", new RegExp(`/agent/assistant/cases/${AGENT_ORDER_2}/intake$`))).toBe(1);
   expect(mock.refused).toEqual([]);
@@ -161,7 +162,7 @@ test("professional: the pilot gate closes only the agent", async ({ page }) => {
   await expect(page.getByRole("navigation").getByRole("link", { name: "Mening ishlarim" })).toBeVisible();
 });
 
-test("client: consents, answers, and asks for one phone call that is not repeated", async ({ page }) => {
+test("client: consents and answers in text; there is no telephone callback", async ({ page }) => {
   let state = agentIntake("o-1", { state: "pending", revision: 1, answers: [], question: "" }) as Record<string, unknown>;
   const posts: Record<string, unknown>[] = [];
   const mock = await open(page, CLIENT_M, {
@@ -170,36 +171,29 @@ test("client: consents, answers, and asks for one phone call that is not repeate
     "/agent/assistant/intake/o-1": () => state,
     "POST /agent/assistant/intake/o-1": (b: Record<string, unknown>) => {
       posts.push(b);
-      state = b.action === "consent" ? agentIntake("o-1", { revision: 2, answers: [] }) : agentIntake("o-1", { revision: 3 });
-      return state;
-    },
-    "POST /agent/assistant/intake/o-1/call": (b: Record<string, unknown>) => {
-      posts.push(b);
-      state = agentIntake("o-1", { revision: 4, call_state: "queued" });
+      state = b.action === "consent" ? agentIntake("o-1", { revision: 2, answers: [] }) : agentIntake("o-1", { revision: 3, state: "processing", question: "" });
       return state;
     },
   }, "/uz/portal/client/cases");
   const panel = page.locator(".thai-intake");
   await expect(panel).toContainText("Bu TH AI Agent", { timeout: 30000 });
+  await expect(panel).toContainText("matn bilan javob berasiz");
   // The second order is awaiting payment: no interview there.
   await expect(panel).toHaveCount(1);
   await panel.getByRole("button", { name: "Roziman, boshlash" }).click();
   await expect(panel).toContainText("qachon va qanday shaklda");
+  await expect(panel.getByRole("button", { name: /Telefon/ })).toHaveCount(0);
   await panel.getByRole("textbox").fill("Noyabr oxirida, og'zaki aytishdi.");
-  // Typed text blocks the call so an answer is never lost.
-  await expect(panel.getByRole("button", { name: "Telefon orqali javob berish" })).toBeDisabled();
   await panel.getByRole("button", { name: "Javobni yuborish" }).click();
-  await expect.poll(() => posts.length).toBe(2);
-  await panel.getByRole("button", { name: "Telefon orqali javob berish" }).click();
-  await expect(page.locator(".amodal__c")).toContainText("og'zaki roziligingizni");
-  await page.getByRole("button", { name: "Roziman, qo'ng'iroq qiling" }).click();
-  await expect(panel).toContainText("Qo'ng'iroq navbatga qo'yildi");
-  await expect(panel.getByRole("button", { name: "Telefon orqali javob berish" })).toHaveCount(0);
-  expect(posts).toEqual([{ action: "consent", revision: 1 }, { action: "reply", revision: 2, text: "Noyabr oxirida, og'zaki aytishdi." }, { revision: 3, consent: true }]);
-  // Queued: the state is read again after ~6 s, never posted again.
+  // Processing: no new automated answer, the human option stays.
+  await expect(panel).toContainText("Keyingi savol tayyorlanmoqda");
+  await expect(panel.getByRole("textbox")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Mutaxassis bilan gaplashish" })).toBeVisible();
+  expect(posts).toEqual([{ action: "consent", revision: 1 }, { action: "reply", revision: 2, text: "Noyabr oxirida, og'zaki aytishdi." }]);
+  // Processing is re-read after ~6 s, never posted again; no /call ever.
   const reads = mock.count("GET", /\/agent\/assistant\/intake\/o-1$/);
   await expect.poll(() => mock.count("GET", /\/agent\/assistant\/intake\/o-1$/), { timeout: 15000 }).toBeGreaterThan(reads);
-  expect(mock.count("POST", /\/call$/)).toBe(1);
+  expect(mock.count("POST", /\/call$/)).toBe(0);
 });
 
 test("admin: the usage report shows minutes per professional-day and keeps unknown baselines apart", async ({ page }) => {

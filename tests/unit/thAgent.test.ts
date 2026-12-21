@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { http, setRefreshHandler, ApiError } from "@/lib/http";
-import { safeDestination, intakeEligible, intakePhone, agentMinutes, unchangedShare, linesOf, profileBody, errKey, dueIso, type Profile } from "@/components/thAgent/model";
+import { safeDestination, intakeEligible, agentMinutes, unchangedShare, linesOf, profileBody, errKey, dueIso, type Profile } from "@/components/thAgent/model";
 
 // TH AI Agent (contract 2026-12-21). Partly the backend developer's own
 // checks from feat/th-agent-1221, kept as they were.
@@ -39,25 +39,6 @@ describe("TH AI Agent intake", () => {
   });
   it.each(["cancelled", "completed", "pending_payment", "new", ""])("hides %s", (status) => {
     expect(intakeEligible("order", status)).toBe(false);
-  });
-});
-
-describe("TH AI Agent phone intake", () => {
-  const item = { state: "active", can_request_call: true };
-  it("offers a call only to the eligible client", () => {
-    expect(intakePhone(false, item).allowed).toBe(true);
-    expect(intakePhone(true, item).allowed).toBe(false);
-    expect(intakePhone(false, { state: "active" }).allowed).toBe(false);
-    expect(intakePhone(false, { ...item, can_request_call: false }).allowed).toBe(false);
-  });
-  it.each(["queued", "calling"])("polls without a second request when %s", (call_state) => {
-    expect(intakePhone(false, { ...item, call_state })).toEqual({ allowed: false, busy: true });
-  });
-  it.each(["completed", "failed", "cancelled", ""])("stops polling when %s", (call_state) => {
-    expect(intakePhone(false, { ...item, call_state }).busy).toBe(false);
-  });
-  it.each(["pending", "human", "declined", "completed", "unavailable"])("blocks %s", (state) => {
-    expect(intakePhone(false, { ...item, state }).allowed).toBe(false);
   });
 });
 

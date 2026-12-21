@@ -126,5 +126,52 @@ export function agentRoutes(): Routes {
     "/agent/reminders": agentReminders(),
     "/agent/ui/contract": { screens: [{ key: "advocate.dashboard" }, { key: "advocate.cases" }, { key: "advocate.clients" }] },
     "/agent/assistant/usage": agentUsage(),
+    "/agent/assistant/interviews": { items: [] },
   };
 }
+
+// Interview follow-up (contract 2026-12-21 "Web implementation guide"):
+// the professional's open interviews, a legal draft under review, a private
+// contact request and the client's in-app ring. Unix seconds in app_call.
+const unix = (secsAhead: number) => Math.floor(Date.now() / 1000) + secsAhead;
+
+export const interviewInbox = () => ({
+  items: [
+    { order_id: AGENT_ORDER_2, revision: 1, state: "requested", kind: "contact", app_call: null },
+    { order_id: AGENT_ORDER, revision: 6, state: "review", kind: "legal", app_call: null },
+  ],
+});
+
+export const proReview = (order = AGENT_ORDER, over: Record<string, unknown> = {}) => ({
+  order_id: order,
+  state: "review",
+  revision: 6,
+  kind: "legal",
+  room_id: "room-77",
+  question: "Ish beruvchi sizni qachon va qanday shaklda ishdan bo'shatdi?",
+  client_question: "Ish beruvchi menga oxirgi ikki oylik maoshni to'lamasa, uni sudga berishim mumkinmi?",
+  draft: "Ha, mumkin. Avval ish beruvchiga yozma talabnoma yuborasiz, 10 kun ichida javob bo'lmasa, fuqarolik ishlari bo'yicha sudga da'vo arizasi beriladi. Hujjatlaringizni tekshirib, aniq yo'lni aytaman.",
+  summary: "Mijoz 2023-yildan omborchi bo'lib ishlagan, ogohlantirishsiz bo'shatilgan.",
+  disclosure: "",
+  answers: [{ question: "Qaysi tashkilotda ishlagansiz?", text: "«Ipak yo'li» MChJ, omborchi lavozimida." }],
+  messages: [],
+  app_call: null,
+  ...over,
+});
+
+export const proRequested = (order = AGENT_ORDER_2) => ({
+  order_id: order, state: "requested", revision: 1, kind: "contact", question: "", disclosure: "", answers: [], messages: [], app_call: null,
+});
+
+export const clientRinging = (order = "o-1", over: Record<string, unknown> = {}) => ({
+  order_id: order,
+  state: "active",
+  revision: 9,
+  disclosure: "Bu TH AI Agent. U advokatingiz uchun qisqa savollar beradi. Javoblaringiz faqat shu ish bo'yicha advokatingizga yuboriladi.",
+  question: "Ish beruvchi sizni qachon va qanday shaklda ishdan bo'shatdi?",
+  last_reply: "Hujjatlarni keyinroq ham yuborishingiz mumkin. Hozir bitta savolga javob bering.",
+  answers: [{ question: "Qaysi tashkilotda ishlagansiz?", text: "«Ipak yo'li» MChJ, omborchi lavozimida." }],
+  messages: [],
+  app_call: { id: "call-1", state: "ringing", expires_at: unix(40), joined: false },
+  ...over,
+});
