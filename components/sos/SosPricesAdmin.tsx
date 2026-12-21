@@ -4,9 +4,8 @@ import "./wsos.css";
 import "@/components/portal/dash/dash1920.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Clock, FileText, Gavel, Timer } from "lucide-react";
+import { CloudOff, FileText, Gavel, Lock, RotateCcw, Siren, Timer } from "lucide-react";
 import { isAborted, logApiError } from "@/lib/http";
-import { fmtUzs } from "@/lib/money";
 import { notify } from "@/lib/toast";
 import {
   attendancePriceIssue,
@@ -23,13 +22,15 @@ import {
   type VisitOption,
 } from "@/lib/services/workspaceSos";
 import { faultText, minutesText, sum } from "./format";
+import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
 const num = (v: string): number | null => (v.trim() === "" || !/^\d+$/.test(v.trim()) ? null : Number(v.trim()));
 const str = (n: number | null) => (n === null ? "" : String(n));
+const digits = (v: string) => v.replace(/[^\d]/g, "");
 
 // §6 "SOS configuration" for staff with workspace.sos_prices: the urgent
 // document prices and preparation minutes, the advocate's response window
-// in seconds, and per practice area the consultation fee and minutes, the
+// in seconds, and per case category the consultation fee and minutes, the
 // visit reservation and the three visit options. Each editor sends its own
 // revision; a 409 shows the old and the new value and loads the new one.
 // A live preview shows what the client will see; an entry off sale reads
@@ -39,7 +40,7 @@ export default function SosPricesAdmin() {
   const [docs, setDocs] = useState<DocOffer[] | null>(null);
   const [timeout, setTimeoutVal] = useState<{ seconds: number; revision: number } | null>(null);
   const [att, setAtt] = useState<AttendanceOffer[] | null>(null);
-  const [rawAtt, setRawAtt] = useState<Record<string, { enabled: boolean; fee: number | null; minutes: number | null; holdMinutes: number | null; options: VisitOption[]; revision: number }>>({});
+  const [rawAtt, setRawAtt] = useState<Record<string, RawAtt>>({});
   const [state, setState] = useState<"loading" | "ready" | "denied" | "failed">("loading");
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -61,22 +62,60 @@ export default function SosPricesAdmin() {
     void Promise.resolve().then(() => load(ctl.signal));
     return () => ctl.abort();
   }, [load]);
+  const [retrying, setRetrying] = useState(false);
+  async function retry() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await load();
+    } finally {
+      setRetrying(false);
+    }
+  }
 
-  if (state === "loading") return <div className="wsx-admin"><p className="wsx-note">{t("common.loading")}</p></div>;
-  if (state === "denied") return <div className="wsx-admin"><p className="wsx-warn" role="alert">{t("admin.denied")}</p></div>;
+  // The page's own head, as the other admin pages open: icon, title, lead.
+  const head = (
+    <header className="wsx-ahead">
+      <span className="wsx-ahead__ic" aria-hidden><Siren /></span>
+      <div className="wsx-ahead__m">
+        <h2 className="wsx-ahead__t">{t("admin.title")}</h2>
+        <p className="wsx-lead">{t("admin.lead")}</p>
+      </div>
+    </header>
+  );
+
+  if (state === "loading")
+    return (
+      <div className="wsx-admin" aria-busy="true">
+        {head}
+        <WsxSkeleton label={t("common.loading")} rows={3} />
+      </div>
+    );
+  if (state === "denied")
+    return (
+      <div className="wsx-admin">
+        {head}
+        <WsxEmpty icon={<Lock />} tone="warn" title={t("admin.deniedTitle")} text={t("admin.denied")} aiId="admin.sos-prices.denied" />
+      </div>
+    );
   if (state === "failed")
     return (
       <div className="wsx-admin">
-        <p className="wsx-err" role="alert">{t("common.unavailable")}</p>
-        <button type="button" className="btn btn--line btn--sm wsx-self" onClick={() => void load()}>{t("common.retry")}</button>
+        {head}
+        <WsxEmpty icon={<CloudOff />} tone="err" title={t("admin.failTitle")} text={t("admin.failText")} aiId="admin.sos-prices.failed">
+          <button type="button" className="btn btn--line btn--sm" onClick={retry} disabled={retrying} data-ai-id="admin.sos-prices.retry">
+            <RotateCcw className={retrying ? "wsx-spin" : undefined} />
+            {t("common.retry")}
+          </button>
+        </WsxEmpty>
       </div>
     );
 
   return (
     <div className="wsx-admin" data-ai-id="admin.sos-prices">
-      <p className="wsx-lead">{t("admin.lead")}</p>
+      {head}
 
-      <section className="lx-card wsx-asec" aria-labelledby="wsx-a-docs">
+      <section className="wsx-asec" aria-labelledby="wsx-a-docs">
         <div className="wsx-asec__h">
           <span className="wsx-duty__ic" aria-hidden><FileText /></span>
           <div>
@@ -100,7 +139,7 @@ export default function SosPricesAdmin() {
 
       <TimeoutCard value={timeout} onSaved={load} />
 
-      <section className="lx-card wsx-asec" aria-labelledby="wsx-a-att">
+      <section className="wsx-asec" aria-labelledby="wsx-a-att">
         <div className="wsx-asec__h">
           <span className="wsx-duty__ic" aria-hidden><Gavel /></span>
           <div>
@@ -161,8 +200,19 @@ function DocRow({ d, onSaved }: { d: DocOffer; onSaved: () => Promise<void> }) {
       <span role="cell" className="wsx-arow__name">{d.title || d.code}</span>
       {edit ? (
         <>
-          <span role="cell"><input className="wsx-input wsx-input--num" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ""))} aria-label={t("admin.colPrice")} aria-invalid={issue === "price"} disabled={busy} /></span>
-          <span role="cell"><input className="wsx-input wsx-input--num" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/[^\d]/g, ""))} aria-label={t("admin.colMinutes")} aria-invalid={issue === "minutes"} disabled={busy} /></span>
+          {/* The column heads name these on a wide screen; a narrow one shows the names over the boxes. */}
+          <span role="cell">
+            <label className="wsx-arow__f">
+              <span className="wsx-arow__lbl" aria-hidden>{t("admin.colPrice")}</span>
+              <input className="wsx-input wsx-input--num" inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value))} aria-label={t("admin.colPrice")} aria-invalid={issue === "price"} disabled={busy} />
+            </label>
+          </span>
+          <span role="cell">
+            <label className="wsx-arow__f">
+              <span className="wsx-arow__lbl" aria-hidden>{t("admin.colMinutes")}</span>
+              <input className="wsx-input wsx-input--num" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(digits(e.target.value))} aria-label={t("admin.colMinutes")} aria-invalid={issue === "minutes"} disabled={busy} />
+            </label>
+          </span>
           <span role="cell">
             <button type="button" role="switch" aria-checked={enabled} className="wsx-switch wsx-switch--mini" onClick={() => setEnabled(!enabled)} disabled={busy} aria-label={t("admin.colSale")}>
               <span className="wsx-switch__sw" aria-hidden />
@@ -175,8 +225,8 @@ function DocRow({ d, onSaved }: { d: DocOffer; onSaved: () => Promise<void> }) {
           </span>
           {issue ? <span className="wsx-err wsx-arow__full" role="alert">{t(`admin.issue.${issue}`)}</span> : null}
           <span className="wsx-arow__full wsx-preview">
-            <b>{t("admin.preview")}:</b>{" "}
-            {enabled && !issue ? `${d.title} — ${sum(t, v.price)} · ${t("doc.prep", { time: minutesText(t, v.minutes) })}` : t("admin.previewOff")}
+            <b>{t("admin.preview")}:</b>
+            <span>{enabled && !issue ? `${d.title} — ${sum(t, v.price)} · ${t("doc.prep", { time: minutesText(t, v.minutes) })}` : t("admin.previewOff")}</span>
           </span>
         </>
       ) : (
@@ -199,6 +249,7 @@ function TimeoutCard({ value, onSaved }: { value: { seconds: number; revision: n
   const [sec, setSec] = useState(value ? String(value.seconds) : "");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const lock = useRef(false);
   // A new server value (after a save or a reload) replaces the field.
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
@@ -209,7 +260,8 @@ function TimeoutCard({ value, onSaved }: { value: { seconds: number; revision: n
   const n = num(sec);
   const bad = n === null || n < OFFER_SECONDS.min || n > OFFER_SECONDS.max;
   async function save() {
-    if (bad || busy || !value || n === null) return;
+    if (bad || lock.current || !value || n === null) return;
+    lock.current = true;
     setBusy(true);
     setNote("");
     try {
@@ -223,11 +275,12 @@ function TimeoutCard({ value, onSaved }: { value: { seconds: number; revision: n
         await onSaved();
       } else setNote(faultText(t, e));
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
   return (
-    <section className="lx-card wsx-asec" aria-labelledby="wsx-a-to">
+    <section className="wsx-asec" aria-labelledby="wsx-a-to">
       <div className="wsx-asec__h">
         <span className="wsx-duty__ic" aria-hidden><Timer /></span>
         <div>
@@ -237,8 +290,8 @@ function TimeoutCard({ value, onSaved }: { value: { seconds: number; revision: n
       </div>
       <div className="wsx-atimeout">
         <label className="wsx-field">
-          <span className="wsx-field__l">{t("admin.seconds")}</span>
-          <input className="wsx-input wsx-input--num" inputMode="numeric" value={sec} onChange={(e) => setSec(e.target.value.replace(/[^\d]/g, ""))} aria-invalid={bad} disabled={busy} data-ai-id="admin.sos-prices.timeout" />
+          <span className="wsx-field__l">{t("admin.secondsLabel")}</span>
+          <input className="wsx-input wsx-input--num" inputMode="numeric" value={sec} onChange={(e) => setSec(digits(e.target.value))} aria-invalid={bad} disabled={busy} data-ai-id="admin.sos-prices.timeout" />
         </label>
         <button type="button" className="btn btn--pri" onClick={save} disabled={busy || bad || n === value.seconds}>{busy ? t("common.saving") : t("common.save")}</button>
       </div>
@@ -255,12 +308,14 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
   const [f, setF] = useState(init);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const lock = useRef(false);
   const v = { enabled: f.enabled, fee: num(f.fee), minutes: num(f.minutes), holdMinutes: num(f.hold), options: f.options.map((o) => ({ label: o.label, price: num(o.price) })) };
   const issue = attendancePriceIssue(v);
   const dirty = JSON.stringify(f) !== JSON.stringify(init());
   const issueKey = issue === "minutes" ? "consult" : issue;
   async function save() {
-    if (issue || busy) return;
+    if (issue || lock.current) return;
+    lock.current = true;
     setBusy(true);
     setNote("");
     try {
@@ -277,47 +332,54 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
     } catch (e) {
       if (faultOf(e) === "conflict") {
         const fresh = await getAttendance().then((x) => x.catalog.find((k) => k.direction === c.direction), () => undefined);
-        const line = (fee: number | null, min: number | null, opts: VisitOption[]) => `${t("att.fee", { price: sum(t, fee), min: minutesText(t, min) })} · ${opts.map((o) => fmtUzs(o.price ?? 0)).join(" / ")}`;
+        const line = (fee: number | null, min: number | null, opts: VisitOption[]) => `${t("att.fee", { price: sum(t, fee), min: minutesText(t, min) })} · ${opts.map((o) => sum(t, o.price)).join(" / ")}`;
         setNote(t("admin.conflict", { old: line(raw.fee, raw.minutes, raw.options), new: fresh ? line(fresh.fee, fresh.minutes, fresh.options) : "—" }));
         await onSaved();
       } else setNote(faultText(t, e));
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
   const setOpt = (i: number, patch: Partial<{ label: string; price: string }>) => setF((cur) => ({ ...cur, options: cur.options.map((o, k) => (k === i ? { ...o, ...patch } : o)) }));
+  const ids = `wsx-adir-${c.direction}`;
   return (
     <div className="wsx-adir" data-direction={c.direction}>
       <div className="wsx-adir__h">
-        <b>{t(`dir.${c.direction}`)}</b>
-        <button type="button" role="switch" aria-checked={f.enabled} className="wsx-switch wsx-switch--mini" onClick={() => setF((cur) => ({ ...cur, enabled: !cur.enabled }))} disabled={busy}>
+        <b id={`${ids}-h`}>{t(`dir.${c.direction}`)}</b>
+        <button type="button" role="switch" aria-checked={f.enabled} aria-describedby={`${ids}-h`} className="wsx-switch wsx-switch--mini" onClick={() => setF((cur) => ({ ...cur, enabled: !cur.enabled }))} disabled={busy}>
           <span className="wsx-switch__sw" aria-hidden />
           <span className="wsx-switch__t">{f.enabled ? t("admin.onSale") : t("admin.offSale")}</span>
         </button>
       </div>
       <div className="wsx-adir__nums">
-        <label className="wsx-field"><span className="wsx-field__l">{t("admin.fee")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.fee} onChange={(e) => setF((cur) => ({ ...cur, fee: e.target.value.replace(/[^\d]/g, "") }))} disabled={busy} aria-invalid={issue === "fee"} /></label>
-        <label className="wsx-field"><span className="wsx-field__l">{t("admin.consultMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.minutes} onChange={(e) => setF((cur) => ({ ...cur, minutes: e.target.value.replace(/[^\d]/g, "") }))} disabled={busy} aria-invalid={issue === "minutes"} /></label>
-        <label className="wsx-field"><span className="wsx-field__l">{t("admin.holdMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.hold} onChange={(e) => setF((cur) => ({ ...cur, hold: e.target.value.replace(/[^\d]/g, "") }))} disabled={busy} aria-invalid={issue === "hold"} /></label>
+        <label className="wsx-field"><span className="wsx-field__l">{t("admin.fee")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.fee} onChange={(e) => setF((cur) => ({ ...cur, fee: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "fee"} /></label>
+        <label className="wsx-field"><span className="wsx-field__l">{t("admin.consultMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.minutes} onChange={(e) => setF((cur) => ({ ...cur, minutes: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "minutes"} /></label>
+        <label className="wsx-field"><span className="wsx-field__l">{t("admin.holdMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.hold} onChange={(e) => setF((cur) => ({ ...cur, hold: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "hold"} /></label>
       </div>
-      <div className="wsx-adir__opts">
-        {f.options.map((o, i) => (
-          <fieldset key={i} className="wsx-adir__opt">
-            <legend>{t("admin.option", { n: i + 1 })}</legend>
-            <label className="wsx-field"><span className="wsx-field__l">{t("admin.optLabel")}</span><input className="wsx-input" value={o.label} maxLength={120} onChange={(e) => setOpt(i, { label: e.target.value })} disabled={busy} /></label>
-            <label className="wsx-field"><span className="wsx-field__l">{t("admin.optPrice")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={o.price} onChange={(e) => setOpt(i, { price: e.target.value.replace(/[^\d]/g, "") })} disabled={busy} /></label>
-          </fieldset>
-        ))}
-      </div>
+      <fieldset className="wsx-adir__opts">
+        <legend>{t("att.options")}</legend>
+        {f.options.map((o, i) => {
+          const n = t("admin.option", { n: i + 1 });
+          return (
+            <div key={i} className="wsx-adir__opt">
+              <span className="wsx-adir__n" aria-hidden>{i + 1}</span>
+              <input className="wsx-input" value={o.label} maxLength={120} onChange={(e) => setOpt(i, { label: e.target.value })} disabled={busy} placeholder={t("admin.optLabel")} aria-label={`${n}: ${t("admin.optLabel")}`} aria-invalid={issue === "options" && !o.label.trim()} />
+              <input className="wsx-input wsx-input--num" inputMode="numeric" value={o.price} onChange={(e) => setOpt(i, { price: digits(e.target.value) })} disabled={busy} placeholder={t("admin.optPrice")} aria-label={`${n}: ${t("admin.optPrice")}`} aria-invalid={issue === "options" && !(num(o.price) ?? 0)} />
+            </div>
+          );
+        })}
+      </fieldset>
       <div className="wsx-preview">
-        <b>{t("admin.preview")}:</b>{" "}
+        <b>{t("admin.preview")}:</b>
         {f.enabled && !issue ? (
           <>
-            {t("att.fee", { price: sum(t, v.fee), min: minutesText(t, v.minutes) })} · <Clock aria-hidden className="wsx-ic-inline" /> {minutesText(t, v.holdMinutes)} ·{" "}
-            {v.options.map((o) => `${o.label.trim()} — ${fmtUzs(o.price ?? 0)}`).join(" / ")}
+            <span>{t("att.fee", { price: sum(t, v.fee), min: minutesText(t, v.minutes) })}</span>
+            <span>{t("admin.previewVisit", { list: v.options.map((o) => `${o.label.trim()} — ${sum(t, o.price)}`).join(" · ") })}</span>
+            <span>{t("admin.previewHold", { t: minutesText(t, v.holdMinutes) })}</span>
           </>
         ) : (
-          t("admin.previewOff")
+          <span>{t("admin.previewOff")}</span>
         )}
       </div>
       {issue && issueKey ? <span className="wsx-err" role="alert">{t(`admin.issue.${issueKey}`)}</span> : null}

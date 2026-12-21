@@ -28,6 +28,7 @@ import {
   NavMarketplace,
   NavServices,
   NavPlans,
+  NavSos,
   NavTemplates,
   NavAds,
   NavStudio,
@@ -130,7 +131,7 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin/tariffs", key: "plans", Icon: NavPlans, perm: "subscriptions.manage" },
       { href: "/admin/templates", key: "templates", Icon: NavTemplates, perm: "templates.manage" },
       // SOS prices and timings (contract 2026-12-21 §6).
-      { href: "/admin/sos-settings", key: "sosSettings", Icon: NavPlans, perm: "workspace.sos_prices" },
+      { href: "/admin/sos-settings", key: "sosSettings", Icon: NavSos, perm: "workspace.sos_prices" },
       // S14: one "documents" entry; the settings are a tab of the templates page.
       { href: "/admin/document-settings", key: "documentSettings", Icon: NavTemplates, perm: "templates.manage", hidden: true },
       { href: "/admin/document-templates", key: "templateEditor", Icon: NavTemplates, perm: "templates.manage", hidden: true },

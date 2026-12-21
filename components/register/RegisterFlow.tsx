@@ -33,6 +33,7 @@ import AccountTypeCards from "./AccountTypeCards";
 import PhotoUpload from "./PhotoUpload";
 import ProfilePreview from "./ProfilePreview";
 import ChipMulti from "./ChipMulti";
+import CheckBox from "../CheckBox";
 import { directionsFor } from "@/lib/services/workspaceSos";
 import PasswordInput from "../PasswordInput";
 import ConsentChecklist from "../legal/ConsentChecklist";
@@ -979,9 +980,11 @@ export default function RegisterFlow() {
                   <ChipMulti options={directionsFor("advocate").map((k) => ({ value: k, label: tw(`dir.${k}`) }))} value={p.directions ?? []} onChange={(v) => setProfile({ directions: v })} />
                   <p className="rf__hint">{tw("pro.areasLead")}</p>
                 </div>
-                <div data-ai-id="register.sos">
-                  <ChipMulti options={[{ value: "sos", label: tw("pro.sos") }]} value={p.sos ? ["sos"] : []} onChange={(v) => setProfile({ sos: v.includes("sos") })} />
-                  <p className="rf__hint">{tw("reg.sosHint")}</p>
+                {/* Taking SOS work is a yes/no choice, so a checkbox, not a lone chip. */}
+                <div className="cbxcard" data-ai-id="register.sos">
+                  <CheckBox checked={!!p.sos} onChange={(on) => setProfile({ sos: on })} hint={tw("reg.sosHint")}>
+                    {tw("pro.sos")}
+                  </CheckBox>
                 </div>
                 <div>
                   <label>{t("advocate.expertise.areas")}</label>

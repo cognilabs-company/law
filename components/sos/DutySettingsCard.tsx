@@ -3,7 +3,7 @@
 import "./wsos.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, CloudOff, Plus, RotateCcw, Trash2 } from "lucide-react";
 import TimePicker from "@/components/TimePicker";
 import { shortDateTime } from "@/lib/date";
 import { isAborted, isRouteMissing, logApiError } from "@/lib/http";
@@ -23,6 +23,7 @@ import {
   type Shift,
 } from "@/lib/services/workspaceSos";
 import { faultText } from "./format";
+import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 const editOf = (p: Practice): PracticeEdit => ({ directions: p.directions, specialties: p.specialties, sos: p.sos, onDuty: p.onDuty, ordinaryDuringSos: p.ordinaryDuringSos, schedule: p.schedule });
@@ -86,14 +87,34 @@ export default function DutySettingsCard({ role }: { role: ProRole }) {
   const issues = useMemo(() => (edit ? edit.schedule.map(shiftIssue) : []), [edit]);
   const noArea = !!edit && edit.directions.length === 0;
 
-  if (state === "loading") return <section className="lx-card wsx-duty" id="duty" aria-busy="true"><p className="wsx-note">{t("common.loading")}</p></section>;
+  const head = (
+    <div className="wsx-duty__head">
+      <span className="wsx-duty__ic" aria-hidden><CalendarClock /></span>
+      <div className="wsx-duty__hm">
+        <h3 className="cx-h3" id="wsx-duty-h">{t("pro.title")}</h3>
+        <p className="wsx-lead">{t("pro.lead")}</p>
+      </div>
+    </div>
+  );
+  if (state === "loading") {
+    return (
+      <section className="lx-card wsx-duty" id="duty" aria-labelledby="wsx-duty-h" data-ai-id="profile.duty">
+        {head}
+        <WsxSkeleton label={t("common.loading")} />
+      </section>
+    );
+  }
   if (state === "missing") return null;
   if (state === "failed" || !p || !edit) {
     return (
-      <section className="lx-card wsx-duty" id="duty">
-        <h3 className="cx-h3">{t("pro.title")}</h3>
-        <p className="wsx-err" role="alert">{t("pro.loadFail")}</p>
-        <button type="button" className="btn btn--line btn--sm wsx-self" onClick={() => void load()}>{t("common.retry")}</button>
+      <section className="lx-card wsx-duty" id="duty" aria-labelledby="wsx-duty-h" data-ai-id="profile.duty">
+        {head}
+        <WsxEmpty icon={<CloudOff />} tone="err" title={t("pro.loadFail")} text={t("common.retryHint")}>
+          <button type="button" className="btn btn--line btn--sm" onClick={() => void load()} data-ai-id="profile.duty.retry">
+            <RotateCcw />
+            {t("common.retry")}
+          </button>
+        </WsxEmpty>
       </section>
     );
   }
@@ -189,12 +210,15 @@ export default function DutySettingsCard({ role }: { role: ProRole }) {
                 <span className="wsx-field__l">{t("pro.to")}</span>
                 <TimePicker value={s.end} onChange={(v) => setShift(i, { end: v })} placeholder="06:00" ariaLabel={t("pro.to")} disabled={busy} />
               </label>
-              <button type="button" className="btn btn--line btn--sm wsx-shift__rm" onClick={() => set({ schedule: edit.schedule.filter((_, k) => k !== i) })} disabled={busy} aria-label={t("pro.removeShift")} title={t("pro.removeShift")}>
-                <Trash2 />
+            </div>
+            {tried && issues[i] ? <span className="wsx-err" role="alert">{t(`pro.issue.${issues[i]}`)}</span> : null}
+            <div className="wsx-shift__foot">
+              {!issues[i] && isOvernight(s) ? <span className="wsx-note">{t("pro.overnight", { end: s.end })}</span> : null}
+              <button type="button" className="btn btn--line btn--sm wsx-btn-quiet wsx-shift__rm" onClick={() => set({ schedule: edit.schedule.filter((_, k) => k !== i) })} disabled={busy} data-ai-id="profile.duty.remove-shift">
+                <Trash2 aria-hidden />
+                {t("pro.removeShift")}
               </button>
             </div>
-            {!issues[i] && isOvernight(s) ? <span className="wsx-note">{t("pro.overnight", { end: s.end })}</span> : null}
-            {tried && issues[i] ? <span className="wsx-err" role="alert">{t(`pro.issue.${issues[i]}`)}</span> : null}
           </div>
         ))}
         <button type="button" className="btn btn--line btn--sm wsx-self" onClick={() => set({ schedule: [...edit.schedule, { days: [1, 2, 3, 4, 5], start: "09:00", end: "18:00" }] })} disabled={busy} data-ai-id="profile.duty.add-shift">

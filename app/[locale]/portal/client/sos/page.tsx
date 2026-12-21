@@ -4,7 +4,7 @@ import "@/components/portal/sosIntake1920.css";
 import "@/components/sos/wsos.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, CircleCheck, FileText, Gavel, Headset, MessageSquareText, Phone, RotateCcw, Siren, Zap } from "lucide-react";
+import { Check, CircleCheck, FileText, Gavel, Headset, MessageSquareText, PencilLine, Phone, RotateCcw, Siren, TriangleAlert, Zap } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createSosRequest, getClientProfile, type SosRequest, type SosUsage } from "@/lib/services/backend";
 import { ApiError, isAborted, logApiError } from "@/lib/http";
@@ -30,6 +30,7 @@ import ConsentCards, { useConsents } from "@/components/sos/ConsentCards";
 import UrgentDocOrder from "@/components/sos/UrgentDocOrder";
 import AttendanceStart from "@/components/sos/AttendanceStart";
 import { forgetCase, pendingCase } from "@/components/sos/pending";
+import { WsxSkeleton } from "@/components/sos/WsxState";
 
 // The six situations, each with its black line drawing (public/img/sos), shown
 // in a white circle as the dashboard shows its service pictures.
@@ -276,7 +277,11 @@ export default function ClientSos() {
 
       {stage === "sent" || stage === "failed" ? (
         <div className="sos2__panel lx-card sosi-state" role={stage === "failed" ? "alert" : "status"} data-ai-id={`sos.operator.${stage}`}>
-          {stage === "sent" ? <span className="sos2__ok sosi-state__ok"><CircleCheck /></span> : null}
+          {stage === "sent" ? (
+            <span className="sos2__ok sosi-state__ok"><CircleCheck /></span>
+          ) : (
+            <span className="sos2__ok sosi-state__ok wsx-state-err" aria-hidden><TriangleAlert /></span>
+          )}
           <b className="sosi-state__t">{stage === "sent" ? tw("op.sentTitle") : tw("op.failTitle")}</b>
           <span className="sos2__psub sosi-state__s">{stage === "sent" ? tw("op.sentSub") : tw("op.failSub")}</span>
           {stage === "sent" ? <span className="sosi-state__s wsx-note">{tw("op.notCall")}</span> : null}
@@ -293,8 +298,10 @@ export default function ClientSos() {
               {tw("common.retry")}
             </button>
           ) : null}
-          <button className="btn btn--line sosi-state__btn" type="button" onClick={() => setStage("idle")}>
-            {t("again")}
+          {/* Back to the form; the situation and the text stay as typed. */}
+          <button className="btn btn--line sosi-state__btn" type="button" onClick={() => setStage("idle")} data-ai-id={`sos.operator.${stage === "failed" ? "edit" : "again"}`}>
+            {stage === "failed" ? <PencilLine /> : null}
+            {stage === "failed" ? tw("op.edit") : t("again")}
           </button>
         </div>
       ) : null}
@@ -372,7 +379,9 @@ export default function ClientSos() {
             {flow === "operator" ? operatorForm : null}
             {flow === "document" ? (
               docs.state === "loading" ? (
-                <div className="lx-card wsx-flow wsx-flow--loading" aria-busy="true">{tw("common.loading")}</div>
+                <div className="lx-card wsx-flow">
+                  <WsxSkeleton label={tw("common.loading")} />
+                </div>
               ) : (
                 <UrgentDocOrder
                   catalog={docs.data?.catalog ?? []}
@@ -384,7 +393,9 @@ export default function ClientSos() {
             ) : null}
             {flow === "attendance" ? (
               att.state === "loading" ? (
-                <div className="lx-card wsx-flow wsx-flow--loading" aria-busy="true">{tw("common.loading")}</div>
+                <div className="lx-card wsx-flow">
+                  <WsxSkeleton label={tw("common.loading")} />
+                </div>
               ) : (
                 <AttendanceStart
                   catalog={att.data?.catalog ?? []}

@@ -4,7 +4,7 @@ import "./wsos.css";
 import "@/components/portal/dash/dash1920.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, Clock, FileText, Gavel, MapPin, MessageSquareText, RefreshCw } from "lucide-react";
+import { CalendarClock, ChevronDown, Clock, FileText, Gavel, Info, MapPin, MessageSquareText, RefreshCw, Siren } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { shortDateTime } from "@/lib/date";
@@ -31,6 +31,7 @@ import {
 import OfferActions, { SOS_CHANGED } from "./OfferActions";
 import { faultText } from "./format";
 import { useNow } from "./useNow";
+import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
 const KNOWN = ["payment_pending", "ready_for_assignment", "lawyer_offered", "consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived", "completed", "review_required", "expired", "cancelled"];
 const statusKey = (s: string) => (KNOWN.includes(s) ? s : s === "canceled" ? "cancelled" : "other");
@@ -112,24 +113,29 @@ export default function SosWorkPanel() {
             title={t("common.refresh")}
             disabled={busy}
             onClick={async () => {
+              if (busy) return;
               setBusy(true);
-              await load();
-              setBusy(false);
+              try {
+                await load();
+              } finally {
+                setBusy(false);
+              }
             }}
+            data-ai-id="sos.work.refresh"
           >
-            <RefreshCw />
+            <RefreshCw className={busy ? "wsx-spin" : undefined} />
           </button>
         </div>
       </div>
-      {practice && practice.role === "advocate" && !practice.sos ? <p className="wsx-note">{t("pro.sosHint")}</p> : null}
-
-      {loading ? <p className="wsx-note">{t("common.loading")}</p> : null}
-      {nothing ? (
-        <div className="cx-empty wsx-work__empty">
-          <b>{t("work.empty")}</b>
-          <p>{t("work.emptyHint")}</p>
-        </div>
+      {practice && practice.role === "advocate" && !practice.sos ? (
+        <p className="wsx-info" data-ai-id="sos.work.sos-off">
+          <Info aria-hidden />
+          <span>{t("work.sosOff")}</span>
+        </p>
       ) : null}
+
+      {loading ? <WsxSkeleton label={t("common.loading")} /> : null}
+      {nothing ? <WsxEmpty icon={<Siren />} title={t("work.empty")} text={t("work.emptyHint")} className="wsx-work__empty" /> : null}
 
       {offers.length ? (
         <div className="wsx-work__group">
@@ -160,7 +166,10 @@ export default function SosWorkPanel() {
 
       {history.length ? (
         <details className="wsx-work__hist">
-          <summary className="wsx-field__l">{t("work.history")} <span className="cx-count">{history.length}</span></summary>
+          <summary className="wsx-field__l">
+            {t("work.history")} <span className="cx-count">{history.length}</span>
+            <ChevronDown className="wsx-work__chev" aria-hidden />
+          </summary>
           <ul>
             {history.map((h) => (
               <li key={h.id}>
@@ -180,6 +189,18 @@ function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind: "doc" 
   const t = useTranslations("wsos");
   const now = useNow(!!deadline);
   const left = deadline ? secondsLeft(deadline, now) : Number.NaN;
+  const expired = left === 0;
+  // A window that has closed says so for a moment; then the list is read
+  // again and the server has moved the offer on (§3, reload on expiry).
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  useEffect(() => {
+    if (!expired) return;
+    const id = window.setTimeout(() => done.current(), 2500);
+    return () => window.clearTimeout(id);
+  }, [expired]);
   return (
     <article className="wsx-case wsx-case--offer" data-sos={sosId}>
       <span className="wsx-case__ic" aria-hidden>{kind === "doc" ? <FileText /> : <Gavel />}</span>
@@ -189,10 +210,15 @@ function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind: "doc" 
           <span className="wsx-pill wsx-pill--red">{t("work.status.lawyer_offered")}</span>
         </div>
         {text ? <span className="wsx-case__s">{text}</span> : null}
-        {Number.isFinite(left) ? <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer">{left === 0 ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}</span> : null}
+        {Number.isFinite(left) ? (
+          <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer">
+            <Clock aria-hidden />
+            {expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}
+          </span>
+        ) : null}
       </div>
       <div className="wsx-case__acts">
-        <OfferActions sosId={sosId} expired={left === 0} onDone={onDone} />
+        <OfferActions sosId={sosId} expired={expired} onDone={onDone} />
       </div>
     </article>
   );
@@ -372,7 +398,7 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
         <span className="wsx-case__dest"><MapPin aria-hidden /><span><b>{t("att.destination")}:</b> {it.destination}</span></span>
       ) : null}
       {(it.status === "attendance_hold" || it.status === "attendance_payment") && Number.isFinite(hold) ? (
-        <span className="wsx-hold" role="timer"><Clock aria-hidden />{t("att.holdLeft", { t: fmtCountdown(hold) })}</span>
+        <span className={`wsx-hold${hold < 120 ? " is-late" : ""}`} role="timer"><Clock aria-hidden />{t("work.holdLeft", { t: fmtCountdown(hold) })}</span>
       ) : null}
       {it.roomId && ["consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived"].includes(it.status) ? (
         <Link className="btn btn--line btn--sm wsx-self" href={`/portal/chat/${it.roomId}`}>

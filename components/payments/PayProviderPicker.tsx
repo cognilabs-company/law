@@ -2,7 +2,7 @@
 
 import "@/components/marketplace/runtime/checkout.css";
 import { useTranslations } from "next-intl";
-import { IconCard, IconCheck } from "@/components/icons";
+import { IconCard, IconCheck, IconClock } from "@/components/icons";
 import { ClickMark } from "./ClickPay";
 
 // Click or ATMOS — the only two ways to pay since the 2026-11-21 contract
@@ -44,11 +44,11 @@ export default function PayProviderPicker({
             data-ai-id={`${aiId}.${o.provider}`}
           >
             <span className="mk-pay__ic" aria-hidden="true">
-              {o.provider === "click" ? <ClickMark className="ckp-opt-mark" /> : <IconCard />}
+              {o.provider === "click" ? <ClickMark className="ckp-opt-mark" /> : o.provider === "subscription" ? <IconClock /> : <IconCard />}
             </span>
             <span className="mk-pay__m">
               <b>{name(o)}</b>
-              <small>{t.has(`providers.${o.provider}.hint`) ? t(`providers.${o.provider}.hint`) : ""}</small>
+              {t.has(`providers.${o.provider}.hint`) ? <small>{t(`providers.${o.provider}.hint`)}</small> : null}
             </span>
             <span className="mk-pay__tick" aria-hidden="true">
               <IconCheck />

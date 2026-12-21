@@ -1,11 +1,12 @@
 "use client";
 
 import "./wsos.css";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Modal from "@/components/admin/Modal";
 import FieldError from "@/components/ui/FieldError";
-import { IconClose } from "@/components/icons";
+import { Ban } from "lucide-react";
+import { fmtUzs } from "@/lib/money";
 import { CANCEL_REASONS, CANCEL_TEXT_MAX, cancelIssue, type CancelReason } from "@/lib/services/workspaceSos";
 import { faultText } from "./format";
 
@@ -31,10 +32,12 @@ export default function CancelReasonDialog({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const issue = cancelIssue(code, text);
+  const lock = useRef(false);
 
   async function send() {
     setTried(true);
-    if (issue || busy) return;
+    if (issue || lock.current) return;
+    lock.current = true;
     setBusy(true);
     setErr("");
     try {
@@ -45,6 +48,7 @@ export default function CancelReasonDialog({
     } catch (e) {
       setErr(faultText(t, e));
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
@@ -55,7 +59,7 @@ export default function CancelReasonDialog({
       onClose={() => (busy ? undefined : onClose())}
       title={title ?? t("cancel.title")}
       description={t("cancel.lead")}
-      icon={<IconClose />}
+      icon={<Ban />}
       busy={busy}
       dirty={!!code || !!text}
       aiId="sos.cancel"
@@ -105,7 +109,7 @@ export default function CancelReasonDialog({
             <span className="wsx-field__foot">
               {tried && issue === "text" ? <FieldError id="wsx-cancel-text" msg={t("cancel.needText")} /> : null}
               {issue === "long" ? <FieldError id="wsx-cancel-long" msg={t("cancel.tooLong")} /> : null}
-              <span className="wsx-count">{text.length} / {CANCEL_TEXT_MAX}</span>
+              <span className="wsx-count">{t("doc.counter", { n: fmtUzs(text.length), max: fmtUzs(CANCEL_TEXT_MAX) })}</span>
             </span>
           </label>
         ) : null}

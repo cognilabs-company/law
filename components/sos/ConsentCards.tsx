@@ -3,7 +3,7 @@
 import "./wsos.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Headset, ShieldCheck } from "lucide-react";
+import { ChevronDown, Headset, ShieldCheck } from "lucide-react";
 import { notify } from "@/lib/toast";
 import { isAborted, logApiError } from "@/lib/http";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/services/workspaceSos";
 import { useNow } from "./useNow";
 import { faultText } from "./format";
+import { useFloatHeight } from "./useFloatHeight";
 
 const ACTIONS = ["plan", "document", "service", "urgent"];
 
@@ -62,7 +63,7 @@ export function useConsents(enabled: boolean) {
   return { items, state, reload: load };
 }
 
-export default function ConsentCards({ items, reload, compact = false }: { items: Consent[]; reload: () => Promise<void>; compact?: boolean }) {
+export default function ConsentCards({ items, reload, compact = false, onHide }: { items: Consent[]; reload: () => Promise<void>; compact?: boolean; onHide?: () => void }) {
   const t = useTranslations("wsos");
   const [busy, setBusy] = useState("");
   const lock = useRef(false);
@@ -110,6 +111,11 @@ export default function ConsentCards({ items, reload, compact = false }: { items
               </span>
               {pending ? <span className="wsx-consent__note">{t("consent.note")}</span> : null}
             </div>
+            {onHide ? (
+              <button type="button" className="wsx-consent__x" onClick={onHide} aria-label={t("consent.hide")} title={t("consent.hide")} data-ai-id="sos.consent.hide">
+                <ChevronDown />
+              </button>
+            ) : null}
             <div className="wsx-consent__acts">
               {pending ? (
                 <>
@@ -136,24 +142,71 @@ export default function ConsentCards({ items, reload, compact = false }: { items
   );
 }
 
+// The user socket opens from the root layout, the watcher with the cabinet:
+// a request that arrives in between still arms it on mount.
+let earlyConsent = false;
+let consentListening = false;
+const isConsentEvent = (ev: { event: string; notification?: unknown }) => {
+  const inner = ev.notification && typeof ev.notification === "object" ? (ev.notification as { data?: { event?: string } }).data?.event : "";
+  return ev.event === CONSENT_EVENT || inner === CONSENT_EVENT;
+};
+if (typeof window !== "undefined") {
+  subscribeUserEvents((ev) => {
+    if (!consentListening && isConsentEvent(ev)) earlyConsent = true;
+  });
+}
+
 // Mounted in the client cabinet: shows a request wherever the client is, as
 // soon as assist.consent arrives. The SOS page draws the same cards inline.
+// The card can be folded into a pill in the corner (the request stays open
+// until it is answered or runs out) and unfolded again.
 export function ConsentWatcher({ skip }: { skip: boolean }) {
+  const t = useTranslations("wsos");
   const [armed, setArmed] = useState(false);
+  const [folded, setFolded] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   // No read on page load: the first assist.consent event (or a resync while
-  // one is open) arms the watcher.
+  // one is open) arms the watcher; a new request unfolds the card.
   useEffect(() => {
     if (skip) return;
-    return subscribeUserEvents((ev) => {
-      const inner = ev.notification && typeof ev.notification === "object" ? (ev.notification as { data?: { event?: string } }).data?.event : "";
-      if (ev.event === CONSENT_EVENT || inner === CONSENT_EVENT) setArmed(true);
+    consentListening = true;
+    if (earlyConsent) {
+      earlyConsent = false;
+      void Promise.resolve().then(() => setArmed(true));
+    }
+    const off = subscribeUserEvents((ev) => {
+      if (isConsentEvent(ev)) {
+        setArmed(true);
+        setFolded(false);
+      }
     });
+    return () => {
+      consentListening = false;
+      off();
+    };
   }, [skip]);
   const { items, reload } = useConsents(armed && !skip);
+  const pending = items.filter((c) => consentPending(c));
+  const shown = items.filter((c) => consentPending(c) || consentWithdrawable(c));
+  const now = useNow(folded && pending.some((c) => !!c.expiresAt));
+  const live = !skip && armed && shown.length > 0;
+  useFloatHeight(box, "--wsx-consent-h", live);
   if (skip || !armed) return null;
+  const first = pending[0] ?? shown[0];
+  const left = first?.expiresAt ? secondsLeft(first.expiresAt, now) : Number.NaN;
   return (
-    <div className="wsx-consent-float" role="region" aria-live="polite">
-      <ConsentCards items={items} reload={reload} compact />
+    <div ref={box} className={`wsx-consent-float${folded && live ? " is-min" : ""}`} role="region" aria-live="polite" aria-label={t("consent.title")}>
+      {folded && live ? (
+        <button type="button" className="wsx-consent-pill" onClick={() => setFolded(false)} aria-expanded={false} data-ai-id="sos.consent.show">
+          <span className="wsx-consent-pill__ic" aria-hidden>
+            {pending.length ? <Headset /> : <ShieldCheck />}
+          </span>
+          <span className="wsx-consent-pill__t">{pending.length ? t("consent.title") : t("consent.grantedTitle")}</span>
+          {pending.length && Number.isFinite(left) ? <span className="wsx-consent-pill__left">{fmtCountdown(left)}</span> : null}
+        </button>
+      ) : (
+        <ConsentCards items={items} reload={reload} compact onHide={() => setFolded(true)} />
+      )}
     </div>
   );
 }

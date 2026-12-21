@@ -5,9 +5,10 @@ import type { Routes } from "./mock";
 // price editors. Shapes follow the MD's field names; where the MD names no
 // container the fixtures use `items`, which the normalizers also accept.
 
-const now = Date.now();
-export const inMin = (m: number) => new Date(now + m * 60_000).toISOString();
-export const agoMin = (m: number) => new Date(now - m * 60_000).toISOString();
+// Relative to the moment of the call, not of the module's load: a worker
+// that ran other spec files first must not get offers that have already run out.
+export const inMin = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+export const agoMin = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 export const URGENT_DOC_CATALOG = [
   { code: "lighter_measure", title: "Yengilroq ehtiyot chorasini qo'llash haqida iltimosnoma", price: 350000, minutes: 120, enabled: true, revision: 4, direction: "criminal" },

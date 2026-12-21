@@ -1,14 +1,28 @@
 "use client";
 
 import "./wsos.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Siren, X } from "lucide-react";
+import { CircleCheck, Siren, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { fmtCountdown, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
 import OfferActions, { OFFER_CHANNEL } from "./OfferActions";
 import { useNow } from "./useNow";
+import { useFloatHeight } from "./useFloatHeight";
+
+// The user socket opens from the root layout, this card only once the
+// session is known to be an advocate's: an offer that lands in between waits
+// here instead of being lost.
+const early = new Map<string, SosOffer>();
+let listening = false;
+if (typeof window !== "undefined") {
+  subscribeUserEvents((ev) => {
+    if (listening) return;
+    const o = sosOfferOf(ev);
+    if (o) early.set(o.sosId, o);
+  });
+}
 
 // The advocate's incoming SOS offer (§3, §13): sos.assignment_offer opens a
 // card in the corner — kind, practice area, the permitted summary and a
@@ -19,8 +33,14 @@ export default function SosOfferWatcher() {
   const t = useTranslations("wsos");
   const [offers, setOffers] = useState<(SosOffer & { done?: "accepted" })[]>([]);
   const now = useNow(offers.length > 0);
+  const box = useRef<HTMLDivElement>(null);
+  useFloatHeight(box, "--wsx-offer-h", offers.length > 0);
 
   useEffect(() => {
+    listening = true;
+    const waiting = [...early.values()].filter((o) => !o.deadlineAt || secondsLeft(o.deadlineAt) > 0);
+    early.clear();
+    if (waiting.length) void Promise.resolve().then(() => setOffers((cur) => [...cur, ...waiting.filter((w) => !cur.some((x) => x.sosId === w.sosId))].slice(-2)));
     const drop = (sosId: string) => setOffers((cur) => cur.filter((o) => o.sosId !== sosId || o.done));
     const off = subscribeUserEvents((ev) => {
       const o = sosOfferOf(ev);
@@ -37,6 +57,7 @@ export default function SosOfferWatcher() {
       ch = null;
     }
     return () => {
+      listening = false;
       off();
       ch?.close();
     };
@@ -52,7 +73,7 @@ export default function SosOfferWatcher() {
 
   if (!offers.length) return null;
   return (
-    <div className="wsx-offers" role="region" aria-live="assertive" aria-label={t("offer.title")}>
+    <div ref={box} className="wsx-offers" role="region" aria-live="assertive" aria-label={t("offer.title")}>
       {offers.map((o) => {
         const left = o.deadlineAt ? secondsLeft(o.deadlineAt, now) : Number.NaN;
         const expired = left === 0;
@@ -76,6 +97,12 @@ export default function SosOfferWatcher() {
             {Number.isFinite(left) && !o.done ? (
               <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer">
                 {expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}
+              </span>
+            ) : null}
+            {o.done ? (
+              <span className="wsx-pill wsx-pill--ok wsx-self" role="status">
+                <CircleCheck aria-hidden />
+                {t("offer.accepted")}
               </span>
             ) : null}
             {o.done ? (

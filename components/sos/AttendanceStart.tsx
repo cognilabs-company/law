@@ -3,7 +3,7 @@
 import "./wsos.css";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Phone } from "lucide-react";
+import { CloudOff, Gavel, Phone, RotateCcw } from "lucide-react";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
 import { HOTLINE_TEL } from "@/lib/contact";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/services/workspaceSos";
 import { faultText, minutesText, sum } from "./format";
 import { rememberCase } from "./pending";
+import { WsxEmpty } from "./WsxState";
 
 // §4 C, start: practice area, what happened (1–5,000), where the advocate
 // should go (optional, up to 500 — typed, or told during the call; GPS is
@@ -56,6 +57,24 @@ export default function AttendanceStart({
   const payOpts: PickOption[] = [...(canSub ? [{ provider: "subscription", label: t("att.subscription") }] : []), ...(providers ?? [])];
   const chosen = (pay || payOpts[0]?.provider || "click") as AttendanceProvider;
   const descIssue = !desc.trim() ? "empty" : desc.length > ATT_DESC_MAX ? "long" : "";
+  const [retrying, setRetrying] = useState(false);
+  async function retry() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await onReload();
+    } catch {
+      /* still unavailable: the block stays */
+    } finally {
+      setRetrying(false);
+    }
+  }
+  const call = (
+    <a className="btn btn--line btn--sm" href={HOTLINE_TEL}>
+      <Phone />
+      {t("common.callOperator")}
+    </a>
+  );
 
   async function start() {
     setTried(true);
@@ -91,12 +110,25 @@ export default function AttendanceStart({
     }
   }
 
-  if (unavailable) {
+  // No catalog route, or no case category on sale: say so, with a retry and
+  // the operator as the way out, and no form to fill for nothing.
+  if (unavailable || !catalog.length) {
     return (
       <section className="wsx-flow lx-card" data-ai-id="sos.att">
         <h2 className="cx-h3">{t("att.title")}</h2>
-        <p className="wsx-note">{t("common.unavailable")}</p>
-        <a className="btn btn--line btn--sm wsx-self" href={HOTLINE_TEL}><Phone />{t("common.callOperator")}</a>
+        <WsxEmpty
+          icon={unavailable ? <CloudOff /> : <Gavel />}
+          tone={unavailable ? "err" : "info"}
+          title={unavailable ? t("common.unavailableTitle") : t("att.empty")}
+          text={t("common.unavailable")}
+          aiId={unavailable ? "sos.att.unavailable" : "sos.att.empty"}
+        >
+          <button type="button" className="btn btn--line btn--sm" onClick={retry} disabled={retrying} data-ai-id="sos.att.retry">
+            <RotateCcw className={retrying ? "wsx-spin" : undefined} />
+            {unavailable ? t("common.retry") : t("common.refresh")}
+          </button>
+          {call}
+        </WsxEmpty>
       </section>
     );
   }
@@ -106,33 +138,29 @@ export default function AttendanceStart({
       <h2 className="cx-h3">{t("att.title")}</h2>
       <p className="wsx-lead">{t("att.lead")}</p>
       <p className="wsx-field__l" id="wsx-att-dir">{t("att.dirLabel")}</p>
-      {catalog.length ? (
-        <div className="wsx-dirs" role="radiogroup" aria-labelledby="wsx-att-dir">
-          {catalog.map((c) => (
-            <button
-              key={c.direction}
-              type="button"
-              role="radio"
-              aria-checked={dir === c.direction}
-              aria-disabled={!c.enabled}
-              className={`wsx-doc wsx-doc--dir${dir === c.direction ? " on" : ""}${c.enabled ? "" : " is-off"}`}
-              onClick={() => {
-                if (!c.enabled) return;
-                setDir(c.direction);
-                setChanged(false);
-              }}
-              data-direction={c.direction}
-            >
-              <span className="wsx-doc__m">
-                <span className="wsx-doc__t">{t(`dir.${c.direction}`)}</span>
-                <span className="wsx-doc__s">{c.enabled ? t("att.fee", { price: sum(t, c.fee), min: minutesText(t, c.minutes) }) : t("att.off")}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="wsx-note">{t("att.empty")}</p>
-      )}
+      <div className="wsx-dirs" role="radiogroup" aria-labelledby="wsx-att-dir">
+        {catalog.map((c) => (
+          <button
+            key={c.direction}
+            type="button"
+            role="radio"
+            aria-checked={dir === c.direction}
+            aria-disabled={!c.enabled}
+            className={`wsx-doc wsx-doc--dir${dir === c.direction ? " on" : ""}${c.enabled ? "" : " is-off"}`}
+            onClick={() => {
+              if (!c.enabled) return;
+              setDir(c.direction);
+              setChanged(false);
+            }}
+            data-direction={c.direction}
+          >
+            <span className="wsx-doc__m">
+              <span className="wsx-doc__t">{t(`dir.${c.direction}`)}</span>
+              <span className="wsx-doc__s">{c.enabled ? t("att.fee", { price: sum(t, c.fee), min: minutesText(t, c.minutes) }) : t("att.off")}</span>
+            </span>
+          </button>
+        ))}
+      </div>
       {tried && !offer ? <span className="wsx-err" role="alert">{t("att.needDir")}</span> : null}
       {changed ? <p className="wsx-warn" role="alert">{t("doc.priceChanged")}</p> : null}
 
@@ -161,10 +189,18 @@ export default function AttendanceStart({
           ) : null}
         </div>
       ) : null}
-      {offer && !payOpts.length && providers ? <p className="wsx-warn">{t("doc.noProvider")}</p> : null}
+      {offer && !payOpts.length && providers ? (
+        <div className="wsx-warn wsx-warn--row" role="status">
+          <span>{t("doc.noProvider")}</span>
+          {call}
+        </div>
+      ) : null}
       {err ? <p className="wsx-err" role="alert">{err}</p> : null}
       <button type="button" className="btn btn--pri wsx-go" onClick={start} disabled={busy || (!!offer && !payOpts.length && !!providers)} data-ai-id="sos.att.start">
-        {busy ? t("att.starting") : offer && chosen !== "subscription" ? `${t("att.start")} · ${sum(t, offer.fee)}` : t("att.start")}
+        <span>
+          {busy ? t("att.starting") : t("att.start")}
+          {!busy && offer && chosen !== "subscription" ? <span className="wsx-go__sum"> · {sum(t, offer.fee)}</span> : null}
+        </span>
       </button>
     </section>
   );

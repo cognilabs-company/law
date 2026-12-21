@@ -38,7 +38,7 @@ test("client: an urgent document is chosen, described, summarised and paid with 
   await expect(flow).toContainText("Hujjat turini tanlang");
   expect(mock.count("POST", /^\/workspace\/urgent-documents$/)).toBe(0);
   await flow.locator('[data-code="prosecutor"]').click();
-  await expect(flow.locator('[data-ai-id="sos.doc.summary"]')).toContainText("300 000 so'm");
+  await expect(flow.locator('[data-ai-id="sos.doc.summary"]')).toContainText("300 000 so‘m");
   await expect(flow.locator('[data-ai-id="sos.doc.summary"]')).toContainText("1 soat 30 daqiqa");
   await flow.locator('[data-ai-id="sos.doc.pay"]').click();
   await expect(flow).toContainText("Vaziyatni yozing");
@@ -78,8 +78,8 @@ test("client: a price change during checkout asks again before paying (W09)", as
   await flow.locator('[data-code="prosecutor"]').click();
   await flow.locator('[data-ai-id="sos.doc.description"]').fill("Shikoyat kerak");
   await flow.locator('[data-ai-id="sos.doc.pay"]').click();
-  await expect(flow).toContainText("Narx yoki muddat o'zgardi");
-  await expect(flow.locator('[data-ai-id="sos.doc.summary"]')).toContainText("320 000 so'm");
+  await expect(flow).toContainText("Narx yoki muddat o‘zgardi");
+  await expect(flow.locator('[data-ai-id="sos.doc.summary"]')).toContainText("320 000 so‘m");
   expect(page.url()).not.toContain("pay.example.test");
   await flow.locator('[data-ai-id="sos.doc.pay"]').click();
   await page.waitForURL(/pay\.example\.test/);
@@ -97,7 +97,7 @@ test("client: the visit options are chosen and paid inside the same case; the de
   await expect(card).toContainText("Sardor Misolov sizga boradi");
   await expect(card.locator(".wsx-hold")).toContainText("Advokat siz uchun band");
   await card.locator('[data-ai-id="sos.att.option.1"]').click();
-  await expect(card.locator('[data-ai-id="sos.att.pay"]')).toContainText("900 000 so'm");
+  await expect(card.locator('[data-ai-id="sos.att.pay"]')).toContainText("900 000 so‘m");
   await card.locator("input.wsx-input").fill("Toshkent sh., Yunusobod tumani IIB, 3-xona");
   await card.locator('[data-ai-id="sos.att.pay"]').click();
   await page.waitForURL(/pay\.example\.test/);
@@ -137,7 +137,7 @@ test("client: cancelling with Other needs a written reason; nothing is preselect
   await expect(dlg).toContainText("Sababni tanlang");
   await dlg.locator('[data-ai-id="sos.cancel.other"]').click();
   await dlg.locator('[data-ai-id="sos.cancel.submit"]').click();
-  await expect(dlg).toContainText("Sababni bir necha so'z bilan yozing");
+  await expect(dlg).toContainText("Sababni bir necha so‘z bilan yozing");
   expect(mock.count("POST", /\/cancel$/)).toBe(0);
   await dlg.locator("textarea").fill("Boshqa advokat bilan kelishdim");
   await dlg.locator('[data-ai-id="sos.cancel.submit"]').click();
@@ -160,11 +160,11 @@ test("client: the operator's permission request — allow once, and the controls
   await page.goto("/uz/portal/client/sos");
   await hideDev(page);
   const card = page.locator('[data-consent="cs-1"]');
-  await expect(card).toContainText("Operator ruxsat so'rayapti");
-  await expect(card).toContainText("Hujjat so'rovini tayyorlash");
+  await expect(card).toContainText("Operator ruxsat so‘rayapti");
+  await expect(card).toContainText("Hujjat so‘rovini tayyorlash");
   await expect(card).toContainText("Dilshod Operator");
   await expect(card).toContainText("SUP-120");
-  await expect(card).toContainText("Ruxsat to'lov emas");
+  await expect(card).toContainText("Ruxsat to‘lov emas");
   await card.locator('[data-ai-id="sos.consent.once"]').click();
   await expect(card).toHaveCount(0);
   expect(mock.calls.find((c) => c.method === "PATCH")?.body).toEqual({ decision: "once" });
@@ -191,7 +191,7 @@ test("client: a failed operator request is never shown as sent", async ({ page }
   await page.goto("/uz/portal/client/sos");
   await hideDev(page);
   await page.locator('[data-ai-target="button:sos-connect"]').click();
-  await expect(page.locator('[data-ai-id="sos.operator.failed"]')).toContainText("Murojaatni yuborib bo'lmadi");
+  await expect(page.locator('[data-ai-id="sos.operator.failed"]')).toContainText("Murojaatni yuborib bo‘lmadi");
   await expect(page.locator('[data-ai-id="sos.operator.retry"]')).toBeVisible();
 });
 
@@ -271,7 +271,7 @@ test("advocate: the document draft is saved privately with the item revision, th
   await hideDev(page);
   const ed = page.locator('[data-ai-id="sos.work.editor"]');
   await expect(ed).toHaveValue(/Toshkent shahar prokuroriga/);
-  await expect(page.locator('[data-ai-id="sos.work.saved"]')).toContainText("Qoralama mijozga ko'rinmaydi");
+  await expect(page.locator('[data-ai-id="sos.work.saved"]')).toContainText("Qoralama mijozga ko‘rinmaydi");
   await ed.fill("Toshkent shahar prokuroriga\n\nShikoyat matni");
   await expect(page.locator('[data-ai-id="sos.work.saved"]')).toContainText("Saqlanmagan");
   await page.locator('[data-ai-id="sos.work.save"]').click();
@@ -299,7 +299,7 @@ test("advocate: after the consultation the visit is offered with the destination
   const card = page.locator('[data-case="att-71"]');
   await card.locator('[data-ai-id="sos.work.destination"]').fill("Yunusobod tumani IIB");
   await card.locator('[data-ai-id="sos.work.offer"]').click();
-  await expect(card).toContainText("Suhbat hali bo'lmagan yoki tugamagan");
+  await expect(card).toContainText("Suhbat hali bo‘lmagan yoki tugamagan");
   await card.locator('[data-ai-id="sos.work.offer"]').click();
   await expect.poll(() => mock.calls.filter((c) => c.path.endsWith("/decision")).map((c) => c.body)).toEqual([
     { action: "offer", destination: "Yunusobod tumani IIB" },
@@ -369,12 +369,12 @@ test("admin: a document price is edited with its revision; a conflict shows old 
   await hideDev(page);
   const row = page.locator('[data-code="expert"]');
   await row.locator('[data-ai-id="admin.sos-prices.edit.expert"]').click();
-  await row.getByLabel("Narx, so'm").fill("0");
-  await expect(row).toContainText("Narx musbat son bo'lsin");
-  await row.getByLabel("Narx, so'm").fill("310000");
-  await expect(row.locator(".wsx-preview")).toContainText("310 000 so'm");
+  await row.getByLabel("Narx, so‘m").fill("0");
+  await expect(row).toContainText("Narx musbat son bo‘lsin");
+  await row.getByLabel("Narx, so‘m").fill("310000");
+  await expect(row.locator(".wsx-preview")).toContainText("310 000 so‘m");
   await row.getByRole("button", { name: "Saqlash" }).click();
-  await expect(row).toContainText("Eski: 300 000 so'm · 2 soat. Yangi: 330 000 so'm · 2 soat.");
+  await expect(row).toContainText("Eski: 300 000 so‘m · 2 soat. Yangi: 330 000 so‘m · 2 soat.");
   expect(mock.calls.find((c) => c.method === "PUT")?.body).toEqual({ revision: 4, price: 310000, minutes: 120, enabled: true });
   const to = page.locator('[data-ai-id="admin.sos-prices.timeout"]');
   await to.fill("4");

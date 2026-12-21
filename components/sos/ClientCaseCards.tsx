@@ -3,7 +3,7 @@
 import "./wsos.css";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Clock, Copy, FileText, Gavel, Headset, MapPin, MessageSquareText, Phone, RefreshCw, UserRound } from "lucide-react";
+import { Check, Clock, Copy, Download, FileText, Gavel, Headset, LifeBuoy, MapPin, MessageSquareText, Phone, RefreshCw, UserRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
@@ -94,7 +94,7 @@ function SosCard({ it }: { it: SosRecord }) {
       <span className="wsx-case__ic wsx-case__ic--op" aria-hidden><Headset /></span>
       <div className="wsx-case__m">
         <div className="wsx-case__top">
-          <b className="wsx-case__t">{t("hub.operator.t")}</b>
+          <b className="wsx-case__t">{t("op.caseTitle")}</b>
           <span className={pill(stage === "assigned" ? "ok" : "blue")}>{t(`op.status.${stage}`)}</span>
         </div>
         <span className="wsx-case__meta">
@@ -177,7 +177,7 @@ function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: num
         ) : null}
         {paying ? (
           <button type="button" className="btn btn--line btn--sm" onClick={refresh.run} disabled={refresh.busy} data-ai-id="sos.doc.check">
-            <RefreshCw />
+            <RefreshCw className={refresh.busy ? "wsx-spin" : undefined} />
             {t("doc.check")}
           </button>
         ) : null}
@@ -196,6 +196,7 @@ function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: num
         ) : null}
         {st === "completed" && it.fileUrl ? (
           <a className="btn btn--line btn--sm" href={it.fileUrl} target="_blank" rel="noopener noreferrer">
+            <Download />
             {t("doc.download")}
           </a>
         ) : null}
@@ -275,6 +276,9 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
   }
 
   const title = stage === "closed" ? closedWord : t(`att.stage.${stage}.t`);
+  // The quiet ones (ask for help, cancel) sit apart from the main action.
+  const canHelp = !!it.canSupport && stage !== "review" && stage !== "closed" && stage !== "done";
+  const canCancel = canCancelAttendance(it);
   const subRaw =
     stage === "choose"
       ? t("att.stage.choose.s", { name })
@@ -374,25 +378,30 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
         ) : null}
         {stage === "pay" || stage === "visitPay" || stage === "search" || stage === "waiting" ? (
           <button type="button" className="btn btn--line btn--sm" onClick={refresh.run} disabled={refresh.busy} data-ai-id="sos.att.check">
-            <RefreshCw />
+            <RefreshCw className={refresh.busy ? "wsx-spin" : undefined} />
             {stage === "pay" || stage === "visitPay" ? t("doc.check") : t("common.refresh")}
           </button>
         ) : null}
         {stage === "review" ? (
-          <Link className="btn btn--line btn--sm" href="/portal/client/support">
-            <Headset />
-            {t("att.support")}
+          <Link className="btn btn--line btn--sm" href="/portal/client/support" data-ai-id="sos.att.help">
+            <LifeBuoy />
+            {t("att.helpCentre")}
           </Link>
         ) : null}
-        {it.canSupport && stage !== "review" && stage !== "closed" && stage !== "done" ? (
-          <button type="button" className="btn btn--line btn--sm wsx-btn-quiet" onClick={askSupport} disabled={supportSent}>
-            {supportSent ? t("att.supportSent") : t("att.support")}
-          </button>
-        ) : null}
-        {canCancelAttendance(it) ? (
-          <button type="button" className="btn btn--line btn--sm wsx-btn-quiet" onClick={() => setCancelOpen(true)} data-ai-id="sos.att.cancel">
-            {t("att.cancel")}
-          </button>
+        {canHelp || canCancel ? (
+          <span className="wsx-case__more">
+            {canHelp ? (
+              <button type="button" className="btn btn--line btn--sm wsx-btn-quiet" onClick={askSupport} disabled={supportSent} data-ai-id="sos.att.support">
+                {supportSent ? <Check /> : <Headset />}
+                {supportSent ? t("att.supportSent") : t("att.support")}
+              </button>
+            ) : null}
+            {canCancel ? (
+              <button type="button" className="btn btn--line btn--sm wsx-btn-quiet" onClick={() => setCancelOpen(true)} data-ai-id="sos.att.cancel">
+                {t("att.cancel")}
+              </button>
+            ) : null}
+          </span>
         ) : null}
       </div>
       <CancelReasonDialog

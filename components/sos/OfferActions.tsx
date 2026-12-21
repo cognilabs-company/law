@@ -57,7 +57,8 @@ export default function OfferActions({ sosId, expired, onDone }: { sosId: string
     }
   }
 
-  if (expired) return <span className="wsx-pill wsx-pill--gray">{t("offer.expired")}</span>;
+  // The countdown beside these buttons already says the window has closed.
+  if (expired) return null;
   if (mode === "reason") {
     return (
       <div className="wsx-offer__reason">

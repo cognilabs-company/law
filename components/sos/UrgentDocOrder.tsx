@@ -3,7 +3,7 @@
 import "./wsos.css";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Clock, FileText, Phone } from "lucide-react";
+import { Clock, CloudOff, FileText, FileX, Phone, RotateCcw } from "lucide-react";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
 import { HOTLINE_TEL } from "@/lib/contact";
@@ -11,6 +11,7 @@ import { fmtUzs } from "@/lib/money";
 import { DOC_DESC_MAX, faultOf, orderUrgentDoc, type DocOffer, type Provider } from "@/lib/services/workspaceSos";
 import { faultText, minutesText, sum } from "./format";
 import { rememberCase } from "./pending";
+import { WsxEmpty } from "./WsxState";
 
 // §4 B: choose a document, describe the situation (nonblank, up to 10,000),
 // see the current price and preparation time, pick Click or ATMOS, pay.
@@ -40,6 +41,24 @@ export default function UrgentDocOrder({
   const opts = providers ?? [];
   const chosen = (provider || opts[0]?.provider || "click") as Provider;
   const descIssue = !desc.trim() ? "empty" : desc.length > DOC_DESC_MAX ? "long" : "";
+  const [retrying, setRetrying] = useState(false);
+  async function retry() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await onReload();
+    } catch {
+      /* still unavailable: the block stays */
+    } finally {
+      setRetrying(false);
+    }
+  }
+  const call = (
+    <a className="btn btn--line btn--sm" href={HOTLINE_TEL}>
+      <Phone />
+      {t("common.callOperator")}
+    </a>
+  );
 
   async function pay() {
     setTried(true);
@@ -72,12 +91,25 @@ export default function UrgentDocOrder({
     }
   }
 
-  if (unavailable) {
+  // No catalog route, or nothing on sale: say so, with a retry and the
+  // operator as the way out, and no form to fill for nothing.
+  if (unavailable || !catalog.length) {
     return (
       <section className="wsx-flow lx-card" data-ai-id="sos.doc">
         <h2 className="cx-h3">{t("doc.title")}</h2>
-        <p className="wsx-note">{t("common.unavailable")}</p>
-        <a className="btn btn--line btn--sm wsx-self" href={HOTLINE_TEL}><Phone />{t("common.callOperator")}</a>
+        <WsxEmpty
+          icon={unavailable ? <CloudOff /> : <FileX />}
+          tone={unavailable ? "err" : "info"}
+          title={unavailable ? t("common.unavailableTitle") : t("doc.empty")}
+          text={t("common.unavailable")}
+          aiId={unavailable ? "sos.doc.unavailable" : "sos.doc.empty"}
+        >
+          <button type="button" className="btn btn--line btn--sm" onClick={retry} disabled={retrying} data-ai-id="sos.doc.retry">
+            <RotateCcw className={retrying ? "wsx-spin" : undefined} />
+            {unavailable ? t("common.retry") : t("common.refresh")}
+          </button>
+          {call}
+        </WsxEmpty>
       </section>
     );
   }
@@ -86,41 +118,37 @@ export default function UrgentDocOrder({
     <section className="wsx-flow lx-card" data-ai-id="sos.doc">
       <h2 className="cx-h3">{t("doc.title")}</h2>
       <p className="wsx-field__l" id="wsx-doc-pick">{t("doc.pick")}</p>
-      {catalog.length ? (
-        <div className="wsx-docs" role="radiogroup" aria-labelledby="wsx-doc-pick">
-          {catalog.map((c) => (
-            <button
-              key={c.code}
-              type="button"
-              role="radio"
-              aria-checked={code === c.code}
-              aria-disabled={!c.enabled}
-              className={`wsx-doc${code === c.code ? " on" : ""}${c.enabled ? "" : " is-off"}`}
-              onClick={() => {
-                if (!c.enabled) return;
-                setCode(c.code);
-                setChanged(false);
-              }}
-              data-code={c.code}
-            >
-              <span className="wsx-doc__ic" aria-hidden><FileText /></span>
-              <span className="wsx-doc__m">
-                <span className="wsx-doc__t">{c.title || c.code}</span>
-                {c.enabled ? (
-                  <span className="wsx-doc__s">
-                    <b>{sum(t, c.price)}</b>
-                    <span><Clock aria-hidden />{t("doc.prep", { time: minutesText(t, c.minutes) })}</span>
-                  </span>
-                ) : (
-                  <span className="wsx-doc__s">{t("doc.off")}</span>
-                )}
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="wsx-note">{t("doc.empty")}</p>
-      )}
+      <div className="wsx-docs" role="radiogroup" aria-labelledby="wsx-doc-pick">
+        {catalog.map((c) => (
+          <button
+            key={c.code}
+            type="button"
+            role="radio"
+            aria-checked={code === c.code}
+            aria-disabled={!c.enabled}
+            className={`wsx-doc${code === c.code ? " on" : ""}${c.enabled ? "" : " is-off"}`}
+            onClick={() => {
+              if (!c.enabled) return;
+              setCode(c.code);
+              setChanged(false);
+            }}
+            data-code={c.code}
+          >
+            <span className="wsx-doc__ic" aria-hidden><FileText /></span>
+            <span className="wsx-doc__m">
+              <span className="wsx-doc__t">{c.title || c.code}</span>
+              {c.enabled ? (
+                <span className="wsx-doc__s">
+                  <b>{sum(t, c.price)}</b>
+                  <span><Clock aria-hidden />{t("doc.prep", { time: minutesText(t, c.minutes) })}</span>
+                </span>
+              ) : (
+                <span className="wsx-doc__s">{t("doc.off")}</span>
+              )}
+            </span>
+          </button>
+        ))}
+      </div>
       {tried && !offer ? <span className="wsx-err" role="alert">{t("doc.needPick")}</span> : null}
 
       <label className="wsx-field">
@@ -155,10 +183,18 @@ export default function UrgentDocOrder({
       ) : null}
 
       {providers && opts.length > 1 ? <PayProviderPicker options={opts} value={chosen} onChange={setProvider} disabled={busy} aiId="sos.doc.provider" /> : null}
-      {providers && !opts.length ? <p className="wsx-warn">{t("doc.noProvider")}</p> : null}
+      {providers && !opts.length ? (
+        <div className="wsx-warn wsx-warn--row" role="status">
+          <span>{t("doc.noProvider")}</span>
+          {call}
+        </div>
+      ) : null}
       {err ? <p className="wsx-err" role="alert">{err}</p> : null}
       <button type="button" className="btn btn--pri wsx-go" onClick={pay} disabled={busy || !!(offer && !offer.enabled) || (!!providers && !opts.length)} data-ai-id="sos.doc.pay">
-        {busy ? t("doc.paying") : t("doc.pay")}
+        <span>
+          {busy ? t("doc.paying") : t("doc.pay")}
+          {!busy && offer && offer.enabled && offer.price !== null ? <span className="wsx-go__sum"> · {sum(t, offer.price)}</span> : null}
+        </span>
       </button>
     </section>
   );

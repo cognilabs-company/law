@@ -38,7 +38,7 @@
   margin:0;max-width:none;opacity:1;font-family:var(--fd);font-size:1.22rem;font-weight:700;line-height:1.35;
   letter-spacing:-.012em;color:#fff;
 }
-.portal.lx .sosi-hero__note{margin:0;max-width:64ch;font-size:.92rem;line-height:1.55;color:rgba(255,255,255,.88)}
+.portal.lx .sosi-hero__note{margin:0;max-width:64ch;font-size:.92rem;line-height:1.55;color:#fff}
 .portal.lx .sos2__herocall.sosi-call{
   display:flex;align-items:center;gap:12px;width:auto;padding:10px 20px 10px 10px;border:0;border-radius:16px;
   background:#fff;color:#0A1526;text-decoration:none;transform:none;transition:background-color .15s;

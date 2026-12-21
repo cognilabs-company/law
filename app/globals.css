@@ -3247,7 +3247,7 @@ body:has(.auth) .fab{display:none}
 /* Register: gated primary button + missing-fields hint */
 .btn--gated{opacity:.5;filter:grayscale(.3);box-shadow:none}
 .btn--gated:hover{transform:none}
-.rf__missing{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:0 0 10px;padding:10px 13px;border:1px solid var(--dk-bd-err, #fecaca);background:var(--dk-surface-2, #fef2f2);border-radius:11px;color:var(--dk-txt-err, #dc2626);font-size:.86rem}
+.rf__missing{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:0 0 10px;padding:10px 13px;border:1px solid var(--dk-bd-err, #fecaca);background:var(--dk-surface-2, #fef2f2);border-radius:11px;color:var(--dk-txt-err, #b91c1c);font-size:.86rem}
 .rf__missing b{font-weight:700}
 
 /* Kanban drag-and-drop */
