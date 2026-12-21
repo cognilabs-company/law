@@ -107,7 +107,8 @@ export default function ConsentCards({ items, reload, compact = false, onHide }:
                 {c.operator ? <span>{t("consent.who", { name: c.operator })}</span> : null}
                 {c.ticketRef ? <span>{t("consent.ticket", { ref: c.ticketRef })}</span> : null}
                 {!pending ? <span>{c.decision === "once" ? t("consent.grantedOnce") : t("consent.grantedSession")}</span> : null}
-                {Number.isFinite(left) ? <span className="wsx-consent__left" role="timer">{t("consent.expires", { t: fmtCountdown(left) })}</span> : null}
+                {/* A request counts down to its answer deadline, a grant to its end. */}
+                {Number.isFinite(left) ? <span className="wsx-consent__left" role="timer">{t(pending ? "consent.expires" : "consent.validFor", { t: fmtCountdown(left) })}</span> : null}
               </span>
               {pending ? <span className="wsx-consent__note">{t("consent.note")}</span> : null}
             </div>

@@ -95,7 +95,7 @@ export default function SosOfferWatcher() {
             </div>
             {o.summary ? <p className="wsx-offer__s">{o.summary}</p> : null}
             {Number.isFinite(left) && !o.done ? (
-              <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer">
+              <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer" aria-live="off">
                 {expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}
               </span>
             ) : null}

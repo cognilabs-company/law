@@ -2,7 +2,7 @@
 
 import "./wsos.css";
 import "@/components/portal/dash/dash1920.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { useTranslations } from "next-intl";
 import { CloudOff, FileText, Gavel, Lock, RotateCcw, Siren, Timer } from "lucide-react";
 import { isAborted, logApiError } from "@/lib/http";
@@ -27,6 +27,49 @@ import { WsxEmpty, WsxSkeleton } from "./WsxState";
 const num = (v: string): number | null => (v.trim() === "" || !/^\d+$/.test(v.trim()) ? null : Number(v.trim()));
 const str = (n: number | null) => (n === null ? "" : String(n));
 const digits = (v: string) => v.replace(/[^\d]/g, "");
+const grouped = (v: string) => v.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+// A money box: shows its digits in groups of three ("1 400 000"), the way
+// the preview and the client read them, while the value it reports stays
+// plain digits. The caret keeps its place among the digits as the spaces
+// move, and deleting next to a space removes the digit beyond it.
+function SumInput({ value, onChange, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const want = caret.current;
+    if (!el || want === null || document.activeElement !== el) return;
+    caret.current = null;
+    let i = 0;
+    for (let n = want; i < el.value.length && n > 0; i++) if (/\d/.test(el.value[i])) n--;
+    el.setSelectionRange(i, i);
+  });
+  return (
+    <input
+      {...rest}
+      ref={ref}
+      inputMode="numeric"
+      autoComplete="off"
+      value={grouped(value)}
+      onChange={(e) => {
+        const el = e.target;
+        const at = digits(el.value.slice(0, el.selectionStart ?? el.value.length)).length;
+        let next = digits(el.value);
+        let pos = at;
+        const kind = (e.nativeEvent as InputEvent).inputType;
+        if (next === value && el.value.length < grouped(value).length) {
+          if (kind === "deleteContentBackward" && at > 0) {
+            next = value.slice(0, at - 1) + value.slice(at);
+            pos = at - 1;
+          } else if (kind === "deleteContentForward") next = value.slice(0, at) + value.slice(at + 1);
+        }
+        caret.current = pos;
+        onChange(next);
+      }}
+    />
+  );
+}
 
 // §6 "SOS configuration" for staff with workspace.sos_prices: the urgent
 // document prices and preparation minutes, the advocate's response window
@@ -204,7 +247,7 @@ function DocRow({ d, onSaved }: { d: DocOffer; onSaved: () => Promise<void> }) {
           <span role="cell">
             <label className="wsx-arow__f">
               <span className="wsx-arow__lbl" aria-hidden>{t("admin.colPrice")}</span>
-              <input className="wsx-input wsx-input--num" inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value))} aria-label={t("admin.colPrice")} aria-invalid={issue === "price"} disabled={busy} />
+              <SumInput className="wsx-input wsx-input--num" value={price} onChange={setPrice} aria-label={t("admin.colPrice")} aria-invalid={issue === "price"} disabled={busy} />
             </label>
           </span>
           <span role="cell">
@@ -353,7 +396,7 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
         </button>
       </div>
       <div className="wsx-adir__nums">
-        <label className="wsx-field"><span className="wsx-field__l">{t("admin.fee")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.fee} onChange={(e) => setF((cur) => ({ ...cur, fee: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "fee"} /></label>
+        <label className="wsx-field"><span className="wsx-field__l">{t("admin.fee")}</span><SumInput className="wsx-input wsx-input--num" value={f.fee} onChange={(v) => setF((cur) => ({ ...cur, fee: v }))} disabled={busy} aria-invalid={issue === "fee"} /></label>
         <label className="wsx-field"><span className="wsx-field__l">{t("admin.consultMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.minutes} onChange={(e) => setF((cur) => ({ ...cur, minutes: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "minutes"} /></label>
         <label className="wsx-field"><span className="wsx-field__l">{t("admin.holdMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.hold} onChange={(e) => setF((cur) => ({ ...cur, hold: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "hold"} /></label>
       </div>
@@ -365,7 +408,7 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
             <div key={i} className="wsx-adir__opt">
               <span className="wsx-adir__n" aria-hidden>{i + 1}</span>
               <input className="wsx-input" value={o.label} maxLength={120} onChange={(e) => setOpt(i, { label: e.target.value })} disabled={busy} placeholder={t("admin.optLabel")} aria-label={`${n}: ${t("admin.optLabel")}`} aria-invalid={issue === "options" && !o.label.trim()} />
-              <input className="wsx-input wsx-input--num" inputMode="numeric" value={o.price} onChange={(e) => setOpt(i, { price: digits(e.target.value) })} disabled={busy} placeholder={t("admin.optPrice")} aria-label={`${n}: ${t("admin.optPrice")}`} aria-invalid={issue === "options" && !(num(o.price) ?? 0)} />
+              <SumInput className="wsx-input wsx-input--num" value={o.price} onChange={(v) => setOpt(i, { price: v })} disabled={busy} placeholder={t("admin.optPrice")} aria-label={`${n}: ${t("admin.optPrice")}`} aria-invalid={issue === "options" && !(num(o.price) ?? 0)} />
             </div>
           );
         })}

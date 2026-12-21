@@ -3,6 +3,7 @@
 import "./wsos.css";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { notify } from "@/lib/toast";
 import { CloudOff, Gavel, Phone, RotateCcw } from "lucide-react";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
@@ -93,6 +94,8 @@ export default function AttendanceStart({
       setDest("");
       setDir("");
       setTried(false);
+      // Paid from the subscription: no payment page opens, so say it went.
+      notify.success(t("att.started"));
       await onStarted();
     } catch (e) {
       if (faultOf(e) === "conflict") {

@@ -185,6 +185,19 @@ test("client: a consent request reaches any cabinet page through assist.consent"
   await expect.poll(() => mock.calls.find((c) => c.method === "PATCH")?.body).toEqual({ decision: "reject" });
 });
 
+test("client: a granted permission counts down to its end, not to an answer", async ({ page }) => {
+  await noTour(page, CLIENT.id);
+  const granted = { key: "cs-3", ticket_id: "t-9", operator: { name: "Dilshod Operator" }, action: "plan", status: "granted", decision: "session", expires_at: inMin(8) };
+  await mockBackend(page, await signIn(page, CLIENT, clientWorkspaceRoutes({ docs: [], attendance: [], consents: [granted] })));
+  await page.goto("/uz/portal/client/sos");
+  await hideDev(page);
+  const card = page.locator('[data-consent="cs-3"]');
+  await expect(card).toContainText("Operatorga ruxsat berilgan");
+  await expect(card.locator(".wsx-consent__left")).toContainText(/Ruxsat tugashiga: [78]:\d\d/);
+  await expect(card).not.toContainText("Javob uchun");
+  await expect(card.locator('[data-ai-id="sos.consent.revoke"]')).toBeVisible();
+});
+
 test("client: a failed operator request is never shown as sent", async ({ page }) => {
   await noTour(page, CLIENT.id);
   await mockBackend(page, await signIn(page, CLIENT, { ...clientWorkspaceRoutes({ docs: [], attendance: [] }), "POST /sos": { status: 503, json: { detail: "down" } } }));
@@ -207,6 +220,8 @@ test("client: attendance starts with plan minutes and no GPS; the destination is
   await expect(flow).toContainText("21 daqiqa qoldi");
   await flow.locator('[data-ai-id="sos.att.start"]').click();
   await expect.poll(() => mock.calls.find((c) => c.method === "POST" && c.path === "/workspace/attendance")?.body).toEqual({ direction: "criminal", revision: 2, description: "Akamni tergovga chaqirishdi", provider: "subscription" });
+  // No payment page opens for plan minutes, so the page says the request went.
+  await expect(page.locator(".ntf__t", { hasText: "Maslahat so‘rovi yuborildi" })).toBeVisible();
 });
 
 test("advocate: an SOS offer opens with a countdown; accept is sent once (§3)", async ({ page }) => {
@@ -305,6 +320,32 @@ test("advocate: after the consultation the visit is offered with the destination
     { action: "offer", destination: "Yunusobod tumani IIB" },
     { action: "offer", destination: "Yunusobod tumani IIB" },
   ]);
+});
+
+test("advocate: SOS lists that cannot be read say so with a retry instead of loading forever", async ({ page }) => {
+  await noTour(page, ADVOCATE.id);
+  let broken = true;
+  const base = advocateWorkspaceRoutes({ attendance: [] });
+  const fail = { status: 500, json: { detail: "boom" } };
+  await mockBackend(
+    page,
+    await signIn(page, ADVOCATE, {
+      ...base,
+      "/workspace/urgent-documents": () => (broken ? fail : base["/workspace/urgent-documents"]),
+      "/workspace/attendance": () => (broken ? fail : base["/workspace/attendance"]),
+    }),
+  );
+  await page.goto("/uz/portal/advocate/urgent");
+  await hideDev(page);
+  const panel = page.locator('[data-ai-id="sos.work"]');
+  const failed = panel.locator('[data-ai-id="sos.work.failed"]');
+  await expect(failed).toContainText("SOS ishlarini yuklab bo‘lmadi", { timeout: 15_000 });
+  await expect(panel.locator(".wsx-skel")).toHaveCount(0);
+  await expect(panel).not.toContainText("Hozircha SOS ishi yo‘q");
+  broken = false;
+  await failed.locator('[data-ai-id="sos.work.retry"]').click();
+  await expect(failed).toHaveCount(0);
+  await expect(panel.locator('[data-ai-id="sos.work.editor"]')).toBeVisible();
 });
 
 test("advocate: duty settings re-read before the PUT and keep what the card does not edit (§3)", async ({ page }) => {

@@ -278,6 +278,9 @@ html:has(.wsx-consent-float .wsx-consent, .wsx-consent-float .wsx-consent-pill) 
 
 /* ── the cancellation picker (in a dialog) ── */
 .wsx-cancel{display:grid;gap:12px;min-width:0}
+/* The dialog's textareas grow with their text; this one stops early so
+   the counter and the "too long" line under it stay in view. */
+.wsx-cancel .wsx-input--area{max-height:min(30dvh,220px)}
 /* its header mark: a stop sign in red, not a second close cross */
 .amodal__c:has(.wsx-cancel) .amodal__ic{background:var(--lx-err-bg, #FDECEA);color:var(--wsx-err-ink)}
 
@@ -405,6 +408,9 @@ html[data-theme="dark"] .wsx-work{border-color:var(--lx-line)}
 .wsx-work__hist li > .wsx-note{margin-left:auto}
 .wsx-wdoc{display:grid;gap:10px;padding:16px;border-radius:16px;background:var(--lx-chip);min-width:0}
 .wsx-wdoc .wsx-case__top .wsx-case__ic{width:34px;height:34px}
+/* icon | title | status: a long title wraps in its own column instead of
+   being squeezed between the icon and the pill */
+.wsx-wdoc > .wsx-case__top{display:grid;grid-template-columns:auto minmax(0,max-content) auto;justify-content:start;align-items:center}
 .wsx-wdoc__sit{display:grid;gap:4px;padding:12px;border-radius:12px;background:var(--lx-card)}
 .wsx-wdoc__sit p{margin:0;font-size:.88rem;line-height:1.55;color:var(--lx-ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .wsx-wdoc__ed{min-height:260px;font-size:.9rem;line-height:1.6}
@@ -441,7 +447,9 @@ html[data-theme="dark"] .wsx-work{border-color:var(--lx-line)}
 .wsx-offer__x{width:40px;height:40px;margin:-6px -6px 0 0;border:0;border-radius:10px;background:var(--lx-chip, #F2F6FC);color:var(--lx-gray, var(--gray));display:grid;place-items:center;cursor:pointer}
 .wsx-offer__x svg{width:16px;height:16px}
 .wsx-offer__x:focus-visible{outline:3px solid var(--lx-blue, #1668F0);outline-offset:2px}
-.wsx-offer__s{margin:0;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere;max-height:7.5em;overflow:auto}
+/* The whole summary shows: the offer stack itself scrolls when it is taller
+   than the screen, so no inner box hides text without a cue. */
+.wsx-offer__s{margin:0;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
 @media (max-width:560px){.wsx-offers{right:12px;bottom:12px;max-height:calc(100dvh - 24px)}}
 
 /* ── SOS prices (admin) ──
@@ -542,9 +550,16 @@ html:not([data-theme="dark"]) :is(.wsx-case,.wsx-wdoc) .wsx-pill--blue{backgroun
 /* A button that cannot be pressed looks it (the site has no global rule). */
 :is(.wsx-flow,.wsx-case,.wsx-work,.wsx-duty,.wsx-admin,.wsx-offer,.wsx-consent) .btn:disabled{opacity:.5;box-shadow:none;filter:saturate(.6)}
 /* a narrow work card keeps its icon beside the title; the status pill
-   moves under them */
+   moves under the title */
 @container wsxwork (max-width:520px){
-  .wsx-wdoc .wsx-case__top .wsx-case__t{flex:1 1 140px}
+  .wsx-wdoc > .wsx-case__top{grid-template-columns:34px minmax(0,1fr)}
+  .wsx-wdoc > .wsx-case__top > .wsx-pill{grid-column:2;justify-self:start}
+}
+/* Phones and short landscape screens: the small buttons of these screens
+   still give a finger 40px. */
+@media (max-width:560px),(max-height:500px){
+  :root :is(.wsx-main,.wsx-consents,.wsx-work,.wsx-duty,.wsx-admin,.wsx-offers,.wsx-consent-float,.wsx-cancel) .btn.btn--sm{min-height:40px}
+  :root .wsx-urgentpage .ppanel__h .ibtn{width:40px;height:40px}
 }
 /* a phone: the title beside its icon, the lead under both at full width */
 @container wsxduty (max-width:460px){

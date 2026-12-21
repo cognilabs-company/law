@@ -4,7 +4,7 @@ import "./wsos.css";
 import "@/components/portal/dash/dash1920.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, ChevronDown, Clock, FileText, Gavel, Info, MapPin, MessageSquareText, RefreshCw, Siren } from "lucide-react";
+import { CalendarClock, ChevronDown, Clock, CloudOff, FileText, Gavel, Info, MapPin, MessageSquareText, RefreshCw, RotateCcw, Siren } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { shortDateTime } from "@/lib/date";
@@ -48,17 +48,27 @@ export default function SosWorkPanel() {
   const [att, setAtt] = useState<AttendanceItem[] | null>(null);
   const [practice, setPractice] = useState<Practice | null>(null);
   const [missing, setMissing] = useState(false);
+  // A list read that failed for a reason worth retrying (server error, no
+  // network); `offline` picks the sentence.
+  const [failed, setFailed] = useState<{ offline: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Set once the first read has come back (well or not): until then the
+  // panel shows its skeleton, after it never again.
+  const [ready, setReady] = useState(false);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const [d, a, p] = await Promise.allSettled([getUrgentDocs(signal), getAttendance(signal), getPractice(signal)]);
+    if ((d.status === "rejected" && isAborted(d.reason)) || (a.status === "rejected" && isAborted(a.reason))) return;
     if (d.status === "fulfilled") setDocs(d.value.items);
-    else if (!isAborted(d.reason)) logApiError("sos.work.docs", d.reason);
+    else logApiError("sos.work.docs", d.reason);
     if (a.status === "fulfilled") setAtt(a.value.items);
-    else if (!isAborted(a.reason)) logApiError("sos.work.att", a.reason);
+    else logApiError("sos.work.att", a.reason);
     if (p.status === "fulfilled") setPractice(p.value);
     // Neither SOS route on this server: the section stays out of the way.
     setMissing(d.status === "rejected" && a.status === "rejected" && isRouteMissing(d.reason) && isRouteMissing(a.reason));
+    const faults = [d, a].filter((r): r is PromiseRejectedResult => r.status === "rejected" && !isRouteMissing(r.reason)).map((r) => r.reason);
+    setFailed(faults.length ? { offline: faults.some((e) => faultOf(e) === "offline") } : null);
+    setReady(true);
   }, []);
   useEffect(() => {
     const ctl = new AbortController();
@@ -86,8 +96,24 @@ export default function SosWorkPanel() {
   const workDocs = allDocs.filter((d) => d.status !== "lawyer_offered" && !FINISHED.includes(d.status));
   const workAtt = allAtt.filter((a) => a.status !== "lawyer_offered" && !FINISHED.includes(a.status));
   const history = [...allDocs.filter((d) => FINISHED.includes(d.status)).map((d) => ({ id: d.key, title: d.title || t("doc.title"), status: d.status, at: d.createdAt })), ...allAtt.filter((a) => FINISHED.includes(a.status)).map((a) => ({ id: a.uid, title: t("att.title"), status: a.status, at: a.createdAt }))];
-  const loading = docs === null && att === null;
-  const nothing = !loading && !offers.length && !workDocs.length && !workAtt.length;
+  const loading = !ready;
+  // Nothing could be read at all: an error block with a retry instead of
+  // the list; one list missing (or a refresh that failed over old data): a
+  // warning row above what is shown. "No SOS work" is said only when every
+  // read succeeded.
+  const nothingRead = docs === null && att === null;
+  const failAll = ready && !!failed && nothingRead;
+  const failSome = ready && !!failed && !nothingRead;
+  const nothing = ready && !failed && !offers.length && !workDocs.length && !workAtt.length;
+  async function refresh() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
   const dutyTone = !practice ? "" : !practice.onDuty ? "gray" : practice.active === false ? "warn" : "ok";
   const dutyText = !practice ? "" : !practice.onDuty ? t("pro.offNow") : practice.active === false ? t("pro.inactiveNow") : t("pro.activeNow");
 
@@ -112,15 +138,7 @@ export default function SosWorkPanel() {
             aria-label={t("common.refresh")}
             title={t("common.refresh")}
             disabled={busy}
-            onClick={async () => {
-              if (busy) return;
-              setBusy(true);
-              try {
-                await load();
-              } finally {
-                setBusy(false);
-              }
-            }}
+            onClick={refresh}
             data-ai-id="sos.work.refresh"
           >
             <RefreshCw className={busy ? "wsx-spin" : undefined} />
@@ -135,6 +153,23 @@ export default function SosWorkPanel() {
       ) : null}
 
       {loading ? <WsxSkeleton label={t("common.loading")} /> : null}
+      {failAll ? (
+        <WsxEmpty icon={<CloudOff />} tone="err" title={t("work.loadFail")} text={failed?.offline ? t("common.offline") : t("common.retryHint")} className="wsx-work__empty" aiId="sos.work.failed">
+          <button type="button" className="btn btn--line btn--sm" onClick={refresh} disabled={busy} data-ai-id="sos.work.retry">
+            <RotateCcw className={busy ? "wsx-spin" : undefined} />
+            {t("common.retry")}
+          </button>
+        </WsxEmpty>
+      ) : null}
+      {failSome ? (
+        <div className="wsx-warn wsx-warn--row" role="alert" data-ai-id="sos.work.partial">
+          <span>{failed?.offline ? t("common.offline") : t("work.partFail")}</span>
+          <button type="button" className="btn btn--line btn--sm" onClick={refresh} disabled={busy} data-ai-id="sos.work.retry">
+            <RotateCcw className={busy ? "wsx-spin" : undefined} />
+            {t("common.retry")}
+          </button>
+        </div>
+      ) : null}
       {nothing ? <WsxEmpty icon={<Siren />} title={t("work.empty")} text={t("work.emptyHint")} className="wsx-work__empty" /> : null}
 
       {offers.length ? (

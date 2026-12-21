@@ -2525,6 +2525,11 @@ body:has(.auth) .fab{display:none}
   .auth,.auth:has(.plogin){grid-template-columns:1fr;height:auto;min-height:100dvh;overflow:visible}
   .auth__brand{display:none}
   .auth__main{min-height:100dvh}
+  /* The theme button (.auth__tools, 40px at the top right) sits over the
+     form's first row here: the register header keeps the step counter
+     clear of it. */
+  .auth__main .rf__top{padding-right:44px}
+  .auth__main .rf__step-n{white-space:nowrap}
 }
 /* The login/register/reset-password forms carry their own "LexGo" wordmark
    (.auth-formlogo, .rf__logo) so a phone — where .auth__brand above is

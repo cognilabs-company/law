@@ -69,7 +69,7 @@ export default function CancelReasonDialog({
             {t("cancel.keep")}
           </button>
           <button type="button" className="btn btn--danger" onClick={send} disabled={busy} data-ai-id="sos.cancel.submit">
-            {busy ? t("common.saving") : t("cancel.submit")}
+            {busy ? t("cancel.sending") : t("cancel.submit")}
           </button>
         </>
       }

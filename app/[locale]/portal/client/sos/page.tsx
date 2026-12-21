@@ -349,7 +349,21 @@ export default function ClientSos() {
 
           <section className="wsx-choices" aria-labelledby="wsx-choice-h">
             <h2 className="cx-h3 wsx-choices__h" id="wsx-choice-h">{tw("hub.choiceTitle")}</h2>
-            <div className="wsx-choices__row" role="tablist" aria-labelledby="wsx-choice-h">
+            {/* One tab stop; the arrow keys, Home and End move between the journeys. */}
+            <div
+              className="wsx-choices__row"
+              role="tablist"
+              aria-labelledby="wsx-choice-h"
+              onKeyDown={(e) => {
+                const i = FLOWS.indexOf(flow);
+                const n = FLOWS.length;
+                const to = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % n : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+                if (to < 0) return;
+                e.preventDefault();
+                pickFlow(FLOWS[to]);
+                document.getElementById(`wsx-tab-${FLOWS[to]}`)?.focus();
+              }}
+            >
               {FLOWS.map((f) => {
                 const Ic = FLOW_ICON[f];
                 return (
@@ -359,6 +373,7 @@ export default function ClientSos() {
                     role="tab"
                     id={`wsx-tab-${f}`}
                     aria-selected={flow === f}
+                    tabIndex={flow === f ? 0 : -1}
                     aria-controls="wsx-flow"
                     className={`wsx-choice${flow === f ? " on" : ""}`}
                     onClick={() => pickFlow(f)}
@@ -405,6 +420,9 @@ export default function ClientSos() {
                   onReload={async () => (await loadAtt()).catalog}
                   onStarted={async () => {
                     await loadAll();
+                    // The new case now leads "Faol ishlarim" at the top: show it.
+                    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    window.requestAnimationFrame(() => document.querySelector('[data-ai-id="sos.active"]')?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }));
                   }}
                 />
               )

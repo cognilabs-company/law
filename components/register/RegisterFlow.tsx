@@ -34,7 +34,7 @@ import PhotoUpload from "./PhotoUpload";
 import ProfilePreview from "./ProfilePreview";
 import ChipMulti from "./ChipMulti";
 import CheckBox from "../CheckBox";
-import { directionsFor } from "@/lib/services/workspaceSos";
+import { directionsFor, isDirection } from "@/lib/services/workspaceSos";
 import PasswordInput from "../PasswordInput";
 import ConsentChecklist from "../legal/ConsentChecklist";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
@@ -75,6 +75,11 @@ export function clearRegDraft() { try { localStorage.removeItem(DRAFT_KEY); } ca
 const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const LANG_KEYS = ["uz", "ru", "en", "kaa", "tr", "ar"] as const;
 const AREA_KEYS = ["criminal", "economic", "civil", "family", "labor", "administrative", "tax", "ip", "migration", "realEstate"] as const;
+// The four broad areas are the case categories an advocate picks above
+// ("Ish toifalari"); the older practice-area list keeps only the narrower
+// ones, so no option is offered twice. The profile's practice areas still
+// hold both: the picked categories first, then the optional extras.
+const EXTRA_AREA_KEYS = AREA_KEYS.filter((k) => !isDirection(k));
 // Recommended hourly range (so'm) per specialization until the catalogue provides one (T1-08).
 const PRICE_HINT: Record<string, [number, number]> = { criminalAdmin: [300000, 800000], economicCivil: [250000, 700000], both: [300000, 800000] };
 
@@ -527,7 +532,6 @@ export default function RegisterFlow() {
         break;
       case "expertise":
         if (!(p.directions ?? []).length) m.push(tw("pro.areasTitle"));
-        if (!p.practiceAreas.length) m.push(t("advocate.expertise.areas"));
         if (!(p.serviceRegions ?? []).length) m.push(t("advocate.expertise.regions"));
         if (!p.languages.length) m.push(t("fields.languages"));
         break;
@@ -977,7 +981,11 @@ export default function RegisterFlow() {
               <div className="cform" style={{ maxWidth: "none" }}>
                 <div data-ai-id="register.directions">
                   <label>{tw("pro.areasTitle")}</label>
-                  <ChipMulti options={directionsFor("advocate").map((k) => ({ value: k, label: tw(`dir.${k}`) }))} value={p.directions ?? []} onChange={(v) => setProfile({ directions: v })} />
+                  <ChipMulti
+                    options={directionsFor("advocate").map((k) => ({ value: k, label: tw(`dir.${k}`) }))}
+                    value={p.directions ?? []}
+                    onChange={(v) => setProfile({ directions: v, practiceAreas: [...v, ...p.practiceAreas.filter((a) => !isDirection(a))] })}
+                  />
                   <p className="rf__hint">{tw("pro.areasLead")}</p>
                 </div>
                 {/* Taking SOS work is a yes/no choice, so a checkbox, not a lone chip. */}
@@ -987,8 +995,12 @@ export default function RegisterFlow() {
                   </CheckBox>
                 </div>
                 <div>
-                  <label>{t("advocate.expertise.areas")}</label>
-                  <ChipMulti options={AREA_KEYS.map((k) => ({ value: k, label: te(`areas.${k}`) }))} value={p.practiceAreas} onChange={(v) => setProfile({ practiceAreas: v })} />
+                  <label>{t("advocate.expertise.areasMore")}</label>
+                  <ChipMulti
+                    options={EXTRA_AREA_KEYS.map((k) => ({ value: k, label: te(`areas.${k}`) }))}
+                    value={p.practiceAreas.filter((a) => !isDirection(a))}
+                    onChange={(v) => setProfile({ practiceAreas: [...(p.directions ?? []).filter(isDirection), ...v] })}
+                  />
                 </div>
                 <div>
                   <label>{t("advocate.expertise.regions")}</label>
