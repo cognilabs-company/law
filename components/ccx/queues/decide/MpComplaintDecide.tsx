@@ -24,7 +24,7 @@ import type { DecideProps } from "./types";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
-import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDeadlineError, zonedIso } from "@/lib/services/serviceWorkflow";
+import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, zonedIso } from "@/lib/services/serviceWorkflow";
 
 const NOTE_MIN = NOTE_MIN_MEANINGFUL;
 const NOTE_MAX = 2000;
@@ -97,6 +97,8 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
     rework: "",
   };
   const reworkAt = rwDate && rwTime ? zonedIso(`${rwDate}T${rwTime}`) : "";
+  // The pickers offer today to REWORK_MAX_DAYS ahead only.
+  const rwDays = reworkDateBounds();
   if (act === "valid_rework") {
     const re = reworkDeadlineError(reworkAt);
     errs.rework = re ? tw(`reworkErr.${re}`, { days: REWORK_MAX_DAYS }) : "";
@@ -302,18 +304,23 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
                 </>
               ) : null}
               {act === "valid_rework" ? (
-                <div className={`opx-field${shown.rework ? " has-error" : ""}`}>
-                  <label>{tw("reworkDeadline")}</label>
-                  <div style={UP_ROW}>
-                    <div style={VIS}>
-                      <DatePicker value={rwDate} onChange={(v) => (setRwDate(v), onDirty(true))} placeholder={tw("date")} ariaLabel={tw("date")} disabled={busy} />
-                    </div>
-                    <div style={VIS}>
-                      <TimePicker value={rwTime} onChange={(v) => (setRwTime(v), onDirty(true))} placeholder={tw("time")} ariaLabel={tw("time")} disabled={busy} step={15} />
-                    </div>
+                <div className={`opx-field${shown.rework ? " has-error" : ""}`} role="group" aria-labelledby={`${visId}-rw`} aria-describedby={`${visId}-rwh${shown.rework ? ` ${visId}-rwe` : ""}`}>
+                  <span className="opx-field__cap" id={`${visId}-rw`}>
+                    {tw("reworkDeadline")}
+                    <i aria-hidden="true">*</i>
+                  </span>
+                  <div className="crm-dt">
+                    <DatePicker value={rwDate} onChange={(v) => (setRwDate(v), onDirty(true))} placeholder={tw("date")} ariaLabel={tw("date")} min={rwDays.min} max={rwDays.max} disabled={busy} />
+                    <TimePicker value={rwTime} onChange={(v) => (setRwTime(v), onDirty(true))} placeholder={tw("time")} ariaLabel={tw("time")} disabled={busy} step={15} />
                   </div>
-                  <p className="opx-choice__hint">{tw("reworkHint", { days: REWORK_MAX_DAYS })}</p>
-                  {shown.rework ? <p className="opx-ferr" role="alert">{shown.rework}</p> : null}
+                  <span className="opx-field__meta">
+                    <small id={`${visId}-rwh`}>{tw("reworkHint", { days: REWORK_MAX_DAYS })}</small>
+                  </span>
+                  {shown.rework ? (
+                    <p className="opx-ferr" id={`${visId}-rwe`} role="alert">
+                      {shown.rework}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
               <Field label={t("note")} value={note} onChange={editNote} max={NOTE_MAX} required multiline rows={4} hint={act === "valid_rework" ? tw("reworkNote") : act === "invalid" ? tw("invalidNote") : t("noteHelp")} error={shown.note} readOnly={busy} />

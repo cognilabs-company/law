@@ -37,9 +37,11 @@ const leftMs = (iso: string, now: number) => (iso && now ? new Date(iso).getTime
 
 export const ratingLeftMs = (r: Pick<MarketOrder["rating"], "expiresAt" | "deadlineAt">, now: number) => (r.expiresAt > 0 && now ? r.expiresAt - now : leftMs(r.deadlineAt, now));
 
-function useLeftLabel() {
+// "1 soat 26 daqiqa qoldi" — or, with `bare`, only the time ("1 soat 26
+// daqiqa") for a sentence that already says "left" around it.
+export function useLeftLabel() {
   const t = useTranslations("marketplace.orderExtras");
-  return (ms: number, withSeconds: boolean) => {
+  return (ms: number, withSeconds: boolean, bare = false) => {
     if (!Number.isFinite(ms)) return "";
     if (ms <= 0) return t("timeUp");
     const total = Math.floor(ms / 1000);
@@ -47,6 +49,7 @@ function useLeftLabel() {
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
     if (withSeconds && h === 0) return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    if (bare) return h ? t("hoursBare", { h, m }) : t("minutesBare", { m: Math.max(1, m) });
     return h ? t("hoursLeft", { h, m }) : t("minutesLeft", { m: Math.max(1, m) });
   };
 }
@@ -443,7 +446,9 @@ export function RatingCountdown({ o, view, className }: { o: MarketOrder; view: 
   if (!open) return null;
   const remain = ratingLeftMs(o.rating, now);
   if (!Number.isFinite(remain) || remain <= 0) return null;
-  const time = left(remain, true);
+  // The sentence says "left" itself: only the time goes in (2-hour windows
+  // read "1 soat 26 daqiqa", not "… qoldi qoldi").
+  const time = left(remain, true, true);
   const warn = remain < 3 * 60_000;
   return (
     <em className={["mko__left", "mko-rc", warn ? "is-warn" : "", className ?? ""].filter(Boolean).join(" ")} aria-live="off" data-view={view}>

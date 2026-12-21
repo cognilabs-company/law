@@ -9,7 +9,7 @@
 // features / flags — the same reading as the mobile app. Missing, 404 or
 // an error: everything stays off.
 
-import { ApiError, asArr, asDict, asNum, asStr, http, httpBlobNamed, parseServerTime, type Dict } from "@/lib/http";
+import { ApiError, asArr, asDict, asNum, asStr, errDetail, http, httpBlobNamed, parseServerTime, type Dict } from "@/lib/http";
 
 // ── Capabilities ────────────────────────────────────────────────────────
 
@@ -47,6 +47,32 @@ export function resetFlowCaps(): void {
   capsMemo = null;
 }
 
+// ── What the user is told when a call fails ─────────────────────────────
+
+// The server's own sentence for a refusal (4xx) when it has one; otherwise
+// the screen's plain fallback. Never a raw "Internal Server Error" or a bare
+// HTTP phrase in English on an Uzbek or Russian page.
+const HTTP_PHRASE = /^(?:bad request|unauthori[sz]ed|forbidden|not found|method not allowed|conflict|gone|(?:payload|request entity) too large|unsupported media type|unprocessable (?:entity|content)|too many requests|internal server error|bad gateway|service unavailable|gateway timeout)\.?$/i;
+export function userErrorText(e: unknown, fallback: string): string {
+  if (!(e instanceof ApiError) || e.status < 400 || e.status >= 500) return fallback;
+  const d = errDetail(e).trim();
+  return d && !HTTP_PHRASE.test(d) ? d : fallback;
+}
+
+// The local calendar day of a moment as "YYYY-MM-DD" (the date pickers' value).
+export function localDayIso(t = Date.now()): string {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// A real calendar date written as "YYYY-MM-DD" (not "2026-02-31").
+export function isIsoDate(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+
 // ── Result acceptance (§1) ──────────────────────────────────────────────
 
 export type ResultAcceptance = {
@@ -69,6 +95,13 @@ const DISPUTED = new Set(["disputed", "complaint", "rejected", "in_review", "und
 export const acceptancePending = (a: ResultAcceptance | null): boolean => !!a && PENDING.has(a.status);
 export const acceptanceAccepted = (a: ResultAcceptance | null): boolean => !!a && ACCEPTED.has(a.status);
 export const acceptanceDisputed = (a: ResultAcceptance | null): boolean => !!a && DISPUTED.has(a.status);
+
+// The window is over once under a second is left. A re-read that says "0
+// seconds" lands a moment after the last clock tick; with "<= 0" the clock
+// came back for that moment and the page re-read the order every second.
+export function acceptanceOver(a: ResultAcceptance | null, now: number): boolean {
+  return !!a && acceptancePending(a) && now > 0 && a.expiresAt - now < 1000;
+}
 
 export function resultAcceptanceOf(d: Dict, now = Date.now()): ResultAcceptance | null {
   const details = asDict(d.details);
@@ -144,6 +177,11 @@ export function zonedIso(local: string, offsetMin = -new Date(local).getTimezone
   const sign = offsetMin >= 0 ? "+" : "-";
   const a = Math.abs(offsetMin);
   return `${local}:00${sign}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
+}
+
+// The days a rework deadline may fall on: today to REWORK_MAX_DAYS ahead.
+export function reworkDateBounds(now = Date.now()): { min: string; max: string } {
+  return { min: localDayIso(now), max: localDayIso(now + REWORK_MAX_DAYS * 86_400_000) };
 }
 
 export type ReworkDeadlineError = "" | "required" | "past" | "far";

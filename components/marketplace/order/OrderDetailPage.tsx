@@ -4,7 +4,7 @@ import "@/components/admin/studio/sx/sx-core.css";
 import "./order.css";
 import "./orderLook.css";
 import "./orderDetail1920.css";
-import { useEffect, useMemo, useRef, type ReactElement, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { SxEmpty } from "@/components/admin/studio/sx/layout/Empty";
@@ -90,6 +90,7 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
   const t = useTranslations("marketplace.orderDetail");
   const tl = useTranslations("lxOrder");
   const client = view === "client";
+  const [agreementReady, setAgreementReady] = useState<boolean | null>(null);
   const section: OrderSectionProps = { o, phase, view, aiBase, runtime: d.runtime, onChanged: (patch) => d.patchOrder(patch ?? {}) };
   const checklist = <OrderChecklist key="checklist" o={o} phase={phase} view={view} aiBase={aiBase} checklist={d.checklist} state={d.checklistState} onChange={d.setChecklist} onRetry={() => d.refresh("checklist")} payouts={client ? null : payouts} />;
   const documents = <OrderDocuments key="documents" o={o} phase={phase} view={view} aiBase={aiBase} runtime={d.runtime} listHref={listHref} />;
@@ -120,9 +121,12 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
   };
   // Contract 2026-12-15: the private agreement before the work starts, and
   // the delivered result's acceptance state.
-  const agreement = !preview ? <AgreementPanel key="agreement" o={o} view={view} aiBase={aiBase} /> : null;
+  // Start waits for both signatures when the agreement is required: the
+  // panel says whether they are there (null while it does not know).
+  const agreement = !preview ? <AgreementPanel key="agreement" o={o} view={view} aiBase={aiBase} onReady={setAgreementReady} /> : null;
   const acceptance = !preview ? <AcceptanceStatus key="acceptance" o={o} view={view} onRefresh={() => d.refresh("order")} /> : null;
-  const start = !client ? <StartWork key="start" o={o} aiBase={aiBase} runtime={d.runtime} onStarted={onStarted} onRefresh={() => d.refresh("order")} /> : null;
+  const startBlocked = !preview && agreementReady === false && (o.agreement?.required ?? true);
+  const start = !client ? <StartWork key="start" o={o} aiBase={aiBase} runtime={d.runtime} onStarted={onStarted} onRefresh={() => d.refresh("order")} agreementBlocked={startBlocked} onShowAgreement={() => focusSection(SECTION_ID.agreement)} /> : null;
 
   let parts: ReactNode[] = [];
   // The call center is resolving a declined or expired assignment: nothing

@@ -687,7 +687,8 @@ html[data-opx-theme="light"] .opx-choice__opt.is-on:not(.is-danger) {
 }
 
 .opx-field.has-error input,
-.opx-field.has-error textarea {
+.opx-field.has-error textarea,
+.opx-field.has-error .mpick__btn {
   border-color: color-mix(in srgb, var(--opx-hot) 60%, transparent);
 }
 

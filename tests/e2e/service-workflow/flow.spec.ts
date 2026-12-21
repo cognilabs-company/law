@@ -29,6 +29,10 @@ test("client signs the agreement by hand: normalised strokes, the context hash, 
   await expect(panel.getByText("Imzo tayyor.")).toBeVisible();
   await expect(submit).toBeDisabled();
   await panel.getByText("Men shartnoma matnini o'qidim").click();
+  // Consent and a drawing are not enough: the text is opened first.
+  await expect(submit).toBeDisabled();
+  await panel.getByRole("button", { name: "Shartnomani yuklab olish" }).click();
+  await expect(panel.getByRole("button", { name: "Qayta yuklab olish" })).toBeVisible();
   await submit.click();
   await expect(panel.getByText("Ikkala tomon imzoladi")).toBeVisible();
   const body = sent.sign[0] as { content_hash: string; consent: boolean; platform: string; strokes: number[][][] };
@@ -50,18 +54,28 @@ test("a changed document discards the drawing and asks again", async ({ page }) 
   await page.goto(`/uz/portal/client/marketplace-orders/${ORDER_ID}`);
   const panel = page.locator(".swf-agr");
   await expect(panel.getByRole("button", { name: "Imzolash" })).toBeVisible({ timeout: 60_000 });
+  await panel.getByRole("button", { name: "Shartnomani yuklab olish" }).click();
   await draw(page);
   await panel.getByText("Men shartnoma matnini o'qidim").click();
   await panel.getByRole("button", { name: "Imzolash" }).click();
-  await expect(panel.getByText("Shartnoma matni o'zgardi")).toBeVisible();
-  await expect(panel.getByText("Imzo chizilgach, rozilikni belgilang.")).toBeVisible();
+  await expect(panel.getByText("Shartnoma matni o‘zgardi")).toBeVisible();
+  // A fresh preview, a fresh consent and a new drawing are asked for.
+  await expect(panel.getByText("Uchala qadamni bajaring", { exact: false })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Shartnomani yuklab olish" })).toBeVisible();
+  await expect(panel.getByRole("checkbox")).not.toBeChecked();
+  await expect(panel.getByRole("button", { name: "Imzolash" })).toBeDisabled();
 });
 
-test("the seller is told both signatures come before Start", async ({ page }) => {
-  const state = { order: withAgreement([]), signed: [] as string[] };
+test("the seller is told both signatures come before Start, and Start waits", async ({ page }) => {
+  const state = { order: withAgreement([], { start_url: `/marketplace/orders/${ORDER_ID}/start` }), signed: [] as string[] };
   await mockBackend(page, await signIn(page, ADVOCATE, agreementRoutes(state)));
   await page.goto(`/uz/portal/advocate/marketplace-orders/${ORDER_ID}`);
-  await expect(page.getByText("Ishni boshlashdan oldin shartnomada ikkala imzo bo'lishi shart.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Ishni boshlashdan oldin shartnomada ikkala imzo bo‘lishi shart.")).toBeVisible({ timeout: 60_000 });
+  const start = page.locator(".mod-start");
+  await expect(start.getByText("Avval shartnoma imzolansin")).toBeVisible();
+  await expect(start.getByRole("button", { name: "Ishni boshlash" })).toBeDisabled();
+  await start.getByRole("button", { name: "Shartnomaga o‘tish" }).click();
+  await expect(page.locator("#mod-agreement")).toBeFocused();
 });
 
 test("the rating carries the acceptance version; a changed version re-reads the order", async ({ page }) => {
@@ -75,12 +89,12 @@ test("the rating carries the acceptance version; a changed version re-reads the 
   });
   await mockBackend(page, routes);
   await page.goto(`/uz/portal/client/marketplace-orders/${ORDER_ID}`);
-  await expect(page.getByText("Natija mijoz qarorini kutmoqda")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("Bu hali yakuniy bank o'tkazmasi emas.")).toBeVisible();
+  await expect(page.getByText("Natijani tekshiring")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Yakuniy to‘lov advokatga hali o‘tkazilmagan.")).toBeVisible();
   const before = reads;
   await page.locator(".mko__stars button").nth(3).click();
   await page.locator(".mko__rate button.btn--grad").click();
-  await expect(page.getByText("Natija yangilangan. Yangi holat bo'yicha qayta baholang.")).toBeVisible();
+  await expect(page.getByText("Natija yangilangan. Yangi holat bo‘yicha qayta baholang.")).toBeVisible();
   expect(bodies).toEqual([{ rating: 4, comment: "", version: 1 }]);
   await expect.poll(() => reads).toBeGreaterThan(before);
 });
@@ -117,6 +131,33 @@ test("operator assigns corrective work with a zoned deadline and real instructio
   await sheet.getByRole("button", { name: /qayta/i }).last().click();
   await expect(sheet.getByText("Sana va vaqtni tanlang.")).toBeVisible();
   await expect(sheet.getByText(/kamida 10/)).toBeVisible();
+  // The first field in error (the deadline, above the note) takes the focus.
+  await expect(sheet.locator(".crm-dt input.mpick__val")).toBeFocused();
+  expect(ruled).toBeNull();
+});
+
+test("the admin console offers rework too, and asks for its deadline", async ({ page }) => {
+  let ruled: Record<string, unknown> | null = null;
+  const admin = { ...CALL_CENTER, id: "u-ccadm", name: "Test Admin", backendRole: "admin", roles: ["admin", "call_center"], permissions: ["callcenter.access", "leads.manage", "marketplace.experience.review", "users.manage"] };
+  const routes = await signIn(page, admin, {
+    "/call-center/marketplace/complaints": { items: [COMPLAINT], total: 1, has_more: false },
+    "/call-center/queue": { items: [] },
+    "/call-center/calls": { items: [] },
+    "POST /call-center/marketplace/complaints/mc-1/resolve": (b: unknown) => ((ruled = b as Record<string, unknown>), { status: "rework" }),
+  });
+  await mockBackend(page, routes);
+  await page.goto("/uz/admin/call-center?tab=mpComplaints");
+  await page.locator(".esc__row").first().click({ timeout: 60_000 });
+  await page.locator('[data-ai-id="call_center.mp_complaints.open"]').click();
+  const dialog = page.locator("[role=dialog]").filter({ has: page.locator('[data-ai-id="call_center.mp_complaints.submit"]') }).last();
+  // Once left out of this dialog: corrective work is a ruling here too.
+  await dialog.getByText("Asosli — qayta bajarilsin").click();
+  await expect(dialog.getByText("Qayta ishlash muddati")).toBeVisible();
+  await dialog.getByRole("textbox").last().fill("Yetishmayotgan ikki bo‘limni qo‘shib, natijani qayta topshiring");
+  await dialog.locator('[data-ai-id="call_center.mp_complaints.submit"]').click();
+  await expect(dialog.getByText("Sana va vaqtni tanlang.")).toBeVisible();
+  // The field in error comes into view with the focus in its date box.
+  await expect(dialog.locator(".esc__dt input.mpick__val")).toBeFocused();
   expect(ruled).toBeNull();
 });
 
@@ -152,9 +193,13 @@ test("a travel order needs a region and the cost acknowledgement", async ({ page
   const dialog = page.locator("[role=dialog]").filter({ hasText: "Xizmatni sotib olish" }).last();
   await dialog.getByRole("textbox").first().fill("Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor");
   await dialog.getByRole("button", { name: "Ha, borishi kerak" }).click();
-  await expect(dialog.getByText("Komandirovka xarajatlari xizmat narxiga kirmaydi. Xarajatlar mijoz va advokat o'rtasida alohida kelishiladi.")).toBeVisible();
+  // The exact sentence of contract §4.
+  await expect(dialog.getByText("Komandirovka xarajatlari xizmat narxiga kirmaydi. Xarajatlar mijoz va advokat o‘rtasida alohida kelishiladi.")).toBeVisible();
   await dialog.locator(".mk-buy__send").click();
+  // Each missing answer is said under its own field; the region gets the focus.
   await expect(dialog.getByText("Viloyatni tanlang.")).toBeVisible();
+  await expect(dialog.getByText("Davom etish uchun xarajatlar haqidagi shartni tasdiqlang.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Qaysi viloyatga/ })).toBeFocused();
   expect(bodies).toEqual([]);
   await dialog.getByRole("button", { name: /Qaysi viloyatga/ }).click();
   await page.getByRole("option", { name: "Samarqand viloyati" }).click();

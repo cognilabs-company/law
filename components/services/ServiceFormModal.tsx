@@ -1,7 +1,7 @@
 "use client";
 
 import TravelConsent from "./TravelConsent";
-import { useFlowCaps } from "@/components/marketplace/order/ServiceWorkflow";
+import { useFlowCaps } from "@/components/marketplace/order/useFlowCaps";
 import type { ServiceTravel } from "@/lib/services/serviceWorkflow";
 import { useEffect, useId, useMemo, useState } from "react";
 import { findContacts } from "@/lib/contactGuard";

@@ -110,6 +110,8 @@ export function agreementRoutes(state: { order: Record<string, unknown>; signed:
     "/private-agreements/templates": TEMPLATES,
     [`/private-agreements/${AGREEMENT_ID}/signing-context`]: () => ({ ...SIGNING_CONTEXT, signed_user_ids: state.signed }),
     [`/private-agreements/${AGREEMENT_ID}/evidence`]: EVIDENCE,
+    // The document opened before signing (a fresh preview, contract §3).
+    [`/private-agreements/${AGREEMENT_ID}/source`]: { file: "agreement.docx" },
     [`POST /private-agreements/${AGREEMENT_ID}/sign`]: (b: unknown) => {
       sent.sign.push(b);
       state.signed = [...state.signed, "u-client"];

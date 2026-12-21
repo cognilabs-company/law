@@ -3,9 +3,10 @@
 import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
 import { useRegionOptions } from "@/lib/useRegions";
-import { useFlowCaps } from "./order/ServiceWorkflow";
+import { useFlowCaps } from "./order/useFlowCaps";
 import { travelIntakeReady, type TravelIntake } from "@/lib/services/serviceWorkflow";
 import "./profile1920.css";
+import "./purchaseTravel.css";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -132,6 +133,7 @@ export default function PurchaseDialog({
   const regionOpts = useRegionOptions();
   const [travel, setTravel] = useState<TravelIntake>({ required: false, region: "", acknowledged: false });
   const [travelTried, setTravelTried] = useState(false);
+  const travelBox = useRef<HTMLFieldSetElement>(null);
   // Contacts never reach the seller: taken out as they are typed.
   const noteStrip = useContactStrip((v) => setNote(v.slice(0, NOTE_MAX)));
   const [channel, setChannel] = useState<PreferredChannel>("chat");
@@ -319,6 +321,12 @@ export default function PurchaseDialog({
     if (findContacts(note).length) return;
     if (flowCaps.travel && !travelIntakeReady(travel)) {
       setTravelTried(true);
+      // The send did nothing: the first travel field to fix gets the focus.
+      requestAnimationFrame(() => {
+        const el = travelBox.current?.querySelector<HTMLElement>('[data-invalid="true"] .dsel__btn, input[aria-invalid="true"]');
+        el?.scrollIntoView?.({ block: "center" });
+        el?.focus({ preventScroll: true });
+      });
       return;
     }
     if (note.length > NOTE_MAX) {
@@ -718,9 +726,9 @@ export default function PurchaseDialog({
             </div>
             <ContactGuardNote hits={noteHits} removed={noteStrip.removed} verifiedLine={false} peer="specialist" />
             {flowCaps.travel ? (
-              <fieldset className="mk-buy__ch mk-travel" data-ai-id="marketplace.purchase.travel">
+              <fieldset ref={travelBox} className="mk-buy__ch mk-travel" data-ai-id="marketplace.purchase.travel">
                 <legend>{ts("question")}</legend>
-                <div className="mk-seg">
+                <div className="mk-seg mk-seg--two">
                   {[false, true].map((v) => (
                     <button key={String(v)} type="button" className="mk-seg__b" aria-pressed={travel.required === v} onClick={() => setTravel((x) => ({ ...x, required: v }))} data-ai-id={`marketplace.purchase.travel.${v ? "yes" : "no"}`}>
                       {v ? ts("yes") : ts("no")}
@@ -729,17 +737,35 @@ export default function PurchaseDialog({
                 </div>
                 {travel.required ? (
                   <>
-                    <div className="mk-in">
+                    <div className="mk-in mk-travel__field">
                       <span id={`${formId}-trr`}>{ts("region")}</span>
-                      <Select value={travel.region} labelId={`${formId}-trr`} placeholder={ts("regionPh")} onChange={(v) => setTravel((x) => ({ ...x, region: v }))} options={regionOpts} />
+                      <Select
+                        value={travel.region}
+                        labelId={`${formId}-trr`}
+                        placeholder={ts("regionPh")}
+                        onChange={(v) => setTravel((x) => ({ ...x, region: v }))}
+                        options={regionOpts}
+                        invalid={travelTried && !travel.region}
+                        describedBy={travelTried && !travel.region ? `${formId}-trre` : undefined}
+                      />
+                      {travelTried && !travel.region ? (
+                        <p className="mk-travel__err" id={`${formId}-trre`} role="alert">
+                          <IconAlert aria-hidden="true" />
+                          <span>{ts("regionRequired")}</span>
+                        </p>
+                      ) : null}
                     </div>
-                    <p className="mk-travel__note">{ts("costs")}</p>
+                    <p className="mk-travel__note">
+                      <IconInfo aria-hidden="true" />
+                      <span>{ts("costs")}</span>
+                    </p>
                     <CheckBox checked={travel.acknowledged} onChange={(on) => setTravel((x) => ({ ...x, acknowledged: on }))} invalid={travelTried && !travel.acknowledged}>
                       {ts("ack")}
                     </CheckBox>
-                    {travelTried && !travelIntakeReady(travel) ? (
-                      <p className="mk-err" role="alert">
-                        {travel.region ? ts("ackRequired") : ts("regionRequired")}
+                    {travelTried && !travel.acknowledged ? (
+                      <p className="mk-travel__err" role="alert">
+                        <IconAlert aria-hidden="true" />
+                        <span>{ts("ackRequired")}</span>
                       </p>
                     ) : null}
                   </>

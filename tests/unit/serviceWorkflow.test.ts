@@ -1,20 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/http";
 import {
+  acceptanceOver,
   agreementDraftErrors,
   decisionConflictOf,
   flowCapsOf,
+  isIsoDate,
   isVisibleSignature,
+  localDayIso,
   meaningfulLength,
   normalizeStrokes,
   ratingBody,
   ratingExclusionOf,
   resultAcceptanceOf,
+  reworkDateBounds,
   reworkDeadlineError,
   serviceTravelOf,
   travelIntakeFields,
   travelIntakeReady,
   travelPayload,
+  userErrorText,
   withinLimits,
   zonedIso,
 } from "@/lib/services/serviceWorkflow";
@@ -36,6 +41,15 @@ describe("result acceptance", () => {
     expect(resultAcceptanceOf({})).toBeNull();
     expect(resultAcceptanceOf({ details: { result_acceptance: { status: "pending" } } })?.version).toBeNull();
   });
+  it("is over under a second left, so a re-read saying 0 seconds does not bring the clock back", () => {
+    // Re-read at 5.0 s with 0 s left; the clock last ticked at 4.4 s.
+    const a = resultAcceptanceOf({ result_acceptance: { status: "pending", remaining_seconds: 0 } }, 5_000);
+    expect(acceptanceOver(a, 4_400)).toBe(true);
+    expect(acceptanceOver(a, 0)).toBe(false);
+    const b = resultAcceptanceOf({ result_acceptance: { status: "pending", remaining_seconds: 90 } }, 5_000);
+    expect(acceptanceOver(b, 5_000)).toBe(false);
+    expect(acceptanceOver(resultAcceptanceOf({ result_acceptance: { status: "accepted", remaining_seconds: 0 } }, 5_000), 9_000)).toBe(false);
+  });
   it("sends the version only when the server gave one; ratings are 1–5 integers", () => {
     expect(ratingBody(4, " ok ", null)).toEqual({ rating: 4, comment: "ok" });
     expect(ratingBody(9, "", 2)).toEqual({ rating: 5, comment: "", version: 2 });
@@ -49,6 +63,30 @@ describe("result acceptance", () => {
     expect(ratingExclusionOf({ complaint: { resolution: "invalid", resolved_at: "t" } }, 1)).toEqual({ excluded: true, note: "", at: "t" });
     expect(ratingExclusionOf({ complaint: { resolution: "invalid" } }, 4).excluded).toBe(false);
     expect(ratingExclusionOf({ rating: { excluded: false }, complaint: { resolution: "invalid" } }, 1).excluded).toBe(false);
+  });
+});
+
+describe("what a failed call tells the user", () => {
+  it("keeps a refusal's own sentence but never a 5xx or a bare HTTP phrase", () => {
+    expect(userErrorText(new ApiError(500, "Internal Server Error"), "Qayta urinib ko‘ring.")).toBe("Qayta urinib ko‘ring.");
+    expect(userErrorText(new ApiError(503, "Service Unavailable"), "x")).toBe("x");
+    expect(userErrorText(new ApiError(404, "Not Found"), "x")).toBe("x");
+    expect(userErrorText(new ApiError(400, "Hujjatda imzo belgisi topilmadi"), "x")).toBe("Hujjatda imzo belgisi topilmadi");
+    expect(userErrorText(new Error("boom"), "x")).toBe("x");
+  });
+});
+
+describe("dates", () => {
+  it("accepts real calendar days only", () => {
+    expect(isIsoDate("2026-12-20")).toBe(true);
+    expect(isIsoDate("2026-02-31")).toBe(false);
+    expect(isIsoDate("20.12.2026")).toBe(false);
+    expect(isIsoDate("14 kun")).toBe(false);
+  });
+  it("offers rework days from today to 90 days ahead", () => {
+    const now = new Date(2026, 11, 15, 10, 0).getTime();
+    expect(localDayIso(now)).toBe("2026-12-15");
+    expect(reworkDateBounds(now)).toEqual({ min: "2026-12-15", max: "2027-03-15" });
   });
 });
 

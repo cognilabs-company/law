@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement } from "react";
 import { useTranslations } from "next-intl";
-import { MAX_POINTS, MAX_STROKES, isVisibleSignature, type Stroke } from "@/lib/services/serviceWorkflow";
+import { CircleAlertIcon, CircleCheckIcon, EraserIcon, PenLineIcon } from "lucide-react";
+import { MAX_POINTS, MAX_STROKES, isVisibleSignature, withinLimits, type Stroke } from "@/lib/services/serviceWorkflow";
+import { SxButton } from "@/components/admin/studio/sx/Button";
+import { glyph } from "@/components/admin/studio/sx/icons";
 
 // A handwritten signature (contract 2026-12-15 §3): mouse, pen or touch on
 // a canvas; every stroke is kept as points normalised to [0,1] — never an
-// image, SVG or data URL. Clear redraws from scratch.
+// image, SVG or data URL. Clear redraws from scratch. The pad is a signing
+// line: a quiet field with a dashed base line and a cross where to start.
 export default function SignaturePad({ value, onChange, disabled, labelId }: { value: Stroke[]; onChange: (s: Stroke[]) => void; disabled?: boolean; labelId?: string }): ReactElement {
   const t = useTranslations("swf.sign");
+  const hintId = useId();
   const box = useRef<HTMLCanvasElement>(null);
   const live = useRef<Stroke | null>(null);
+  // A stroke under way: the hint in the field steps aside.
+  const [drawing, setDrawing] = useState(false);
   const [, force] = useState(0);
 
   useEffect(() => {
@@ -51,7 +58,7 @@ export default function SignaturePad({ value, onChange, disabled, labelId }: { v
     if (disabled || value.length >= MAX_STROKES) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     live.current = [at(e)];
-    force((n) => n + 1);
+    setDrawing(true);
   };
   const move = (e: RPointerEvent<HTMLCanvasElement>) => {
     if (!live.current || total + live.current.length >= MAX_POINTS) return;
@@ -61,38 +68,47 @@ export default function SignaturePad({ value, onChange, disabled, labelId }: { v
   const up = () => {
     const s = live.current;
     live.current = null;
+    setDrawing(false);
     if (s && s.length >= 2) onChange([...value, s]);
-    else force((n) => n + 1);
   };
 
-  const ok = isVisibleSignature(value);
+  const empty = !value.length && !drawing;
+  const ok = isVisibleSignature(value) && withinLimits(value);
+  const tone = !value.length ? "" : ok ? "ok" : "warn";
   return (
-    <div className="swf-pad">
-      <canvas
-        ref={box}
-        className="swf-pad__canvas"
-        role="img"
-        aria-labelledby={labelId}
-        aria-describedby="swf-pad-hint"
-        data-empty={value.length ? undefined : ""}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={up}
-        onPointerLeave={() => live.current && up()}
-      />
-      {!value.length ? (
-        <span className="swf-pad__ph" aria-hidden="true">
-          {t("draw")}
+    <div className="swf-pad" data-disabled={disabled || undefined}>
+      <div className="swf-pad__area">
+        <span className="swf-pad__x" aria-hidden="true">
+          ×
         </span>
-      ) : null}
+        {empty ? (
+          <span className="swf-pad__ph" aria-hidden="true">
+            {glyph(PenLineIcon, { size: 20 })}
+            <span>{t("draw")}</span>
+          </span>
+        ) : null}
+        <canvas
+          ref={box}
+          className="swf-pad__canvas"
+          role="img"
+          aria-labelledby={labelId}
+          aria-describedby={hintId}
+          data-empty={value.length ? undefined : ""}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onPointerLeave={() => drawing && up()}
+        />
+      </div>
       <div className="swf-pad__row">
-        <p id="swf-pad-hint" className="swf-pad__hint" role="status">
-          {value.length ? (ok ? t("ready") : t("tooSmall")) : t("hint")}
+        <p id={hintId} className="swf-pad__hint" data-tone={tone || undefined} role="status">
+          {tone === "ok" ? glyph(CircleCheckIcon, { size: 16 }) : tone === "warn" ? glyph(CircleAlertIcon, { size: 16 }) : null}
+          <span>{!value.length ? t("hint") : ok ? t("ready") : withinLimits(value) ? t("tooSmall") : t("tooMuch")}</span>
         </p>
-        <button type="button" className="sx-btn sx-btn--ghost sx-btn--sm" disabled={disabled || !value.length} onClick={() => onChange([])}>
+        <SxButton size="sm" variant="ghost" icon={EraserIcon} disabled={disabled || !value.length} onClick={() => onChange([])}>
           {t("clear")}
-        </button>
+        </SxButton>
       </div>
     </div>
   );

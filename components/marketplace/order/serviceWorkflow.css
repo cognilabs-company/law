@@ -1,33 +1,186 @@
-/* Service workflow 2026-12-15: result acceptance, private agreement, signature. */
-.mod .swf{display:grid;gap:12px;min-width:0}
-.portal.lx .sx.mod .swf-agr{padding:24px;border:1px solid var(--lx-line-2,var(--lx-line));border-radius:24px;background:var(--lx-card)}
-.mod .swf__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-width:0}
-.mod .swf__title{margin:0;font-size:18px;font-weight:800;color:var(--lx-ink);min-width:0;overflow-wrap:anywhere}
-.mod .swf__chip{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--lx-chip);color:var(--lx-gray);max-width:100%;overflow-wrap:anywhere}
-.mod .swf__chip[data-tone="ok"]{background:var(--lx-ok-bg,var(--lx-chip));color:var(--lx-ok)}
-.mod .swf__chip[data-tone="warn"]{background:var(--lx-warn-bg);color:var(--lx-warn)}
-.mod .swf__lead,.mod .swf__muted{margin:0;color:var(--lx-gray);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-.mod .swf__fine{margin:0;color:var(--lx-gray);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
-.mod .swf__left{display:block;margin-top:4px;font-variant-numeric:tabular-nums}
-.mod .swf__held{display:block;margin-top:4px;font-size:13px}
-.mod .swf__excl{margin:0;padding:10px 14px;border-radius:14px;background:var(--lx-chip);font-size:13.5px;color:var(--lx-ink);overflow-wrap:anywhere}
-.mod .swf__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-.mod .swf-agr__cur,.mod .swf-new,.mod .swf-new__form,.mod .swf-sign,.mod .swf-agr__files{display:grid;gap:12px;min-width:0}
-.mod .swf-agr__subj{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--lx-ink);overflow-wrap:anywhere}
-.mod .swf-agr__sigs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.mod .swf-agr__sigs li{padding:6px 12px;border-radius:12px;border:1px dashed var(--lx-line);font-size:13.5px;color:var(--lx-gray)}
-.mod .swf-agr__sigs li[data-on]{border-style:solid;border-color:var(--lx-ok);color:var(--lx-ok);font-weight:700}
-.mod .swf-agr__sigs li[data-on]::before{content:"✓ "}
-.mod .swf-sign__l{margin:0;font-weight:700;color:var(--lx-ink)}
-.mod .swf-pad{position:relative;display:grid;gap:6px}
-.mod .swf-pad__canvas{display:block;width:100%;height:180px;border:1.5px dashed var(--lx-line);border-radius:16px;background:var(--lx-card);color:var(--lx-ink);touch-action:none;cursor:crosshair}
-.mod .swf-pad__ph{position:absolute;left:0;right:0;top:78px;text-align:center;color:var(--lx-gray);font-size:14px;pointer-events:none;padding:0 12px}
-.mod .swf-pad__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
-.mod .swf-pad__hint{margin:0;font-size:13px;color:var(--lx-gray);min-width:0;flex:1 1 180px}
-.mod .swf-up{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.mod .swf-ev{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.mod .swf-ev li{display:grid;gap:2px;font-size:13.5px;overflow-wrap:anywhere}
-.mod .swf-ev li span{color:var(--lx-gray)}
-.mod .swf-f .sx-input{width:100%;min-width:0;box-sizing:border-box}
-.mko__travel,.mk-travel{display:grid;gap:10px;min-width:0}
-.mk-travel__note{margin:0;padding:10px 12px;border-radius:12px;background:var(--lx-warn-bg,rgba(245,158,11,.12));font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+/* Service workflow 2026-12-15: result acceptance, the private agreement and
+   its handwritten signature. Drawn with the sx tokens only: the client's page
+   points them at the cabinet's lx palette (orderDetail1920.css), the seller's
+   page keeps its own, so cards, pills and notes match whichever page shows
+   them, in the light and the dark theme. Both panels are SxPanel cards. */
+
+.mod .sx-panel:is(.swf-agr,.swf-acc){container:swf / inline-size}
+.mod :is(.swf-agr__body,.swf-acc__body){display:grid;gap:16px;min-width:0}
+
+/* the panel's mark: the client's page draws its picture (.odx-feat); the
+   seller's page a quiet icon tile beside the title */
+.mod .swf-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--sx-accent-soft);color:var(--sx-accent-ink)}
+.mod .sx-panel:is(.swf-agr,.swf-acc):has(> .swf-ico){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
+.mod .sx-panel:is(.swf-agr,.swf-acc) > .swf-ico{grid-column:1;grid-row:1}
+.mod .sx-panel:is(.swf-agr,.swf-acc):has(> .swf-ico) > .sx-panel__head{grid-column:2;grid-row:1;align-self:center;align-items:center;min-height:48px;margin-bottom:0}
+.mod .sx-panel:is(.swf-agr,.swf-acc):has(> .swf-ico) > :not(.swf-ico,.sx-panel__head){grid-column:1 / -1;margin-top:18px}
+/* the agreement on the client's page: the picture beside the title, the
+   signing under both at the card's full width */
+.portal.lx .sx.mod[data-view="client"] .sx-panel.swf-agr:has(> .odx-feat) > .odx-feat{grid-row:1}
+.portal.lx .sx.mod[data-view="client"] .sx-panel.swf-agr:has(> .odx-feat) > .swf-agr__body{grid-column:1 / -1}
+
+/* status: the dashboard's pill */
+.mod .swf-pill{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--sx-archived-bg);color:var(--sx-ink-2);font-size:.76rem;font-weight:600;line-height:1.3;max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.mod .swf-pill > svg{flex:none}
+.mod .swf-pill[data-tone="ok"]{background:var(--sx-published-bg);color:var(--sx-published-fg)}
+.mod .swf-pill[data-tone="warn"]{background:var(--sx-submitted-bg);color:var(--sx-submitted-fg)}
+.mod .swf-pill[data-tone="info"]{background:var(--sx-review-bg);color:var(--sx-review-fg)}
+
+/* plain lines */
+.mod .swf-muted{margin:0;color:var(--sx-muted);font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.mod .swf-fine{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--sx-muted);font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
+.mod .swf-fine > svg{flex:none;margin-top:1px}
+.mod .swf-err{margin:0;color:var(--sx-danger);font-size:.82rem;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.mod .swf__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0}
+.mod .swf__acts > .sx-btn{max-width:100%}
+.mod .swf-line{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border-radius:12px;background:var(--sx-surface-2);color:var(--sx-ink);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
+.mod .swf-line > svg{flex:none;margin-top:1px;color:var(--sx-accent-ink)}
+.mod .swf-line[data-tone="ok"] > svg{color:var(--sx-published-fg)}
+.mod .swf-q{display:block;margin-top:6px;font-style:italic;quotes:"«" "»"}
+.mod .swf-when{display:block;margin-top:4px;color:var(--sx-muted);font-size:.78rem}
+
+/* loading: the dashboard's quiet blocks */
+.mod .swf-sk{display:grid;gap:10px}
+.mod .swf-sk .sx-sk{display:block;border-radius:12px}
+.mod .swf-sk__doc{height:104px;border-radius:16px}
+.mod .swf-sk__line{height:14px;width:70%}
+.mod .swf-sk__line--short{width:45%}
+.mod .swf-sk__pad{height:260px;border-radius:16px}
+
+/* nothing yet: what the client waits for */
+.mod .swf-empty{display:flex;align-items:flex-start;gap:14px;padding:16px;border-radius:16px;background:var(--sx-surface-2)}
+.mod .swf-empty__ico{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--sx-review-bg);color:var(--sx-review-fg)}
+.mod .swf-empty > div{min-width:0}
+.mod .swf-empty b{display:block;color:var(--sx-ink);font-size:.95rem;font-weight:600;line-height:1.4}
+.mod .swf-empty p{margin:2px 0 0;color:var(--sx-muted);font-size:.86rem;line-height:1.5}
+
+/* the document: version, subject and the two signatures */
+.mod .swf-doc{display:grid;gap:14px;padding:16px;border-radius:16px;background:var(--sx-surface-2);min-width:0}
+.mod .swf-doc__top{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.mod :is(.swf-doc__ico,.swf-up__ico){flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--sx-surface);color:var(--sx-accent-ink);box-shadow:inset 0 0 0 1px var(--sx-line)}
+.mod .swf-doc__t{display:grid;gap:2px;min-width:0}
+.mod .swf-doc__t small{color:var(--sx-muted);font-size:.78rem;font-weight:600;line-height:1.4}
+.mod .swf-doc__t b{color:var(--sx-ink);font-size:.95rem;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.mod .swf-doc__sigs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}
+.mod .swf-sig{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border-radius:12px;background:var(--sx-surface)}
+.mod .swf-sig__dot{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sx-surface-2);color:var(--sx-muted)}
+.mod .swf-sig[data-on] .swf-sig__dot{background:var(--sx-published-bg);color:var(--sx-published-fg)}
+.mod .swf-sig__who{display:grid;flex:1 1 auto;min-width:0}
+.mod .swf-sig__who b{color:var(--sx-ink);font-size:.88rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.mod .swf-sig__who small{color:var(--sx-muted);font-size:.76rem;line-height:1.35}
+.mod .swf-sig__st{flex:none;color:var(--sx-muted);font-size:.78rem;font-weight:600}
+.mod .swf-sig[data-on] .swf-sig__st{color:var(--sx-published-fg)}
+
+/* signing: three numbered steps on a thread */
+.mod .swf-sign{display:grid;gap:18px;min-width:0}
+.mod .swf-steps{list-style:none;margin:0;padding:0;display:grid}
+.mod .swf-step{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:14px;padding-bottom:22px;min-width:0}
+.mod .swf-step:last-child{padding-bottom:0}
+.mod .swf-step::before{content:"";position:absolute;left:14.5px;top:36px;bottom:6px;width:1px;background:var(--sx-line-strong)}
+.mod .swf-step:last-child::before{content:none}
+.mod .swf-step__n{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sx-surface);color:var(--sx-ink);box-shadow:inset 0 0 0 1.5px var(--sx-line-strong);font-size:.84rem;font-weight:700}
+.mod .swf-step[data-done] .swf-step__n{background:var(--sx-published-bg);color:var(--sx-published-fg);box-shadow:none}
+.mod .swf-step__b{display:grid;gap:10px;min-width:0;padding-top:4px}
+.mod .swf-step__t{color:var(--sx-ink);font-size:.95rem;font-weight:600;line-height:1.4}
+.mod .swf-step__p{margin:-4px 0 0;color:var(--sx-muted);font-size:.86rem;line-height:1.5}
+.mod .swf-sign__go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;min-width:0}
+.mod .swf-sign__go > .swf-muted{flex:1 1 220px;font-size:.82rem}
+
+/* the pad: a signing line on a quiet field */
+.mod .swf-pad{display:grid;gap:8px;min-width:0}
+.mod .swf-pad__area{position:relative;height:200px;border:1px solid var(--sx-control-line);border-radius:16px;background:var(--sx-surface-2);overflow:hidden}
+.mod .swf-pad__area::before{content:"";position:absolute;left:22px;right:22px;bottom:48px;border-bottom:1.5px dashed var(--sx-line-strong);pointer-events:none}
+.mod .swf-pad__x{position:absolute;left:22px;bottom:54px;color:var(--sx-muted);font-size:20px;line-height:1;pointer-events:none}
+.mod .swf-pad__ph{position:absolute;left:0;right:0;top:34%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 20px;transform:translateY(-50%);color:var(--sx-muted);font-size:.88rem;line-height:1.45;text-align:center;pointer-events:none}
+.mod .swf-pad__canvas{position:absolute;inset:0;display:block;width:100%;height:100%;color:var(--sx-ink);touch-action:none;cursor:crosshair}
+.mod .swf-pad[data-disabled] .swf-pad__area{opacity:.6}
+.mod .swf-pad[data-disabled] .swf-pad__canvas{cursor:default}
+.mod .swf-pad__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-width:0}
+.mod .swf-pad__hint{display:flex;align-items:flex-start;gap:6px;flex:1 1 200px;min-width:0;margin:0;color:var(--sx-muted);font-size:.84rem;line-height:1.45}
+.mod .swf-pad__hint > svg{flex:none;margin-top:2px}
+.mod .swf-pad__hint[data-tone="ok"]{color:var(--sx-published-fg)}
+.mod .swf-pad__hint[data-tone="warn"]{color:var(--sx-submitted-fg)}
+
+/* both signed: the file and the evidence */
+.mod .swf-files{display:grid;gap:12px;min-width:0}
+.mod .swf-ev{display:grid;gap:10px;min-width:0}
+.mod .swf-ev ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.mod .swf-ev li{display:grid;align-content:start;gap:10px;min-width:0;padding:14px 16px;border-radius:16px;background:var(--sx-surface-2)}
+.mod .swf-ev__who{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.mod .swf-ev__who b{color:var(--sx-ink);font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+.mod .swf-ev dl{display:grid;gap:6px;margin:0}
+.mod .swf-ev dl > div{display:grid;grid-template-columns:minmax(64px,max-content) minmax(0,1fr);gap:10px;font-size:.84rem;line-height:1.45}
+.mod .swf-ev dt{color:var(--sx-muted)}
+.mod .swf-ev dd{margin:0;color:var(--sx-ink);overflow-wrap:anywhere}
+.mod .swf-mono{font-variant-numeric:tabular-nums}
+
+/* the seller's Word file for an unsigned draft */
+.mod .swf-up{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px 14px;min-width:0;padding:14px 16px;border:1px dashed var(--sx-line-strong);border-radius:16px}
+.mod .swf-up__t{display:grid;gap:2px;min-width:0}
+.mod .swf-up__t b{color:var(--sx-ink);font-size:.92rem;font-weight:600;line-height:1.4}
+.mod .swf-up__t p{margin:0;color:var(--sx-muted);font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}
+.mod .swf-up__t small{color:var(--sx-muted);font-size:.76rem;line-height:1.45}
+.mod .swf-up > .swf-up__msg{grid-column:1 / -1}
+
+/* the seller prepares it: a template, a way, the terms */
+.mod :is(.swf-new,.swf-new__form){display:grid;gap:16px;min-width:0}
+.mod .swf-f{display:grid;gap:6px;min-width:0}
+.mod .swf-f .sx-input,.mod .swf-f .sx-textarea{width:100%;min-width:0;box-sizing:border-box}
+.mod .swf-f .sx-textarea{resize:vertical;--sx-ta-max:420px}
+.mod .swf-f--subject .sx-textarea{--sx-ta-min:60px}
+.mod .swf-f--terms .sx-textarea{--sx-ta-min:140px}
+.mod .swf-f .sx-input[aria-invalid="true"]{border-color:var(--sx-danger)}
+.mod .swf-f .sx-field__help{font-size:.8rem;line-height:1.45}
+.mod .swf-req{margin-left:3px;color:var(--sx-danger);font-style:normal}
+.mod .swf-f--bad .mpick__btn{box-shadow:inset 0 0 0 1.5px var(--sx-danger)}
+.mod .swf-sel .dsel__val{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.mod .swf-date{max-width:320px}
+.mod .swf-org{display:grid;gap:2px;margin:0;padding:12px 14px;border-radius:12px;background:var(--sx-surface-2)}
+.mod .swf-org small{color:var(--sx-muted);font-size:.78rem;font-weight:600}
+.mod .swf-org b{color:var(--sx-ink);font-size:.9rem;font-weight:600;overflow-wrap:anywhere}
+.mod .swf-way{display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.mod .swf-way > legend{margin-bottom:8px;padding:0}
+.mod .swf-way__opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.mod .swf-way__o{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;column-gap:12px;row-gap:2px;min-width:0;padding:14px 16px;border:1px solid var(--sx-control-line);border-radius:16px;background:var(--sx-surface);color:var(--sx-ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s}
+.mod .swf-way__ico{grid-row:1 / span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--sx-surface-2);color:var(--sx-accent-ink)}
+.mod .swf-way__o b{font-size:.92rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.mod .swf-way__o small{color:var(--sx-muted);font-size:.82rem;line-height:1.45;overflow-wrap:anywhere}
+.mod .swf-way__o:hover:not(:disabled){border-color:var(--sx-accent)}
+.mod .swf-way__o[aria-pressed="true"]{border-color:var(--sx-accent);background:var(--sx-accent-soft);box-shadow:inset 0 0 0 .5px var(--sx-accent)}
+.mod .swf-way__o[aria-pressed="true"] .swf-way__ico{background:var(--sx-accent);color:var(--sx-on-accent)}
+.mod .swf-way__o:focus-visible{outline:2px solid var(--sx-accent);outline-offset:2px}
+.mod .swf-way__o:disabled{cursor:default;opacity:.6}
+.mod .swf-docx{display:grid;justify-items:start;gap:10px;min-width:0;padding:14px 16px;border-radius:16px;background:var(--sx-surface-2)}
+.mod .swf-anchors{margin:0;color:var(--sx-muted);font-size:.84rem;line-height:1.7;overflow-wrap:break-word}
+.mod .swf-code{display:inline-block;max-width:100%;padding:0 6px;border-radius:6px;background:var(--sx-surface);color:var(--sx-ink);font:600 .78rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;overflow-wrap:normal;vertical-align:baseline;box-shadow:inset 0 0 0 1px var(--sx-line)}
+.mod .swf-code__b{color:var(--sx-muted);font-weight:500}
+
+/* Start waits for the agreement: the note across the start card */
+.mod .mod-start > .mod-start__gate{grid-column:1 / -1;margin-top:18px}
+
+/* a narrow card: actions under the text, full width */
+@container swf (max-width:520px){
+  .mod .swf-up{grid-template-columns:auto minmax(0,1fr)}
+  .mod .swf-up > .sx-btn{grid-column:1 / -1;justify-content:center}
+  .mod .swf-sign__go > .sx-btn,.mod .swf-new__form .swf__acts > .sx-btn{flex:1 1 100%;justify-content:center}
+  .mod .swf-step{column-gap:12px}
+  .mod .swf-pad__area{height:180px}
+  .mod .swf-date{max-width:none}
+  .mod .swf-doc,.mod .swf-ev li{padding:14px}
+}
+/* a phone of 320px: a smaller step number leaves the step's button its
+   whole label ("Shartnomani yuklab olish") */
+@container swf (max-width:300px){
+  .mod .swf-step{grid-template-columns:26px minmax(0,1fr);column-gap:10px}
+  .mod .swf-step__n{width:26px;height:26px;font-size:.8rem}
+  .mod .swf-step::before{left:12.5px;top:32px}
+}
+/* a finger needs room: no control under 40px on a touch screen */
+@media (pointer:coarse){
+  .mod :is(.swf-agr,.swf-acc) .sx-btn{min-height:40px;height:auto}
+  .mod .swf-step label.cbx__row{min-height:40px;padding-block:9px;box-sizing:border-box}
+}
+@media (prefers-reduced-motion:reduce){
+  .mod .swf-way__o{transition:none}
+}
+

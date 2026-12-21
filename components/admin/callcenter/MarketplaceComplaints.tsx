@@ -1,6 +1,8 @@
 "use client";
 
-import { NOTE_MIN_MEANINGFUL, meaningfulLength } from "@/lib/services/serviceWorkflow";
+import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, zonedIso } from "@/lib/services/serviceWorkflow";
+import DatePicker from "@/components/DatePicker";
+import TimePicker from "@/components/TimePicker";
 import "./escalations.css";
 import { IconFlag } from "@/components/icons";
 import QueueHead from "./QueueHead";
@@ -41,15 +43,17 @@ import {
 // settlement and the evidence, then rules: rework, a partial or full
 // refund, not valid, or resolved; the backend moves the settlement.
 
-// Contract 2026-12-15 §2: at least 10 meaningful characters. Corrective
-// work needs a deadline, which only the queue panel (ccx) asks for, so it
-// is not offered in this older dialog.
+// Contract 2026-12-15 §2: at least 10 meaningful characters, and corrective
+// work (valid_rework) carries a timezone-aware deadline within 90 days.
 const NOTE_MIN = NOTE_MIN_MEANINGFUL;
 const isMpComplaintEvent = (name: unknown) => /^marketplace\.complaint_/.test(String(name ?? ""));
 
 function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComplaint; onClose: () => void; onDone: (action: MpComplaintAction) => void; onStale: () => void; onForbidden: () => void }): ReactElement {
   const t = useTranslations("callCenter.mpComplaints");
+  const tw = useTranslations("swf.operator");
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [rwDate, setRwDate] = useState("");
+  const [rwTime, setRwTime] = useState("");
   const [action, setAction] = useState<MpComplaintAction | "">("");
   const [amount, setAmount] = useState<number | undefined>(undefined);
   const [note, setNote] = useState("");
@@ -68,8 +72,15 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
     action: action ? "" : t("err.action"),
     amount: action === "partial_refund" && !(amount && amount > 0 && Number.isInteger(amount)) ? t("err.amount") : "",
     note: meaningfulLength(note) < NOTE_MIN ? t("err.note", { n: NOTE_MIN }) : "",
+    rework: "",
   };
-  const shown = tried ? errs : { action: "", amount: "", note: "" };
+  const reworkAt = rwDate && rwTime ? zonedIso(`${rwDate}T${rwTime}`) : "";
+  if (action === "valid_rework") {
+    const re = reworkDeadlineError(reworkAt);
+    errs.rework = re ? tw(`reworkErr.${re}`, { days: REWORK_MAX_DAYS }) : "";
+  }
+  const rwDays = reworkDateBounds();
+  const shown = tried ? errs : { action: "", amount: "", note: "", rework: "" };
 
   async function addFiles(list: FileList | null) {
     if (!list?.length || uploading) return;
@@ -98,11 +109,21 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
   async function submit() {
     if (busy || uploading || !once()) return;
     setTried(true);
-    if (errs.action || errs.amount || errs.note || !action) return;
+    if (errs.action || errs.amount || errs.note || errs.rework || !action) {
+      // The field in error may sit below the fold of the dialog: bring the
+      // first one into view and put the focus in it.
+      window.setTimeout(() => {
+        const field = document.querySelector<HTMLElement>(`[data-ai-id="call_center.mp_complaints.resolve"] .sx-field[data-invalid]`);
+        const ctl = field?.querySelector<HTMLElement>("input:not([type=hidden]):not(:disabled), textarea:not(:disabled), button:not(:disabled)");
+        field?.scrollIntoView({ block: "center", behavior: "smooth" });
+        ctl?.focus({ preventScroll: true });
+      }, 0);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await resolveMpComplaint(c.id, { action, note, refundAmount: amount, evidenceIds: picked });
+      await resolveMpComplaint(c.id, { action, note, refundAmount: amount, evidenceIds: picked, reworkDeadlineAt: action === "valid_rework" ? reworkAt : undefined });
       onDone(action);
     } catch (e) {
       if (e instanceof ApiError && e.code === "marketplace_complaint_already_resolved") return onStale();
@@ -116,7 +137,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
   }
 
   // Only rulings the screen can name; an unknown one is left out.
-  const options = c.actions.filter((a) => a !== "valid_rework" && t.has(`action.${a}`) && t.has(`confirm.${a}`)).map((a) => ({ value: a, title: t(`action.${a}`), description: t.has(`actionHint.${a}`) ? t(`actionHint.${a}`) : "" }));
+  const options = c.actions.filter((a) => t.has(`action.${a}`) && t.has(`confirm.${a}`)).map((a) => ({ value: a, title: t(`action.${a}`), description: t.has(`actionHint.${a}`) ? t(`actionHint.${a}`) : "" }));
   const danger = action === "full_refund" || action === "partial_refund" || action === "valid_refund";
   return (
     <SxDialog
@@ -125,7 +146,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
       title={t("resolveTitle")}
       description={[c.order.workId, c.reason].filter(Boolean).join(" · ") || undefined}
       busy={busy}
-      dirty={!!action || !!note.trim()}
+      dirty={!!action || !!note.trim() || !!rwDate || !!rwTime}
       aiId="call_center.mp_complaints.resolve"
       footer={
         <>
@@ -146,7 +167,15 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
           {(a) => <MoneyInput {...a} currency={c.order.currency} value={amount} onChange={setAmount} aiId="call_center.mp_complaints.amount" aiLabel={t("amount")} />}
         </Field>
       ) : null}
-      <Field id={`${uid}-n`} label={t("note")} required error={shown.note} help={t("noteHelp")}>
+      {action === "valid_rework" ? (
+        <Field id={`${uid}-r`} as="fieldset" label={tw("reworkDeadline")} required error={shown.rework} help={tw("reworkHint", { days: REWORK_MAX_DAYS })}>
+          <div className="sx-date esc__dt" data-time="" data-invalid={shown.rework ? "" : undefined}>
+            <DatePicker value={rwDate} onChange={setRwDate} placeholder={tw("date")} ariaLabel={tw("date")} min={rwDays.min} max={rwDays.max} disabled={busy} />
+            <TimePicker value={rwTime} onChange={setRwTime} placeholder={tw("time")} ariaLabel={tw("time")} disabled={busy} step={15} />
+          </div>
+        </Field>
+      ) : null}
+      <Field id={`${uid}-n`} label={t("note")} required error={shown.note} help={action === "valid_rework" ? tw("reworkNote") : t("noteHelp")}>
         {(a) => <TextArea {...a} value={note} onChange={setNote} minRows={3} maxLength={2000} counter />}
       </Field>
       <div className="esc__ev">
