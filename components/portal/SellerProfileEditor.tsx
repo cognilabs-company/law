@@ -51,6 +51,7 @@ import { IconEye, IconInfo, IconUser, IconShieldCheck, IconBriefcase, IconClock,
 import ExperiencePanel from "./ExperiencePanel";
 import AchievementsPanel from "./AchievementsPanel";
 import AdvocatePracticePanel from "./AdvocatePracticePanel";
+import DutySettingsCard from "../sos/DutySettingsCard";
 import { verificationStatusOf as practiceStatus } from "@/lib/services/advocatePractice";
 import ProfileServices from "./ProfileServices";
 import OfficeLocationCard from "./OfficeLocationCard";
@@ -535,6 +536,8 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     ),
     work: (
       <div className="cprofile__stack">
+        {/* Duty, SOS and the practice areas (contract 2026-12-21 §3). */}
+        <DutySettingsCard role={isAdvocate ? "advocate" : "lawyer"} />
         {pPrice}
         {pHours}
         <OfficeLocationCard />
