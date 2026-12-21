@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import {
   Bot,
+  BotMessageSquare,
   BriefcaseBusiness,
   Building2,
   CalendarDays,
@@ -94,6 +95,7 @@ function sellerGroups(role: "advocate" | "lawyer"): NavGroup[] {
           ? { href: `${p}/organization`, key: "organization", Icon: Building2 }
           : { href: `${p}/documents`, key: "documents", Icon: Files },
         { href: `${p}/assistant`, key: "ai", Icon: Sparkles },
+        { href: `${p}/agent`, key: "thAgent", Icon: BotMessageSquare },
         // The lawyer's AI chat had its own row in the old cabinet; after the
         // 1920 redesign it was reachable only from the header search.
         ...(role === "lawyer" ? [{ href: `${p}/ai`, key: "aiChat", Icon: Bot }] : []),

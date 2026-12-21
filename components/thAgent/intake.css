@@ -1,0 +1,18 @@
+/* The TH AI Agent interview inside an order (client cases, the desktop
+   RequestsApp inspector and the professional's case card). */
+.thai-intake{display:grid;gap:10px;margin-block:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--lx-line-2, #DCE6F5);background:var(--lx-blue-tint, #EEF4FF);color:var(--lx-ink, #0B1F45);font-size:.9rem;line-height:1.55;overflow-wrap:anywhere;min-width:0}
+.thai-intake p{margin:0;white-space:pre-wrap}
+.thai-intake__t{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--lx-blue-ink, #0F4FC7)}
+.thai-intake__t svg{width:16px;height:16px;flex:none}
+.thai-intake__call{display:flex;align-items:center;gap:8px;font-weight:600}
+.thai-intake__call svg{width:15px;height:15px;flex:none}
+.thai-intake__ans summary{cursor:pointer;font-weight:600}
+.thai-intake__ans div{margin-top:8px}
+.thai-intake__ans b{font-weight:600}
+.thai-intake__q{display:grid;gap:8px;font-weight:600}
+.thai-intake__q textarea{width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:10px 12px;background:var(--lx-card, #fff);color:inherit;font:inherit;font-weight:400;resize:vertical;outline:none;box-shadow:inset 0 0 0 1px var(--lx-line-2, #DCE6F5)}
+.thai-intake__q textarea:focus{box-shadow:inset 0 0 0 1.5px var(--lx-blue, #1668F0)}
+.thai-intake__acts{display:flex;flex-wrap:wrap;gap:8px}
+.thai-intake__acts .btn svg{width:15px;height:15px;flex:none}
+.thai-intake__no{color:var(--lx-err, #B42328)!important}
+@media (max-width:640px){.thai-intake__acts .btn{white-space:normal;text-align:center}}
