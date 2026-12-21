@@ -1,0 +1,48 @@
+.thai-intake {
+  margin-block: 16px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  background: color-mix(in srgb, #4182df 6%, transparent);
+  border: 1px solid #4182df40;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.thai-intake fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  min-width: 0;
+  border: none;
+}
+.thai-intake p, .thai-intake details, .thai-intake textarea {
+  margin-block: 8px;
+  white-space: pre-wrap;
+}
+.thai-intake textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  border: 1px solid #4182df77;
+  border-radius: 9px;
+  color: inherit;
+}
+.thai-intake summary, .thai-intake button {
+  cursor: pointer;
+}
+.thai-intake button {
+  padding: 9px 12px;
+  border: 1px solid #4182df55;
+  border-radius: 10px;
+  font-weight: 550;
+}
+.thai-intake button[data-main], .tha .thai-intake button[data-main] {
+  background: #195cba;
+  color: white;
+}
+.thai-intake button:disabled {
+  opacity: .55;
+  cursor: default;
+}

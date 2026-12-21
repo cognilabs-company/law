@@ -1,5 +1,7 @@
 "use client";
 
+import { IntakePanel } from "@/components/thAgent/Intake";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -223,6 +225,7 @@ function Info({ it, name, onChanged, onError }: { it: Item; name: string; onChan
           {status ? <Tag tone={toneOf(status)}>{orderLabel(status)}</Tag> : c?.status ? <Tag tone={toneOf(c.status)}>{statusLabel(tc, c.status)}</Tag> : null}
         </span>
       </header>
+      <IntakePanel order={orderId} status={status} />
       {stage ? <Stage stage={stage} /> : null}
       {deadline ? (
         <p className={`dxcw-next${deadline.overdue ? " dxcr-late" : ""}`}>

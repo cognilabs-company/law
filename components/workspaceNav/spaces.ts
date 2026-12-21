@@ -58,6 +58,8 @@ export function useWorkspaceSpaces(): Space[] {
 export type Shortcut = { space: Space; href: string; label: string; hint: string };
 
 const SHORTCUTS: Shortcut[] = [
+  {space:"pro",href:"/workspace/pro/agent",label:"TH AI Agent",hint:"Ovoz, vazifalar va eslatmalar"},
+  {space:"admin",href:"/workspace/admin/agent",label:"TH AI Agent",hint:"Foydalanish va tahrirlar"},
   { space: "pro", href: "/workspace/pro/practice", label: "Amaliyot", hint: "Yurist va advokatlar faoliyati" },
   { space: "legal", href: "/workspace/legal/documents", label: "Hujjatlar", hint: "Yuridik hujjatlar ro'yxati" },
   { space: "admin", href: "/workspace/admin/expenses", label: "Xarajatlar", hint: "Xarajatlar hisobi" },
