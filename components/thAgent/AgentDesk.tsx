@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { listOrders, type BackendOrder } from "@/lib/services/backend";
 import DeskFrame from "@/components/deskFrame/DeskFrame";
-import { type Profile, type Report, useData, root } from "./model";
+import { type Profile, type Report, useData, root, agentMinutes } from "./model";
 import {
   Tasks,
   Approvals,
@@ -152,7 +152,6 @@ function Usage() {
               ["Jami so‘rovlar", r.runs],
               ["Yakunlangan", r.completed],
               ["Kuniga yakunlangan", r.daily_average],
-              ["Ovozli daqiqa / faol xodim-kun", r.avg_voice_minutes],
               ["Vazifalar", r.tasks],
               ["Ovozdan foydalanganlar", r.voice_users],
             ].map(([label, n]) => (
@@ -162,6 +161,27 @@ function Usage() {
               </article>
             ))}
           </div>
+          <section className="tha-card">
+            <h2>Kuniga o‘rtacha foydalanish vaqti</h2>
+            <p>
+              Har bir mutaxassis uchun faqat agentdan foydalangan kunlari hisobga
+              olinadi. Ovozli suhbat va agent bilan faol ishlash vaqti qo‘shiladi.
+              Suhbat paytida bajarilgan ishlar ikki marta hisoblanmaydi.
+            </p>
+            <dl className="tha-stats tha-time">
+              {([
+                ["Bir mutaxassisga", r.avg_agent_minutes],
+                ["Bir advokatga", r.avg_advocate_minutes],
+                ["Bir yuristga", r.avg_jurist_minutes],
+                ["Shundan ovozli suhbat · bir mutaxassisga", r.avg_voice_minutes],
+              ] as const).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{agentMinutes(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
           <section className="tha-card">
             <h2>Agent tayyorlagan matnlar</h2>
             <p>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { http, setRefreshHandler } from "@/lib/http";
-import { safeDestination, intakeEligible, intakePhone } from "@/components/thAgent/model";
+import { safeDestination, intakeEligible, intakePhone, agentMinutes } from "@/components/thAgent/model";
 
 describe("TH AI Agent guidance", () => {
   it("preserves permitted filtered case URLs", () => {
@@ -77,4 +77,15 @@ it("does not replay intake call consent after an authentication error", async ()
     setRefreshHandler(null);
     vi.unstubAllGlobals();
   }
+});
+
+describe("agent usage time", () => {
+  it("distinguishes unavailable role statistics from zero usage", () => {
+    expect(agentMinutes()).toBe("—");
+    expect(agentMinutes(null)).toBe("—");
+    expect(agentMinutes(0)).toBe("0 daq.");
+  });
+  it("formats daily minutes without rounding off fractional time", () => {
+    expect(agentMinutes(12.25)).toBe("12,25 daq.");
+  });
 });

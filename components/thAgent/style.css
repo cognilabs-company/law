@@ -296,3 +296,17 @@
     animation: none;
   }
 }
+
+.tha .tha-time > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-top: 1px solid var(--df-line);
+  padding-top: 10px;
+}
+.tha .tha-time dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

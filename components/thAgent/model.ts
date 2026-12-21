@@ -95,6 +95,9 @@ export type Report = {
   runs: number;
   completed: number;
   daily_average: number;
+  avg_agent_minutes: number | null;
+  avg_advocate_minutes: number | null;
+  avg_jurist_minutes: number | null;
   avg_voice_minutes: number | null;
   edited: number;
   unchanged: number;
@@ -193,4 +196,10 @@ export function intakePhone(pro: boolean, item?: {
     busy,
     allowed: !pro && !busy && item?.state === "active" && item.can_request_call === true,
   };
+}
+
+const minutes = new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 2 });
+
+export function agentMinutes(value?: number | null) {
+  return value == null ? "—" : minutes.format(value) + " daq.";
 }
