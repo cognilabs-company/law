@@ -105,19 +105,6 @@ export type Report = {
   daily: { date: string; users: number; runs: number; completed: number; voice_minutes: number }[];
 };
 
-export type IntakeState = "unavailable" | "pending" | "active" | "human" | "declined" | "completed";
-export type CallState = "queued" | "calling" | "failed" | "completed" | "cancelled" | "";
-export type Intake = {
-  order_id: string;
-  state: IntakeState;
-  revision: number;
-  can_request_call?: boolean;
-  call_state?: CallState;
-  disclosure: string;
-  question: string;
-  answers: { question: string; text: string }[];
-};
-
 // The error table of the contract, as a key under thAgent.err.
 export type ErrKey = "auth" | "denied" | "missing" | "stale" | "invalid" | "busy" | "down" | "generic";
 export function errKey(e: unknown): ErrKey {
@@ -182,13 +169,6 @@ export function safeDestination(href: string, role: string) {
 export const INTAKE_STATUSES = ["accepted", "started", "in_progress", "assigned"];
 export function intakeEligible(order: string, status: string) {
   return Boolean(order) && INTAKE_STATUSES.includes(status);
-}
-
-// The client's phone answer: only for an active interview the server says
-// can be called, never for the professional, never twice while one runs.
-export function intakePhone(pro: boolean, item?: { state: string; call_state?: string; can_request_call?: boolean }) {
-  const busy = item?.call_state === "queued" || item?.call_state === "calling";
-  return { busy, allowed: !pro && !busy && item?.state === "active" && item.can_request_call === true };
 }
 
 // Minutes per active professional-day; a missing denominator is no data, not zero.

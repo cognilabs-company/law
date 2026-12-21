@@ -3,17 +3,18 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Select from "@/components/Select";
-import { IconBriefcase } from "@/components/icons";
+import { Link } from "@/i18n/navigation";
+import { IconBriefcase, IconExternal } from "@/components/icons";
 import { errKey, linesOf, root, useData, write, type CaseCard, type ErrKey } from "./model";
 import { Head, Lines, Wait } from "./bits";
-import { IntakePanel } from "./Intake";
+import { ProInterview } from "./ProInterview";
 
 const SECTIONS = ["summary", "facts", "risks", "deadlines", "missing", "tasks", "advice"] as const;
 
 // The order's case card: whether the agent works on it (inherit, on, off),
 // the interview invitation and the brief. Empty sections are normal while
 // no brief exists yet.
-export function CasePanel({ order, intake }: { order: string; intake: boolean }) {
+export function CasePanel({ order, intake, role, label }: { order: string; intake: boolean; role: string; label: string }) {
   const t = useTranslations("thAgent.case");
   const te = useTranslations("thAgent.err");
   const path = `${root}/cases/${encodeURIComponent(order)}`;
@@ -44,7 +45,12 @@ export function CasePanel({ order, intake }: { order: string; intake: boolean })
   const empty = SECTIONS.every((k) => !linesOf(data[k]).length);
   return (
     <section className="lx-card lxp-main tha-case" aria-labelledby="tha-case-h">
-      <Head id="tha-case-h" icon={<IconBriefcase />} title={t("title")} lead={data.enabled ? t("on") : t("off")} />
+      <Head id="tha-case-h" icon={<IconBriefcase />} title={t("title")} lead={data.enabled ? t("on") : t("off")}>
+        <Link className="btn btn--line btn--sm" href={`/portal/${role}/marketplace-orders/${encodeURIComponent(order)}`}>
+          <IconExternal aria-hidden="true" />
+          {t("openOrder")}
+        </Link>
+      </Head>
       <div className="tha-field">
         <span id="tha-case-mode">{t("mode")}</span>
         <Select
@@ -60,7 +66,7 @@ export function CasePanel({ order, intake }: { order: string; intake: boolean })
         />
       </div>
       {failure ? <p className="tha-warn" role="alert">{te(failure)}</p> : null}
-      {intake && data.enabled ? <IntakePanel order={order} status={data.status} pro /> : null}
+      {intake && data.enabled ? <ProInterview order={order} status={data.status} label={label} /> : null}
       {empty ? <p className="tha-mute">{t("noBrief")}</p> : null}
       <div className="tha-brief">
         {SECTIONS.map((k) => {

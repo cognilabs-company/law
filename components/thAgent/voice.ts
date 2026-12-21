@@ -1,5 +1,6 @@
 import { backendOrigin } from "@/lib/http";
 import type { Command } from "./model";
+import { claimMic, releaseMic } from "./mic";
 
 // The agent's voice socket (/ws/agent/voice): mono s16le PCM at 16 kHz goes
 // up once the server says "ready"; binary frames coming back are played at
@@ -33,6 +34,8 @@ export function startVoice(token: string, start: object, notify: (event: VoiceEv
   let ready = false;
   let mic: MediaStream | undefined;
   let ws: WebSocket | undefined;
+  // Taking the microphone ends an order-interview room still holding it.
+  const micId = claimMic(() => stop("off"));
   function clear() {
     for (const item of playing) {
       try {
@@ -47,6 +50,7 @@ export function startVoice(token: string, start: object, notify: (event: VoiceEv
   function stop(type = "off") {
     if (closed) return;
     closed = true;
+    releaseMic(micId);
     clear();
     mic?.getTracks().forEach((t) => t.stop());
     if (ws?.readyState === WebSocket.OPEN) ws.send('{"type":"stop"}');

@@ -8,6 +8,7 @@ import CheckBox from "@/components/CheckBox";
 import { IconArrowUp, IconClose, IconExternal, IconMic, IconPhone, IconSparkle, IconSquare } from "@/components/icons";
 import { type Command, type Reply, errKey, safeDestination, useData, write } from "./model";
 import { startVoice, type Voice } from "./voice";
+import { REPORT_CALL_EVENT } from "./interview";
 import { Head, Lines } from "./bits";
 
 type Who = "me" | "agent" | "system" | "approval";
@@ -105,9 +106,12 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
     };
     void load();
     const timer = setInterval(load, 10000);
+    // agent.call.incoming (e.g. an interview_report call): check at once.
+    window.addEventListener(REPORT_CALL_EVENT, load);
     return () => {
       alive = false;
       clearInterval(timer);
+      window.removeEventListener(REPORT_CALL_EVENT, load);
     };
   }, [voiceOn, order]);
 

@@ -18,6 +18,7 @@ import { Approvals } from "./Approvals";
 import { SchedulePanel } from "./Schedule";
 import { Settings } from "./Settings";
 import { Tasks } from "./Tasks";
+import { InboxDrawer, orderLabel, useInbox } from "./Inbox";
 import "@/components/portal/dash/seller1920.css";
 import "@/components/portal/pdf1920.css";
 import "./thAgent.css";
@@ -47,16 +48,33 @@ function Workspace({ token, role }: { token: string; role: string }) {
   const [ordersFailed, setOrdersFailed] = useState(false);
   const [order, setOrder] = useState("");
   const [tab, setTab] = useState<Tab>("chat");
+  const inbox = useInbox();
 
   useEffect(() => {
     let alive = true;
     listOrders()
-      .then((rows) => alive && setOrders(rows))
+      .then((rows) => {
+        if (!alive) return;
+        setOrders(rows);
+        // A notification opens ?order=…&tab=…: the order is selected only
+        // when it is among this professional's own orders. Never a decision.
+        const sp = new URLSearchParams(window.location.search);
+        const want = sp.get("order") || "";
+        const wantTab = sp.get("tab") || "";
+        if (want && rows.some((o) => o.id === want)) setOrder(want);
+        if ((TABS as readonly string[]).includes(wantTab)) setTab(wantTab as Tab);
+      })
       .catch(() => alive && setOrdersFailed(true));
     return () => {
       alive = false;
     };
   }, []);
+
+  async function openFromInbox(id: string, next: "case" | "approvals") {
+    if ((id === order && next === tab) || !(await leave())) return;
+    setOrder(id);
+    setTab(next);
+  }
 
   async function leave(): Promise<boolean> {
     if (!document.querySelector(UNSAVED)) return true;
@@ -78,9 +96,9 @@ function Workspace({ token, role }: { token: string; role: string }) {
 
   let panel;
   if (tab === "chat") panel = <Chat key={order} order={order} role={role} token={token} guidance={p.permissions.screen_guidance} voiceApprovals={p.permissions.voice_approvals === true} />;
-  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} intake={p.permissions.intake} /> : <PickOrder />;
+  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} intake={p.permissions.intake} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
   else if (tab === "memory") panel = <Memory key={order} order={order} />;
-  else if (tab === "approvals") panel = <Approvals />;
+  else if (tab === "approvals") panel = <Approvals inbox={inbox} orders={orders} order={order} />;
   else if (tab === "schedule") panel = <SchedulePanel />;
   else if (tab === "settings") panel = <Settings key={p.revision + String(p.telegram_linked)} value={p} reload={q.reload} />;
   else panel = <Tasks key={order} order={order} />;
@@ -94,6 +112,7 @@ function Workspace({ token, role }: { token: string; role: string }) {
             <h2>{t("title")}</h2>
             <small>{p.enabled ? t("status.on") : t("status.off")}</small>
           </div>
+          <InboxDrawer inbox={inbox} orders={orders} onOpen={(id, next) => void openFromInbox(id, next)} />
           <div className="tha-orders">
             <span id="tha-order-l" className="tha-orders__l">
               <IconBriefcase aria-hidden="true" />

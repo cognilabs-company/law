@@ -153,3 +153,43 @@
 .thu-day{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
 .thu-foot{display:flex;align-items:flex-start;gap:6px}
 .thu-foot svg{width:15px;height:15px;flex:none;margin-top:2px}
+
+/* interview inbox (guide 2026-12-21): badge beside the heading, a drawer on
+   wide screens, a full-screen sheet on narrow ones */
+.tha-inbox-btn{position:relative;flex:none}
+.tha-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--lx-err);color:#fff;font-size:.72rem;font-weight:700;line-height:1;box-sizing:border-box}
+.tha-sheet-wrap{position:fixed;inset:0;z-index:1100}
+.tha-sheet-scrim{position:absolute;inset:0;background:rgba(11,31,69,.32)}
+.tha-sheet{position:absolute;top:0;right:0;bottom:0;width:min(440px,100vw);box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px;background:var(--lx-card);color:var(--lx-ink);box-shadow:-18px 0 48px rgba(11,31,69,.18);overflow-y:auto;overscroll-behavior:contain}
+.tha-sheet__h{display:flex;align-items:center;gap:10px;min-width:0}
+.tha-sheet__t{flex:1 1 auto;min-width:0}
+.tha-sheet__t h2{margin:0;font-family:var(--fd);font-size:1.1rem;font-weight:700;color:var(--lx-ink)}
+.tha-sheet__t small{display:block;font-size:.82rem;color:var(--lx-gray)}
+.tha-sheet__empty{padding:24px 0;text-align:center}
+.tha-sheet__foot{margin-top:auto;font-size:.8rem}
+.tha-inbox{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tha-inbox__i{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--lx-line);border-radius:14px;background:var(--lx-card);color:var(--lx-ink);font:inherit;text-align:left;cursor:pointer}
+.tha-inbox__i:hover,.tha-inbox__i:focus-visible{border-color:var(--lx-blue)}
+.tha-inbox__i.is-hot{border-color:var(--lx-blue);background:var(--lx-blue-tint)}
+.tha-inbox__i > svg{width:16px;height:16px;flex:none;color:var(--lx-gray)}
+.tha-inbox__ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--lx-chip);color:var(--lx-blue-ink)}
+.tha-inbox__i.is-hot .tha-inbox__ic{background:var(--lx-blue);color:#fff}
+.tha-inbox__ic svg{width:16px;height:16px}
+.tha-inbox__t{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.tha-inbox__t b{font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+.tha-inbox__t small{font-size:.8rem;color:var(--lx-gray);overflow-wrap:anywhere}
+@media (max-width:640px){
+  .tha-sheet{width:100vw;left:0;box-shadow:none;padding:16px}
+}
+
+/* interview reviews and task changes in Tasdiqlar */
+.tha-ivr{display:grid;gap:12px;padding-bottom:16px}
+.tha-ivr__h{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:14px 16px 0}
+.tha-ivr__h b{flex:1 1 200px;min-width:0;font-size:.95rem;overflow-wrap:anywhere}
+.tha-ivr__b{margin:0 16px}
+.tha-changes{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tha-changes li{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--lx-line);border-radius:12px;min-width:0}
+.tha-changes b{font-size:.92rem;overflow-wrap:anywhere}
+.tha-changes small{font-size:.8rem;color:var(--lx-gray)}
+.tha-changes .tha-tag{justify-self:start;white-space:normal;height:auto;padding:4px 10px}
+.tha .tha-inbox-btn{white-space:nowrap}

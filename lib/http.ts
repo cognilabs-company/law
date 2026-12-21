@@ -437,6 +437,13 @@ export function refreshAccessToken(
 // The TH AI Agent intake callback (contract 2026-12-21) dials a real phone:
 // after a lost session it is re-read, never replayed.
 const NO_REFRESH = /^\/(auth\/(login|refresh|register|password|logout|2fa)|identity\/verify|agent\/assistant\/intake\/[^/]+\/call$)/;
+// TH AI Agent decisions and call actions are never replayed after a silent
+// token refresh: a 401 surfaces, the user signs in again and the panel reads
+// the authoritative state before any new decision (guide 2026-12-21).
+const NO_REFRESH_WRITE = /^\/agent\/(assistant\/(cases\/[^/]+\/(interview|intake)|intake\/[^/]+(\/app-call)?)|approvals\/[^/]+\/decision|outreach\/calls\/[^/]+\/decline)$/;
+export function noRefreshOn(path: string, method = "GET"): boolean {
+  return NO_REFRESH.test(path) || (method.toUpperCase() !== "GET" && NO_REFRESH_WRITE.test(path.split("?")[0]));
+}
 
 export async function http<T = unknown>(
   path: string,
@@ -513,7 +520,7 @@ async function authedFetch(path: string, init: RequestInit | undefined, accept: 
   let res = await send(token);
   // Expired access token → refresh once and replay. Tokenless 401s (guest AI
   // limit) never refresh.
-  if (res.status === 401 && token && !NO_REFRESH.test(path)) {
+  if (res.status === 401 && token && !noRefreshOn(path, init?.method)) {
     const fresh = await refreshAccessToken(token, owner);
     if (fresh && fresh !== token) res = await send(fresh);
   }

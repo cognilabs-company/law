@@ -1,0 +1,358 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { http } from "@/lib/http";
+import { fmtDateTime } from "@/lib/date";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import DatePicker from "@/components/DatePicker";
+import TimePicker from "@/components/TimePicker";
+import { IconAlert, IconCheck, IconCircleCheck, IconCircleX, IconClock, IconEdit, IconHourglass, IconPhone, IconRefresh, IconSparkle, IconUser } from "@/components/icons";
+import { errKey, intakeEligible, root, type ErrKey } from "./model";
+import {
+  EDIT_MAX,
+  callLive,
+  isInterviewState,
+  originalQuestion,
+  proActions,
+  proCallActions,
+  recentLines,
+  retryAtIso,
+  retryPending,
+  serial,
+  toMs,
+  type Interview,
+  type ProAction,
+  ALERT_EVENT,
+} from "./interview";
+import { callErr, enterCall, hangUp, useLive } from "./liveCall";
+import { Lines } from "./bits";
+import "./intake.css";
+
+const enc = encodeURIComponent;
+
+type Load = { data?: Interview; error?: ErrKey };
+
+// The professional's read of one order's interview: the review-only fields
+// (draft, kind, summary, room). Re-read after an alert for this order, on
+// focus, and after every action. Never cached across orders or accounts.
+export function useInterview(order: string) {
+  const [load, setLoad] = useState<Load>({});
+  const [count, tick] = useState(0);
+  const reload = useCallback(() => tick((n) => n + 1), []);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    http<Interview>(`${root}/intake/${enc(order)}`, { signal: ctrl.signal })
+      .then((data) => !ctrl.signal.aborted && setLoad({ data }))
+      .catch((e) => !ctrl.signal.aborted && setLoad({ error: errKey(e) }));
+    return () => ctrl.abort();
+  }, [order, count]);
+  useEffect(() => {
+    const onAlert = (e: Event) => {
+      const id = (e as CustomEvent<{ order_id?: string }>).detail?.order_id;
+      if (!id || id === order) reload();
+    };
+    const onFocus = () => document.visibilityState === "visible" && reload();
+    window.addEventListener(ALERT_EVENT, onAlert);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener(ALERT_EVENT, onAlert);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [order, reload]);
+  return { ...load, reload, set: (data: Interview) => setLoad({ data }) };
+}
+
+// POST /agent/assistant/cases/{order}/interview, one at a time per order.
+export function proAct(order: string, body: { action: ProAction; revision: number; text?: string; retry_at?: string }) {
+  return serial(order, () => http<Interview | { interview?: Interview }>(`${root}/cases/${enc(order)}/interview`, { method: "POST", body: JSON.stringify(body) }));
+}
+const asInterview = (r: unknown, order: string): Interview | undefined => {
+  const o = r as { interview?: Interview } & Partial<Interview>;
+  const iv = o?.interview ?? o;
+  return iv && iv.order_id === order && typeof iv.revision === "number" && typeof iv.state === "string" ? (iv as Interview) : undefined;
+};
+
+// Ish kartasi: state, answers, the professional's decisions and the live room.
+export function ProInterview({ order, label, status }: { order: string; label: string; status: string }) {
+  const t = useTranslations("thAgent.interview");
+  const te = useTranslations("thAgent.err");
+  const locale = useLocale();
+  const q = useInterview(order);
+  const live = useLive();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ErrKey | "">("");
+  const [locked, setLocked] = useState(false);
+  const [timed, setTimed] = useState(false);
+  const [day, setDay] = useState("");
+  const [time, setTime] = useState("");
+  const [atError, setAtError] = useState(false);
+
+  async function act(action: ProAction, extra: { text?: string; retry_at?: string } = {}) {
+    const iv = q.data;
+    if (!iv || busy) return false;
+    setBusy(true);
+    setError("");
+    try {
+      const next = asInterview(await proAct(order, { action, revision: iv.revision, ...extra }), order);
+      if (next) q.set(next);
+      else q.reload();
+      return true;
+    } catch (e) {
+      const k = errKey(e);
+      setError(k);
+      // 403/404 take the actions away; 409 and unknown outcomes re-read.
+      if (k === "denied" || k === "missing") setLocked(true);
+      if (k !== "auth" && k !== "invalid") q.reload();
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function invite() {
+    if (!q.data || busy) return;
+    const ok = await confirmDialog({ title: t("inviteTitle"), text: t("inviteText"), confirmLabel: t("a.invite"), cancelLabel: t("cancel"), tone: "primary" });
+    if (!ok) return;
+    if (q.data.state === "requested") return void act("invite");
+    // The direct invitation, only from this deliberate click.
+    setBusy(true);
+    setError("");
+    try {
+      const next = asInterview(await serial(order, () => http(`${root}/cases/${enc(order)}/intake`, { method: "POST", body: "{}" })), order);
+      if (next) q.set(next);
+      else q.reload();
+    } catch (e) {
+      setError(errKey(e));
+      q.reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmThen(action: ProAction, key: string, tone: "primary" | "danger" = "danger") {
+    const ok = await confirmDialog({ title: t(`${key}Title`), text: t(`${key}Text`), confirmLabel: t(`a.${action}`), cancelLabel: t("cancel"), tone });
+    if (ok) await act(action);
+  }
+
+  async function call() {
+    let retry: string | undefined;
+    if (timed) {
+      const r = retryAtIso(day ? `${day}T${time || "09:00"}` : "");
+      if ("error" in r) return setAtError(true);
+      retry = r.iso;
+    }
+    setAtError(false);
+    const ok = await confirmDialog({ title: t("callTitle"), text: retry ? t("callTextAt", { at: fmtDateTime(retry, locale) }) : t("callText"), confirmLabel: t("a.call"), cancelLabel: t("cancel"), tone: "primary" });
+    if (ok && (await act("call", retry ? { retry_at: retry } : {}))) {
+      setTimed(false);
+      setDay("");
+      setTime("");
+    }
+  }
+
+  async function room(action: "join" | "takeover" | "hangup") {
+    const iv = q.data;
+    const c = iv?.app_call;
+    if (!iv || !c) return;
+    if (action === "hangup") {
+      await hangUp();
+      q.reload();
+      return;
+    }
+    setBusy(true);
+    const err = await enterCall({ order, label, callId: c.id, revision: iv.revision, role: "pro", action });
+    setBusy(false);
+    if (err && err !== "mic") setError(callErr(err));
+    q.reload();
+  }
+
+  if (!intakeEligible(order, status)) return null;
+  if (!q.data) {
+    if (!q.error) return <p className="tha-mute">{t("loading")}</p>;
+    if (q.error === "missing" || q.error === "denied") return null;
+    return (
+      <section className="thai-intake" aria-label={t("title")}>
+        <b className="thai-intake__t"><IconSparkle aria-hidden="true" />{t("title")}</b>
+        <p role="alert">{te(q.error)}</p>
+        <div className="thai-intake__acts"><button type="button" className="btn btn--line btn--sm" onClick={q.reload}><IconRefresh aria-hidden="true" />{t("refresh")}</button></div>
+      </section>
+    );
+  }
+  const iv = q.data;
+  const known = isInterviewState(iv.state);
+  const actions = locked ? [] : proActions(iv);
+  const inRoom = live.order === order && live.callId === iv.app_call?.id && (live.phase === "connected" || live.phase === "connecting");
+  const roomActs = locked ? [] : proCallActions(iv.app_call, inRoom);
+  const c = iv.app_call;
+  const lines = recentLines(iv);
+  const has = (a: ProAction) => actions.includes(a);
+
+  return (
+    <section className="thai-intake thai-pro" aria-busy={busy} aria-labelledby={`thai-h-${order}`}>
+      <b className="thai-intake__t" id={`thai-h-${order}`}><IconSparkle aria-hidden="true" />{t("title")}</b>
+      <p className="thai-pro__state" role="status">
+        <StateIcon state={iv.state} />
+        <span>{known ? t(`state.${iv.state}`) : t("state.unknown")}</span>
+        {iv.kind && t.has(`kind.${iv.kind}`) ? <span className="tha-tag">{t(`kind.${iv.kind}`)}</span> : null}
+      </p>
+      {c ? (
+        <p className="thai-intake__call" role="status">
+          <IconPhone aria-hidden="true" />
+          {t.has(`call.${c.state}`) ? t(`call.${c.state}`) : t("call.other")}
+          {retryPending(c) ? ` · ${t("retryAt", { at: fmtDateTime(new Date(toMs(c.retry_at)).toISOString(), locale) })}` : ""}
+          {c.joined ? ` · ${t("youJoined")}` : ""}
+        </p>
+      ) : null}
+      {iv.summary && (iv.state === "completed" || iv.state === "review" || iv.state === "human") ? (
+        <div className="thai-pro__sum">
+          <b>{t("summary")}</b>
+          <Lines data={iv.summary} />
+        </div>
+      ) : null}
+      {iv.answers?.length ? (
+        <details className="thai-intake__ans">
+          <summary>{t("answers", { n: iv.answers.length })}</summary>
+          {iv.answers.map(({ question, text }, i) => (
+            <div key={i}>
+              <b>{question}</b>
+              <p>{text}</p>
+            </div>
+          ))}
+        </details>
+      ) : null}
+      {lines.length && iv.state !== "review" ? (
+        <ul className="thai-log" aria-label={t("recent")}>
+          {lines.map((l, i) => (
+            <li key={i} className={l.mine ? "is-client" : ""}>
+              <small>{l.mine ? t("client") : t("agent")}</small>
+              <span>{l.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {iv.state === "active" && iv.question ? <p className="thai-pro__q"><b>{t("currentQ")}</b> {iv.question}</p> : null}
+
+      {iv.state === "review" && !locked ? <ReviewBox iv={iv} busy={busy} act={act} /> : null}
+
+      {has("call") && timed ? (
+        <fieldset className="thai-pro__at">
+          <legend>{t("retryLabel")}</legend>
+          <div className="tha-times">
+            <DatePicker value={day} onChange={setDay} placeholder={t("datePh")} ariaLabel={t("date")} disabled={busy} />
+            <TimePicker value={time} onChange={setTime} placeholder="09:00" ariaLabel={t("time")} disabled={busy || !day} />
+          </div>
+          {atError ? <small className="tha-danger" role="alert">{t("retryRange")}</small> : <small className="tha-mute">{t("retryHint")}</small>}
+        </fieldset>
+      ) : null}
+
+      <div className="thai-intake__acts">
+        {iv.state === "unavailable" && !locked ? <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => void invite()}>{t("a.invite")}</button> : null}
+        {has("invite") ? <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => void invite()}>{t("a.invite")}</button> : null}
+        {has("refuse") ? <button type="button" className="btn btn--line btn--sm thai-intake__no" disabled={busy} onClick={() => void confirmThen("refuse", "refuse")}>{t("a.refuse")}</button> : null}
+        {has("call") ? (
+          <>
+            <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => void call()}>
+              <IconPhone aria-hidden="true" />
+              {timed ? t("a.callAt") : t("a.call")}
+            </button>
+            <button type="button" className="btn btn--line btn--sm" aria-pressed={timed} disabled={busy} onClick={() => setTimed((v) => !v)}>
+              <IconClock aria-hidden="true" />
+              {timed ? t("now") : t("pickTime")}
+            </button>
+          </>
+        ) : null}
+        {roomActs.includes("join") ? <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => void room("join")}><IconPhone aria-hidden="true" />{t("a.join")}</button> : null}
+        {roomActs.includes("takeover") ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void room("takeover")}><IconUser aria-hidden="true" />{t("a.roomTakeover")}</button> : null}
+        {roomActs.includes("hangup") ? <button type="button" className="btn btn--line btn--sm thai-intake__no" disabled={busy} onClick={() => void room("hangup")}>{t("a.hangup")}</button> : null}
+        {has("cancel_call") && !inRoom ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void act("cancel_call")}>{callLive(c) ? t("a.cancel_call") : t("a.cancel_retry")}</button> : null}
+        {has("finish") ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void confirmThen("finish", "finish", "primary")}><IconCheck aria-hidden="true" />{t("a.finish")}</button> : null}
+        {has("takeover") && iv.state !== "review" ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void confirmThen("takeover", "takeover")}><IconUser aria-hidden="true" />{t("a.takeover")}</button> : null}
+        <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={q.reload}><IconRefresh aria-hidden="true" />{t("refresh")}</button>
+      </div>
+      {error ? <p className="tha-warn" role="alert">{te(error)}</p> : null}
+      {live.error === "mic" && live.order === order ? <p className="tha-warn" role="alert">{t("micDenied")}</p> : null}
+    </section>
+  );
+}
+
+function StateIcon({ state }: { state: string }) {
+  if (state === "review" || state === "requested") return <IconAlert aria-hidden="true" />;
+  if (state === "completed") return <IconCircleCheck aria-hidden="true" />;
+  if (state === "refused" || state === "declined") return <IconCircleX aria-hidden="true" />;
+  if (state === "human") return <IconUser aria-hidden="true" />;
+  return <IconHourglass aria-hidden="true" />;
+}
+
+// One private review: the client's original question (immutable) beside the
+// draft. Every send states exactly what the client will read; delegate is
+// one send of this draft, never a standing permission.
+export function ReviewBox({ iv, busy, act }: { iv: Interview; busy: boolean; act: (a: ProAction, extra?: { text?: string }) => Promise<boolean> }) {
+  const t = useTranslations("thAgent.interview");
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(iv.draft ?? "");
+  const original = originalQuestion(iv);
+  const draft = iv.draft ?? "";
+  const changed = editing && text.trim() !== draft.trim();
+
+  async function delegate() {
+    const ok = await confirmDialog({ title: t("delegateTitle"), text: t("delegateText"), confirmLabel: t("a.delegate"), cancelLabel: t("cancel"), tone: "primary" });
+    if (ok) await act("delegate");
+  }
+  async function reject() {
+    const ok = await confirmDialog({ title: t("rejectTitle"), text: t("rejectText"), confirmLabel: t("a.reject"), cancelLabel: t("cancel"), tone: "danger" });
+    if (ok) await act("reject");
+  }
+  async function takeover() {
+    const ok = await confirmDialog({ title: t("takeoverTitle"), text: t("takeoverText"), confirmLabel: t("a.takeover"), cancelLabel: t("cancel"), tone: "danger" });
+    if (ok) await act("takeover");
+  }
+
+  return (
+    <div className="thai-rev" data-unsaved={changed}>
+      <div className="thai-rev__cols">
+        <figure className="thai-rev__c">
+          <figcaption>{t("original")}</figcaption>
+          <blockquote>{original || t("noOriginal")}</blockquote>
+        </figure>
+        <div className="thai-rev__c thai-rev__c--draft">
+          {editing ? (
+            <label className="tha-field">
+              <span>{t("editLabel")}</span>
+              <textarea value={text} rows={6} maxLength={EDIT_MAX} disabled={busy} onChange={(e) => setText(e.target.value)} />
+              <small className="tha-mute">{t("count", { n: text.length, max: EDIT_MAX })}</small>
+            </label>
+          ) : (
+            <figure className="thai-rev__c thai-rev__c--plain">
+              <figcaption>{t("draft")}</figcaption>
+              <p>{draft || t("noDraft")}</p>
+            </figure>
+          )}
+        </div>
+      </div>
+      <p className="thai-rev__exact"><IconEdit aria-hidden="true" />{editing ? t("exactEdit") : t("exactDraft")}</p>
+      <div className="thai-intake__acts">
+        {editing ? (
+          <>
+            <button type="button" className="btn btn--pri btn--sm" disabled={busy || !text.trim()} onClick={async () => (await act("edit_send", { text: text.trim() })) && setEditing(false)}>
+              <IconCircleCheck aria-hidden="true" />
+              {t("a.edit_send")}
+            </button>
+            <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => { setEditing(false); setText(draft); }}>{t("cancel")}</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn btn--pri btn--sm" disabled={busy || !draft.trim()} onClick={() => void act("approve")}>
+              <IconCircleCheck aria-hidden="true" />
+              {t("a.approve")}
+            </button>
+            <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => setEditing(true)}><IconEdit aria-hidden="true" />{t("a.edit")}</button>
+            <button type="button" className="btn btn--line btn--sm" disabled={busy || !draft.trim()} onClick={() => void delegate()}>{t("a.delegate")}</button>
+          </>
+        )}
+        <button type="button" className="btn btn--line btn--sm thai-intake__no" disabled={busy} onClick={() => void reject()}>{t("a.reject")}</button>
+        <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void takeover()}><IconUser aria-hidden="true" />{t("a.takeover")}</button>
+      </div>
+    </div>
+  );
+}

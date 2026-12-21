@@ -7,8 +7,12 @@ import { fmtDateTime } from "@/lib/date";
 import { humanizeSlug } from "@/lib/lawyers";
 import { EmptyState } from "@/components/portal/DataState";
 import { IconArrowRight, IconCircleCheck, IconClipboardCheck, IconRefresh } from "@/components/icons";
+import type { BackendOrder } from "@/lib/services/backend";
 import { errKey, useData, write, type Decision, type ErrKey } from "./model";
 import { Head, Lines, Wait } from "./bits";
+import { orderLabel, type useInbox } from "./Inbox";
+import { ReviewBox, proAct, useInterview } from "./ProInterview";
+import { taskChanges, type ProAction } from "./interview";
 
 // Reviewed sends (contract "Reviewed sends and spoken decisions"): an edit is
 // saved first and does not send anything; the refreshed draft, with its new
@@ -58,6 +62,8 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
           <span>{t("to", { name: item.client_message.client_name || t("client") })}</span>
           <textarea data-unsaved={edited} maxLength={2000} rows={5} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} />
         </label>
+      ) : item.action_type === "agent.task.apply_changes" ? (
+        <TaskChanges payload={item.payload} />
       ) : (
         <Lines data={item.payload} empty={t("noPreview")} />
       )}
@@ -87,6 +93,26 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
   );
 }
 
+// agent.task.apply_changes: each task, its previous due date and what will
+// happen. A null due_at completes the task; a timestamp reschedules it.
+function TaskChanges({ payload }: { payload: unknown }) {
+  const t = useTranslations("thAgent.approvals");
+  const locale = useLocale();
+  const rows = taskChanges(payload);
+  if (!rows.length) return <Lines data={payload} empty={t("noPreview")} />;
+  return (
+    <ul className="tha-changes">
+      {rows.map((r, i) => (
+        <li key={r.task_id || i}>
+          <b>{r.title || t("untitledTask")}</b>
+          <small>{t("was", { at: r.previous ? fmtDateTime(r.previous, locale) || r.previous : t("noDue") })}</small>
+          <span className={`tha-tag${r.complete ? " tha-tag--low" : ""}`}>{r.complete ? t("willComplete") : t("willMove", { at: fmtDateTime(r.due_at || "", locale) || r.due_at || "" })}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Opened({ id, reload }: { id: string; reload: () => void }) {
   const t = useTranslations("thAgent.approvals");
   const q = useData<Decision>(`/agent/approvals/${encodeURIComponent(id)}`);
@@ -104,7 +130,79 @@ function Opened({ id, reload }: { id: string; reload: () => void }) {
   );
 }
 
-export function Approvals() {
+// One order's private interview review, read fresh for this order.
+function InterviewReview({ order, label, done }: { order: string; label: string; done: () => void }) {
+  const t = useTranslations("thAgent.interview");
+  const te = useTranslations("thAgent.err");
+  const q = useInterview(order);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ErrKey | "">("");
+  async function act(action: ProAction, extra: { text?: string } = {}) {
+    const iv = q.data;
+    if (!iv || busy) return false;
+    setBusy(true);
+    setError("");
+    try {
+      await proAct(order, { action, revision: iv.revision, ...extra });
+      notify.success(t(`done.${action}`));
+      done();
+      return true;
+    } catch (e) {
+      const k = errKey(e);
+      setError(k);
+      if (k !== "auth" && k !== "invalid") q.reload();
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <li className="tha-appr__i is-open tha-ivr">
+      <div className="tha-ivr__h">
+        <b>{label}</b>
+        {q.data?.kind && t.has(`kind.${q.data.kind}`) ? <span className="tha-tag">{t(`kind.${q.data.kind}`)}</span> : null}
+      </div>
+      {!q.data ? (
+        <Wait error={q.error} reload={q.reload} rows={2} />
+      ) : q.data.state !== "review" ? (
+        <p className="tha-mute tha-ivr__b" role="status">{t("reviewGone")}</p>
+      ) : (
+        <div className="tha-ivr__b">
+          <ReviewBox key={q.data.revision} iv={q.data} busy={busy} act={act} />
+        </div>
+      )}
+      {error ? <p className="tha-warn tha-ivr__b" role="alert">{te(error)}</p> : null}
+    </li>
+  );
+}
+
+function InterviewReviews({ inbox, orders, order }: { inbox: ReturnType<typeof useInbox>; orders?: BackendOrder[]; order: string }) {
+  const t = useTranslations("thAgent.interview");
+  const ta = useTranslations("thAgent");
+  const items = (inbox.items ?? []).filter((i) => i.state === "review" && (!order || i.order_id === order));
+  if (!items.length) return null;
+  return (
+    <section className="lx-card lxp-main" aria-labelledby="tha-ivr-h">
+      <Head id="tha-ivr-h" icon={<IconClipboardCheck />} title={t("reviewTitle")} lead={t("reviewLead")} />
+      <ul className="tha-appr">
+        {items.map((i) => (
+          <InterviewReview key={i.order_id + ":" + i.revision} order={i.order_id} label={orderLabel(orders?.find((o) => o.id === i.order_id), ta("orders.untitled"))} done={inbox.reload} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function Approvals({ inbox, orders, order }: { inbox: ReturnType<typeof useInbox>; orders?: BackendOrder[]; order: string }) {
+  return (
+    <>
+      <InterviewReviews inbox={inbox} orders={orders} order={order} />
+      <AgentApprovals />
+    </>
+  );
+}
+
+function AgentApprovals() {
   const t = useTranslations("thAgent.approvals");
   const q = useData<{ items: Decision[] }>("/agent/approvals?status=pending&limit=100");
   const [open, setOpen] = useState("");

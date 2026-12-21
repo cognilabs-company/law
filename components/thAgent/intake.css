@@ -16,3 +16,27 @@
 .thai-intake__acts .btn svg{width:15px;height:15px;flex:none}
 .thai-intake__no{color:var(--lx-err, #B42328)!important}
 @media (max-width:640px){.thai-intake__acts .btn{white-space:normal;text-align:center}}
+/* follow-up 2026-12-21: the professional's interview and the review side by side */
+.thai-intake__hint,.thai-intake__count{color:var(--lx-gray, #5B6B86);font-size:.82rem;font-weight:400}
+.thai-intake__reply{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--lx-card, #fff)}
+.thai-intake__reply small,.thai-log small{font-size:.74rem;font-weight:600;color:var(--lx-gray, #5B6B86)}
+.thai-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.thai-log li{display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--lx-card, #fff);max-width:min(100%,640px);justify-self:start;min-width:0}
+.thai-log li.is-client{justify-self:end;background:var(--lx-chip, #F1F5FB)}
+.thai-log span{white-space:pre-wrap;overflow-wrap:anywhere}
+.thai-pro__state{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.thai-pro__state svg{width:16px;height:16px;flex:none;color:var(--lx-blue-ink, #0F4FC7)}
+.thai-pro__state > span:not(.tha-tag){flex:1 1 220px;min-width:0}
+.thai-pro__sum{display:grid;gap:6px}
+.thai-pro__q{margin:0}
+.thai-pro__at{margin:0;padding:0;border:0;display:grid;gap:6px;max-width:460px;min-width:0}
+.thai-pro__at legend{padding:0;margin-bottom:6px;font-size:.8rem;font-weight:600;color:var(--lx-gray, #5B6B86)}
+.thai-rev{display:grid;gap:12px;min-width:0}
+.thai-rev__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;min-width:0}
+.thai-rev__c{margin:0;display:grid;gap:6px;align-content:start;min-width:0}
+.thai-rev__c figcaption,.thai-rev__c .tha-field > span{font-size:.8rem;font-weight:700;color:var(--lx-gray, #5B6B86)}
+.thai-rev__c blockquote{margin:0;padding:12px 14px;border-left:3px solid var(--lx-line-2, #DCE6F5);border-radius:0 12px 12px 0;background:var(--lx-chip, #F1F5FB);white-space:pre-wrap;overflow-wrap:anywhere}
+.thai-rev__c--plain p{margin:0;padding:12px 14px;border:1px solid var(--lx-blue, #1668F0);border-radius:12px;background:var(--lx-card, #fff);white-space:pre-wrap;overflow-wrap:anywhere}
+.thai-rev__c textarea{background:var(--lx-card, #fff)!important}
+.thai-rev__exact{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.84rem;color:var(--lx-blue-ink, #0F4FC7)}
+.thai-rev__exact svg{width:15px;height:15px;flex:none;margin-top:3px}
