@@ -33,6 +33,7 @@ import AccountTypeCards from "./AccountTypeCards";
 import PhotoUpload from "./PhotoUpload";
 import ProfilePreview from "./ProfilePreview";
 import ChipMulti from "./ChipMulti";
+import { directionsFor } from "@/lib/services/workspaceSos";
 import PasswordInput from "../PasswordInput";
 import ConsentChecklist from "../legal/ConsentChecklist";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
@@ -82,6 +83,7 @@ export default function RegisterFlow() {
   const t = useTranslations("register");
   const locale = useLocale();
   const te = useTranslations("enums");
+  const tw = useTranslations("wsos");
   const tc = useTranslations("common");
   const tOtp = useTranslations("register.otp");
   const tm = useTranslations("otpDelivery");
@@ -514,6 +516,8 @@ export default function RegisterFlow() {
       case "personal":
         needName();
         if (!p.region) m.push(t("fields.region"));
+        // §3 (2026-12-21): a legal specialist picks civil and/or economic.
+        if (step === "lawyerBasic" && !(p.directions ?? []).some((d) => directionsFor("lawyer").includes(d as never))) m.push(tw("pro.areasTitle"));
         needPw();
         break;
       case "professional":
@@ -521,6 +525,7 @@ export default function RegisterFlow() {
         if (!p.specialization?.trim()) m.push(t("advocate.specialization"));
         break;
       case "expertise":
+        if (!(p.directions ?? []).length) m.push(tw("pro.areasTitle"));
         if (!p.practiceAreas.length) m.push(t("advocate.expertise.areas"));
         if (!(p.serviceRegions ?? []).length) m.push(t("advocate.expertise.regions"));
         if (!p.languages.length) m.push(t("fields.languages"));
@@ -845,6 +850,11 @@ export default function RegisterFlow() {
                   <b>{t("advocate.expBenefitTitle")}</b>
                   <p>{t("lawyer.expBenefit")}</p>
                 </div>
+                <div data-ai-id="register.directions">
+                  <label>{tw("pro.areasTitle")}</label>
+                  <ChipMulti options={directionsFor("lawyer").map((k) => ({ value: k, label: tw(`dir.${k}`) }))} value={(p.directions ?? []).filter((d) => directionsFor("lawyer").includes(d as never))} onChange={(v) => setProfile({ directions: v, sos: false })} />
+                  <p className="rf__hint">{tw("pro.areasLeadLawyer")}</p>
+                </div>
                 {refField}
                 {pwField}
               </div>
@@ -964,6 +974,15 @@ export default function RegisterFlow() {
               <h1 className="rf__title">{t("advocate.expertise.title")}</h1>
               <p className="rf__sub">{t("advocate.expertise.subtitle")}</p>
               <div className="cform" style={{ maxWidth: "none" }}>
+                <div data-ai-id="register.directions">
+                  <label>{tw("pro.areasTitle")}</label>
+                  <ChipMulti options={directionsFor("advocate").map((k) => ({ value: k, label: tw(`dir.${k}`) }))} value={p.directions ?? []} onChange={(v) => setProfile({ directions: v })} />
+                  <p className="rf__hint">{tw("pro.areasLead")}</p>
+                </div>
+                <div data-ai-id="register.sos">
+                  <ChipMulti options={[{ value: "sos", label: tw("pro.sos") }]} value={p.sos ? ["sos"] : []} onChange={(v) => setProfile({ sos: v.includes("sos") })} />
+                  <p className="rf__hint">{tw("reg.sosHint")}</p>
+                </div>
                 <div>
                   <label>{t("advocate.expertise.areas")}</label>
                   <ChipMulti options={AREA_KEYS.map((k) => ({ value: k, label: te(`areas.${k}`) }))} value={p.practiceAreas} onChange={(v) => setProfile({ practiceAreas: v })} />

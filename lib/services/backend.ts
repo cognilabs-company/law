@@ -282,10 +282,16 @@ export async function registerStart(input: {
   password: string;
   // The channel the user picked for this and every later code.
   otpDeliveryMethod: OtpDeliveryMethod;
+  // Contract 2026-12-21 §3: role-appropriate practice areas, and SOS for
+  // advocates only. The caller clears values the role may not hold.
+  directions?: string[];
+  sos?: boolean;
 }): Promise<RegisterStartResult> {
-  const { firstName, lastName, middleName, region, referralCode, otpDeliveryMethod, ...rest } = input;
+  const { firstName, lastName, middleName, region, referralCode, otpDeliveryMethod, directions, sos, ...rest } = input;
   const body = {
     ...rest,
+    ...(directions && directions.length ? { directions } : {}),
+    ...(typeof sos === "boolean" ? { sos } : {}),
     otp_delivery_method: otpDeliveryMethod,
     ...(region ? { region } : {}),
     ...(referralCode ? { referral_code: referralCode } : {}),
