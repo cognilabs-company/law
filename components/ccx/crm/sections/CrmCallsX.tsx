@@ -7,9 +7,9 @@ import { shortDateTime } from "@/lib/date";
 import { callEnded, crmCan, isFinalStatus, listLeadCalls, type CrmCall } from "@/lib/services/crm";
 import { minutesUntil, useNow } from "@/lib/crm/useCrm";
 import { useLeadFeed } from "@/components/crm/useLeadFeed";
+import PhoneRecording from "@/components/crm/PhoneRecording";
 import { prettyPhone } from "../../now/feed";
 import { IcArrowRight, IcClock, IcPhone, IcWave } from "../../icons";
-import { IcPlay } from "../misc/icons";
 import { Card, Empty, Failed, Kpi, KpiRow, RefreshButton, Seg, Skel, When, type Tone } from "../misc/ui";
 import { crmHref, type CrmSectionProps } from "../nav";
 import { useCrmErr } from "../leads/util";
@@ -170,12 +170,7 @@ export default function CrmCallsX({ meta }: CrmSectionProps) {
                           {c.summary ? <p>{c.summary}</p> : null}
                         </div>
                         <div className="opx-cm-log__acts">
-                          {recordings && c.recordingUrl ? (
-                            <a className="opx-pbtn opx-cm-sm" href={c.recordingUrl} target="_blank" rel="noreferrer">
-                              <IcPlay size={15} />
-                              {tc("recording")}
-                            </a>
-                          ) : null}
+                          {recordings && c.recordingUrl ? <PhoneRecording path={c.recordingUrl} className="opx-pbtn opx-cm-sm" /> : null}
                           <Link className="opx-pbtn opx-cm-sm" href={callsHref(r.lead.id)}>
                             {t("open")}
                           </Link>

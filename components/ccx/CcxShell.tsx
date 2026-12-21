@@ -18,6 +18,7 @@ import CcxIntro, { introSeen } from "./CcxIntro";
 import CcxAppearance from "./CcxAppearance";
 import CcxSearch, { type CcxSearchHandle } from "./CcxSearch";
 import CcxStatus from "./CcxStatus";
+import PhoneDock from "@/components/crm/PhoneDock";
 import { ccxMono, ccxSans } from "./fonts";
 import { IcAppearance, IcBuilding, IcCheck, IcChevron, IcLogout, IcMoon, IcSearch, IcSun, IcUser, navIcon } from "./icons";
 import "./ccx.css";
@@ -242,6 +243,7 @@ export default function CcxShell({ nav: navIn, activeHref, title, openCount, use
               <IcSearch size={19} />
             </button>
           ) : null}
+          <PhoneDock />
           <CcxStatus />
           <div className="opx-me" ref={menuBox}>
             <button type="button" className="opx-me__btn" data-on={onProfile || undefined} aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((v) => !v)} aria-label={tx("account")}>

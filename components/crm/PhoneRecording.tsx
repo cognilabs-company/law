@@ -7,6 +7,8 @@ import { ApiError, httpBlob } from "@/lib/http";
 import "./phone.css";
 
 const OWN = /^\/phone\/calls\/[\da-f-]{36}\/audio$/i;
+// A recording of the web phone: it is opened only with the session.
+export const isPhoneRecording = (path: string) => OWN.test(path);
 
 // A call's recording (contract 2026-12-17 §3): fetched with the operator's
 // token on request and played from memory — never a public link. An address

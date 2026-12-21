@@ -35,7 +35,7 @@ async function openCalls(page: Page) {
   await page.goto(CARD);
   await page.locator(".opx-jr-more").last().click();
   await page.getByRole("menuitemradio", { name: /Qo'ng'iroq/ }).click();
-  await expect(phoneBox(page).locator(".thp-launch")).toBeVisible();
+  await expect(page.locator(".thp-launch")).toBeVisible();
 }
 
 test("telephony off: no phone anywhere, and presence is asked once", async ({ page }) => {
@@ -60,7 +60,7 @@ test("a call from the lead's card: one key, join, dial, advice, keypad, consent 
   expect(p.bodies.create).toEqual({ contact_id: "k1", direction: "outbound", purpose: "Shartnoma" });
   expect(mock.calls.find((c) => c.path === "/crm/leads/m1/calls" && c.method === "POST")?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/);
   // The card shows the running call instead of offering another one.
-  await expect(page.locator(".opx-cd-pane")).toContainText("Qo'ng'iroq telefon oynasida davom etmoqda");
+  await expect(page.locator(".opx-cd-pane")).toContainText("Qo‘ng‘iroq telefon oynasida davom etmoqda");
   await expect(page.getByRole("button", { name: "Qo'ng'iroqni boshlash" })).toHaveCount(0);
 
   p.status = "active";
@@ -72,7 +72,7 @@ test("a call from the lead's card: one key, join, dial, advice, keypad, consent 
   await box.getByRole("button", { name: "Yozish", exact: true }).click();
   await expect(box).toContainText("Avval mijozdan rozilik oling");
   expect(p.log).not.toContain("record");
-  await box.getByRole("button", { name: "Rozi bo'ldi, yozamiz" }).click();
+  await box.getByRole("button", { name: "Rozi bo‘ldi, yozamiz" }).click();
   await expect(box).toContainText("Yozish yoqildi");
   expect(mock.calls.some((c) => c.path === `/phone/calls/${CALL_ID}/record`)).toBe(true);
   await box.getByRole("button", { name: "Kutish" }).click();
@@ -95,7 +95,7 @@ test("an incoming call: only after the microphone test, claimed and joined, neve
   p.rings = [{ call_id: CALL_ID, caller_number: "+998901112233" }];
   await page.goto(CARD);
   const box = phoneBox(page);
-  await box.locator(".thp-launch").click();
+  await page.locator(".thp-launch").click();
   await page.waitForTimeout(4500);
   await expect(box.locator(".thp-ask")).toHaveCount(0);
   await box.getByRole("button", { name: "Mikrofonni tekshirib, ishga kirish" }).click();
@@ -107,9 +107,14 @@ test("an incoming call: only after the microphone test, claimed and joined, neve
   expect(p.log).toEqual(["claim", "join"]);
   await expect.poll(() => p.presence.at(-1)).toMatchObject({ status: "busy" });
 
+  // The account menu folds the phone hung from the same top bar; the call
+  // goes on in the launcher and is there again in the panel.
   await page.locator(".opx-me__btn").click();
+  await expect(box.locator(".thp-panel")).toHaveCount(0);
   await page.locator(".opx-me__lang", { hasText: "RU" }).click();
   await expect(page).toHaveURL(/\/ru\//);
+  await expect(page.locator(".thp-launch")).toHaveAttribute("data-st", "call");
+  await page.locator(".thp-launch").click();
   await expect(box.locator(".thp-who")).toContainText("Разговор");
   await page.waitForTimeout(5000);
   await expect(box.locator(".thp-who")).toContainText("Разговор");
@@ -127,14 +132,14 @@ test("an unclear dial is not repeated; a wrong number never leaves the page", as
   });
   await page.goto(CARD);
   const box = phoneBox(page);
-  await box.locator(".thp-launch").click();
+  await page.locator(".thp-launch").click();
   await box.getByRole("textbox", { name: "Telefon raqami" }).fill("123");
-  await box.getByRole("button", { name: "Qo'ng'iroq qilish" }).click();
+  await box.getByRole("button", { name: "Qo‘ng‘iroq qilish" }).click();
   await expect(box).toContainText("9 xonali");
   expect(mock.count("POST", /\/phone\/resolve$/)).toBe(0);
   await box.getByRole("textbox", { name: "Telefon raqami" }).fill("901112233");
-  await box.getByRole("button", { name: "Qo'ng'iroq qilish" }).click();
-  await expect(box).toContainText("Terish natijasi noma'lum");
+  await box.getByRole("button", { name: "Qo‘ng‘iroq qilish" }).click();
+  await expect(box).toContainText("Terish natijasi noma’lum");
   await expect(box).toContainText("Ulanish tekshirilmoqda");
   await page.waitForTimeout(5000);
   expect(p.log.filter((x) => x === "dial")).toHaveLength(1);
@@ -151,8 +156,8 @@ test("a transfer is handed over only once the colleague is in the call", async (
   p.status = "active";
   await box.getByRole("button", { name: "Xodim" }).click();
   const madina = box.locator("li", { hasText: "Madina" });
-  await expect(box.locator("li", { hasText: "Abdurahmon" }).getByRole("button", { name: "O'tkazish" })).toBeDisabled();
-  await madina.getByRole("button", { name: "O'tkazish" }).click();
+  await expect(box.locator("li", { hasText: "Abdurahmon" }).getByRole("button", { name: "O‘tkazish" })).toBeDisabled();
+  await madina.getByRole("button", { name: "O‘tkazish" }).click();
   await expect(box).toContainText("Madina Operatorova javobini kutyapmiz");
   expect(p.bodies.invite).toEqual({ extension: 2002, mode: "transfer", call_id: CALL_ID });
   await expect(box.getByRole("button", { name: "Suhbatni topshirish" })).toHaveCount(0);
@@ -165,15 +170,19 @@ test("a transfer is handed over only once the colleague is in the call", async (
 test("the second tab does not ring: it offers to move the phone, and moves it", async ({ page, context }) => {
   const a = await setup(page);
   await page.goto(CARD);
-  await expect(phoneBox(page).locator(".thp-launch")).toBeVisible();
+  await expect(page.locator(".thp-launch")).toHaveAttribute("data-st", "break");
   const other = await context.newPage();
   const b = await setup(other);
   await other.goto(CARD);
+  // The second tab's launcher tells where the phone is; its panel moves it here.
+  await expect(other.locator(".thp-launch")).toHaveAttribute("data-st", "away");
+  await other.locator(".thp-launch").click();
   await expect(phoneBox(other)).toContainText("Telefon boshqa tabda ochiq");
   expect(b.p.presence).toHaveLength(0);
-  await phoneBox(other).getByRole("button", { name: "Shu tabga o'tkazish" }).click();
-  await expect(phoneBox(other).locator(".thp-launch")).toBeVisible();
-  await expect(phoneBox(page)).toContainText("Telefon boshqa tabda ochiq");
+  await phoneBox(other).getByRole("button", { name: "Shu tabga o‘tkazish" }).click();
+  await expect(other.locator(".thp-launch")).toHaveAttribute("data-st", "break");
+  await expect(phoneBox(other).locator(".thp-duty")).toBeVisible();
+  await expect(page.locator(".thp-launch")).toHaveAttribute("data-st", "away");
   const n = a.p.presence.length;
   await page.waitForTimeout(5000);
   expect(a.p.presence.length).toBe(n);
@@ -183,7 +192,7 @@ test("a supervisor sees the day and the live calls, listens without a microphone
   const { p, missing } = await setup(page, ROP, ROP_PERMS, { operator: false, supervisor: true });
   await page.goto("/uz/admin/crm");
   const box = phoneBox(page);
-  await box.locator(".thp-launch").click();
+  await page.locator(".thp-launch").click();
   await expect(box.getByRole("tab", { name: "Terish" })).toHaveCount(0);
   await box.getByRole("tab", { name: "Nazorat" }).click();
   await expect(box.locator(".thp-sum")).toContainText("42");

@@ -1865,13 +1865,45 @@ body:has(.opx-intro) .ains__launch {
   }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1280px) {
   .opx-tab span {
     display: none;
   }
 
   .opx-tab {
     padding: 0 12px;
+  }
+}
+
+/* With the phone among the tools (components/crm/PhoneDock) the bar is full
+   at laptop widths: the menu keeps its words whole (it never scrolls half a
+   word out of sight), the search takes the room that is left, and up to
+   1440px the logo stands without its wordmark. */
+@media (min-width: 961px) {
+  .opx-tabs {
+    flex-shrink: 0;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1440px) {
+  .opx-top__brand b {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .opx-top__brand b {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .opx-top__brand {
+    padding-right: 4px;
+  }
+
+  .opx-top__tools {
+    gap: 4px;
   }
 }
 
