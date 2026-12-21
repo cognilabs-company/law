@@ -182,3 +182,15 @@ export function safeDestination(href: string, role: string) {
 export function intakeEligible(order: string, status: string) {
   return Boolean(order) && ["accepted", "started", "in_progress", "assigned"].includes(status);
 }
+
+export function intakePhone(pro: boolean, item?: {
+  state: string;
+  call_state?: string;
+  can_request_call?: boolean;
+}) {
+  const busy = item?.call_state === "queued" || item?.call_state === "calling";
+  return {
+    busy,
+    allowed: !pro && !busy && item?.state === "active" && item.can_request_call === true,
+  };
+}

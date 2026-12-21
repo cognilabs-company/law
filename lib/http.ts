@@ -434,7 +434,7 @@ export function refreshAccessToken(
 }
 // Never replay these on a 401: auth endpoints, and anything that submits a
 // code — a wrong-code 401 sent twice would burn two of the three attempts.
-const NO_REFRESH = /^\/(auth\/(login|refresh|register|password|logout|2fa)|identity\/verify)/;
+const NO_REFRESH = /^\/(auth\/(login|refresh|register|password|logout|2fa)|identity\/verify|agent\/assistant\/intake\/[^/]+\/call$)/;
 
 export async function http<T = unknown>(
   path: string,

@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { safeDestination, intakeEligible } from "@/components/thAgent/model";
+import { describe, it, expect, vi } from "vitest";
+import { http, setRefreshHandler } from "@/lib/http";
+import { safeDestination, intakeEligible, intakePhone } from "@/components/thAgent/model";
 
 describe("TH AI Agent guidance", () => {
   it("preserves permitted filtered case URLs", () => {
@@ -33,4 +34,47 @@ describe("TH AI Agent intake", () => {
   it.each(["cancelled", "completed", "pending_payment", "new", ""])("hides %s", (status) => {
     expect(intakeEligible("order", status)).toBe(false);
   });
+});
+
+describe("TH AI Agent phone intake", () => {
+  const item = { state: "active", can_request_call: true };
+  it("offers a call only to the eligible client", () => {
+    expect(intakePhone(false, item).allowed).toBe(true);
+    expect(intakePhone(true, item).allowed).toBe(false);
+    expect(intakePhone(false, { state: "active" }).allowed).toBe(false);
+    expect(intakePhone(false, { ...item, can_request_call: false }).allowed).toBe(false);
+  });
+  it.each(["queued", "calling"])("polls without a second request when %s", (call_state) => {
+    expect(intakePhone(false, { ...item, call_state })).toEqual({ allowed: false, busy: true });
+  });
+  it.each(["completed", "failed", "cancelled", ""])("stops polling when %s", (call_state) => {
+    expect(intakePhone(false, { ...item, call_state }).busy).toBe(false);
+  });
+  it.each(["pending", "human", "declined", "completed", "unavailable"])("blocks %s", (state) => {
+    expect(intakePhone(false, { ...item, state }).allowed).toBe(false);
+  });
+});
+
+vi.mock("@/lib/client", () => ({ getToken: () => "expired" }));
+
+it("does not replay intake call consent after an authentication error", async () => {
+  const fetch = vi.fn(async () => new Response("{}", { status: 401 }));
+  const refresh = vi.fn(async () => "renewed");
+  vi.stubGlobal("fetch", fetch);
+  setRefreshHandler(refresh);
+  try {
+    const path = "/agent/assistant/intake/order-1";
+    await expect(http(path + "/call", {
+      method: "POST",
+      body: JSON.stringify({ revision: 3, consent: true }),
+    })).rejects.toMatchObject({ status: 401 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    await expect(http(path)).rejects.toMatchObject({ status: 401 });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  } finally {
+    setRefreshHandler(null);
+    vi.unstubAllGlobals();
+  }
 });
