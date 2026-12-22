@@ -3,24 +3,19 @@
 import "./lawyerAi.css";
 import { useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Sparkles, X, TriangleAlert, FileText, PenLine } from "lucide-react";
+import { Sparkles, X, TriangleAlert, FileText, PenLine, Search, SlidersHorizontal } from "lucide-react";
 import Select from "@/components/Select";
 import { isAborted } from "@/lib/http";
 import { suggestReplies, renderTemplate, listTemplates, type ReplyOptions, type Suggestions, type ReplyTemplate, type LaiContext } from "@/lib/lawyerAi/api";
 import { noteLaiError } from "@/lib/lawyerAi/gate";
 import { replyOptions, useLaiFeature, useLaiOwner } from "@/lib/lawyerAi/useLai";
 import { placeholderRange, unresolvedPlaceholders } from "@/lib/lawyerAi/text";
-import { LaiNote, PhText, useLaiErrorText } from "./bits";
+import { ErrorState } from "@/components/portal/DataState";
+import { notify } from "@/lib/toast";
+import { LaiNote, Pills, PhText, useLaiErrorText, useOptionLabel } from "./bits";
 
 const LANGS = ["uz", "ru", "en"] as const;
 const uiLang = (locale: string) => (LANGS as readonly string[]).includes(locale) ? locale : "uz";
-
-// Label of a server option in the page's language: our own words when we
-// have them, else the server's label, else the key made readable.
-export function useOptionLabel(group: "intents" | "tones" | "categories" | "variables" | "languages" | "areas") {
-  const t = useTranslations("lawyerAi.opt");
-  return (key: string, serverLabel = "") => (t.has(`${group}.${key}`) ? t(`${group}.${key}`) : serverLabel || key.replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase()));
-}
 
 type Props = {
   roomId: string;
@@ -36,14 +31,18 @@ type Props = {
 export default function ChatReplyAssist({ roomId, text, setText, inputRef, onSized }: Props): ReactElement | null {
   const on = useLaiFeature("replies") === "on";
   const t = useTranslations("lawyerAi.reply");
+  const varName = useOptionLabel("variables");
   const [open, setOpen] = useState(false);
   const missing = useMemo(() => unresolvedPlaceholders(text), [text]);
 
   if (!on) return null;
 
   function put(v: string) {
+    // A message the lawyer had begun is one tap away, not gone.
+    const before = text;
     setText(v);
     setOpen(false);
+    if (before.trim() && before !== v) notify.info(t("replaced"), { id: `lai-put-${roomId}`, action: { label: t("undo"), onClick: () => setText(before) } });
     requestAnimationFrame(() => {
       const el = inputRef.current;
       if (!el) return;
@@ -76,7 +75,7 @@ export default function ChatReplyAssist({ roomId, text, setText, inputRef, onSiz
             <span>{t("fillIn")}</span>
             {missing.map((m) => (
               <button key={m} type="button" className="lai-ph lai-ph--btn" onClick={() => selectPh(m)}>
-                {`{{${m}}}`}
+                {varName(m)}
               </button>
             ))}
           </div>
@@ -103,6 +102,11 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Suggestions | null>(null);
   const [err, setErr] = useState("");
+  const [optsFail, setOptsFail] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // The settings fold away once drafts are asked for: the panel is short,
+  // and the drafts are what the lawyer came for.
+  const [setup, setSetup] = useState(true);
   const ctl = useRef<AbortController | null>(null);
   const context: LaiContext = { chat_room_id: roomId };
 
@@ -116,14 +120,13 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
         setTone((cur) => (o.tones.some((x) => x.key === cur) ? cur : o.tones[0]?.key || "formal"));
       })
       .catch((e) => {
-        if (alive && !noteLaiError("replies", e)) setErr(errText(e));
+        if (alive && !noteLaiError("replies", e)) setOptsFail(true);
       });
     return () => {
       alive = false;
       ctl.current?.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [owner]);
+  }, [owner, attempt]);
 
   const langs = opts?.languages.length ? opts.languages.map((l) => l.key) : [...LANGS];
 
@@ -135,15 +138,20 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
     setBusy(true);
     setErr("");
     setRes(null);
+    setSetup(false);
     try {
       const r = await suggestReplies({ context, intent, tone, language: lang, instruction }, c.signal);
       if (c.signal.aborted) return;
       setRes(r);
-      if (!r.items.length) setErr(t("none"));
+      if (!r.items.length) {
+        setErr(t("none"));
+        setSetup(true);
+      }
     } catch (e) {
       if (isAborted(e) || c.signal.aborted) return;
       if (noteLaiError("replies", e)) return onClose();
       setErr(errText(e));
+      setSetup(true);
     } finally {
       if (ctl.current === c) setBusy(false);
     }
@@ -151,99 +159,110 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
   function cancel() {
     ctl.current?.abort();
     setBusy(false);
+    setSetup(true);
   }
 
   return (
-    <section className="lai-rp" aria-label={t("title")} data-ai-id="chat.reply-assist">
+    <section className="lai-rp" aria-label={t("title")} data-ai-id="chat.reply-assist" onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.stopPropagation(); onClose(); } }}>
       <header className="lai-rp__h">
         <b>
           <Sparkles aria-hidden />
           {t("title")}
         </b>
-        <div className="segs segs--sm lai-rp__modes" role="tablist" aria-label={t("title")}>
-          <button type="button" role="tab" className="seg" aria-selected={mode === "suggest"} onClick={() => setMode("suggest")}>
+        <div className="lai-rp__modes" role="tablist" aria-label={t("modes")}>
+          <button type="button" role="tab" aria-selected={mode === "suggest"} onClick={() => setMode("suggest")}>
             <PenLine aria-hidden />
             {t("modeSuggest")}
           </button>
-          <button type="button" role="tab" className="seg" aria-selected={mode === "template"} onClick={() => setMode("template")}>
+          <button type="button" role="tab" aria-selected={mode === "template"} onClick={() => setMode("template")}>
             <FileText aria-hidden />
             {t("modeTemplate")}
           </button>
         </div>
-        <button type="button" className="mxr__ib lai-rp__x" onClick={onClose} aria-label={t("close")} title={t("close")}>
+        <button type="button" className="lai-ib lai-rp__x" onClick={onClose} aria-label={t("close")} title={t("close")}>
           <X aria-hidden />
         </button>
       </header>
 
-      {mode === "template" ? (
-        <TemplatePick roomId={roomId} lang={lang} onPick={onPick} />
+      {optsFail ? (
+        <ErrorState
+          title={t("optsFailed")}
+          compact
+          onRetry={() => {
+            setOptsFail(false);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : mode === "template" ? (
+        <TemplatePick roomId={roomId} lang={lang} setLang={setLang} langs={langs.map((k) => ({ value: k, label: langLabel(k, opts?.languages.find((l) => l.key === k)?.label) }))} onPick={onPick} />
       ) : (
         <>
-          <div className="lai-rp__form">
-            <label className="lai-fld">
-              <span>{t("intent")}</span>
-              <Select value={intent} onChange={setIntent} options={(opts?.intents ?? []).map((o) => ({ value: o.key, label: label(o.key, o.label) }))} ariaLabel={t("intent")} placeholder={t("intentPh")} disabled={!opts} />
-            </label>
-            <div className="lai-fld">
-              <span id={`lai-tone-${roomId}`}>{t("tone")}</span>
-              <div className="lai-pills" role="radiogroup" aria-labelledby={`lai-tone-${roomId}`}>
-                {(opts?.tones ?? []).map((o) => (
-                  <button key={o.key} type="button" role="radio" aria-checked={tone === o.key} className="lai-pill" onClick={() => setTone(o.key)}>
-                    {toneLabel(o.key, o.label)}
-                  </button>
-                ))}
+          {setup ? (
+            <>
+              <div className="lai-rp__form">
+                <div className="lai-fld">
+                  <span>{t("intent")}</span>
+                  <Select value={intent} onChange={setIntent} options={(opts?.intents ?? []).map((o) => ({ value: o.key, label: label(o.key, o.label) }))} ariaLabel={t("intent")} placeholder={opts ? t("intentPh") : t("optsLoading")} disabled={!opts} />
+                </div>
+                <div className="lai-fld">
+                  <span id={`lai-tone-${roomId}`}>{t("tone")}</span>
+                  <Pills value={tone} onChange={setTone} labelledBy={`lai-tone-${roomId}`} options={(opts?.tones.map((o) => o.key) ?? ["formal", "friendly"]).map((k) => ({ value: k, label: toneLabel(k, opts?.tones.find((o) => o.key === k)?.label) }))} />
+                </div>
+                <div className="lai-fld">
+                  <span id={`lai-lang-${roomId}`}>{t("language")}</span>
+                  <Pills value={lang} onChange={setLang} labelledBy={`lai-lang-${roomId}`} options={langs.map((k) => ({ value: k, label: langLabel(k, opts?.languages.find((l) => l.key === k)?.label) }))} />
+                </div>
+                <label className="lai-fld">
+                  <span>{t("instruction")}</span>
+                  <input type="text" value={instruction} maxLength={500} onChange={(e) => setInstruction(e.target.value)} placeholder={t("instructionPh")} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); void ask(); } }} />
+                </label>
               </div>
-            </div>
-            <div className="lai-fld">
-              <span id={`lai-lang-${roomId}`}>{t("language")}</span>
-              <div className="lai-pills" role="radiogroup" aria-labelledby={`lai-lang-${roomId}`}>
-                {langs.map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={lang === k} className="lai-pill" onClick={() => setLang(k)}>
-                    {langLabel(k, opts?.languages.find((l) => l.key === k)?.label)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="lai-fld lai-fld--wide">
-              <span>{t("instruction")}</span>
-              <input value={instruction} maxLength={500} onChange={(e) => setInstruction(e.target.value)} placeholder={t("instructionPh")} />
-            </label>
-          </div>
-          <div className="lai-rp__go">
-            {busy ? (
-              <>
-                <span className="lai-wait" role="status">
-                  <span className="rf__spinner" aria-hidden />
-                  {t("loading")}
-                </span>
-                <button type="button" className="btn btn--line btn--sm" onClick={cancel}>
-                  {t("cancel")}
+              {err ? (
+                <p className="lai-err" role="alert">
+                  {err}
+                </p>
+              ) : null}
+              <div className="lai-go">
+                <button type="button" className="btn btn--pri btn--sm" onClick={() => void ask()} disabled={!intent}>
+                  <Sparkles aria-hidden />
+                  {res ? t("again") : t("ask")}
                 </button>
-              </>
-            ) : (
-              <button type="button" className="btn btn--pri btn--sm" onClick={() => void ask()} disabled={!intent}>
-                <Sparkles aria-hidden />
-                {res ? t("again") : t("ask")}
+              </div>
+            </>
+          ) : busy ? (
+            <div className="lai-go">
+              <span className="lai-wait" role="status">
+                <span className="rf__spinner" aria-hidden />
+                {t("loading")}
+              </span>
+              <button type="button" className="btn btn--line btn--sm" onClick={cancel}>
+                {t("cancel")}
               </button>
-            )}
-          </div>
-          {err ? (
-            <p className="lai-err" role="alert">
-              {err}
-            </p>
-          ) : null}
+            </div>
+          ) : (
+            <div className="lai-go">
+              <button type="button" className="btn btn--line btn--sm" onClick={() => setSetup(true)}>
+                <SlidersHorizontal aria-hidden />
+                {t("setup")}
+              </button>
+              <button type="button" className="btn btn--line btn--sm" onClick={() => void ask()}>
+                <Sparkles aria-hidden />
+                {t("again")}
+              </button>
+            </div>
+          )}
           {busy ? (
             <div className="lai-sug" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="lai-sug__card lai-sug__card--sk" />
               ))}
             </div>
-          ) : res && res.items.length ? (
+          ) : !setup && res && res.items.length ? (
             <>
-              <p className="lai-rp__hint">{t("pickHint")}</p>
+              <p className="lai-hint">{res.mode === "template" ? `${t("fallback")} ${t("pickHint")}` : t("pickHint")}</p>
               <div className="lai-sug">
                 {res.items.slice(0, 3).map((s) => (
-                  <button key={s.rank} type="button" className="lai-sug__card" onClick={() => onPick(s.text)} title={t("useCard", { n: s.rank })}>
+                  <button key={s.rank} type="button" className="lai-sug__card" onClick={() => onPick(s.text)}>
                     <span className="lai-sug__n">{s.rank}</span>
                     <span className="lai-sug__t">
                       <PhText text={s.text} />
@@ -262,7 +281,6 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
                   </button>
                 ))}
               </div>
-              {res.mode === "template" ? <p className="lai-rp__hint">{t("fallback")}</p> : null}
               <LaiNote />
             </>
           ) : null}
@@ -274,13 +292,16 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
 
 // Templates for this chat: rendered with the chat as context, so the server
 // fills what it knows (client name, amounts) and lists what is missing.
-function TemplatePick({ roomId, lang, onPick }: { roomId: string; lang: string; onPick: (text: string) => void }): ReactElement {
+function TemplatePick({ roomId, lang, setLang, langs, onPick }: { roomId: string; lang: string; setLang: (v: string) => void; langs: { value: string; label: string }[]; onPick: (text: string) => void }): ReactElement {
   const t = useTranslations("lawyerAi.reply");
   const errText = useLaiErrorText();
   const [items, setItems] = useState<ReplyTemplate[] | null>(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const [fail, setFail] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const varName = useOptionLabel("variables");
 
   useEffect(() => {
     let alive = true;
@@ -288,16 +309,20 @@ function TemplatePick({ roomId, lang, onPick }: { roomId: string; lang: string; 
       .then((x) => alive && setItems(x))
       .catch((e) => {
         if (!alive) return;
-        if (!noteLaiError("replies", e)) setErr(errText(e));
-        setItems([]);
+        if (!noteLaiError("replies", e)) setFail(true);
       });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, attempt]);
+  const again = () => {
+    setFail(false);
+    setItems(null);
+    setAttempt((n) => n + 1);
+  };
 
-  const shown = (items ?? []).filter((x) => !q.trim() || `${x.title} ${x.body}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const words = (x: ReplyTemplate) => x.body.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_m, k: string) => varName(k));
+  const shown = (items ?? []).filter((x) => !q.trim() || `${x.title} ${words(x)}`.toLowerCase().includes(q.trim().toLowerCase()));
 
   async function use(tpl: ReplyTemplate) {
     if (busy) return;
@@ -315,24 +340,42 @@ function TemplatePick({ roomId, lang, onPick }: { roomId: string; lang: string; 
 
   return (
     <div className="lai-tp">
-      <input className="lai-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("templateSearch")} aria-label={t("templateSearch")} />
+      <div className="lai-tp__bar">
+        <label className="lai-bar__q">
+          <Search aria-hidden />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("templateSearch")} aria-label={t("templateSearch")} />
+        </label>
+        <Pills
+          value={lang}
+          label={t("language")}
+          options={langs}
+          onChange={(v) => {
+            if (v === lang) return;
+            setItems(null);
+            setFail(false);
+            setLang(v);
+          }}
+        />
+      </div>
       {err ? (
         <p className="lai-err" role="alert">
           {err}
         </p>
       ) : null}
-      {items === null ? (
+      {fail ? (
+        <ErrorState title={t("templatesFailed")} compact onRetry={again} />
+      ) : items === null ? (
         <div className="lai-sug" aria-hidden>
           <div className="lai-sug__card lai-sug__card--sk" />
         </div>
       ) : !shown.length ? (
-        <p className="lai-rp__hint">{t("noTemplates")}</p>
+        <p className="lai-hint">{q.trim() ? t("noTemplatesFound") : t("noTemplates")}</p>
       ) : (
         <ul className="lai-tp__list">
-          {shown.slice(0, 30).map((x) => (
+          {shown.map((x) => (
             <li key={x.key}>
               <button type="button" className="lai-tp__row" onClick={() => void use(x)} disabled={!!busy}>
-                <b>{x.title || x.key}</b>
+                <b>{x.title || t("untitled")}</b>
                 <small>
                   <PhText text={x.body} />
                 </small>

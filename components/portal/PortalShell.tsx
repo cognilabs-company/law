@@ -242,7 +242,8 @@ export default function PortalShell({
     .concat(titleOnly)
     .sort((a, b) => b.href.length - a.href.length)
     .find((n) => pathname === n.href || pathname.startsWith(n.href + "/"));
-  const title = active ? navLabel(active.key) : t("metaTitle");
+  // The Lawyer AI page keeps its own name while the account is being checked.
+  const title = pathname.startsWith(`/portal/${role}/lawyer-ai`) ? navLabel("lawyerAi") : active ? navLabel(active.key) : t("metaTitle");
   // The name in the header is where people click to reach their own profile.
   const profileHref = nav.find((n) => n.key === "profile")?.href ?? `/portal/${role}`;
 

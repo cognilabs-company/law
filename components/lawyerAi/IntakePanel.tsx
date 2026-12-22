@@ -3,18 +3,18 @@
 import "./lawyerAi.css";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CircleHelp, ClipboardList, Copy, FileSearch, FolderCheck, Lightbulb, ListChecks, RotateCcw, Siren, Sparkles } from "lucide-react";
+import { ArrowRight, CircleHelp, ClipboardList, Copy, FileSearch, FolderCheck, Lightbulb, ListChecks, RotateCcw, Siren, Sparkles } from "lucide-react";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
 import CheckBox from "@/components/CheckBox";
+import { ErrorState, Skeleton } from "@/components/portal/DataState";
 import { notify } from "@/lib/toast";
 import { isAborted } from "@/lib/http";
 import { getIntakeSession, intakeSummary, nextQuestions, PRACTICE_AREAS, type IntakeAnswer, type IntakeQuestion, type IntakeStep, type IntakeSummary, type LaiContext } from "@/lib/lawyerAi/api";
 import { noteLaiError } from "@/lib/lawyerAi/gate";
 import { intakeOptions, useLaiOwner } from "@/lib/lawyerAi/useLai";
 import { answerInputOf, answerValid, answerWire, type AnswerInput } from "@/lib/lawyerAi/text";
-import { LaiNote, useLaiErrorText } from "./bits";
-import { useOptionLabel } from "./ChatReplyAssist";
+import { LaiNote, Pills, useLaiErrorText, useOptionLabel } from "./bits";
 
 const LANGS = ["uz", "ru", "en"];
 type Answered = IntakeAnswer & { question: string; shown: string };
@@ -25,7 +25,7 @@ type Answered = IntakeAnswer & { question: string; shown: string };
 // already known (with confidence), what is missing, red flags and the
 // documents to request. When the server says it is ready, a summary can be
 // made and saved into the client's folder.
-export default function IntakePanel({ context, sessionId, onSession, compact = false }: { context?: LaiContext | null; sessionId?: string; onSession?: (id: string) => void; compact?: boolean }): ReactElement {
+export default function IntakePanel({ context, sessionId, onSession, onRestart, compact = false }: { context?: LaiContext | null; sessionId?: string; onSession?: (id: string) => void; onRestart?: () => void; compact?: boolean }): ReactElement {
   const t = useTranslations("lawyerAi.intake");
   const locale = useLocale();
   const owner = useLaiOwner();
@@ -38,7 +38,10 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
   const [step, setStep] = useState<IntakeStep | null>(null);
   const [answers, setAnswers] = useState<Answered[]>([]);
   // A saved session loads as the panel mounts (its key changes with it).
-  const [busy, setBusy] = useState(!!sessionId);
+  const [loading, setLoading] = useState(!!sessionId);
+  const [loadFail, setLoadFail] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [save, setSave] = useState(true);
   const [summary, setSummary] = useState<IntakeSummary | null>(null);
@@ -68,14 +71,17 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
         setArea(s.practiceArea);
         setAnswers(s.answers.map((a) => ({ ...a, shown: a.answer })));
       })
-      .catch((e) => alive && !noteLaiError("intake", e) && setErr(errText(e)))
-      .finally(() => alive && setBusy(false));
+      .catch((e) => {
+        if (alive && !noteLaiError("intake", e)) setLoadFail(true);
+      })
+      .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId]);
+  }, [sessionId, attempt]);
 
+  // Asks for the next questions. A refused or cancelled request leaves the
+  // question, the typed answer and the area as they were.
   async function ask(next: Answered[], practiceArea = area) {
     ctl.current?.abort();
     const c = new AbortController();
@@ -97,7 +103,8 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
       if (c.signal.aborted) return;
       setStep(s);
       setAnswers(next);
-      if (s.practiceArea && !practiceArea) setArea(s.practiceArea);
+      setSummary(null);
+      setArea(practiceArea || s.practiceArea);
       if (s.sessionId && s.sessionId !== step?.sessionId) onSession?.(s.sessionId);
     } catch (e) {
       if (isAborted(e) || c.signal.aborted) return;
@@ -117,6 +124,8 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
     setAnswers([]);
     setSummary(null);
     setErr("");
+    setArea("");
+    onRestart?.();
   }
   async function makeSummary() {
     if (!step?.sessionId || summing) return;
@@ -137,31 +146,56 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
   const ready = !!step?.progress.ready;
   const pct = step ? (step.progress.percent ?? (step.progress.total ? Math.round((answers.length / step.progress.total) * 100) : ready ? 100 : 0)) : 0;
 
+  const langPills = LANGS.map((k) => ({ value: k, label: t(`lang.${k}`) }));
+
+  if (sessionId && !step) {
+    if (loadFail)
+      return (
+        <ErrorState
+          title={t("sessionFailed")}
+          compact
+          onRetry={() => {
+            setLoadFail(false);
+            setLoading(true);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      );
+    if (loading) return <Skeleton rows={4} label={t("sessionLoading")} />;
+  }
+
   if (!step) {
     return (
-      <div className={`lai-in lai-in--start${compact ? " lai-in--compact" : ""}`}>
+      <form
+        className="lai-in--start"
+        onSubmit={(e) => {
+          e.preventDefault();
+          // Opened from inside another form (the case window): must not submit it.
+          e.stopPropagation();
+          if (!busy && (hasContext || caseText.trim())) void ask([]);
+        }}
+      >
         <p className="lai-lead">{hasContext ? t("leadContext") : t("lead")}</p>
         <label className="lai-fld">
           <span>{hasContext ? t("caseTextOptional") : t("caseText")}</span>
-          <textarea rows={compact ? 3 : 4} value={caseText} maxLength={4000} onChange={(e) => setCaseText(e.target.value)} placeholder={t("caseTextPh")} />
+          <textarea rows={compact ? 3 : 4} value={caseText} maxLength={4000} onChange={(e) => setCaseText(e.target.value)} placeholder={t("caseTextPh")} readOnly={busy} />
         </label>
         <div className="lai-row2">
-          <label className="lai-fld">
+          <div className="lai-fld">
             <span>{t("area")}</span>
-            <Select value={area} onChange={setArea} ariaLabel={t("area")} options={[{ value: "", label: t("areaAuto") }, ...areas.map((a) => ({ value: a, label: areaLabel(a) }))]} />
-          </label>
+            <Select value={area} onChange={setArea} ariaLabel={t("area")} options={[{ value: "", label: t("areaAuto") }, ...areas.map((a) => ({ value: a, label: areaLabel(a) }))]} disabled={busy} />
+          </div>
           <div className="lai-fld">
             <span id="lai-in-lang">{t("language")}</span>
-            <div className="lai-pills" role="radiogroup" aria-labelledby="lai-in-lang">
-              {LANGS.map((k) => (
-                <button key={k} type="button" role="radio" aria-checked={lang === k} className="lai-pill" onClick={() => setLang(k)}>
-                  {k.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <Pills value={lang} onChange={setLang} labelledBy="lai-in-lang" options={langPills} disabled={busy} />
           </div>
         </div>
-        <div className="lai-rp__go">
+        {err ? (
+          <p className="lai-err" role="alert">
+            {err}
+          </p>
+        ) : null}
+        <div className="lai-go">
           {busy ? (
             <>
               <span className="lai-wait" role="status">
@@ -173,30 +207,26 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
               </button>
             </>
           ) : (
-            <button type="button" className="btn btn--pri btn--sm" onClick={() => void ask([])} disabled={!hasContext && !caseText.trim()}>
+            <button type="submit" className="btn btn--pri btn--sm" disabled={!hasContext && !caseText.trim()}>
               <Sparkles aria-hidden />
               {t("start")}
             </button>
           )}
         </div>
-        {err ? (
-          <p className="lai-err" role="alert">
-            {err}
-          </p>
-        ) : null}
-      </div>
+      </form>
     );
   }
 
   return (
-    <div className={`lai-in${compact ? " lai-in--compact" : ""}`}>
+    <div className="lai-in__wrap">
+    <div className="lai-in">
       <div className="lai-in__main">
         <div className="lai-in__top">
-          <label className="lai-in__area">
+          <div className="lai-in__area">
             <span>{t("area")}</span>
-            <Select value={area || step.practiceArea} onChange={(v) => { setArea(v); void ask(answers, v); }} ariaLabel={t("area")} options={areas.map((a) => ({ value: a, label: areaLabel(a) }))} disabled={busy} />
-          </label>
-          <button type="button" className="btn btn--line btn--sm" onClick={restart}>
+            <Select value={area || step.practiceArea} onChange={(v) => { if (v !== (area || step.practiceArea)) void ask(answers, v); }} ariaLabel={t("area")} options={areas.map((a) => ({ value: a, label: areaLabel(a) }))} disabled={busy || summing} />
+          </div>
+          <button type="button" className="btn btn--line btn--sm" onClick={restart} disabled={summing}>
             <RotateCcw aria-hidden />
             {t("restart")}
           </button>
@@ -216,10 +246,21 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
               {t("cancel")}
             </button>
           </div>
-        ) : q ? (
-          <QuestionCard key={`${q.id}-${answers.length}`} q={q} n={answers.length + 1} onAnswer={(value, shown) => void ask([...answers, { question_id: q.id, answer: value, question: q.question, shown }])} />
-        ) : !ready ? (
-          <p className="lai-rp__hint">{t("noMore")}</p>
+        ) : null}
+        {/* Kept (hidden) while the next question is on its way: an answer
+            that did not go through is still there to send again. */}
+        {q ? (
+          <div hidden={busy}>
+            <QuestionCard key={`${q.id}-${answers.length}`} q={q} n={answers.length + 1} onAnswer={(value, shown) => void ask([...answers, { question_id: q.id, answer: value, question: q.question, shown }])} />
+          </div>
+        ) : !ready && !busy ? (
+          <div className="lai-q">
+            <p className="lai-hint">{t("noMore")}</p>
+            <button type="button" className="btn btn--line btn--sm lai-self-start" onClick={() => void ask(answers)}>
+              <RotateCcw aria-hidden />
+              {t("askAgain")}
+            </button>
+          </div>
         ) : null}
 
         {err ? (
@@ -232,10 +273,10 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
           <div className="lai-sum">
             {summary ? (
               <>
-                <b className="lai-sec__t">
+                <h3 className="lai-sec__t">
                   <ClipboardList aria-hidden />
                   {t("summary")}
-                </b>
+                </h3>
                 <p className="lai-sum__text">{summary.text}</p>
                 {summary.saved ? (
                   <span className="lai-ok">
@@ -253,7 +294,6 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
                   <Copy aria-hidden />
                   {t("copy")}
                 </button>
-                <LaiNote />
               </>
             ) : (
               <>
@@ -273,7 +313,10 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
 
         {answers.length ? (
           <details className="lai-hist">
-            <summary>{t("history", { n: answers.length })}</summary>
+            <summary>
+              <ListChecks aria-hidden />
+              {t("history", { n: answers.length })}
+            </summary>
             <ol>
               {answers.map((a, i) => (
                 <li key={`${a.question_id}-${i}`}>
@@ -290,10 +333,10 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
       <aside className="lai-in__side" aria-label={t("sideLabel")}>
         {step.redFlags.length ? (
           <section className="lai-sec lai-sec--red">
-            <b className="lai-sec__t">
+            <h3 className="lai-sec__t">
               <Siren aria-hidden />
               {t("redFlags")}
-            </b>
+            </h3>
             <ul>
               {step.redFlags.map((f, i) => (
                 <li key={i}>{f.text}</li>
@@ -302,34 +345,36 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
           </section>
         ) : null}
         <section className="lai-sec">
-          <b className="lai-sec__t">
+          <h3 className="lai-sec__t">
             <ListChecks aria-hidden />
             {t("known")}
-          </b>
+          </h3>
           {step.knownFacts.length ? (
             <ul>
               {step.knownFacts.map((f, i) => (
                 <li key={i} className="lai-fact">
                   <span>{f.text}</span>
+                  <span className="lai-fact__m">
                   {f.confidence !== null ? (
                     <em className="lai-conf" data-level={f.confidence >= 0.75 ? "high" : f.confidence >= 0.45 ? "mid" : "low"}>
                       {t("confidence", { n: Math.round(f.confidence * 100) })}
                     </em>
                   ) : null}
-                  {f.source ? <small>{t.has(`source.${f.source}`) ? t(`source.${f.source}`) : f.source}</small> : null}
+                  {f.source && t.has(`source.${f.source}`) ? <small>{t(`source.${f.source}`)}</small> : null}
+                  </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="lai-rp__hint">{t("knownEmpty")}</p>
+            <p className="lai-hint">{t("knownEmpty")}</p>
           )}
         </section>
         {step.missingFacts.length ? (
           <section className="lai-sec">
-            <b className="lai-sec__t">
+            <h3 className="lai-sec__t">
               <CircleHelp aria-hidden />
               {t("missing")}
-            </b>
+            </h3>
             <ul>
               {step.missingFacts.map((f, i) => (
                 <li key={i}>{f}</li>
@@ -339,10 +384,10 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
         ) : null}
         {step.documents.length ? (
           <section className="lai-sec">
-            <b className="lai-sec__t">
+            <h3 className="lai-sec__t">
               <FileSearch aria-hidden />
               {t("documents")}
-            </b>
+            </h3>
             <ul>
               {step.documents.map((f, i) => (
                 <li key={i}>{f}</li>
@@ -352,6 +397,7 @@ export default function IntakePanel({ context, sessionId, onSession, compact = f
         ) : null}
       </aside>
     </div>
+    </div>
   );
 }
 
@@ -360,6 +406,7 @@ function QuestionCard({ q, n, onAnswer }: { q: IntakeQuestion; n: number; onAnsw
   const kind: AnswerInput = answerInputOf(q.answerType, q.choices);
   const [value, setValue] = useState("");
   const ok = answerValid(kind, value);
+  const numBad = kind === "number" && !!value.trim() && !ok;
   const yes = kind === "document" ? [["yes", t("docHave")], ["no", t("docNone")], ["unknown", t("dontKnow")]] : [["yes", t("yes")], ["no", t("no")], ["unknown", t("dontKnow")]];
   const shown = kind === "yesno" || kind === "document" ? yes.find(([k]) => k === value)?.[1] ?? value : value;
   // Documents are answered yes/no/unknown, plus an optional note.
@@ -375,6 +422,8 @@ function QuestionCard({ q, n, onAnswer }: { q: IntakeQuestion; n: number; onAnsw
       className="lai-q"
       onSubmit={(e) => {
         e.preventDefault();
+        // Opened from inside another form (the case window): must not submit it.
+        e.stopPropagation();
         send();
       }}
     >
@@ -389,31 +438,27 @@ function QuestionCard({ q, n, onAnswer }: { q: IntakeQuestion; n: number; onAnsw
       {kind === "text" ? (
         <textarea rows={3} value={value} onChange={(e) => setValue(e.target.value)} aria-label={q.question} placeholder={t("answerPh")} />
       ) : kind === "number" ? (
-        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} aria-label={q.question} placeholder="0" />
+        <>
+          <input type="text" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} aria-label={q.question} aria-invalid={numBad || undefined} aria-describedby={numBad ? "lai-num" : undefined} placeholder="0" />
+          {numBad ? (
+            <p id="lai-num" className="lai-hint lai-hint--err">
+              {t("numberOnly")}
+            </p>
+          ) : null}
+        </>
       ) : kind === "date" ? (
         <DatePicker value={value} onChange={setValue} placeholder={t("datePh")} ariaLabel={q.question} />
       ) : kind === "choice" ? (
-        <div className="lai-pills" role="radiogroup" aria-label={q.question}>
-          {q.choices.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={value === c} className="lai-pill" onClick={() => setValue(c)}>
-              {c}
-            </button>
-          ))}
-        </div>
+        <Pills value={value} onChange={setValue} label={q.question} options={q.choices.map((c) => ({ value: c, label: c }))} />
       ) : (
         <>
-          <div className="lai-pills" role="radiogroup" aria-label={q.question}>
-            {yes.map(([k, label]) => (
-              <button key={k} type="button" role="radio" aria-checked={value === k} className="lai-pill" onClick={() => setValue(k)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {kind === "document" ? <input value={note} onChange={(e) => setNote(e.target.value)} aria-label={t("docNote")} placeholder={t("docNote")} /> : null}
+          <Pills value={value} onChange={setValue} label={q.question} options={yes.map(([k, label]) => ({ value: k, label }))} />
+          {kind === "document" ? <input type="text" value={note} onChange={(e) => setNote(e.target.value)} aria-label={t("docNote")} placeholder={t("docNote")} /> : null}
         </>
       )}
       <button type="submit" className="btn btn--pri btn--sm lai-self-start" disabled={!ok && !(kind === "document" && note.trim())}>
         {t("answer")}
+        <ArrowRight aria-hidden />
       </button>
     </form>
   );

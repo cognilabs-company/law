@@ -3,9 +3,10 @@
 import "./lawyerAi.css";
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Mic, Search, UploadCloud, X } from "lucide-react";
+import { ArrowRight, Check, Mic, Search, UploadCloud, X } from "lucide-react";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
+import InlineAlert from "@/components/ui/InlineAlert";
 import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import { notify } from "@/lib/toast";
 import { fmtDuration, shortDateTime } from "@/lib/date";
@@ -36,12 +37,15 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
   const [reload, setReload] = useState(0);
   const [detailKey, setDetailKey] = useState(0);
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Recording[] | null>(null);
+  const [hits, setHits] = useState<{ q: string; items: Recording[] } | null>(null);
+  const [searchFail, setSearchFail] = useState<unknown>(null);
+  const [stale, setStale] = useState(false);
   const [searching, setSearching] = useState(false);
   const [upload, setUpload] = useState(false);
   const [clients, setClients] = useState<{ value: string; label: string }[]>([]);
   const [accepting, setAccepting] = useState("");
   const ctl = useRef<AbortController | null>(null);
+  const searchCtl = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -63,15 +67,27 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
         setItems(p.items);
         setPages(p.pages);
         setFail(null);
+        setStale(false);
       })
       .catch((e) => {
         if (isAborted(e) || c.signal.aborted) return;
         if (noteLaiError("recordings", e)) return;
         setFail(e);
+        setStale(false);
       });
     return () => c.abort();
   }, [filter, reload]);
 
+  // One recording changed: in the list and among the search results.
+  const patch = useCallback((id: string, p: Partial<Recording>) => {
+    const one = (xs: Recording[]) => xs.map((x) => (x.id === id ? { ...x, ...p } : x));
+    setItems((xs) => (xs ? one(xs) : xs));
+    setHits((h) => (h ? { ...h, items: one(h.items) } : h));
+  }, []);
+  const drop = (id: string) => {
+    setItems((xs) => xs?.filter((x) => x.id !== id) ?? xs);
+    setHits((h) => (h ? { ...h, items: h.items.filter((x) => x.id !== id) } : h));
+  };
   const refresh = useCallback(() => {
     setReload((n) => n + 1);
     setDetailKey((n) => n + 1);
@@ -85,7 +101,7 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
       const kind = ev === "notification.created" ? String((e.notification as Record<string, unknown> | undefined)?.kind ?? "") : ev;
       if (!kind.startsWith("lawyer_recording.")) return;
       const hit = recordingEventOf(e);
-      if (hit?.status) setItems((xs) => xs?.map((x) => (x.id === hit.id ? { ...x, status: hit.status } : x)) ?? xs);
+      if (hit?.status) patch(hit.id, { status: hit.status });
       refresh();
     });
     const off2 = onUserSocketResync(refresh);
@@ -93,35 +109,47 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
       off();
       off2();
     };
-  }, [refresh]);
+  }, [refresh, patch]);
 
   // A slow poll while something is still being transcribed.
-  const pending = !!items?.some((x) => busyStatus(x.status));
+  const pending = !!items?.some((x) => busyStatus(x.status)) && !openId;
   useEffect(() => {
     if (!pending) return;
     const h = setInterval(() => setReload((n) => n + 1), POLL_MS);
     return () => clearInterval(h);
   }, [pending]);
 
-  async function search(e?: { preventDefault: () => void }) {
-    e?.preventDefault();
+  async function search() {
     const s = q.trim();
-    if (!s) return setHits(null);
+    if (!s) return clearSearch();
+    searchCtl.current?.abort();
+    const c = new AbortController();
+    searchCtl.current = c;
     setSearching(true);
+    setSearchFail(null);
     try {
-      setHits(await searchRecordings(s));
+      const found = await searchRecordings(s, c.signal);
+      if (!c.signal.aborted) setHits({ q: s, items: found });
     } catch (err) {
-      if (!noteLaiError("recordings", err)) notify.error(errText(err));
+      if (isAborted(err) || c.signal.aborted) return;
+      if (!noteLaiError("recordings", err)) setSearchFail(err);
     } finally {
-      setSearching(false);
+      if (searchCtl.current === c) setSearching(false);
     }
   }
+  function clearSearch() {
+    searchCtl.current?.abort();
+    setSearching(false);
+    setSearchFail(null);
+    setHits(null);
+  }
+  useEffect(() => () => searchCtl.current?.abort(), []);
   async function accept(r: Recording) {
     if (accepting) return;
     setAccepting(r.id);
     try {
       await acceptRecording(r.id);
-      setItems((xs) => xs?.map((x) => (x.id === r.id ? { ...x, status: "queued" } : x)) ?? xs);
+      patch(r.id, { status: "queued" });
       notify.success(t("accepted"));
     } catch (e) {
       if (!noteLaiError("recordings", e)) notify.error(errText(e));
@@ -130,62 +158,88 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
     }
   }
 
-  const set = (patch: RecordingFilter) => setFilter((f) => ({ ...f, ...patch, page: patch.page ?? 1 }));
+  const list = useRef<HTMLDivElement>(null);
+  const set = (p: RecordingFilter) => {
+    setStale(true);
+    setFilter((f) => ({ ...f, ...p, page: p.page ?? 1 }));
+    if (p.page) list.current?.scrollIntoView({ block: "start" });
+  };
+  const clearFilters = () => {
+    setStale(true);
+    setFilter({ page: 1 });
+  };
   const fmt = (v: string) => (v ? shortDateTime(v, locale) : "");
-  const shown = hits ?? items;
+  const shown = hits?.items ?? items;
   const nameOf = (r: Recording) => r.clientName || clients.find((c) => c.value === r.clientId)?.label || "";
   const filtered = !!(filter.client_id || filter.status || filter.date_from || filter.date_to);
 
   return (
-    <div className="lai-recs" data-ai-id="lawyer-ai.recordings">
-      <div className="lai-bar">
-        <form className="lai-bar__q" onSubmit={(e) => void search(e)} role="search">
+    <div ref={list} className="lx-card lai-card lai-recs" data-ai-id="lawyer-ai.recordings">
+      <div className="lai-bar lai-bar--rec">
+        <form className="lai-bar__q" onSubmit={(e) => { e.preventDefault(); void search(); }} role="search">
           <Search aria-hidden />
-          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) setHits(null); }} placeholder={t("search")} aria-label={t("search")} />
-          {searching ? <span className="rf__spinner" aria-hidden /> : null}
+          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) clearSearch(); }} placeholder={t("search")} aria-label={t("search")} enterKeyHint="search" />
+          <button type="submit" className="lai-ib lai-bar__go" disabled={!q.trim() || searching} aria-label={t("searchGo")} title={t("searchGo")}>
+            {searching ? <span className="rf__spinner" aria-hidden /> : <ArrowRight aria-hidden />}
+          </button>
         </form>
         <button type="button" className="btn btn--pri btn--sm lai-bar__new" onClick={() => setUpload(true)}>
           <UploadCloud aria-hidden />
           {t("uploadButton")}
         </button>
       </div>
-      <div className="lai-bar lai-bar--filters">
-        <div className="lai-bar__sel">
-          <Select value={filter.client_id ?? ""} onChange={(v) => set({ client_id: v || undefined })} ariaLabel={t("filterClient")} options={[{ value: "", label: t("allClients") }, ...clients]} search={clients.length > 8} />
+      {/* The search looks through every transcript, so the filters step aside. */}
+      {hits ? null : (
+        <div className="lai-bar lai-bar--filters">
+          <div className="lai-bar__sel">
+            <Select value={filter.client_id ?? ""} onChange={(v) => set({ client_id: v || undefined })} ariaLabel={t("filterClient")} options={[{ value: "", label: t("allClients") }, ...clients]} search={clients.length > 8} />
+          </div>
+          <div className="lai-bar__sel">
+            <Select value={filter.status ?? ""} onChange={(v) => set({ status: v || undefined })} ariaLabel={t("filterStatus")} options={[{ value: "", label: t("allStatuses") }, ...RECORDING_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]} />
+          </div>
+          <div className="lai-bar__date">
+            <DatePicker value={filter.date_from ?? ""} onChange={(v) => set({ date_from: v || undefined })} placeholder={t("dateFrom")} ariaLabel={t("dateFrom")} max={filter.date_to} />
+          </div>
+          <div className="lai-bar__date">
+            <DatePicker value={filter.date_to ?? ""} onChange={(v) => set({ date_to: v || undefined })} placeholder={t("dateTo")} ariaLabel={t("dateTo")} min={filter.date_from} />
+          </div>
+          {filtered ? (
+            <button type="button" className="btn btn--line btn--sm" onClick={() => clearFilters()}>
+              <X aria-hidden />
+              {t("clearFilters")}
+            </button>
+          ) : null}
         </div>
-        <div className="lai-bar__sel">
-          <Select value={filter.status ?? ""} onChange={(v) => set({ status: v || undefined })} ariaLabel={t("filterStatus")} options={[{ value: "", label: t("allStatuses") }, ...RECORDING_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]} />
-        </div>
-        <div className="lai-bar__date">
-          <DatePicker value={filter.date_from ?? ""} onChange={(v) => set({ date_from: v || undefined })} placeholder={t("dateFrom")} ariaLabel={t("dateFrom")} max={filter.date_to} />
-        </div>
-        <div className="lai-bar__date">
-          <DatePicker value={filter.date_to ?? ""} onChange={(v) => set({ date_to: v || undefined })} placeholder={t("dateTo")} ariaLabel={t("dateTo")} min={filter.date_from} />
-        </div>
-        {filtered ? (
-          <button type="button" className="btn btn--line btn--sm" onClick={() => setFilter({ page: 1 })}>
-            <X aria-hidden />
-            {t("clearFilters")}
-          </button>
-        ) : null}
-      </div>
+      )}
       {hits ? (
-        <p className="lai-rp__hint">
-          {t("searchResults", { n: hits.length, q: q.trim() })} ·{" "}
-          <button type="button" className="lai-link" onClick={() => { setHits(null); setQ(""); }}>
+        <div className="lai-found" role="status">
+          <span>{t("searchResults", { n: hits.items.length, q: hits.q })}</span>
+          <button type="button" className="btn btn--line btn--sm" onClick={() => { clearSearch(); setQ(""); }}>
+            <X aria-hidden />
             {t("clearSearch")}
           </button>
-        </p>
+        </div>
+      ) : null}
+      {searchFail ? (
+        <InlineAlert tone="error" action={{ label: t("retry"), onClick: search }} onDismiss={() => setSearchFail(null)}>
+          {t("searchFailed")}
+        </InlineAlert>
       ) : null}
 
       {fail && !hits ? (
-        <ErrorState error={fail} title={t("loadFailed")} onRetry={() => setReload((n) => n + 1)} compact />
+        <ErrorState error={fail} title={t("listFailed")} onRetry={() => { setFail(null); setItems(null); setReload((n) => n + 1); }} compact />
       ) : shown === null ? (
         <Skeleton rows={4} />
       ) : !shown.length ? (
-        <EmptyState icon={<Mic />} title={hits ? t("searchEmpty") : t("empty")} text={hits ? undefined : t("emptyText")} size="sm" />
+        hits ? (
+          <EmptyState icon={<Mic />} title={t("searchEmpty")} text={t("searchEmptyText")} size="sm" />
+        ) : filtered ? (
+          <EmptyState icon={<Mic />} title={t("filterEmpty")} text={t("filterEmptyText")} size="sm" />
+        ) : (
+          <EmptyState icon={<Mic />} title={t("empty")} text={t("emptyText")} size="sm" action={{ label: t("uploadButton"), onClick: () => setUpload(true) }} />
+        )
       ) : (
-        <ul className="lai-rec-list">
+        <ul className="lai-rec-list" aria-busy={(stale && !hits) || undefined}>
           {shown.map((r) => (
             <li key={r.id} className="lai-rec-row">
               <button type="button" className="lai-rec" onClick={() => onOpen(r.id)}>
@@ -213,15 +267,15 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
         </ul>
       )}
       {!hits && pages > 1 ? (
-        <div className="lai-pager">
-          <button type="button" className="btn btn--line btn--sm" disabled={(filter.page ?? 1) <= 1} onClick={() => set({ page: (filter.page ?? 1) - 1 })}>
+        <nav className="lai-pager" aria-label={t("pages")}>
+          <button type="button" className="btn btn--line btn--sm" disabled={stale || (filter.page ?? 1) <= 1} onClick={() => set({ page: (filter.page ?? 1) - 1 })}>
             {t("prev")}
           </button>
           <span>{t("pageOf", { n: filter.page ?? 1, total: pages })}</span>
-          <button type="button" className="btn btn--line btn--sm" disabled={(filter.page ?? 1) >= pages} onClick={() => set({ page: (filter.page ?? 1) + 1 })}>
+          <button type="button" className="btn btn--line btn--sm" disabled={stale || (filter.page ?? 1) >= pages} onClick={() => set({ page: (filter.page ?? 1) + 1 })}>
             {t("next")}
           </button>
-        </div>
+        </nav>
       ) : null}
 
       {upload ? (
@@ -229,6 +283,8 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
           onClose={() => setUpload(false)}
           onDone={(r) => {
             setUpload(false);
+            clearSearch();
+            setQ("");
             if (r.id) setItems((xs) => [r, ...(xs ?? []).filter((x) => x.id !== r.id)]);
             setReload((n) => n + 1);
           }}
@@ -236,12 +292,13 @@ export default function RecordingsPanel({ openId, onOpen }: { openId: string; on
       ) : null}
       {openId ? (
         <RecordingDetail
+          key={openId}
           id={openId}
           reloadKey={detailKey}
           onClose={() => onOpen("")}
           onChanged={(r) => {
-            if (!r) setItems((xs) => xs?.filter((x) => x.id !== openId) ?? xs);
-            else setItems((xs) => xs?.map((x) => (x.id === r.id ? { ...x, ...r } : x)) ?? xs);
+            if (!r) drop(openId);
+            else patch(r.id, r);
           }}
         />
       ) : null}

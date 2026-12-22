@@ -29,6 +29,7 @@ export const TILE: Record<string, [string, string]> = {
   organization: ["#6B8AFD", "#3C5BD6"],
   ai: ["#B26CF5", "#7A2FD6"],
   assistant: ["#5ED1C1", "#16998A"],
+  lawyerAi: ["#6C8CFF", "#3A4FE0"],
   documents: ["#5B8DEF", "#2D5BC4"],
   documentRequests: ["#6FA8FF", "#3E6FD8"],
   files: ["#F2C14E", "#D59A12"],
@@ -67,6 +68,7 @@ export const RELATED: Record<string, string[]> = {
   organization: ["profile", "clients"],
   ai: ["assistant", "documents"],
   assistant: ["ai", "documents"],
+  lawyerAi: ["messages", "chat", "clients"],
   documents: ["documentRequests", "files", "ai"],
   documentRequests: ["documents", "files"],
   files: ["documents", "cases"],
@@ -102,7 +104,7 @@ export const KINDS: { kind: AppKind; keys: string[] }[] = [
   { kind: "people", keys: ["clients"] },
   { kind: "store", keys: ["marketplace", "opportunities", "marketplaceOrders", "services"] },
   { kind: "settings", keys: ["profile", "organization", "subscription", "referrals", "promotion"] },
-  { kind: "ai", keys: ["ai", "assistant", "copilot"] },
+  { kind: "ai", keys: ["ai", "assistant", "copilot", "lawyerAi"] },
 ];
 export const kindOf = (key: string): AppKind => KINDS.find((k) => k.keys.includes(key))?.kind ?? "home";
 

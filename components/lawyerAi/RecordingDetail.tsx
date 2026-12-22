@@ -31,6 +31,8 @@ import { laiErrorKind, noteLaiError } from "@/lib/lawyerAi/gate";
 import { draftDirty, draftEdit, draftOf, draftReload, draftSaved, type TranscriptDraft } from "@/lib/lawyerAi/text";
 import { LaiNote, RecStatus, useLaiErrorText } from "./bits";
 
+const POLL_MS = 15_000;
+
 // One recording: listen, read and correct the transcript (saved as a new
 // version; a newer version saved elsewhere is caught and reloaded), the AI
 // summary with action items and facts, retranscribe, rename, attach to a
@@ -45,12 +47,18 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
   const [draft, setDraft] = useState<TranscriptDraft | null>(null);
   const [versions, setVersions] = useState<TranscriptVersion[]>([]);
   const [conflict, setConflict] = useState(false);
+  // Shown above the text, while Save is under it: brought into view.
+  const conflictRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (conflict) conflictRef.current?.scrollIntoView({ block: "center" });
+  }, [conflict]);
   const [lost, setLost] = useState("");
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState("");
   const [summary, setSummary] = useState<RecordingSummary | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [audio, setAudio] = useState<{ url: string } | { error: true } | null>(null);
+  const [opening, setOpening] = useState(false);
   const [viewing, setViewing] = useState<{ version: number; text: string } | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
   const dirtyRef = useRef(false);
@@ -58,8 +66,10 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
     dirtyRef.current = !!draft && draftDirty(draft);
   }, [draft]);
 
+  const got = useRef(false);
   const load = useCallback(async () => {
     const r = await getRecording(id, true);
+    got.current = true;
     setRec(r);
     setFail(null);
     if (r.summary) setSummary(r.summary);
@@ -89,7 +99,9 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
       .catch((e) => {
         if (!alive) return;
         if (noteLaiError("recordings", e)) return onClose();
-        setFail(e);
+        // A background refresh that fails must not take the text being
+        // edited off the screen: the next event or poll tries again.
+        if (!got.current) setFail(e);
       });
     return () => {
       alive = false;
@@ -97,17 +109,30 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, attempt, reloadKey]);
 
+  // While it is being transcribed, look again now and then: the realtime
+  // event may be missed (a dropped connection).
+  const working = rec?.status === "queued" || rec?.status === "processing";
+  useEffect(() => {
+    if (!working) return;
+    const h = setInterval(() => setAttempt((n) => n + 1), POLL_MS);
+    return () => clearInterval(h);
+  }, [working]);
+
   useEffect(() => () => {
     if (audio && "url" in audio) URL.revokeObjectURL(audio.url);
   }, [audio]);
 
   async function listen() {
-    if (!rec?.audioFileId) return;
+    if (!rec?.audioFileId || opening) return;
+    setOpening(true);
+    setAudio(null);
     try {
       const blob = await getWorkspaceFileBlob(rec.audioFileId);
       setAudio({ url: URL.createObjectURL(blob) });
     } catch {
       setAudio({ error: true });
+    } finally {
+      setOpening(false);
     }
   }
 
@@ -181,6 +206,12 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
     });
   }
 
+  async function consent() {
+    const ok = await confirmDialog({ title: t("consentAskTitle"), text: t("consentAskText"), confirmLabel: t("consentAskYes") });
+    if (!ok) return;
+    await act("consent", async () => { await giveConsent(id); onChanged(await load()); }, t("consentSaved"));
+  }
+
   const fmt = (v: string) => (v ? shortDateTime(v, locale) : "");
   const dirty = !!draft && draftDirty(draft);
 
@@ -194,7 +225,7 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
         <div className="lai-det" data-ai-id="lawyer-ai.recording" data-ai-private>
           <div className="lai-det__head">
             <RecStatus status={rec.status} />
-            <span className="lai-det__meta">{[rec.clientName, fmt(rec.recordedAt || rec.createdAt), fmtDuration(rec.durationSec, locale), rec.language ? rec.language.toUpperCase() : ""].filter(Boolean).join(" · ")}</span>
+            <span className="lai-det__meta">{[rec.clientName, fmt(rec.recordedAt || rec.createdAt), fmtDuration(rec.durationSec, locale), t.has(`lang.${rec.language}`) ? t(`lang.${rec.language}`) : ""].filter(Boolean).join(" · ")}</span>
           </div>
           {renaming !== null ? (
             <form
@@ -212,16 +243,26 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
                 }, t("renamed"));
               }}
             >
-              <input value={renaming} maxLength={160} onChange={(e) => setRenaming(e.target.value)} aria-label={t("titleLabel")} autoFocus />
+              <input type="text" value={renaming} maxLength={160} onChange={(e) => setRenaming(e.target.value)} aria-label={t("titleLabel")} autoFocus />
               <button type="submit" className="btn btn--pri btn--sm" disabled={!renaming.trim() || busy === "rename"}>
                 <Check aria-hidden />
                 {t("save")}
               </button>
-              <button type="button" className="btn btn--line btn--sm" onClick={() => setRenaming(null)}>
+              <button type="button" className="btn btn--line btn--sm" onClick={() => setRenaming(null)} disabled={busy === "rename"}>
                 {t("cancel")}
               </button>
             </form>
           ) : null}
+
+          {rec.status === "failed" ? <p className="lai-err" role="alert">{t("failedText")}</p> : null}
+          {rec.consent === false && rec.status !== "done" ? <p className="lai-conflict lai-conflict--soft">{t("noConsentText")}</p> : null}
+          {working && rec.consent !== false ? (
+            <p className="lai-wait" role="status">
+              <span className="rf__spinner" aria-hidden />
+              {t("processingText")}
+            </p>
+          ) : null}
+          {rec.status === "offered" ? <p className="lai-lead">{t("offeredText")}</p> : null}
 
           <div className="lai-det__acts">
             {rec.status === "offered" ? (
@@ -230,13 +271,19 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
                 {t("accept")}
               </button>
             ) : null}
+            {rec.audioFileId && !(audio && "url" in audio) ? (
+              <button type="button" className="btn btn--soft btn--sm" onClick={() => void listen()} disabled={opening} aria-busy={opening || undefined}>
+                {opening ? <span className="rf__spinner" aria-hidden /> : <Play aria-hidden />}
+                {opening ? t("opening") : t("listen")}
+              </button>
+            ) : null}
             {rec.consent === false ? (
-              <button type="button" className="btn btn--soft btn--sm" onClick={() => void act("consent", async () => { await giveConsent(id); await load(); }, t("consentSaved"))} disabled={!!busy}>
+              <button type="button" className="btn btn--soft btn--sm" onClick={() => void consent()} disabled={!!busy}>
                 <ShieldCheck aria-hidden />
                 {t("giveConsent")}
               </button>
             ) : null}
-            <button type="button" className="btn btn--line btn--sm" onClick={() => setRenaming(rec.title)} disabled={!!busy}>
+            <button type="button" className="btn btn--line btn--sm" onClick={() => setRenaming(rec.title)} disabled={!!busy || renaming !== null}>
               <Pencil aria-hidden />
               {t("rename")}
             </button>
@@ -262,38 +309,27 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
             </button>
           </div>
 
-          {rec.audioFileId ? (
+          {rec.audioFileId && audio ? (
             <div className="lai-audio">
-              {audio && "url" in audio ? (
-                <audio controls src={audio.url} aria-label={t("audio")} />
+              {"url" in audio ? (
+                <audio controls autoPlay src={audio.url} aria-label={t("audio")} />
               ) : (
-                <button type="button" className="btn btn--soft btn--sm" onClick={() => void listen()}>
-                  <Play aria-hidden />
-                  {t("listen")}
-                </button>
+                <p className="lai-err" role="alert">
+                  {t("audioFailed")}
+                </p>
               )}
-              {audio && "error" in audio ? <small className="lai-err">{t("audioFailed")}</small> : null}
             </div>
           ) : null}
-
-          {rec.status === "failed" ? <p className="lai-err">{rec.error || t("failedText")}</p> : null}
-          {rec.status === "queued" || rec.status === "processing" ? (
-            <p className="lai-wait" role="status">
-              <span className="rf__spinner" aria-hidden />
-              {t("processingText")}
-            </p>
-          ) : null}
-          {rec.status === "offered" ? <p className="lai-rp__hint">{t("offeredText")}</p> : null}
 
           {draft ? (
             <div className="lai-det__grid">
               <section className="lai-trans">
                 <div className="lai-trans__h">
-                  <b>{t("transcript")}</b>
+                  <h3 className="lai-h3">{t("transcript")}</h3>
                   <small>{draft.base ? t("versionN", { n: draft.base }) : ""}</small>
                 </div>
                 {conflict ? (
-                  <div className="lai-conflict" role="alert">
+                  <div ref={conflictRef} className="lai-conflict" role="alert">
                     <span>{t("conflict")}</span>
                     <button type="button" className="btn btn--pri btn--sm" onClick={() => void reloadAfterConflict()}>
                       <RefreshCw aria-hidden />
@@ -313,13 +349,13 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
                     </button>
                   </div>
                 ) : null}
-                <textarea rows={12} value={draft.text} onChange={(e) => setDraft(draftEdit(draft, e.target.value))} aria-label={t("transcript")} />
-                <div className="lai-rp__go">
+                <textarea rows={12} value={draft.text} onChange={(e) => setDraft(draftEdit(draft, e.target.value))} aria-label={t("transcript")} placeholder={t("transcriptEmpty")} />
+                <div className="lai-go">
                   <button type="button" className="btn btn--pri btn--sm" onClick={() => void save()} disabled={!dirty || saving || conflict}>
                     <Save aria-hidden />
                     {saving ? t("saving") : t("saveText")}
                   </button>
-                  {dirty ? <small className="lai-rp__hint">{t("unsaved")}</small> : null}
+                  {dirty ? <small className="lai-hint">{t("unsaved")}</small> : null}
                 </div>
                 {versions.length ? (
                   <details className="lai-hist">
@@ -351,7 +387,7 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
                   <div className="lai-oldv">
                     <b>{t("versionN", { n: viewing.version })}</b>
                     <p>{viewing.text}</p>
-                    <div className="lai-rp__go">
+                    <div className="lai-go">
                       <button type="button" className="btn btn--soft btn--sm" onClick={() => { setDraft(draftEdit(draft, viewing.text)); setViewing(null); }}>
                         {t("useVersion")}
                       </button>
@@ -364,10 +400,10 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
               </section>
 
               <section className="lai-sumbox">
-                <b className="lai-sec__t">
+                <h3 className="lai-sec__t">
                   <ClipboardList aria-hidden />
                   {t("summary")}
-                </b>
+                </h3>
                 {summary ? (
                   <>
                     {summary.summary ? <p className="lai-sum__text">{summary.summary}</p> : null}
@@ -394,9 +430,9 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
                     <LaiNote />
                   </>
                 ) : (
-                  <p className="lai-rp__hint">{t("summaryHint")}</p>
+                  <p className="lai-hint">{t("summaryHint")}</p>
                 )}
-                <button type="button" className="btn btn--soft btn--sm lai-self-start" onClick={() => void act("sum", async () => setSummary(await summarizeRecording(id)))} disabled={busy === "sum"}>
+                <button type="button" className="btn btn--soft btn--sm lai-self-start" onClick={() => void act("sum", async () => setSummary(await summarizeRecording(id)))} disabled={!!busy} aria-busy={busy === "sum" || undefined}>
                   <ClipboardList aria-hidden />
                   {busy === "sum" ? t("summing") : summary ? t("summaryAgain") : t("makeSummary")}
                 </button>
@@ -409,6 +445,7 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
         <AttachDialog
           current={rec.clientId}
           onClose={() => setAttachOpen(false)}
+          busy={busy === "attach"}
           onPick={(clientId) =>
             act("attach", async () => {
               await attachRecording(id, { client_id: clientId });
@@ -422,39 +459,44 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
   );
 }
 
-function AttachDialog({ current, onClose, onPick }: { current: string; onClose: () => void; onPick: (clientId: string) => void }): ReactElement {
+function AttachDialog({ current, busy, onClose, onPick }: { current: string; busy: boolean; onClose: () => void; onPick: (clientId: string) => void }): ReactElement {
   const t = useTranslations("lawyerAi.rec");
   const [opts, setOpts] = useState<{ value: string; label: string }[] | null>(null);
   const [v, setV] = useState(current);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
     getLawyerClients()
       .then((xs) => alive && setOpts(xs.map((c) => ({ value: c.id, label: c.name || c.phone || c.id }))))
-      .catch(() => alive && setOpts([]));
+      .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
   return (
     <Modal
       open
       onClose={onClose}
       title={t("attachTitle")}
+      busy={busy}
       size="sm"
       footer={
         <>
-          <button type="button" className="btn btn--line" onClick={onClose}>
+          <button type="button" className="btn btn--line" onClick={onClose} disabled={busy}>
             {t("cancel")}
           </button>
-          <button type="button" className="btn btn--pri" onClick={() => onPick(v)} disabled={!v}>
-            {t("attach")}
+          <button type="button" className="btn btn--pri" onClick={() => onPick(v)} disabled={!v || v === current || busy} aria-busy={busy || undefined}>
+            {t("attachDo")}
           </button>
         </>
       }
     >
       <div className="lai-form">
-        <p className="lai-rp__hint">{t("attachText")}</p>
-        <Select value={v} onChange={setV} options={opts ?? []} ariaLabel={t("linkClient")} placeholder={opts === null ? t("loading") : t("choose")} search disabled={!opts?.length} />
+        <p className="lai-hint">{t("attachText")}</p>
+        {failed ? <ErrorState title={t("clientsFailed")} compact onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} /> : (
+        <Select value={v} onChange={setV} options={opts ?? []} ariaLabel={t("linkClient")} placeholder={opts === null ? t("loading") : opts.length ? t("choose") : t("nothing")} search disabled={!opts?.length} />
+        )}
       </div>
     </Modal>
   );

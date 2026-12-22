@@ -18,7 +18,7 @@ export default function IntakeLauncher({ context, title, variant = "card" }: { c
   if (!on) return null;
 
   const button = (
-    <button type="button" className="btn btn--soft btn--sm" onClick={() => setOpen(true)}>
+    <button type="button" className="btn btn--line btn--sm" onClick={() => setOpen(true)}>
       <MessageCircleQuestion aria-hidden />
       {t("open")}
     </button>

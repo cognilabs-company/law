@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { ADVOCATE, mockBackend, signIn, type Mock, type Routes } from "./mock";
 import { ORDER_ID, order } from "./fixtures";
 import { mocksFor } from "./design1920/data";
-import { lawyerAiRoutes, notInPilotRoutes, RECORDINGS, TRANSCRIPT } from "./lawyerAiMocks";
+import { intakeStep, lawyerAiRoutes, notInPilotRoutes, RECORDINGS, TRANSCRIPT } from "./lawyerAiMocks";
 
 // LexGo Lawyer AI web guide (backend c585ce8): reply drafts into the chat
 // composer (never sent), templates, intake questions to a saved summary,
@@ -60,7 +60,7 @@ test("AI javob: three drafts, a tap fills the composer, nothing is sent", async 
   const box = page.getByRole("textbox", { name: "Xabar yozing…" });
   await expect(box).toHaveValue(/350 000 so'm to'lovni \{\{due_date\}\} gacha/);
   // The unresolved placeholder is offered for filling and selected on tap.
-  await page.locator(".lai-cbar__ph").getByRole("button", { name: "{{due_date}}" }).click();
+  await page.locator(".lai-cbar__ph").getByRole("button", { name: "Muddat" }).click();
   const sel = await box.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd));
   expect(sel).toBe("{{due_date}}");
   expect(mock.count("POST", /^\/secure-chats\/r1\/messages/)).toBe(0);
@@ -75,13 +75,18 @@ test("AI javob: a rate limit says when to try again", async ({ page }) => {
 
 test("templates: filter, render with variables, create an own one", async ({ page }) => {
   const mock = await open(page, "/uz/portal/advocate/lawyer-ai");
-  await expect(page.getByRole("link", { name: "Yurist AI" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Advokat AI" })).toBeVisible();
   await page.getByRole("button", { name: /To'lov eslatmasi \(rasmiy\)/ }).click();
   await page.getByRole("textbox", { name: "Mijoz ismi" }).fill("Akmal");
   await page.getByRole("textbox", { name: "Summa" }).fill("350 000");
   await page.getByRole("button", { name: "Matnni tayyorlash" }).click();
   await expect(page.getByRole("textbox", { name: "Tayyor matn" })).toHaveValue("Hurmatli Akmal, xizmat uchun 350 000 so'm to'lov {{due_date}} gacha kutilmoqda.");
-  await expect(page.locator(".lai-rend .lai-fld .lai-ph")).toHaveText("{{due_date}}");
+  await expect(page.locator(".lai-rend .lai-missing .lai-ph")).toHaveText("Muddat");
+  // The mark goes away as the lawyer fills the place in by hand.
+  const ready = page.getByRole("textbox", { name: "Tayyor matn" });
+  const text = await ready.inputValue();
+  await ready.fill(text.replace("{{due_date}}", "5-yanvar"));
+  await expect(page.locator(".lai-rend .lai-missing")).toHaveCount(0);
   expect(mock.calls.find((c) => c.path === "/lawyer/ai/templates/render")?.body).toEqual({ template_key: "payment_reminder_uz_1", language: "uz", variables: { client_name: "Akmal", amount: "350 000" } });
   await axe(page, ".lai-page");
 
@@ -98,7 +103,8 @@ test("templates: filter, render with variables, create an own one", async ({ pag
   await dlg.getByRole("textbox", { name: "Matn" }).press("End");
   await dlg.getByRole("textbox", { name: "Matn" }).pressSequentially(" {{secret}}");
   await expect(dlg.getByRole("alert")).toContainText("{{secret}}");
-  await expect(dlg.getByRole("button", { name: "Saqlash" })).toBeDisabled();
+  await dlg.getByRole("button", { name: "Saqlash" }).click();
+  expect(mock.count("POST", /^\/lawyer\/ai\/templates\/custom$/)).toBe(0);
   await dlg.getByRole("textbox", { name: "Matn" }).fill("Salom {{client_name}}");
   await dlg.getByRole("button", { name: "Saqlash" }).click();
   await expect(dlg).toBeHidden();
@@ -110,26 +116,26 @@ test("intake from a client card: questions one by one, then a summary saved to t
   await page.getByText("Akmal Karimov").first().click();
   await page.getByRole("button", { name: "Savollar" }).click();
   const dlg = page.getByRole("dialog", { name: "Savollar: Akmal Karimov" });
-  await dlg.getByRole("button", { name: "Savollarni boshlash" }).click();
+  await dlg.getByRole("button", { name: "Savollarni olish" }).click();
   await expect(dlg.locator(".lai-q__t")).toHaveText("Ishdan bo'shatish buyrug'i yozma berilganmi?");
   await expect(dlg.locator(".lai-q__why")).toContainText("noqonuniy");
   await expect(dlg.locator(".lai-sec--red")).toContainText("Sudga murojaat muddati");
   await expect(dlg.locator(".lai-conf").first()).toHaveText("90% ishonch");
   await axe(page, ".lai-in");
   await dlg.getByRole("radio", { name: "Ha" }).click();
-  await dlg.getByRole("button", { name: "Javob berish" }).click();
+  await dlg.getByRole("button", { name: "Keyingi savol" }).click();
   await expect(dlg.locator(".lai-q__t")).toHaveText("Buyruq qaysi sanada berilgan?");
   // The date question uses the date picker; typing a date answers it.
   await dlg.locator(".lai-q input").first().fill("01.12.2026");
-  await dlg.getByRole("button", { name: "Javob berish" }).click();
-  await expect(dlg.getByRole("button", { name: "Xulosa" })).toBeVisible();
+  await dlg.getByRole("button", { name: "Keyingi savol" }).click();
+  await expect(dlg.getByRole("button", { name: "Xulosa tayyorlash" })).toBeVisible();
 
   const steps = mock.calls.filter((c) => c.path === "/lawyer/ai/intake/next-questions");
   expect(steps[0].body).toMatchObject({ context: { client_id: "u-client" }, language: "uz", answers_so_far: [] });
   expect(steps[1].body).toMatchObject({ session_id: "is-1", answers_so_far: [{ question_id: "q1", answer: "yes" }] });
   expect(steps[2].body).toMatchObject({ answers_so_far: [{ question_id: "q1", answer: "yes" }, { question_id: "q2", answer: "2026-12-01" }] });
 
-  await dlg.getByRole("button", { name: "Xulosa" }).click();
+  await dlg.getByRole("button", { name: "Xulosa tayyorlash" }).click();
   await expect(dlg.locator(".lai-sum__text")).toContainText("Sudga murojaat muddati tekshirilsin");
   await expect(dlg.locator(".lai-ok")).toHaveText("Mijoz papkasiga saqlandi");
   expect(mock.calls.find((c) => c.path === "/lawyer/ai/intake/sessions/is-1/summary")?.body).toEqual({ save: true });
@@ -138,7 +144,7 @@ test("intake from a client card: questions one by one, then a summary saved to t
 test("recordings: upload needs the consent tick", async ({ page }) => {
   const mock = await open(page, "/uz/portal/advocate/lawyer-ai?tab=recordings");
   await page.getByRole("button", { name: "Yozuv yuklash" }).click();
-  const dlg = page.getByRole("dialog", { name: "Qo'ng'iroq yozuvini yuklash" });
+  const dlg = page.getByRole("dialog", { name: "Qo‘ng‘iroq yozuvini yuklash" });
   await dlg.locator('input[type="file"]').setInputFiles({ name: "call.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("ID3fake-audio") });
   await expect(dlg.getByText("call.mp3")).toBeVisible();
   await dlg.getByRole("button", { name: /^Kimga tegishli/ }).click();
@@ -172,7 +178,7 @@ test("recordings: status follows the realtime event; an offered call is accepted
   await expect(row.locator(".lai-st")).toHaveText("Tayyor");
 
   const offered = page.locator(".lai-rec-row").filter({ hasText: "Qo'ng'iroq yozuvi" });
-  await expect(offered).toContainText("Matnga aylantiraymi?");
+  await expect(offered).toContainText("Matnga aylantirilsinmi?");
   await offered.getByRole("button", { name: "Matnga aylantirish" }).click();
   await expect.poll(() => mock.count("POST", /^\/lawyer\/recordings\/rec-3\/accept$/)).toBe(1);
 });
@@ -194,10 +200,10 @@ test("recordings: transcript edits save with the version; a conflict asks to rel
   conflict = true;
   await box.fill("Boshqa tahrir");
   await dlg.getByRole("button", { name: "Matnni saqlash" }).click();
-  await expect(dlg.getByRole("alert")).toContainText("boshqa joyda o'zgartirilgan");
+  await expect(dlg.getByRole("alert")).toContainText("boshqa joyda o‘zgartirilgan");
   await dlg.getByRole("button", { name: "Qayta yuklash" }).click();
   await expect(box).toHaveValue(TRANSCRIPT.text);
-  await expect(dlg.getByText("Sizning tahriringiz saqlanmadi")).toBeVisible();
+  await expect(dlg.getByText("Tahriringiz saqlanmadi")).toBeVisible();
 
   await dlg.getByRole("button", { name: "Xulosa tayyorlash" }).click();
   await expect(dlg.locator(".lai-sumbox")).toContainText("Bo'shatish buyrug'i nusxasini so'rash");
@@ -211,7 +217,7 @@ test("not in the pilot: every lawyer AI entry is hidden, the page sends back to 
   await expect.poll(() => mock.count("GET", /^\/lawyer\/ai\/options$/)).toBeGreaterThan(0);
   await page.waitForTimeout(500);
   await expect(page.getByRole("button", { name: "AI javob" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Yurist AI" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Advokat AI" })).toHaveCount(0);
   // The pilot answer stops the probe: intake and recordings are not asked.
   expect(mock.count("GET", /^\/lawyer\/ai\/intake\/options$/)).toBe(0);
   await expect(page.locator(".ntf--error, [role=alert]").filter({ hasText: /pilot|xato/i })).toHaveCount(0);
@@ -229,8 +235,60 @@ test("a recording notification opens that recording", async ({ page }) => {
   const mock = await open(page, "/uz/portal/advocate");
   await expect.poll(() => mock.sockets.some((s) => s.url.includes("/ws/users/me"))).toBe(true);
   await mock.push({ event: "notification.created", notification: { id: "n9", kind: "lawyer_recording.offered", title: "Qo'ng'iroq yozildi", data: { recording_id: "rec-3" } } });
-  const toast = page.locator(".ntf").filter({ hasText: "Matnga aylantiraymi?" });
+  const toast = page.locator(".ntf").filter({ hasText: "Matnga aylantirilsinmi?" });
   await expect(toast).toBeVisible();
   await toast.getByRole("button", { name: "Matnga aylantirish" }).click();
   await expect.poll(() => mock.count("POST", /^\/lawyer\/recordings\/rec-3\/accept$/)).toBe(1);
+});
+
+test("a check that failed offers a retry instead of loading forever", async ({ page }) => {
+  let down = true;
+  const flaky = (path: string) => () => (down ? { status: 500, json: { detail: "Internal Server Error" } } : (lawyerAiRoutes() as Record<string, unknown>)[path]);
+  await open(page, "/uz/portal/advocate/lawyer-ai", Object.fromEntries(["/lawyer/ai/options", "/lawyer/ai/intake/options", "/lawyer/recordings"].map((p) => [p, flaky(p)])) as Routes);
+  await expect(page.locator(".lai-page")).toContainText("Sahifani yuklab bo‘lmadi");
+  down = false;
+  await page.locator(".lai-page").getByRole("button").first().click();
+  await expect(page.locator(".lai-tpl").first()).toBeVisible();
+});
+
+test("intake: an answer that did not go through is kept", async ({ page }) => {
+  let n = 0;
+  await open(page, "/uz/portal/advocate/lawyer-ai?tab=intake", {
+    "POST /lawyer/ai/intake/next-questions": (b: unknown) => (((b as { answers_so_far?: unknown[] }).answers_so_far?.length ?? 0) > 0 && !n++ ? { status: 502, json: { detail: "upstream timeout" } } : intakeStep(0)),
+  });
+  await page.getByRole("textbox", { name: "Vaziyat" }).fill("Mijoz ishdan bo'shatilgan");
+  await page.getByRole("button", { name: "Savollarni olish" }).click();
+  await page.locator(".lai-q").getByRole("radio", { name: "Ha" }).click();
+  await page.getByRole("button", { name: "Keyingi savol" }).click();
+  await expect(page.locator(".lai-in [role=alert]")).toContainText("AI xizmati hozir javob bermayapti");
+  await expect(page.locator(".lai-in")).not.toContainText("upstream");
+  await expect(page.locator(".lai-q").getByRole("radio", { name: "Ha" })).toBeChecked();
+});
+
+test("AI javob: a typed message replaced by a draft can be brought back; the phone chat keeps one full pane", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/uz/portal/advocate/messages?room=r1");
+  const box = page.getByRole("textbox", { name: "Xabar yozing…" });
+  await box.fill("Mening matnim");
+  const room = await page.locator(".mx__room").boundingBox();
+  expect(room?.width ?? 0).toBeGreaterThan(330);
+  await page.getByRole("button", { name: "AI javob" }).click();
+  await page.getByRole("button", { name: "Variantlar olish" }).click();
+  await page.locator(".lai-sug__card:not(.lai-sug__card--sk)").first().click();
+  await expect(box).not.toHaveValue("Mening matnim");
+  await page.getByRole("button", { name: "Qaytarish" }).click();
+  await expect(box).toHaveValue("Mening matnim");
+});
+
+test("case window: asking for questions does not save the case around it", async ({ page }) => {
+  const mock = await open(page, "/uz/portal/advocate/cases", {
+    "/lawyers/me/cases": { cases: [{ id: "c1", title: "Mehnat nizosi", case_type: "labor", status: "active", stage: "preparation", client_user_id: "u-client" }] },
+  });
+  await page.locator(".pcase").first().click();
+  await page.locator(".lai-intake-entry").getByRole("button", { name: "Savollar" }).click();
+  await page.getByRole("button", { name: "Savollarni olish" }).click();
+  await page.locator(".lai-q").getByRole("radio", { name: "Ha" }).click();
+  await page.getByRole("button", { name: "Keyingi savol" }).click();
+  await expect.poll(() => mock.count("POST", /^\/lawyer\/ai\/intake\/next-questions$/)).toBe(2);
+  expect(mock.calls.filter((c) => c.method !== "GET" && /cases/.test(c.path))).toEqual([]);
 });

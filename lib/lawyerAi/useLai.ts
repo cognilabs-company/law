@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/lib/auth";
 import { getIntakeOptions, getReplyOptions, listRecordings, type IntakeOptions, type ReplyOptions } from "./api";
-import { laiAnyOn, laiState, noteLaiError, probeLai, subscribeLai, type LaiFeature, type LaiState } from "./gate";
+import { laiAnyOn, laiProbeFailed, laiState, noteLaiError, probeLai, subscribeLai, type LaiFeature, type LaiState } from "./gate";
 
 // The options double as the replies/intake probes; kept for the screens so
 // they are fetched once per account.
@@ -35,16 +35,20 @@ export function intakeOptions(owner: string): Promise<IntakeOptions> {
 
 const isSeller = (role?: string) => role === "advocate" || role === "lawyer";
 
+function probe(uid: string): Promise<void> {
+  return probeLai(uid, {
+    replies: () => replyOptions(uid),
+    intake: () => intakeOptions(uid),
+    recordings: () => listRecordings({ page: 1 }),
+  });
+}
+
 function useProbe(): string {
   const { session } = useAuth();
   const uid = isSeller(session?.role) ? session?.id ?? "" : "";
   useEffect(() => {
     if (!uid) return;
-    void probeLai(uid, {
-      replies: () => replyOptions(uid),
-      intake: () => intakeOptions(uid),
-      recordings: () => listRecordings({ page: 1 }),
-    });
+    void probe(uid);
   }, [uid]);
   return uid;
 }
@@ -60,6 +64,13 @@ export function useLaiAny(): boolean {
   const uid = useProbe();
   const on = useSyncExternalStore(subscribeLai, laiAnyOn, () => false);
   return !!uid && on;
+}
+
+// Some feature could not be checked (no network, 5xx), and how to look again.
+export function useLaiProbe(): { failed: boolean; retry: () => Promise<void> } {
+  const owner = useLaiOwner();
+  const failed = useSyncExternalStore(subscribeLai, laiProbeFailed, () => false);
+  return { failed: !!owner && failed, retry: () => (owner ? probe(owner) : Promise.resolve()) };
 }
 
 export function useLaiOwner(): string {

@@ -56,6 +56,13 @@ const state: Record<LaiFeature, LaiState> = { replies: "unknown", intake: "unkno
 const listeners = new Set<() => void>();
 let owner = "";
 let probing: Promise<void> | null = null;
+// The last look ended without an answer for some feature (no network, 5xx):
+// the page offers a retry instead of waiting forever.
+let probeFailed = false;
+
+export function laiProbeFailed(): boolean {
+  return probeFailed;
+}
 
 function emit() {
   listeners.forEach((fn) => fn());
@@ -110,6 +117,7 @@ export function noteLaiError(feature: LaiFeature, e: unknown): boolean {
 export function resetLai(): void {
   owner = "";
   probing = null;
+  probeFailed = false;
   for (const f of LAI_FEATURES) state[f] = "unknown";
   emit();
 }
@@ -125,6 +133,11 @@ export function probeLai(userId: string, probes: LaiProbes): Promise<void> {
     owner = userId;
   }
   if (probing) return probing;
+  if (probeFailed) {
+    probeFailed = false;
+    emit();
+  }
+  const uid = owner;
   const one = async (f: LaiFeature) => {
     try {
       await probes[f]();
@@ -141,7 +154,10 @@ export function probeLai(userId: string, probes: LaiProbes): Promise<void> {
     await Promise.all([one("intake"), one("recordings")]);
   })().finally(() => {
     // A failed (unknown) probe may be retried by the next mount.
-    if (!laiAllKnown()) probing = null;
+    if (owner !== uid || laiAllKnown()) return;
+    probing = null;
+    probeFailed = true;
+    emit();
   });
   return probing;
 }
