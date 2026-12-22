@@ -104,7 +104,7 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
                 {d.timeline.map((x) => (
                   <li key={`${x.type}-${x.id}`}>
                     <b>{t.has(`types.${x.type}`) ? t(`types.${x.type}`) : x.type}: {x.title || "—"}</b>
-                    <span>{[x.status, fmt(x.updatedAt || x.createdAt)].filter(Boolean).join(" · ")}</span>
+                    <span>{[statusLabel(tc, x.status), fmt(x.updatedAt || x.createdAt)].filter(Boolean).join(" · ")}</span>
                   </li>
                 ))}
               </ul>
