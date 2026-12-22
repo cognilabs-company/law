@@ -31,6 +31,7 @@ test("new workflow", async ({ page }) => {
   const target = AFTER ? page.locator("#agc-workflows") : page.locator("section[aria-label='Agent ish jarayonlari']");
   await target.first().evaluate((el) => el.scrollIntoView({ block: "start" }));
   if (AFTER) {
+    await page.locator("#agc-workflows .lxs-h .btn").click();
     await page.locator("#agc-wf-goal").fill("Tanlangan ishlar bo'yicha hujjatlarni tayyorlash");
     for (const code of ["MP-10390", "MP-10372", "MP-10368"]) await page.locator("#agc-workflows .agc-picks").first().getByRole("button", { name: code }).click();
     await page.getByRole("radio", { name: /Mustaqil/ }).click();
@@ -51,7 +52,7 @@ test("workflow progress", async ({ page }) => {
 test("authorities", async ({ page }) => {
   test.skip(!AFTER);
   await open(page, "/uz/portal/advocate/assistant");
-  await page.getByRole("tab", { name: "Vakolatlar" }).click();
+  await page.getByRole("tab", { name: "Ruxsatlar" }).click();
   await page.locator("#agc-authorities").evaluate((el) => el.scrollIntoView({ block: "start" }));
   await snap(page, "02");
 });

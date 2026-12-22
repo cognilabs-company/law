@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   afterWorkflowError,
+  approvalAction,
+  approvalDraftId,
   approvalPreview,
   canRetryItem,
+  draftMatchesApproval,
   scheduleProblems,
   toneOfStatus,
   workflowActions,
@@ -22,6 +25,7 @@ import {
   withProgress,
   workflowOf,
 } from "@/lib/services/agentWorkflows";
+import { runOf } from "@/lib/services/agentControls";
 
 // Advocate Agent web handoff (2026-12-12, backend a0eb1ba): workflow
 // progress and states, safe retries, saved commands and their schedules.
@@ -42,6 +46,21 @@ function serve(...answers: { status?: number; body?: unknown }[]): Call[] {
 }
 afterEach(() => vi.unstubAllGlobals());
 const bodyOf = (c: Call) => JSON.parse(String(c.init?.body ?? "null"));
+
+describe("what a parked run waits for", () => {
+  it("finds the question in the step the run is parked on", () => {
+    const run = runOf({ id: "r", status: "waiting_lawyer", waiting: { kind: "lawyer_reply", step_seq: 2 }, steps: [{ seq: 1, output: { question: "old" } }, { seq: 2, output: { question: "Qaysi sud?" } }] });
+    expect(run.question).toBe("Qaysi sud?");
+    expect(runOf({ id: "r", waiting: { kind: "approval", approval_id: "ap" } }).approvalId).toBe("ap");
+  });
+  it("ties a client message approval to the exact draft text", () => {
+    const payload = { draft_id: "d1", content_hash: "h1" };
+    expect(approvalDraftId(payload)).toBe("d1");
+    expect(draftMatchesApproval(payload, "h1")).toBe(true);
+    expect(draftMatchesApproval(payload, "h2")).toBe(false);
+    expect(approvalAction("agent.client_message.send")).toBe("send_client_message");
+  });
+});
 
 describe("workflow items and progress", () => {
   it("reads an approval id or a lawyer question from `waiting`", () => {
@@ -153,7 +172,7 @@ describe("saved commands and schedules", () => {
       { body: { ok: true } },
       { status: 204 },
     );
-    expect((await listWorkflowTemplates()).map((x) => x.id)).toEqual(["t1"]);
+    expect((await listWorkflowTemplates()).items.map((x) => x.id)).toEqual(["t1"]);
     const w = await runWorkflowTemplate("t1", "run-key");
     expect(w).toMatchObject({ id: "w9", status: "queued", total: 2 });
     expect(bodyOf(calls[1])).toEqual({ client_request_id: "run-key" });

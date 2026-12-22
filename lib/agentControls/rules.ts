@@ -81,7 +81,7 @@ export function failedPrerequisites(
 }
 
 // ── Error codes → how a row reads ─────────────────────────────────────
-export type Tone = "ok" | "wait" | "stop" | "info";
+export type Tone = "ok" | "wait" | "stop" | "info" | "off";
 
 // Authority denials, a failed prerequisite and capacity limits are stopped
 // states, never a finish; dependency_waiting is only a wait.
@@ -93,7 +93,9 @@ export function toneOfCode(code: string): Tone {
 
 export function toneOfStatus(status: string): Tone {
   if (["completed", "done", "confirmed", "executed", "active"].includes(status)) return "ok";
-  if (["failed", "cancelled", "attention", "expired", "revoked", "discarded", "rejected"].includes(status)) return "stop";
+  if (["failed", "attention"].includes(status)) return "stop";
+  // Over, but nothing went wrong: closed by the lawyer or by time.
+  if (["cancelled", "expired", "revoked", "discarded", "rejected"].includes(status)) return "off";
   if (["waiting_lawyer", "waiting_client", "paused", "queued", "building", "draft", "pending", "cancelling"].includes(status)) return "wait";
   return "info";
 }
@@ -296,4 +298,30 @@ export function approvalPreview(payload: Record<string, unknown>): string {
     if (typeof v === "string" && v.trim()) return v.trim();
   }
   return "";
+}
+
+// Approval actions the backend names by dotted ids → the agent tool behind
+// them, so both read the same.
+export function approvalAction(actionType: string): string {
+  const known: Record<string, string> = {
+    "agent.client_message.send": "send_client_message",
+    "agent.artifact.save": "draft_document",
+    "agent.package.confirm": "confirm_package",
+  };
+  return known[actionType] ?? actionType;
+}
+
+// A client message approval carries only the draft's id and content hash;
+// the text is read separately and must be the very one the hash names.
+export function approvalDraftId(payload: Record<string, unknown>): string {
+  return typeof payload.draft_id === "string" ? payload.draft_id : "";
+}
+
+export function draftMatchesApproval(payload: Record<string, unknown>, contentHash: string): boolean {
+  return !payload.content_hash || payload.content_hash === contentHash;
+}
+
+// Finished workflows show folded: their orders need nothing any more.
+export function workflowSettled(status: string): boolean {
+  return status === "completed" || status === "cancelled";
 }

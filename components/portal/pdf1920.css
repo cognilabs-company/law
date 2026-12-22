@@ -181,3 +181,15 @@
 /* 1101–1280px: the calendar's right column is only 280–360px wide, so its
    cards stay one under another instead of splitting into two 140px columns. */
 @media (min-width:1101px) and (max-width:1280px){.calp .lxs-grid > .lxs-col{grid-template-columns:minmax(0,1fr)}}
+/* Fingers need more than the 32px icon buttons on a calendar event: the look
+   stays, the area that answers a tap grows. */
+@media (max-width: 900px){
+  .lxp-grid .calev :is(.calev__ical,.calev__x){position:relative}
+  .lxp-grid .calev :is(.calev__ical,.calev__x)::after{content:"";position:absolute;inset:-4px -3px}
+}
+/* Narrow phones: the buttons share one row under the event's type. */
+@media (max-width: 380px){
+  .lxp-grid .calev:has(.calev__brief){display:grid;grid-template-areas:none;grid-template-columns:repeat(3,auto) minmax(0,1fr);gap:8px;align-items:center}
+  .lxp-grid .calev:has(.calev__brief) > *{grid-area:auto}
+  .lxp-grid .calev:has(.calev__brief) > :is(.calev__type,.calev__m){grid-column:1 / -1;justify-self:start}
+}

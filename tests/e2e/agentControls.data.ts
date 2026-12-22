@@ -28,7 +28,7 @@ export const WF_ATTENTION = {
   updated_at: ago(2),
   items: [
     { order_id: ORDER_A, attempt: 1, run_id: "run-d", status: "completed", error_code: "", waiting: {} },
-    { order_id: ORDER_B, attempt: 1, run_id: "run-q", status: "waiting_lawyer", error_code: "", waiting: { kind: "lawyer_reply", question: "Mijoz pasport nusxasini yubordimi yoki undan qayta so'rash kerakmi?" } },
+    { order_id: ORDER_B, attempt: 1, run_id: "run-q", status: "waiting_lawyer", error_code: "", waiting: { kind: "lawyer_reply", task_id: "t9", step_seq: 4 } },
     { order_id: ORDER_C, attempt: 2, run_id: "run-p", status: "waiting_lawyer", error_code: "", waiting: { kind: "approval", approval_id: "ap2" } },
   ],
 };
@@ -201,7 +201,7 @@ export const APPROVAL = {
 // The approval wf3's third order waits for: a client message draft.
 export const APPROVAL_MSG = {
   id: "ap2",
-  action_type: "send_client_message",
+  action_type: "agent.client_message.send",
   risk: "external",
   summary: "Mijozga xabar yuborish",
   status: "pending",
@@ -212,9 +212,10 @@ export const APPROVAL_MSG = {
   expires_at: ahead(60),
   execution_state: "",
   decision_note: "",
-  payload: { order_id: ORDER_C, text: "Assalomu alaykum! Sud majlisi uchun pasport nusxasini ertaga yuboring." },
+  payload: { draft_id: "dr1", content_hash: "ab12" },
   result: {},
 };
+export const CLIENT_DRAFT = { id: "dr1", status: "draft", language: "uz", body_text: "Assalomu alaykum! Sud majlisi uchun pasport nusxasini ertaga yuboring.", content_hash: "ab12", order_id: ORDER_C };
 
 export const BRIEFING = {
   event_id: "e2",
@@ -236,6 +237,8 @@ export const BRIEFING = {
 
 export function agentRoutes(): Routes {
   return {
+    // The page reports usage on a timer: a slow run must not see it as a stray call.
+    "POST /analytics/product/events": {},
     "/agent/workflows": (_b: unknown, url: URL) => (url.searchParams.get("offset") === "50" ? WORKFLOWS_PAGE_2 : WORKFLOWS),
     "/agent/workflow-templates": TEMPLATES,
     "/agent/authorities": AUTHORITIES,
@@ -244,6 +247,8 @@ export function agentRoutes(): Routes {
     "/agent/document-packages/pk1": PACKAGE,
     "/agent/approvals/ap1": APPROVAL,
     "/agent/approvals/ap2": APPROVAL_MSG,
+    "/agent/client-updates/drafts/dr1": CLIENT_DRAFT,
+    "/agent/runs/run-q": { id: "run-q", order_id: ORDER_B, status: "waiting_lawyer", waiting: { kind: "lawyer_reply", task_id: "t9", step_seq: 4 }, error_code: "", steps: [{ seq: 4, kind: "tool", tool: "ask_lawyer", status: "waiting", output: { question: "Mijoz pasport nusxasini yubordimi yoki undan qayta so'rash kerakmi?" } }] },
     "/agent/runs/run-a": { id: "run-a", order_id: ORDER_A, status: "waiting_lawyer", waiting: { kind: "files_ready", step_seq: 2 }, error_code: "" },
     "/agent/runs/run-c": { id: "run-c", order_id: ORDER_C, status: "failed", waiting: {}, error_code: "authority_tool_denied" },
     "/agent/runs/run-a/authority": { authority: AUTHORITIES.items[0], legacy_default: false },

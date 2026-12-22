@@ -8,8 +8,10 @@ import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import CheckBox from "@/components/CheckBox";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
+import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import { IconShieldCheck, IconPlus, IconClock, IconPlay, IconClose } from "@/components/icons";
 import {
+  cancelAgentRun,
   createAgentAuthority,
   getAgentRun,
   listAgentAuthorities,
@@ -28,7 +30,9 @@ import {
   offsetIso,
   toneOfCode,
 } from "@/lib/agentControls/rules";
-import { OrderChip, Pill, useAgentText, useRequestKeys, useSellerOrders } from "./shared";
+import AgentReply from "./AgentReply";
+import ApprovalReview from "./ApprovalReview";
+import { OrderChip, OrderPicker, Pill, arrowKeys, useAgentOrders, useAgentText, useRequestKeys } from "./shared";
 
 const PAGE = 20;
 // Tools that act outside the lawyer's own workspace: even under a grant
@@ -42,9 +46,9 @@ const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 // the tools and the per-run call cap, sees all of it before granting, and
 // can revoke. Nothing here is ever granted by the agent or as a fallback.
 export default function AuthorityPanel({ onAvailability }: { onAvailability?: (on: boolean) => void }) {
-  const { t, code, failure, statusPill } = useAgentText();
+  const { t, code, failure, tool: toolName, statusPill } = useAgentText();
   const locale = useLocale();
-  const orders = useSellerOrders();
+  const orders = useAgentOrders();
   const keys = useRequestKeys();
   const [items, setItems] = useState<AgentAuthority[]>();
   const [total, setTotal] = useState(0);
@@ -53,6 +57,8 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Fixed when the panel opens: the date limits and the default end (a week).
   const [opened] = useState(() => Date.now());
@@ -70,6 +76,7 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
       onAvailability?.(true);
       setItems((prev) => (offset ? [...(prev ?? []), ...page.items.filter((x) => !(prev ?? []).some((p) => p.id === x.id))] : page.items));
       setTotal(page.total);
+      setLoadFailed(false);
       if (page.supportedTools.length) setSupported(page.supportedTools);
     } catch (e) {
       if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
@@ -77,14 +84,21 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
         onAvailability?.(false);
         return;
       }
-      setProblem(t("loadFailed"));
+      onAvailability?.(true);
+      if (offset) setProblem(failure(e));
+      else setLoadFailed(true);
     }
-  }, [onAvailability, t]);
+  }, [onAvailability, failure]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- first page on mount
     void load(0);
   }, [load]);
+
+  const { need } = orders;
+  useEffect(() => {
+    if (items) need(items.flatMap((a) => a.orderIds));
+  }, [items, need]);
 
   if (hidden) return null;
 
@@ -92,7 +106,6 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
   const maxCalls = Number(calls);
   const issues = authorityProblems({ title, orderIds: picked, tools, supportedTools: supported, expiresAt: expires, maxCalls });
   const show = (k: string) => tried && issues.includes(k as never);
-  const toolName = (x: string) => (t.has(`tools.${x}`) ? t(`tools.${x}`) : x);
   const lab = (id: string) => orders.labelOf(id);
   const maxDay = dayOf(new Date(opened + AUTHORITY_MAX_DAYS * 86_400_000));
 
@@ -146,14 +159,14 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
           <h2 id="agc-au-h">{t("au.title")}</h2>
           <small>{t("au.lead")}</small>
         </div>
-        {items && !open ? (
-          <button type="button" className="btn btn--pri btn--sm" onClick={() => setOpen(true)} disabled={!supported.length}>
+        {items && supported.length > 0 && !open ? (
+          <button type="button" className="btn btn--pri btn--sm" onClick={() => setOpen(true)}>
             <IconPlus />{t("au.new")}
           </button>
         ) : null}
       </header>
       {problem ? <p className="agc-alert" role="alert">{problem}</p> : null}
-      {items && !supported.length ? <p className="agc-hint">{t("au.noTools")}</p> : null}
+      {items && !supported.length ? <p className="agc-note">{t("au.noTools")}</p> : null}
 
       {open ? (
         <form className="agc-form" onSubmit={submit} noValidate>
@@ -162,30 +175,15 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
             <input id="agc-au-title" className="agc-in" maxLength={200} value={title} placeholder={t("au.namePh")} onChange={(e) => setTitle(e.target.value)} aria-invalid={show("title")} />
             {show("title") ? <p className="agc-hint is-err">{t("au.problem.title")}</p> : null}
           </div>
-          <fieldset className="agc-field" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="agc-lbl">{t("au.orders", { count: picked.length, max: AUTHORITY_MAX_ORDERS })}</legend>
-            <div className="agc-picks">
-              {orders.orders.map((o) => (
-                <button
-                  type="button"
-                  key={o.id}
-                  className="agc-pick"
-                  aria-pressed={picked.includes(o.id)}
-                  disabled={picked.length >= AUTHORITY_MAX_ORDERS && !picked.includes(o.id)}
-                  onClick={() => setPicked((p) => (p.includes(o.id) ? p.filter((x) => x !== o.id) : [...p, o.id]))}
-                >
-                  <OrderChip code={o.workId || o.id} title={o.serviceTitle} />
-                </button>
-              ))}
-            </div>
-            {orders.more ? (
-              <button type="button" className="btn btn--line btn--sm agc-more" disabled={orders.loading} onClick={() => void orders.load()}>
-                {orders.loading ? t("loading") : t("moreOrders")}
-              </button>
-            ) : null}
-            {show("orders") ? <p className="agc-hint is-err">{t("au.problem.orders")}</p> : null}
-          </fieldset>
-          <fieldset className="agc-field" style={{ border: 0, padding: 0, margin: 0 }}>
+          <OrderPicker
+            label={t("au.orders", { count: picked.length, max: AUTHORITY_MAX_ORDERS })}
+            max={AUTHORITY_MAX_ORDERS}
+            value={picked}
+            disabled={busy}
+            error={show("orders") ? t("au.problem.orders") : ""}
+            onToggle={(id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))}
+          />
+          <fieldset className="agc-field agc-fs" disabled={busy}>
             <legend className="agc-lbl">{t("au.tools")}</legend>
             <div className="agc-tools">
               {supported.map((x) => (
@@ -210,7 +208,7 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
             <div className="agc-field">
               <label className="agc-lbl" htmlFor="agc-au-calls">{t("au.calls")}</label>
               <input id="agc-au-calls" className="agc-in" type="number" inputMode="numeric" min={1} max={AUTHORITY_MAX_CALLS} value={calls} onChange={(e) => setCalls(e.target.value)} aria-invalid={show("calls")} />
-              <p className={`agc-hint${show("calls") ? " is-err" : ""}`}>{t("au.callsHint", { max: AUTHORITY_MAX_CALLS })}</p>
+              <p className={`agc-hint${show("calls") ? " is-err" : ""}`}>{show("calls") ? t("au.problem.calls") : t("au.callsHint", { max: AUTHORITY_MAX_CALLS })}</p>
             </div>
           </div>
 
@@ -225,7 +223,7 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
           </div>
           <p className="agc-note">{t("au.note")}</p>
           <div className="agc-acts">
-            <button className="btn btn--pri" type="submit" disabled={busy}>{t("au.grant")}</button>
+            <button className="btn btn--pri" type="submit" disabled={busy}>{busy ? t("sending") : t("au.grant")}</button>
             <button className="btn btn--line" type="button" disabled={busy} onClick={() => { setOpen(false); setTried(false); }}>{t("back")}</button>
           </div>
         </form>
@@ -239,13 +237,15 @@ export default function AuthorityPanel({ onAvailability }: { onAvailability?: (o
             ))}
           </ul>
         ) : (
-          <p className="agc-hint">{t("au.empty")}</p>
+          open ? null : <EmptyState icon={<IconShieldCheck />} title={t("au.empty")} text={t("au.emptyText")} action={supported.length ? { label: t("au.new"), onClick: () => setOpen(true) } : undefined} />
         )
-      ) : !problem ? (
-        <p className="agc-hint" role="status">{t("loading")}</p>
-      ) : null}
+      ) : loadFailed ? (
+        <ErrorState title={t("listFailed")} onRetry={() => load(0)} />
+      ) : (
+        <Skeleton rows={2} height={130} label={t("loading")} />
+      )}
       {items && items.length < total ? (
-        <button type="button" className="btn btn--line btn--sm agc-more" onClick={() => void load(items.length)}>{t("more")}</button>
+        <button type="button" className="btn btn--line btn--sm agc-more" disabled={loadingMore} onClick={() => { setLoadingMore(true); void load(items.length).finally(() => setLoadingMore(false)); }}>{loadingMore ? t("loading") : t("more")}</button>
       ) : null}
     </section>
   );
@@ -278,6 +278,7 @@ function Grant({
   const [run, setRun] = useState<AgentRun | null>(null);
   const [err, setErr] = useState("");
   const [starting, setStarting] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -287,14 +288,36 @@ function Grant({
     };
   }, []);
 
-  // Follow the started run until it settles (files processing included).
+  // Follow the started run until it settles (files processing included). A
+  // failed read is not the end: ask again a little later.
+  const [misses, setMisses] = useState(0);
+  const reread = useCallback((id: string) => {
+    void getAgentRun(id)
+      .then((r) => alive.current && setRun(r))
+      .catch(() => alive.current && setMisses((n) => n + 1));
+  }, []);
   useEffect(() => {
     if (!run || !RUN_ACTIVE.has(run.status)) return;
-    const timer = setTimeout(() => {
-      void getAgentRun(run.id).then((r) => alive.current && setRun(r)).catch(() => undefined);
-    }, run.status === "waiting_lawyer" || run.status === "waiting_client" ? 15_000 : 4000);
+    const waiting = run.status === "waiting_lawyer" || run.status === "waiting_client";
+    const timer = setTimeout(() => reread(run.id), waiting || misses ? 15_000 : 4000);
     return () => clearTimeout(timer);
-  }, [run]);
+  }, [run, misses, reread]);
+
+  async function stop() {
+    if (!run || starting) return;
+    const ok = await confirmDialog({ tone: "danger", title: t("au.stopTitle"), text: t("au.stopText"), confirmLabel: t("au.stop"), cancelLabel: t("back") });
+    if (!ok) return;
+    setStarting(true);
+    setErr("");
+    try {
+      const next = await cancelAgentRun(run.id);
+      setRun({ ...run, ...next, id: run.id, orderId: next.orderId || run.orderId });
+    } catch (x) {
+      setErr(failure(x));
+    } finally {
+      setStarting(false);
+    }
+  }
 
   async function start(e: React.FormEvent) {
     e.preventDefault();
@@ -306,6 +329,8 @@ function Grant({
     try {
       setRun(await startAgentRun({ orderId: order, goal: goal.trim(), authorityId: a.id, key: keys.keyFor(sig) }));
       keys.done(sig);
+      setRunOpen(false);
+      setGoal("");
     } catch (x) {
       if (x instanceof ApiError && x.status >= 400 && x.status < 500) keys.done(sig);
       setErr(failure(x));
@@ -317,6 +342,10 @@ function Grant({
   const runNote = run
     ? run.errorCode
       ? code(run.errorCode)
+      : run.status === "waiting_lawyer" && run.question
+        ? t("wf.question", { text: run.question })
+      : run.status === "waiting_client"
+        ? t("waiting.client_reply")
       : run.status === "waiting_lawyer" && run.waitingKind
         ? (t.has(`waiting.${run.waitingKind}`) ? t(`waiting.${run.waitingKind}`) : t("waiting.other"))
         : ""
@@ -343,16 +372,23 @@ function Grant({
             {runNote ? <small className={run.errorCode && toneOfCode(run.errorCode) === "stop" ? "is-stop" : "is-wait"}>{runNote}</small> : null}
             {run.summary ? <small>{run.summary}</small> : null}
           </div>
-          <div className="agc-item__r">{run.errorCode && toneOfCode(run.errorCode) === "stop" && run.status !== "failed" ? <Pill tone="stop">{t("status.blocked")}</Pill> : statusPill(run.status)}</div>
+          <div className="agc-item__r">
+            {run.errorCode && toneOfCode(run.errorCode) === "stop" && run.status !== "failed" ? <Pill tone="stop">{t("status.blocked")}</Pill> : statusPill(run.status)}
+            {RUN_ACTIVE.has(run.status) ? <button type="button" className="btn btn--line btn--sm" disabled={starting} onClick={() => void stop()}><IconClose />{t("au.stop")}</button> : null}
+            {run.status === "waiting_lawyer" && run.approvalId ? <button type="button" className="btn btn--pri btn--sm" aria-expanded={reviewing} onClick={() => setReviewing((x) => !x)}>{reviewing ? t("ap.hide") : t("wf.reviewApproval")}</button> : null}
+          </div>
+          {run.status === "waiting_lawyer" && run.approvalId && reviewing ? <ApprovalReview key={run.approvalId} id={run.approvalId} onDecided={() => reread(run.id)} /> : null}
+          {(run.status === "waiting_lawyer" && run.waitingKind === "lawyer_reply") || run.status === "waiting_client" ? <AgentReply key={run.question || run.status} runId={run.id} client={run.status === "waiting_client"} onSent={() => reread(run.id)} /> : null}
         </div>
       ) : null}
+      {err ? <p className="agc-alert" role="alert">{err}</p> : null}
       {runOpen && state === "active" ? (
         <form className="agc-form" onSubmit={start}>
-          <div className="agc-field" role="radiogroup" aria-labelledby={`agc-run-o-${a.id}`}>
+          <div className="agc-field" role="radiogroup" aria-labelledby={`agc-run-o-${a.id}`} onKeyDown={arrowKeys}>
             <span className="agc-lbl" id={`agc-run-o-${a.id}`}>{t("au.runOrder")}</span>
             <div className="agc-picks">
               {a.orderIds.map((o) => (
-                <button type="button" role="radio" key={o} className="agc-pick" aria-checked={order === o} onClick={() => setOrder(o)}>
+                <button type="button" role="radio" key={o} className="agc-pick" aria-checked={order === o} tabIndex={order === o ? 0 : -1} onClick={() => setOrder(o)}>
                   <OrderChip code={label(o).code} title={label(o).title} />
                 </button>
               ))}
@@ -362,9 +398,8 @@ function Grant({
             <label className="agc-lbl" htmlFor={`agc-run-${a.id}`}>{t("wf.goal")}</label>
             <input id={`agc-run-${a.id}`} className="agc-in" maxLength={2000} value={goal} placeholder={t("au.runGoalPh")} onChange={(e) => setGoal(e.target.value)} />
           </div>
-          {err ? <p className="agc-alert" role="alert">{err}</p> : null}
           <div className="agc-acts">
-            <button className="btn btn--pri btn--sm" type="submit" disabled={starting || !order}><IconPlay />{t("au.runStart")}</button>
+            <button className="btn btn--pri btn--sm" type="submit" disabled={starting || !order}><IconPlay />{starting ? t("sending") : t("au.runStart")}</button>
             <button className="btn btn--line btn--sm" type="button" onClick={() => setRunOpen(false)}>{t("back")}</button>
           </div>
         </form>

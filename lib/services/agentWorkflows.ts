@@ -182,6 +182,8 @@ export type WorkflowTemplate = {
   orderIds: string[];
   goal: string;
   createdAt: string;
+  policy: ExecutionPolicy;
+  dependencies: Dependencies;
   schedule: TemplateSchedule | null;
 };
 
@@ -212,19 +214,22 @@ export function templateOf(value: unknown): WorkflowTemplate {
     orderIds: asArr(d.order_ids).map((x) => asStr(x)).filter(Boolean),
     goal: asStr(d.goal),
     createdAt: asStr(d.created_at),
+    policy: asStr(d.execution_policy) === "independent" ? "independent" : "serial",
+    dependencies: dependenciesOf(d.dependencies),
     schedule: scheduleOf(d.schedule),
   };
 }
 
-export async function listWorkflowTemplates(signal?: AbortSignal) {
-  const d = await http(`/agent/workflow-templates?limit=${WORKFLOW_PAGE}&offset=0`, { signal });
-  return asArr(Array.isArray(d) ? d : asDict(d).items).map(templateOf);
+export async function listWorkflowTemplates(signal?: AbortSignal, offset = 0) {
+  const d = await http(`/agent/workflow-templates?limit=${WORKFLOW_PAGE}&offset=${offset}`, { signal });
+  return { items: asArr(Array.isArray(d) ? d : asDict(d).items).map(templateOf), hasMore: asDict(d).has_more === true };
 }
 
-export async function saveWorkflowTemplate(input: { title: string; orderIds: string[]; goal: string; key: string }) {
+// Takes the same order mode and dependencies as a workflow.
+export async function saveWorkflowTemplate(input: WorkflowStart & { title: string }) {
   return templateOf(await http("/agent/workflow-templates", {
     method: "POST",
-    body: JSON.stringify({ title: input.title, order_ids: input.orderIds, goal: input.goal, client_request_id: input.key }),
+    body: JSON.stringify({ title: input.title, ...workflowBody(input) }),
   }));
 }
 

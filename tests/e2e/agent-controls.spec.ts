@@ -29,6 +29,13 @@ test.describe("advocate agent controls", () => {
     const panel = page.locator("#agc-workflows");
     await expect(panel.getByRole("heading", { name: "Ish jarayonlari" })).toBeVisible();
 
+    // Nothing goes out until the goal and an order are there.
+    await panel.getByRole("button", { name: "Yangi jarayon" }).click();
+    await panel.getByRole("button", { name: "Ishni boshlash" }).click();
+    await expect(panel.getByText("Agent nima qilishi kerakligini yozing.")).toBeVisible();
+    await expect(panel.getByText("1 dan 10 tagacha buyurtma tanlang.")).toBeVisible();
+    expect(sent).toHaveLength(0);
+
     // Default serial, no dependencies key at all.
     await panel.locator("#agc-wf-goal").fill("Hujjatlarni tekshir");
     await panel.locator(".agc-picks").first().getByRole("button", { name: /MP-10390/ }).click();
@@ -38,6 +45,7 @@ test.describe("advocate agent controls", () => {
     expect(sent[0]).not.toHaveProperty("dependencies");
     expect(String(sent[0].client_request_id)).not.toBe("");
 
+    await panel.getByRole("button", { name: "Yangi jarayon" }).click();
     // Independent + MP-10372 waits for MP-10390; the reverse is then not offered (cycle).
     await panel.locator("#agc-wf-goal").fill("Ikki ish");
     await panel.locator(".agc-picks").first().getByRole("button", { name: /MP-10390/ }).click();
@@ -108,7 +116,7 @@ test.describe("advocate agent controls", () => {
       "POST /agent/authorities/ga1/revoke": () => (++revoked, { id: "ga1", status: "revoked", revoked_at: new Date().toISOString() }),
       "POST /agent/runs": (b: unknown) => (runs.push(b as Body), { status: 403, json: { detail: { code: "authority_order_denied" } } }),
     });
-    await page.getByRole("tab", { name: "Vakolatlar" }).click();
+    await page.getByRole("tab", { name: "Ruxsatlar" }).click();
     const panel = page.locator("#agc-authorities");
     await panel.getByRole("button", { name: "Yangi ruxsat" }).click();
     await panel.getByRole("button", { name: "Ruxsat berish" }).click();
@@ -188,8 +196,8 @@ test.describe("advocate agent controls", () => {
 
     // The review opens on the new package: files, their hashes and the manifest hash.
     const row = panel.locator(".agc-wf").filter({ hasText: "Sudga topshirish uchun to'plam" });
-    await expect(row.getByText("Tarkib xeshi", { exact: false })).toBeVisible();
-    await expect(row.getByText(/SHA-256: a1b2c3d4/)).toBeVisible();
+    await expect(row.getByText("To'plam nazorat kodi", { exact: false })).toBeVisible();
+    await expect(row.getByText(/SHA-256\): a1b2c3d4/)).toBeVisible();
     await expect(row.getByText("Bu sudga topshirish emas", { exact: false })).toBeVisible();
     await row.getByRole("button", { name: "Tasdiqlash" }).click();
     await expect.poll(() => decision).not.toBeNull();

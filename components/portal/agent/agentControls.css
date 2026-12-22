@@ -4,7 +4,13 @@
    hashes) wraps instead of pushing the card sideways. */
 
 .agc{display:grid;gap:18px;margin-top:22px;min-width:0}
+.agc[hidden]{display:none}
 .agc *{min-width:0}
+.agc .lxs-h__t small{display:block;line-height:1.45;margin-top:2px}
+.agc .btn--sm,.agc-brief .btn--sm{min-height:40px}
+.agc-fs{border:0;padding:0;margin:0}
+.agc-fs > legend{padding:0;margin-bottom:8px}
+.agc-wide{grid-column:1 / -1}
 .agc-tabs{display:grid;grid-template-columns:repeat(var(--agc-n,3),minmax(0,1fr));gap:4px;padding:4px;background:var(--lx-chip);border-radius:14px}
 .agc-tabs button{min-height:40px;border:0;border-radius:10px;background:none;font:inherit;font-size:.86rem;font-weight:600;color:var(--lx-gray);cursor:pointer;padding:6px 10px;line-height:1.25}
 .agc-tabs button[aria-selected="true"]{background:var(--lx-card);color:var(--lx-ink);box-shadow:0 1px 3px rgba(10,21,38,.12)}
@@ -16,23 +22,40 @@
 .agc-lead{margin:0;color:var(--lx-gray);font-size:.88rem;line-height:1.5}
 
 .agc-form{display:grid;gap:16px;padding:18px;border:1px solid var(--lx-line);border-radius:16px;background:var(--lx-bg)}
-.agc-field{display:grid;gap:8px}
+.agc-field{display:grid;gap:8px;align-content:start}
 .agc-lbl{font-size:.85rem;font-weight:700;color:var(--lx-ink);margin:0}
 .agc-hint{margin:0;font-size:.8rem;line-height:1.45;color:var(--lx-gray)}
-.agc-hint.is-err{color:var(--lx-err)}
+.agc-hint.is-err{color:color-mix(in srgb,var(--lx-err) 80%,var(--lx-ink))}
 .agc-in,.agc-ta{width:100%;border:1.5px solid var(--lx-line);border-radius:12px;background:var(--lx-card);color:var(--lx-ink);padding:11px 13px;font:inherit;font-size:.92rem;outline:none}
 .agc-ta{min-height:84px;resize:vertical;line-height:1.5}
 .agc-in:focus,.agc-ta:focus{border-color:var(--lx-blue)}
+:is(.agc-in,.agc-ta)[aria-invalid="true"]{border-color:var(--lx-err)}
+.agc-in{min-height:48px}
+.agc-in::placeholder,.agc-ta::placeholder{color:var(--lx-gray);opacity:1}
+:is(.agc,.agc-brief) button:focus-visible{outline:2px solid var(--lx-blue);outline-offset:2px}
+.agc-search{position:relative}
+.agc-search svg{position:absolute;left:14px;top:50%;width:17px;height:17px;margin-top:-8.5px;color:var(--lx-gray);pointer-events:none}
+.agc-search .agc-in{padding-left:40px}
 .agc-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 
 .agc-picks{display:flex;flex-wrap:wrap;gap:8px}
-.agc-pick{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:36px;padding:6px 12px;border:1.5px solid var(--lx-line);border-radius:999px;background:var(--lx-card);color:var(--lx-ink);font:inherit;font-size:.82rem;cursor:pointer;text-align:left;line-height:1.3}
-.agc-pick b{font-weight:700;white-space:nowrap}
+.agc-pick{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:6px 12px;border:1.5px solid var(--lx-line);border-radius:12px;background:var(--lx-card);color:var(--lx-ink);font:inherit;font-size:.82rem;cursor:pointer;text-align:left;line-height:1.3}
+.agc-pick b{font-weight:700;white-space:nowrap;flex:none}
 .agc-pick span{color:var(--lx-gray);overflow-wrap:anywhere}
 .agc-pick:is([aria-pressed="true"],[aria-checked="true"]){border-color:var(--lx-blue);background:var(--lx-blue-tint);color:var(--lx-blue-ink)}
 .agc-pick:is([aria-pressed="true"],[aria-checked="true"]) span{color:var(--lx-blue-ink)}
+.agc-pick--row[aria-pressed="true"]{background:var(--lx-blue-tint)}
 .agc-pick:disabled{opacity:.45;cursor:not-allowed}
 .agc-pick svg{width:14px;height:14px;flex:none}
+/* The orders to choose from: rows in a bounded list that scrolls inside. */
+.agc-orders{display:grid;gap:10px;max-height:min(296px,60vh);overflow-y:auto;padding:8px;border:1px solid var(--lx-line);border-radius:14px;background:var(--lx-card)}
+.agc-orders[data-err]{border-color:var(--lx-err)}
+.agc-orders .agc-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:6px}
+.agc-pick--row{align-items:flex-start;gap:10px;min-height:44px;padding:10px 12px;border-color:transparent;background:none;border-radius:10px}
+.agc-pick--row:hover:not(:disabled){background:var(--lx-chip)}
+.agc-pick--row > :is(b,span){line-height:20px}
+.agc-pick__box{width:20px;height:20px;flex:none;display:grid;place-items:center;border:1.5px solid var(--lx-gray);border-radius:6px;color:#fff}
+.agc-pick[aria-pressed="true"] .agc-pick__box{background:var(--lx-blue);border-color:var(--lx-blue)}
 
 .agc-policy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .agc-policy button{display:grid;gap:4px;text-align:left;padding:12px 14px;border:1.5px solid var(--lx-line);border-radius:14px;background:var(--lx-card);color:var(--lx-ink);font:inherit;cursor:pointer}
@@ -49,7 +72,7 @@
 .agc-sum ul{margin:0;padding-left:18px;display:grid;gap:3px}
 .agc-sum li{overflow-wrap:anywhere}
 
-.agc-alert{margin:0;padding:11px 14px;border-radius:12px;background:var(--lx-err-bg);color:var(--lx-err);font-size:.86rem;line-height:1.45}
+.agc-alert{margin:0;padding:11px 14px;border-radius:12px;background:var(--lx-err-bg);color:color-mix(in srgb,var(--lx-err) 80%,var(--lx-ink));font-size:.86rem;line-height:1.45}
 .agc-note{margin:0;padding:11px 14px;border-radius:12px;background:var(--lx-warn-bg);color:var(--lx-ink);font-size:.84rem;line-height:1.45}
 .agc-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .agc-acts .btn{white-space:nowrap}
@@ -65,23 +88,25 @@
 .agc-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;white-space:nowrap;background:var(--lx-chip);color:var(--lx-gray);flex:none}
 .agc-pill--ok{background:var(--lx-ok-bg);color:var(--lx-ok)}
 .agc-pill--wait{background:var(--lx-warn-bg);color:var(--lx-warn)}
-.agc-pill--stop{background:var(--lx-err-bg);color:var(--lx-err)}
+.agc-pill--stop{background:var(--lx-err-bg);color:color-mix(in srgb,var(--lx-err) 80%,var(--lx-ink))}
 .agc-pill--info{background:var(--lx-blue-tint);color:var(--lx-blue-ink)}
 
 .agc-items{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .agc-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--lx-bg)}
 .agc-item__m{display:grid;gap:3px}
-.agc-item__m > b{font-size:.86rem;color:var(--lx-ink);overflow-wrap:anywhere}
+.agc-item__m > b{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:.86rem;color:var(--lx-ink);overflow-wrap:anywhere}
+.agc-item__m > b > code{flex:none}
 .agc-item__m > small{font-size:.78rem;color:var(--lx-gray);line-height:1.4;overflow-wrap:anywhere}
-.agc-item__m > small.is-stop{color:var(--lx-err)}
+.agc-item__m > small.is-stop{color:color-mix(in srgb,var(--lx-err) 80%,var(--lx-ink))}
 .agc-item__m > small svg{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px}
 .agc-item__m > small.is-wait{color:var(--lx-warn)}
 .agc-item__r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
 .agc-item code,.agc-code{font-family:inherit;font-size:.74rem;font-weight:700;background:var(--lx-chip);color:var(--lx-ink);padding:2px 7px;border-radius:6px;letter-spacing:.02em;white-space:nowrap}
 
-.agc-files{display:grid;gap:6px;max-height:340px;overflow:auto;padding:2px}
+.agc-files{display:grid;gap:6px;max-height:min(340px,60vh);overflow:auto;padding:2px}
 .agc-file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--lx-line);border-radius:12px;background:var(--lx-card);--cbx-bg:var(--lx-card)}
 .agc-file small{font-size:.78rem;color:var(--lx-gray);white-space:nowrap}
+.agc-file > .cbx{padding:4px 0}
 .agc-file .cbx__tx{overflow-wrap:anywhere}
 
 .agc-manifest{display:grid;gap:10px;padding:14px;border:1px solid var(--lx-line);border-radius:14px;background:var(--lx-bg)}
@@ -90,7 +115,8 @@
 .agc-doc small{font-size:.76rem;color:var(--lx-gray);overflow-wrap:anywhere}
 .agc-hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.74rem;color:var(--lx-ink);overflow-wrap:anywhere;word-break:break-all;line-height:1.45}
 
-.agc-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.agc-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.agc-tools .cbx{padding:9px 0}
 .agc-tools > div{--cbx-bg:var(--lx-bg)}
 
 .agc-brief{display:grid;gap:14px}
@@ -106,7 +132,6 @@
   .agc-tools{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width: 560px){
-  .agc-tabs{grid-template-columns:minmax(0,1fr)}
   .agc-policy,.agc-row2{grid-template-columns:minmax(0,1fr)}
   .agc-form{padding:14px}
   .agc-wf{padding:14px}
@@ -120,23 +145,22 @@
 
 /* Handoff 2026-12-12: progress, approvals inside a workflow item, saved
    commands and their schedules. */
-.agc-ok{margin:0;padding:11px 14px;border-radius:12px;background:var(--lx-ok-bg);color:var(--lx-ok);font-size:.86rem;line-height:1.45}
+.agc-ok{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0;padding:11px 14px;border-radius:12px;background:var(--lx-ok-bg);color:var(--lx-ok);font-size:.86rem;line-height:1.45}
 .agc-goal{margin:0;font-size:.86rem;line-height:1.5;color:var(--lx-gray);overflow-wrap:anywhere;white-space:pre-wrap}
 .agc-approval{grid-column:1 / -1;display:grid;gap:10px;padding:12px 14px;border:1px solid var(--lx-line);border-radius:12px;background:var(--lx-card)}
 .agc-approval__t{font-size:.9rem;color:var(--lx-ink);overflow-wrap:anywhere}
 .agc-approval__p{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--lx-bg)}
 .agc-approval__p small{font-size:.76rem;color:var(--lx-gray)}
-.agc-approval__p p{margin:0;font-size:.88rem;line-height:1.5;color:var(--lx-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.agc-approval__p p{max-height:min(320px,50vh);overflow-y:auto;margin:0;font-size:.88rem;line-height:1.5;color:var(--lx-ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .agc-sched{background:var(--lx-card)}
 .agc-runs{max-width:260px}
 .agc-sched__when{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px}
-/* Four tabs side by side only when each label fits on one line. */
+/* Tabs in one row only while each label fits; else two by two. */
 .agc{container:agc / inline-size}
 @container agc (max-width: 760px){
-  .agc-tabs[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@container agc (max-width: 400px){
-  .agc-tabs[data-n="4"]{grid-template-columns:minmax(0,1fr)}
+  .agc-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .agc-tabs button{padding:6px}
+  .agc-tabs[data-n="3"] > :last-child,.agc-tabs[data-n="1"] > *{grid-column:1 / -1}
 }
 /* An order row with three actions (grant, approval, retry) puts them under
    its text in a narrow card instead of squeezing the text. */
@@ -152,4 +176,28 @@
   .agc-runs{max-width:none}
   .agc-wf .agc-sched{padding:12px}
   .agc-sched .agc-acts .btn{flex:1 1 100%;padding-left:12px;padding-right:12px}
+}
+
+/* A finished workflow's orders, folded until asked for. */
+.agc-fold{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0;border:0;background:none;color:var(--lx-link);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;text-align:left}
+.agc-fold svg{width:16px;height:16px;flex:none}
+.agc-fold[aria-expanded="true"] svg{transform:rotate(180deg)}
+.agc .pempty{padding:20px 12px}
+.agc .agc-acts .btn:disabled{opacity:.55}
+/* Room under the last card for the floating assistant button. */
+@media (max-width: 900px){.agc{padding-bottom:72px}}
+/* Date, time and select side by side: one height. */
+.agc-field :is(.dsel__btn,.mpick__btn){min-height:50px}
+@media (max-width: 480px){
+  .agc .btn{white-space:normal;height:auto;line-height:1.25}
+  .agc-field .dsel__val{white-space:normal;overflow:visible}
+}
+@media (max-width: 380px){
+  /* The service name goes under the order's code instead of breaking mid-word. */
+  .agc-pick--row{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:10px;row-gap:0}
+  .agc-pick--row > :not(.agc-pick__box){grid-column:2}
+}
+/* A date and a time need their full width: fields beside them go below. */
+@container agc (max-width: 900px){
+  .agc-form > .agc-row2,.agc-sched__when{grid-template-columns:minmax(0,1fr)}
 }

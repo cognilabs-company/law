@@ -16,7 +16,7 @@ test.skip(!process.env.AGC_SWEEP, "set AGC_SWEEP=1");
 test.setTimeout(900_000);
 
 const T = {
-  uz: { au: "Vakolatlar", pk: "Hujjat to'plamlari", indep: /Mustaqil/, waits: "kutadi", newGrant: "Yangi ruxsat", run: "Shu ruxsat bilan ishga tushirish", pick: /Buyurtmani tanlang/, review: "Ko'rib chiqish", list: "Ro'yxat", brief: "Uchrashuv oldidan brifing", schedule: "Eslatma qo'yish", authority: "Ruxsat" },
+  uz: { au: "Ruxsatlar", pk: "Hujjat to'plamlari", indep: /Mustaqil/, waits: "kutadi", newGrant: "Yangi ruxsat", run: "Shu ruxsat bilan ishga tushirish", pick: /Buyurtmani tanlang/, review: "Ko'rib chiqish", list: "Ro'yxat", brief: "Uchrashuv oldidan brifing", schedule: "Eslatma qo'yish", authority: "Ruxsat" },
   ru: { au: "Полномочия", pk: "Пакеты документов", indep: /Независимо/, waits: "ждёт", newGrant: "Новое полномочие", run: "Запустить с этим полномочием", pick: /Выберите заказ/, review: "Проверить", list: "Список", brief: "Брифинг перед встречей", schedule: "Поставить напоминание", authority: "Полномочие" },
   en: { au: "Authority", pk: "Document packages", indep: /Independent/, waits: "waits for", newGrant: "New authority", run: "Start a run with this authority", pick: /Choose an order/, review: "Review", list: "List", brief: "Pre-meeting briefing", schedule: "Set reminder", authority: "Authority" },
 } as const;
@@ -39,6 +39,7 @@ for (const lang of ["uz", "ru", "en"] as const) {
 
     // Workflows: three orders, independent, one dependency; the list with a grant opened.
     const wf = page.locator("#agc-workflows");
+    await page.locator("#agc-workflows .lxs-h .btn").click();
     await wf.locator("#agc-wf-goal").fill("Tanlangan ishlar bo'yicha hujjatlarni tayyorlash va yetishmayotganini aniqlash");
     for (const code of ["MP-10390", "MP-10372", "MP-10368"]) await wf.locator(".agc-picks").first().getByRole("button", { name: new RegExp(code) }).click();
     await wf.getByRole("radio", { name: L.indep }).click();

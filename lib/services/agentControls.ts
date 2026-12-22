@@ -1,4 +1,5 @@
 import { asArr, asDict, asNum, asStr, http, httpBlobNamed, type Dict } from "@/lib/http";
+import { waitingOf } from "@/lib/services/agentWorkflows";
 import { reminderCancelPath } from "@/lib/agentControls/rules";
 
 // Advocate agent controls (contract "Advocate Agent: Web Backend Completion",
@@ -99,19 +100,27 @@ export type AgentRun = {
   goal: string;
   errorCode: string;
   waitingKind: string;
+  approvalId: string;
+  question: string;
   authorityId: string;
   summary: string;
 };
 
 export function runOf(v: unknown): AgentRun {
   const d = asDict(v);
+  const waiting = waitingOf(d.waiting);
+  // The question itself is in the step the run is parked on.
+  const seq = asDict(d.waiting).step_seq;
+  const parked = asArr(d.steps).map(asDict).find((x) => seq !== undefined && x.seq === seq);
   return {
     id: asStr(d.id ?? d.run_id),
     orderId: asStr(d.order_id),
     status: asStr(d.status),
     goal: asStr(d.goal),
     errorCode: asStr(d.error_code),
-    waitingKind: asStr(asDict(d.waiting).kind),
+    waitingKind: waiting.kind,
+    approvalId: waiting.approvalId,
+    question: waiting.question || (waiting.kind === "lawyer_reply" ? asStr(asDict(parked?.output).question).trim() : ""),
     authorityId: asStr(d.authority_id),
     summary: asStr(asDict(d.result).summary),
   };
@@ -128,6 +137,16 @@ export async function startAgentRun(input: { orderId: string; goal: string; auth
     method: "POST",
     body: JSON.stringify({ order_id: input.orderId, goal: input.goal, client_request_id: input.key, authority_id: input.authorityId }),
   }));
+}
+
+// Answers a run that waits for the lawyer (or for the client, when the
+// lawyer passes the client's answer on). The run resumes on its own.
+export async function replyAgentRun(id: string, message: string) {
+  return runOf(await http(`/agent/runs/${enc(id)}/reply`, { method: "POST", body: JSON.stringify({ message }) }));
+}
+
+export async function cancelAgentRun(id: string) {
+  return runOf(await http(`/agent/runs/${enc(id)}/cancel`, { method: "POST" }));
 }
 
 export const RUN_ACTIVE = new Set(["queued", "planning", "running", "waiting_lawyer", "waiting_client"]);
@@ -174,6 +193,13 @@ export async function decideAgentApproval(id: string, decision: "approve" | "rej
     method: "POST",
     body: JSON.stringify({ decision, payload_hash: payloadHash, channel: "in_app" }),
   }));
+}
+
+// The client message an approval would send: the approval names the draft,
+// its text lives in the client updates API.
+export async function getClientDraft(id: string) {
+  const d = asDict(await http(`/agent/client-updates/drafts/${enc(id)}`));
+  return { text: asStr(d.body_text).trim(), contentHash: asStr(d.content_hash) };
 }
 
 // ── Document packages ─────────────────────────────────────────────────

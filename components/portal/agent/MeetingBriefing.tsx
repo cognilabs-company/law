@@ -6,6 +6,7 @@ import { ApiError, errorCode } from "@/lib/http";
 import { shortDateTime } from "@/lib/date";
 import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
+import { ErrorState, Skeleton } from "@/components/portal/DataState";
 import { IconBell, IconClose } from "@/components/icons";
 import {
   cancelBriefingReminder,
@@ -25,11 +26,14 @@ const LEADS = ["15", "30", "60", "120", "240", "1440"] as const;
 // The reminder rings with a snapshot of the meeting; changing the meeting
 // makes it stale, so a new one has to be set.
 export default function MeetingBriefing({ eventId, startsAt, title }: { eventId: string; startsAt: string; title: string }) {
-  const { t, code } = useAgentText();
+  const { t, code, failure } = useAgentText();
   const locale = useLocale();
   const keys = useRequestKeys();
   const [brief, setBrief] = useState<Briefing | null>(null);
   const [loadErr, setLoadErr] = useState("");
+  // A refusal is final for this meeting; a failed read can be tried again.
+  const [canRetry, setCanRetry] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [lead, setLead] = useState("60");
   const [voice, setVoice] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,10 +48,12 @@ export default function MeetingBriefing({ eventId, startsAt, title }: { eventId:
       .catch((e) => {
         if (ctl.signal.aborted) return;
         const c = errorCode(e);
-        setLoadErr(c ? code(c) : e instanceof ApiError && e.status === 404 ? t("br.unavailable") : t("loadFailed"));
+        const refused = e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429;
+        setCanRetry(!refused);
+        setLoadErr(e instanceof ApiError && e.status === 404 && (!c || c === "not_found") ? t("br.unavailable") : failure(e));
       });
     return () => ctl.abort();
-  }, [eventId, code, t]);
+  }, [eventId, failure, t, attempt]);
 
   const start = brief?.startsAt || startsAt;
   const minutes = Number(lead);
@@ -72,7 +78,7 @@ export default function MeetingBriefing({ eventId, startsAt, title }: { eventId:
     } catch (e) {
       if (e instanceof ApiError && e.status >= 400 && e.status < 500) keys.done(sig);
       const c = errorCode(e);
-      setErr(c ? code(c) : t("br.failed"));
+      setErr(c ? code(c) : e instanceof ApiError && [0, 401, 422].includes(e.status) ? failure(e) : t("br.failed"));
     } finally {
       setBusy(false);
     }
@@ -99,11 +105,12 @@ export default function MeetingBriefing({ eventId, startsAt, title }: { eventId:
         <span><b>{brief?.title || title}</b></span>
         <span>{shortDateTime(start, locale)}</span>
       </div>
-      {loadErr ? <p className="agc-alert" role="alert">{loadErr}</p> : null}
-      {!brief && !loadErr ? <p className="agc-hint" role="status">{t("loading")}</p> : null}
+      {loadErr ? (canRetry ? <ErrorState compact title={t("br.loadFailed")} onRetry={() => { setLoadErr(""); setAttempt((n) => n + 1); }} /> : <p className="agc-alert" role="alert">{loadErr}</p>) : null}
+      {!brief && !loadErr ? <Skeleton rows={4} height={44} label={t("loading")} /> : null}
       {brief ? (
         <>
           {brief.reviewRequired ? <p className="agc-note">{t("br.review")}</p> : null}
+          {!brief.text && !brief.spoken ? <p className="agc-hint">{t("br.noText")}</p> : null}
           {brief.text ? <p className="agc-brief__text">{brief.text}</p> : null}
           {brief.spoken ? (
             <div className="agc-field">
@@ -148,7 +155,7 @@ export default function MeetingBriefing({ eventId, startsAt, title }: { eventId:
               </div>
               <CheckBox checked={voice} onChange={setVoice} hint={t("br.voiceHint")}>{t("br.voice")}</CheckBox>
               <div className="agc-acts">
-                <button type="button" className="btn btn--pri" disabled={busy || !at} onClick={() => void schedule()}><IconBell />{t("br.schedule")}</button>
+                <button type="button" className="btn btn--pri" disabled={busy || !at} onClick={() => void schedule()}><IconBell />{busy ? t("sending") : t("br.schedule")}</button>
               </div>
             </div>
           )}

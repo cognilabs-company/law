@@ -7,6 +7,7 @@ import { shortDateTime } from "@/lib/date";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
+import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import { IconPackage, IconDownload, IconClose, IconCheck, IconEye, IconClock } from "@/components/icons";
 import {
   createDocumentPackage,
@@ -23,7 +24,7 @@ import {
   type PackageFile,
 } from "@/lib/services/agentControls";
 import { PACKAGE_MAX_BYTES, PACKAGE_MAX_FILES, approvalMatchesPackage, formatBytes, packageSelectionProblem } from "@/lib/agentControls/rules";
-import { useAgentText, useRequestKeys, useSellerOrders } from "./shared";
+import { useAgentOrders, useAgentText, useRequestKeys } from "./shared";
 
 const FILE_PAGE = 50;
 const PKG_PAGE = 20;
@@ -42,6 +43,9 @@ function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// The agent pilot is off for this account (not just an order without files).
+const isOff = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 403) && /disabled|lawyer_required|sellers_only/.test(String(e.code ?? e.detail ?? ""));
+
 // Document packages: the lawyer picks ready, clean files of one owned order,
 // the backend freezes them into a manifest, the lawyer reviews that exact
 // selection with its hashes and confirms it in the app, and only then the
@@ -49,7 +53,7 @@ function saveBlob(blob: Blob, name: string) {
 export default function PackagesPanel() {
   const { t, failure, statusPill } = useAgentText();
   const locale = useLocale();
-  const orders = useSellerOrders();
+  const orders = useAgentOrders();
   const keys = useRequestKeys();
   const [order, setOrder] = useState("");
   const [files, setFiles] = useState<PackageFile[]>();
@@ -63,27 +67,40 @@ export default function PackagesPanel() {
   const [problem, setProblem] = useState("");
   const [off, setOff] = useState(false);
 
-  const loadFor = useCallback(async (orderId: string, fileOffset = 0, pkgOffset = 0) => {
-    setProblem("");
+  const [filesFailed, setFilesFailed] = useState(false);
+  const [pkgsFailed, setPkgsFailed] = useState(false);
+  const [more, setMore] = useState<"" | "files" | "packages">("");
+  const [tried, setTried] = useState(false);
+  // The order on the screen: an answer for an earlier choice is dropped.
+  const shown = useRef("");
+
+  // Files and packages are read apart: one failing leaves the other usable.
+  const loadFiles = useCallback(async (orderId: string, offset = 0) => {
+    setFilesFailed(false);
     try {
-      const [f, p] = await Promise.all([
-        fileOffset >= 0 ? listPackageFiles(orderId, { limit: FILE_PAGE, offset: Math.max(0, fileOffset) }) : null,
-        pkgOffset >= 0 ? listDocumentPackages(orderId, { limit: PKG_PAGE, offset: Math.max(0, pkgOffset) }) : null,
-      ]);
-      if (f) {
-        setFiles((prev) => (fileOffset > 0 ? [...(prev ?? []), ...f.items] : f.items));
-        setFilesTotal(f.total);
-      }
-      if (p) {
-        setPackages((prev) => (pkgOffset > 0 ? [...(prev ?? []), ...p.items] : p.items));
-        setPkgTotal(p.total);
-      }
+      const f = await listPackageFiles(orderId, { limit: FILE_PAGE, offset });
+      if (shown.current !== orderId) return;
+      setFiles((prev) => (offset ? [...(prev ?? []), ...f.items.filter((x) => !(prev ?? []).some((y) => y.fileId === x.fileId))] : f.items));
+      setFilesTotal(f.total);
     } catch (e) {
-      if (e instanceof ApiError && (e.status === 404 || e.status === 403) && /disabled|lawyer_required|sellers_only/.test(String(e.code ?? e.detail ?? ""))) {
-        setOff(true);
-        return;
-      }
-      setProblem(failure(e));
+      if (shown.current !== orderId) return;
+      if (isOff(e)) setOff(true);
+      else if (offset) setProblem(failure(e));
+      else setFilesFailed(true);
+    }
+  }, [failure]);
+  const loadPackages = useCallback(async (orderId: string, offset = 0) => {
+    setPkgsFailed(false);
+    try {
+      const p = await listDocumentPackages(orderId, { limit: PKG_PAGE, offset });
+      if (shown.current !== orderId) return;
+      setPackages((prev) => (offset ? [...(prev ?? []), ...p.items.filter((x) => !(prev ?? []).some((y) => y.id === x.id))] : p.items));
+      setPkgTotal(p.total);
+    } catch (e) {
+      if (shown.current !== orderId) return;
+      if (isOff(e)) setOff(true);
+      else if (offset) setProblem(failure(e));
+      else setPkgsFailed(true);
     }
   }, [failure]);
 
@@ -94,7 +111,13 @@ export default function PackagesPanel() {
     setPackages(undefined);
     setPicked([]);
     setOpen("");
-    if (id) void loadFor(id);
+    setProblem("");
+    setTried(false);
+    shown.current = id;
+    if (id) {
+      void loadFiles(id);
+      void loadPackages(id);
+    }
   }
 
   const chosen = (files ?? []).filter((f) => picked.includes(f.fileId));
@@ -111,6 +134,7 @@ export default function PackagesPanel() {
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
+    setTried(true);
     if (busy || selProblem || !title.trim()) return;
     const body = { orderId: order, fileIds: [...picked].sort(), title: title.trim() };
     const sig = JSON.stringify(body);
@@ -123,6 +147,7 @@ export default function PackagesPanel() {
       setPkgTotal((n) => n + 1);
       setPicked([]);
       setTitle("");
+      setTried(false);
       setOpen(made.id);
     } catch (err) {
       if (err instanceof ApiError && err.status >= 400 && err.status < 500) keys.done(sig);
@@ -144,27 +169,34 @@ export default function PackagesPanel() {
         </div>
       </header>
       {off ? (
-        <p className="agc-hint">{t("off")}</p>
+        <EmptyState icon={<IconPackage />} title={t("off")} />
       ) : (
         <>
           <div className="agc-field">
             <span className="agc-lbl" id="agc-pk-order">{t("pk.order")}</span>
-            <Select value={order} onChange={chooseOrder} options={orderOpts} placeholder={t("pk.orderPh")} ariaLabel={t("pk.order")} search={orderOpts.length > 8} />
+            {orders.orders.length ? (
+              <Select value={order} onChange={chooseOrder} options={orderOpts} placeholder={t("pk.orderPh")} ariaLabel={t("pk.order")} search={orderOpts.length > 8} />
+            ) : orders.loading ? (
+              <Skeleton rows={1} height={48} label={t("loading")} />
+            ) : orders.failed ? (
+              <ErrorState compact title={t("ordersFailed")} onRetry={orders.load} />
+            ) : (
+              <EmptyState size="sm" title={t("noOrders")} text={t("noOrdersText")} />
+            )}
             {orders.more && orders.orders.length ? (
               <button type="button" className="btn btn--line btn--sm agc-more" disabled={orders.loading} onClick={() => void orders.load()}>{orders.loading ? t("loading") : t("moreOrders")}</button>
             ) : null}
-            {orders.failed ? <p className="agc-hint">{t("ordersFailed")}</p> : null}
           </div>
           {problem ? <p className="agc-alert" role="alert">{problem}</p> : null}
 
           {order ? (
             <>
-              <form className="agc-form" onSubmit={create}>
+              <form className="agc-form" onSubmit={create} noValidate>
                 <div className="agc-field">
                   <span className="agc-lbl">{t("pk.files")}</span>
                   <p className="agc-hint">{t("pk.filesHint")}</p>
                   {files === undefined ? (
-                    <p className="agc-hint" role="status">{t("loading")}</p>
+                    filesFailed ? <ErrorState compact title={t("pk.filesFailed")} onRetry={() => loadFiles(order)} /> : <Skeleton rows={3} height={44} label={t("loading")} />
                   ) : files.length ? (
                     <div className="agc-files">
                       {files.map((f) => {
@@ -180,30 +212,38 @@ export default function PackagesPanel() {
                       })}
                     </div>
                   ) : (
-                    <p className="agc-hint">{t("pk.noFiles")}</p>
+                    <EmptyState size="sm" title={t("pk.noFiles")} text={t("pk.noFilesText")} />
                   )}
                   {files && files.length < filesTotal ? (
-                    <button type="button" className="btn btn--line btn--sm agc-more" onClick={() => void loadFor(order, files.length, -1)}>{t("more")}</button>
+                    <button type="button" className="btn btn--line btn--sm agc-more" disabled={more === "files"} onClick={() => { setMore("files"); void loadFiles(order, files.length).finally(() => setMore("")); }}>{more === "files" ? t("loading") : t("more")}</button>
                   ) : null}
-                  <p className="agc-hint" aria-live="polite">
-                    {t("pk.picked", { n: picked.length, max: PACKAGE_MAX_FILES, size: formatBytes(bytes, locale), maxSize: formatBytes(PACKAGE_MAX_BYTES, locale) })}
-                  </p>
+                  {files?.length ? (
+                    <p className="agc-hint" aria-live="polite">
+                      {t("pk.picked", { n: picked.length, max: PACKAGE_MAX_FILES, size: formatBytes(bytes, locale), maxSize: formatBytes(PACKAGE_MAX_BYTES, locale) })}
+                    </p>
+                  ) : null}
                   {selProblem && selProblem !== "empty" ? <p className="agc-alert" role="alert">{t(`pk.problem.${selProblem}`)}</p> : null}
+                  {tried && selProblem === "empty" ? <p className="agc-hint is-err" role="alert">{t("pk.problem.empty")}</p> : null}
                 </div>
-                <div className="agc-field">
-                  <label className="agc-lbl" htmlFor="agc-pk-title">{t("pk.name")}</label>
-                  <input id="agc-pk-title" className="agc-in" maxLength={200} value={title} placeholder={t("pk.namePh")} onChange={(e) => setTitle(e.target.value)} />
-                </div>
-                <div className="agc-acts">
-                  <button className="btn btn--pri" type="submit" disabled={busy || !!selProblem || !title.trim()}>{t("pk.create")}</button>
-                  <p className="agc-hint">{t("pk.createHint")}</p>
-                </div>
+                {files?.length ? (
+                  <>
+                    <div className="agc-field">
+                      <label className="agc-lbl" htmlFor="agc-pk-title">{t("pk.name")}</label>
+                      <input id="agc-pk-title" className="agc-in" maxLength={200} value={title} disabled={busy} placeholder={t("pk.namePh")} aria-invalid={tried && !title.trim()} onChange={(e) => setTitle(e.target.value)} />
+                      {tried && !title.trim() ? <p className="agc-hint is-err" role="alert">{t("pk.problem.title")}</p> : null}
+                    </div>
+                    <div className="agc-acts">
+                      <button className="btn btn--pri" type="submit" disabled={busy}>{busy ? t("sending") : t("pk.create")}</button>
+                      <p className="agc-hint">{t("pk.createHint")}</p>
+                    </div>
+                  </>
+                ) : null}
               </form>
 
               <div className="agc-field">
                 <span className="agc-lbl">{t("pk.list")}</span>
                 {packages === undefined ? (
-                  <p className="agc-hint" role="status">{t("loading")}</p>
+                  pkgsFailed ? <ErrorState compact title={t("pk.listFailed")} onRetry={() => loadPackages(order)} /> : <Skeleton rows={2} height={72} label={t("loading")} />
                 ) : packages.length ? (
                   <ul className="agc-list">
                     {packages.map((p) => (
@@ -218,10 +258,10 @@ export default function PackagesPanel() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="agc-hint">{t("pk.empty")}</p>
+                  <EmptyState size="sm" icon={<IconPackage />} title={t("pk.empty")} />
                 )}
                 {packages && packages.length < pkgTotal ? (
-                  <button type="button" className="btn btn--line btn--sm agc-more" onClick={() => void loadFor(order, -1, packages.length)}>{t("more")}</button>
+                  <button type="button" className="btn btn--line btn--sm agc-more" disabled={more === "packages"} onClick={() => { setMore("packages"); void loadPackages(order, packages.length).finally(() => setMore("")); }}>{more === "packages" ? t("loading") : t("more")}</button>
                 ) : null}
               </div>
             </>
@@ -245,12 +285,13 @@ function PackageRow({
   onChange: (p: DocumentPackage) => void;
   statusPill: (s: string) => React.ReactNode;
 }) {
-  const { t, failure } = useAgentText();
+  const { t, failure, status: statusText } = useAgentText();
   const locale = useLocale();
   const [detail, setDetail] = useState<DocumentPackage | null>(null);
   const [approval, setApproval] = useState<AgentApproval | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [misses, setMisses] = useState(0);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -273,7 +314,9 @@ function PackageRow({
         if (alive.current) setApproval(a);
       } else setApproval(null);
     } catch (e) {
-      if (alive.current) setErr(failure(e));
+      if (!alive.current) return;
+      setErr(failure(e));
+      setMisses((n) => n + 1);
     }
   }, [pkg.id, onChange, failure]);
 
@@ -285,9 +328,12 @@ function PackageRow({
   // `building` is transient: look again until it settles.
   useEffect(() => {
     if (state !== "building") return;
-    const timer = setTimeout(() => void refresh(), 3000);
+    const timer = setTimeout(() => {
+      setErr("");
+      void refresh();
+    }, misses ? 10_000 : 3000);
     return () => clearTimeout(timer);
-  }, [state, refresh]);
+  }, [state, refresh, misses, detail]);
 
   // The documents shown for approval come from the approval itself — the
   // same object whose payload_hash is sent back.
@@ -363,13 +409,13 @@ function PackageRow({
             <div className="agc-doc" key={d.fileId || d.archiveName}>
               <b>{d.name || d.archiveName}</b>
               <small>{[d.archiveName && d.archiveName !== d.name ? t("pk.archiveName", { name: d.archiveName }) : "", d.size ? formatBytes(d.size, locale) : ""].filter(Boolean).join(" · ")}</small>
-              {d.sha256 ? <small className="agc-hash">SHA-256: {d.sha256}</small> : null}
+              {d.sha256 ? <small className="agc-hash">{t("pk.fileHash")}: {d.sha256}</small> : null}
             </div>
           ))}
           {cur.manifestHash ? <small className="agc-hash">{t("pk.manifestHash")}: {cur.manifestHash}</small> : null}
           {approval && !matches ? <p className="agc-alert" role="alert">{t("codes.package_manifest_changed")}</p> : null}
           {pendingApproval && approval?.expiresAt ? <p className="agc-hint">{t("pk.approvalUntil", { date: shortDateTime(approval.expiresAt, locale) })}</p> : null}
-          {state === "draft" && approval && approval.status !== "pending" ? <p className="agc-hint">{t("pk.approvalState", { state: t.has(`status.${approval.status}`) ? t(`status.${approval.status}`) : approval.status })}</p> : null}
+          {state === "draft" && approval && approval.status !== "pending" ? <p className="agc-alert" role="alert">{t("pk.approvalGone", { state: statusText(approval.status) })}</p> : null}
           <p className="agc-note">{t("pk.legal")}</p>
         </div>
       ) : null}
