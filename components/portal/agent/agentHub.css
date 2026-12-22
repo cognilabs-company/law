@@ -73,6 +73,8 @@
 .agh__row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
 .agh__row > span{font-size:.88rem;font-weight:600;color:var(--lx-ink)}
 .agh__row--col{display:grid;justify-content:stretch;gap:6px}
+/* two cards side by side: the shorter one keeps its content at the top */
+.agh .lxp-main{align-content:start}
 .agh__pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
 .agh__pair > span{color:var(--lx-gray)}
 
@@ -92,15 +94,17 @@
 .agh__bul{margin:0;padding-left:18px;display:grid;gap:4px}
 .agh__bul li{font-size:.84rem;line-height:1.45;color:var(--lx-ink);overflow-wrap:anywhere}
 
-@media (max-width:900px){
+@media (max-width:900px),(pointer:coarse),(max-height:520px){
   .agh__open{display:inline-flex;align-items:center;min-height:40px;margin-bottom:-8px;padding-right:16px}
   .agv__acts .btn,.agh__self,.agh .ialert .btn{min-height:42px}
   .agh .seg,.agh-tabs [role="tab"]{min-height:40px}
   .agh__kload{height:84px}
 }
-@media (max-width:339px){
+@media (max-width:339px),(min-width:901px) and (max-width:1100px){
   .agh__pair .mpick__btn{padding-inline:10px}
   .agh__pair .mpick__btn > svg{display:none}
+}
+@media (max-width:339px){
   .agh .lxs-kpis{grid-template-columns:1fr}
 }
 @media (max-width:560px){

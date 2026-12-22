@@ -65,7 +65,13 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
     };
     place();
     const iv = window.setInterval(place, 250);
-    return () => window.clearInterval(iv);
+    // Turning the phone moves the place off the screen: bring it back.
+    const turned = () => findTarget(target, true, false)?.scrollIntoView({ block: "center" });
+    window.addEventListener("resize", turned);
+    return () => {
+      window.clearInterval(iv);
+      window.removeEventListener("resize", turned);
+    };
   }, [found, target, key]);
 
   useEffect(() => {

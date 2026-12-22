@@ -37,7 +37,7 @@
 .agap__row.is-focus[data-risk="high"]{box-shadow:inset 3px 0 0 var(--dk-bd-warn, #f3c24f),inset 0 0 0 2px var(--dk-acc, var(--b600))}
 .agap__look{margin:0;font-size:.84rem;font-weight:600;color:var(--dk-txt-warn, #8a5300);overflow-wrap:anywhere}
 @media (max-width:420px){.agap{padding:14px}.agap__acts .btn{flex:1 1 auto;padding-inline:10px;justify-content:center}}
-@media (max-width:900px){
+@media (max-width:900px),(pointer:coarse),(max-height:520px){
   .agap__acts .btn{min-height:42px}
   .agap__more,.agap__all,.agap__link{min-height:40px}
   .agap__link{margin-block:-8px;padding-right:16px}

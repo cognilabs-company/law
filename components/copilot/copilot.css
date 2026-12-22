@@ -1792,9 +1792,13 @@ a.cpl-lg__head:focus-visible {
   font-weight: 700;
   cursor: pointer;
 }
-@media (max-width: 900px) {
-  .cpl-lg__more {
+@media (max-width: 900px), (pointer: coarse), (max-height: 520px) {
+  .cpl-lg__more,
+  .cpl-fb button {
     min-height: 40px;
+  }
+  a.cpl-lg__head {
+    padding-block: 9px;
   }
 }
 .cpl-lg__ex.is-short {

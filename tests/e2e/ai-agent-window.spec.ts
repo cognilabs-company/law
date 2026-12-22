@@ -321,3 +321,29 @@ test("15. in the desktop view the agent button sits above the taskbar and opens 
   const bar = (await page.locator(".wd-bar").boundingBox())!;
   expect(win.y + win.height).toBeLessThanOrEqual(bar.y);
 });
+
+test("16. turning the phone keeps the place a tour points at on the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/uz/portal/advocate", () => ({
+    run_id: "run-turn",
+    status: "completed",
+    reply: "Ko'rsataman.",
+    ui_mode: "screen",
+    ui_status: "ok",
+    ui_actions: [],
+    ui_render: {
+      web: [{ id: "a1", action_id: "a1", type: "show_steps", steps: [{ screen: "tasks", target: "advocate.tasks.add", text: { uz: "Shu tugmadan boshlanadi." } }] }],
+      mobile: [],
+    },
+    cards: [],
+    suggestions: [],
+  }));
+  await ask(page, "Vazifa yaratishni ko'rsat");
+  await expect(page.locator(".gring")).toBeVisible();
+  const add = page.locator('[data-ai-id="advocate.tasks.add"]');
+  await expect(add).toBeInViewport({ ratio: 0.9 });
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect(add).toBeInViewport({ ratio: 0.9 });
+  await page.waitForTimeout(600);
+  await expect(add).toBeInViewport({ ratio: 0.9 });
+});

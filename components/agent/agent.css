@@ -89,6 +89,8 @@ body[data-guide="on"] .agt-launch{display:none!important}
   .agt.ains{inset:auto 0 0 0;height:min(78dvh,680px);border-radius:22px 22px 0 0;box-shadow:0 -18px 48px -20px rgba(11,31,69,.45),0 0 0 1px var(--dk-bd-neutral, rgba(11,31,69,.08));animation-name:agtSheet}
   .agt .ains__h{padding-top:14px}
   .agt__f textarea{font-size:16px}
+}
+@media (max-width:900px),(pointer:coarse),(max-height:520px){
   .agt .ains__icon{width:42px;height:42px}
   .agt .ains__h{gap:8px}
   .agt-card__open{min-width:40px;min-height:40px;padding:6px 10px 6px 13px;justify-content:center}
@@ -166,7 +168,7 @@ body[data-guide="on"] .agt-launch{display:none!important}
 .agt-chip button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .agt-chip button svg{width:13px;height:13px}
 /* a finger needs more than the mark: the whole right end takes the tap */
-@media (max-width:900px),(pointer:coarse){
+@media (max-width:900px),(pointer:coarse),(max-height:520px){
   .agt-chip{min-height:40px;padding:0 0 0 13px}
   .agt-chip>span{padding-block:6px}
   .agt-chip button{width:40px;height:40px}

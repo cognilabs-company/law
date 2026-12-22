@@ -4,5 +4,5 @@
 .stepup__l{font-weight:600;font-size:.88rem}
 .stepup__again{justify-self:start;border:0;background:none;padding:2px 0;color:var(--dk-acc, var(--b600));font-weight:600;font-size:.86rem;cursor:pointer}
 .stepup__again:disabled{opacity:.55;cursor:default}
-@media (max-width:900px){.stepup__again{min-height:40px}.stepup__acts .btn{min-height:42px}}
 .stepup__acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;width:100%}
+@media (max-width:900px),(pointer:coarse),(max-height:520px){.stepup__again{min-height:40px}.stepup__acts .btn{min-height:42px}}
