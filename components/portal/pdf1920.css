@@ -107,10 +107,10 @@
 /* ── AI workspace (K4) ───────────────────────────────────────────────── */
 .lxp-aiw{grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:22px}
 .lxp-aiw .aiw__ico{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
-.lxp-aiw .aiw__tool{background:var(--lx-chip);border-color:transparent;border-radius:14px;color:var(--lx-ink)}
+.lxp-aiw .aiw__tool{grid-template-rows:auto 1fr;background:var(--lx-chip);border-color:transparent;border-radius:14px;color:var(--lx-ink)}
 .lxp-aiw .aiw__tool:hover:not(:disabled){border-color:#8b5cf6;background:var(--lx-card)}
 .lxp-aiw .aiw__tico{background:var(--lx-card);color:#7c3aed}
-.lxp-aiw .aiw__tool small{color:var(--lx-gray)}
+.lxp-aiw .aiw__tool small{display:block;-webkit-line-clamp:none;overflow:visible;overflow-wrap:break-word;color:var(--lx-gray)}
 .lxp-aiw .aiw__ta{background:var(--lx-chip);border:1px solid var(--lx-line);border-radius:14px;color:var(--lx-ink)}
 .lxp-aiw .aiw__run{border-color:var(--lx-line);color:var(--lx-ink)}
 .lxp-aiw .aiw__h3,.lxp-aiw .aiw__count{color:var(--lx-gray)}

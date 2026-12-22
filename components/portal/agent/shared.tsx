@@ -7,7 +7,7 @@ import { listMarketplaceOrdersPage, type MarketOrder } from "@/lib/services/mark
 import { toneOfStatus, wouldCycle, type Tone } from "@/lib/agentControls/rules";
 import type { Dependencies, ExecutionPolicy } from "@/lib/services/agentWorkflows";
 import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
-import { IconCheck, IconSearch } from "@/components/icons";
+import { IconSearch } from "@/components/icons";
 
 // Shared bits of the advocate agent controls: the status pill, error codes
 // in words, the lawyer's own orders, the order picker, the order-of-work
@@ -198,7 +198,7 @@ export function OrderPicker({ label, max, value, onToggle, disabled, error }: {
               const on = value.includes(o.id);
               return (
                 <button type="button" className="agc-pick agc-pick--row" key={o.id} aria-pressed={on} disabled={value.length >= max && !on} onClick={() => onToggle(o.id)}>
-                  <i className="agc-pick__box" aria-hidden="true">{on ? <IconCheck /> : null}</i>
+                  <i className="agc-pick__box" aria-hidden="true" />
                   <OrderChip code={labelOf(o.id).code} title={o.serviceTitle} />
                 </button>
               );
