@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import CheckBox from "@/components/CheckBox";
 import TimePicker from "@/components/TimePicker";
 import Segmented from "@/components/ui/Segmented";
+import InlineAlert from "@/components/ui/InlineAlert";
 import { notify } from "@/lib/toast";
 import { fmtUzs } from "@/lib/money";
 import { fmtDateTime, fmtDuration, fmtNum } from "@/lib/date";
@@ -34,42 +35,95 @@ import {
 } from "@/lib/services/lawyerAgent";
 import "./agentHub.css";
 
+// One card's data: undefined while it loads, null when the server keeps that
+// part switched off. A failed read is told apart, so the card can offer a retry.
+function useCard<T>(load: (signal: AbortSignal) => Promise<T | null>, scope: string) {
+  const [data, setData] = useState<T | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const ac = useRef<AbortController | null>(null);
+  const run = useCallback(() => {
+    ac.current?.abort();
+    const c = new AbortController();
+    ac.current = c;
+    load(c.signal).then(
+      (v) => {
+        if (c.signal.aborted) return;
+        setData(v);
+        setFailed(false);
+      },
+      (e) => {
+        if (isAborted(e) || c.signal.aborted) return;
+        logApiError(scope, e);
+        setFailed(true);
+      },
+    );
+  }, [load, scope]);
+  useEffect(() => {
+    run();
+    return () => ac.current?.abort();
+  }, [run]);
+  const retry = () => {
+    setFailed(false);
+    run();
+  };
+  return { data, setData, failed, retry };
+}
+
+function CardLoading({ main = false, h = 180 }: { main?: boolean; h?: number }) {
+  return (
+    <div className={`lx-card ${main ? "lxp-main" : "lxp-rail"} agh__load`} aria-hidden="true">
+      <span className="skel__r" style={{ height: 22, width: "55%" }} />
+      <span className="skel__r" style={{ height: h }} />
+    </div>
+  );
+}
+
+function CardFailed({ title, onRetry, aiId, main = false }: { title: string; onRetry: () => void; aiId: string; main?: boolean }) {
+  const t = useTranslations("agentHub");
+  return (
+    <section className={`lx-card ${main ? "lxp-main" : "lxp-rail"}`}>
+      <h2 className="agh__ft">{title}</h2>
+      <InlineAlert tone="error" compact action={{ label: t("retry"), onClick: onRetry, aiId: `${aiId}.retry` }} aiId={`${aiId}.error`}>
+        {t("loadFailed")}
+      </InlineAlert>
+    </section>
+  );
+}
+
 // The lawyer agent's own tab on the AI page (FINAL contract 2026-12-07):
 // talk to the agent, today's briefing and its settings, money waiting for
 // clients and the rating block, rating advice, the agent's calls and the
 // training-data consent. Each card hides itself while its server flag is off.
-export default function AgentHub({ role, analytics }: { role: "advocate" | "lawyer"; analytics: AgentAnalytics }) {
+export default function AgentHub({ role, analytics, analyticsFailed = false, onRetry }: { role: "advocate" | "lawyer"; analytics: AgentAnalytics | null; analyticsFailed?: boolean; onRetry: () => void }) {
   const t = useTranslations("agentHub");
   const locale = useLocale();
-  const [voice, setVoice] = useState<VoiceInfo | null>(null);
-  const [settings, setSettings] = useState<BriefingSettings | null>(null);
-  const [briefing, setBriefing] = useState<Briefing | null>(null);
-  const [calls, setCalls] = useState<AgentCall[] | null>(null);
-  const [advice, setAdvice] = useState<RatingAdvice | null>(null);
-  const [consent, setConsent] = useState<TrainingConsent | null>(null);
-
-  useEffect(() => {
-    const ac = new AbortController();
-    const soft = <T,>(p: Promise<T>, set: (v: T) => void, scope: string) =>
-      p.then(set, (e) => {
-        if (!isAborted(e)) logApiError(scope, e);
-      });
-    soft(getVoiceInfo(ac.signal), setVoice, "agent voice info");
-    soft(getBriefingSettings(ac.signal), setSettings, "agent settings");
-    soft(getTodayBriefing(ac.signal), setBriefing, "agent briefing");
-    soft(listAgentCalls(ac.signal), setCalls, "agent calls");
-    soft(getRatingAdvice(ac.signal), setAdvice, "agent rating advice");
-    soft(getTrainingConsent(ac.signal), setConsent, "agent training consent");
-    return () => ac.abort();
-  }, []);
+  const voice = useCard<VoiceInfo>(getVoiceInfo, "agent voice info");
+  const settings = useCard<BriefingSettings>(getBriefingSettings, "agent settings");
+  const briefing = useCard<Briefing>(getTodayBriefing, "agent briefing");
+  const calls = useCard<AgentCall[]>(listAgentCalls, "agent calls");
+  const advice = useCard<RatingAdvice>(getRatingAdvice, "agent rating advice");
+  const consent = useCard<TrainingConsent>(getTrainingConsent, "agent training consent");
 
   const a = analytics;
-  const r = a.rating;
+  const r = a?.rating ?? null;
   const num = (v: number | null, d = 0) => (v === null ? "—" : fmtNum(v, locale, d));
   const defaultLang: VoiceLang = locale === "ru" ? "ru" : "uz";
 
   return (
     <div className="lxp agh" data-ai-id="agent.hub">
+      {!a && analyticsFailed ? (
+        <InlineAlert tone="error" action={{ label: t("retry"), onClick: onRetry, aiId: "agent.analytics.retry" }} aiId="agent.analytics.error">
+          {t("kpiFailed")}
+        </InlineAlert>
+      ) : null}
+      {!a && !analyticsFailed ? (
+        <div className="lxs-kpis lxp-kpis" aria-hidden="true">
+          {[0, 1, 2, 3].map((n) => (
+            <span key={n} className="skel__r agh__kload" />
+          ))}
+        </div>
+      ) : null}
+      {a ? (
       <div className="lxs-kpis lxp-kpis" data-ai-id="agent.analytics">
         <div className="lxs-kpi is-static lxs-kpi--pri">
           <span className="lxs-kpi__top">
@@ -114,14 +168,23 @@ export default function AgentHub({ role, analytics }: { role: "advocate" | "lawy
           <span className="lxs-kpi__note">{a.overdueTasks ? t("kpi.overdue", { n: a.overdueTasks }) : t("kpi.tasks", { n: a.openTasks ?? 0 })}</span>
         </div>
       </div>
+      ) : null}
 
       <div className="lxs-grid lxp-grid">
         <div className="lxs-col">
-          {voice ? <AgentVoice info={voice} role={role} defaultLang={defaultLang} /> : null}
-          {advice && advice.tips.length ? <AdviceCard advice={advice} /> : null}
-          {advice && advice.status === "profile_missing" ? (
+          {voice.data ? <AgentVoice info={voice.data} role={role} defaultLang={defaultLang} /> : voice.failed ? <CardFailed main title={t("voice.title")} onRetry={voice.retry} aiId="agent.voice" /> : voice.data === undefined ? <CardLoading main h={96} /> : null}
+          {advice.data?.tips.length ? <AdviceCard advice={advice.data} /> : advice.failed ? <CardFailed main title={t("advice.title")} onRetry={advice.retry} aiId="agent.rating-advice" /> : advice.data === undefined ? <CardLoading main /> : null}
+          {advice.data?.status === "profile_missing" ? (
             <section className="lx-card lxp-main">
-              <p className="lxs-muted">{t("advice.profileMissing")}</p>
+              <header className="lxs-h">
+                <span className="lxs-h__ic" aria-hidden="true">
+                  <IconLightbulb />
+                </span>
+                <div className="lxs-h__t">
+                  <h2>{t("advice.title")}</h2>
+                  <small>{t("advice.profileMissing")}</small>
+                </div>
+              </header>
               <Link className="btn btn--line btn--sm agh__self" href={`/portal/${role}/profile`}>
                 {t("advice.fillProfile")}
               </Link>
@@ -129,9 +192,9 @@ export default function AgentHub({ role, analytics }: { role: "advocate" | "lawy
           ) : null}
         </div>
         <div className="lxs-col">
-          {settings ? <BriefingCard settings={settings} briefing={briefing} onSettings={setSettings} onBriefing={setBriefing} /> : null}
-          {calls ? <CallsCard calls={calls} role={role} /> : null}
-          {consent ? <ConsentCard consent={consent} onChange={setConsent} /> : null}
+          {settings.data ? <BriefingCard settings={settings.data} briefing={briefing.data ?? null} onSettings={settings.setData} onBriefing={briefing.setData} /> : settings.failed ? <CardFailed title={t("briefing.title")} onRetry={() => { settings.retry(); briefing.retry(); }} aiId="agent.settings" /> : settings.data === undefined ? <CardLoading h={220} /> : null}
+          {calls.data ? <CallsCard calls={calls.data} role={role} /> : calls.failed ? <CardFailed title={t("calls.title")} onRetry={calls.retry} aiId="agent.calls" /> : calls.data === undefined ? <CardLoading /> : null}
+          {consent.data ? <ConsentCard consent={consent.data} onChange={consent.setData} /> : consent.failed ? <CardFailed title={t("consent.title")} onRetry={consent.retry} aiId="agent.training-consent" /> : consent.data === undefined ? <CardLoading h={120} /> : null}
         </div>
       </div>
     </div>
@@ -187,6 +250,8 @@ function AdviceCard({ advice }: { advice: RatingAdvice }) {
 function BriefingCard({ settings, briefing, onSettings, onBriefing }: { settings: BriefingSettings; briefing: Briefing | null; onSettings: (s: BriefingSettings) => void; onBriefing: (b: Briefing | null) => void }) {
   const t = useTranslations("agentHub");
   const [busy, setBusy] = useState(false);
+  // A counter this page has no words for is left out rather than shown raw.
+  const counts = (briefing?.counts ?? []).filter((c) => t.has(`briefing.count.${c.key}`));
   async function save(p: BriefingPatch) {
     if (busy) return;
     setBusy(true);
@@ -215,12 +280,12 @@ function BriefingCard({ settings, briefing, onSettings, onBriefing }: { settings
       </header>
       {settings.briefingOn && briefing ? (
         <div className="agh__today" data-ai-id="agent.briefing">
-          {briefing.counts.length ? (
+          {counts.length ? (
             <ul className="agh__counts">
-              {briefing.counts.map((c) => (
+              {counts.map((c) => (
                 <li key={c.key}>
                   <b className="sx-num">{c.n}</b>
-                  <span>{t.has(`briefing.count.${c.key}`) ? t(`briefing.count.${c.key}`) : c.key.replace(/_/g, " ")}</span>
+                  <span>{t(`briefing.count.${c.key}`)}</span>
                 </li>
               ))}
             </ul>
@@ -306,7 +371,7 @@ function CallsCard({ calls, role }: { calls: AgentCall[]; role: "advocate" | "la
                 </small>
                 {c.summary ? <p>{c.summary}</p> : null}
               </div>
-              <span className={`agh__cst agh__cst--${statusTone(c.status)}`}>{t.has(`calls.status.${c.status}`) ? t(`calls.status.${c.status}`) : c.status || "—"}</span>
+              <span className={`agh__cst agh__cst--${statusTone(c.status)}`}>{t.has(`calls.status.${c.status}`) ? t(`calls.status.${c.status}`) : t("calls.status.other")}</span>
               {c.orderId ? (
                 <Link className="agh__open" href={`/portal/${role}/marketplace-orders/${encodeURIComponent(c.orderId)}`}>
                   {t("calls.order")}

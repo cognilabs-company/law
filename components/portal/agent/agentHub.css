@@ -2,10 +2,14 @@
    dashboard parts only — KPI tiles, white cards with an icon header and a
    right column (seller1920.css, pdf1920.css), --lx-* tokens for light and dark. */
 
-.agh-tabs{margin:0 0 18px}
+.tabs.agh-tabs{margin:0}
 .agh{min-width:0}
 .agh .lxs-kpi__v small{white-space:nowrap}
 .agh__self{justify-self:start}
+.agh__load{display:grid;gap:14px;align-content:start}
+.agh__load .skel__r{display:block}
+.agh__kload{display:block;height:128px;border-radius:20px}
+.agh__ft{margin:0 0 10px;font-size:1.05rem;color:var(--lx-ink)}
 .agh__hint{display:block;margin:0;color:var(--lx-gray);font-size:.8rem;line-height:1.45;overflow-wrap:anywhere}
 
 /* voice */
@@ -46,10 +50,10 @@
 .agh__tip--risk{border-color:#F3D27A;background:rgba(243,210,122,.08)}
 .agh__tiph{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;min-width:0}
 .agh__tiph svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--lx-blue)}
-.agh__tip--risk .agh__tiph svg{color:#B7791F}
+.agh__tip--risk .agh__tiph svg{color:var(--dk-txt-warn,#B7791F)}
 .agh__tiph b{flex:1 1 160px;min-width:0;font-size:.95rem;color:var(--lx-ink);overflow-wrap:anywhere}
-.agh__delta{flex:none;padding:2px 9px;border-radius:999px;background:#E7F8F0;color:#0B7A4B;font-size:.78rem;font-weight:700;white-space:nowrap}
-.agh__delta.is-down{background:#FDECEC;color:#B42318}
+.agh__delta{flex:none;padding:2px 9px;border-radius:999px;background:var(--dk-tint-ok,#E7F8F0);color:var(--dk-txt-ok,#0B7A4B);font-size:.78rem;font-weight:700;white-space:nowrap}
+.agh__delta.is-down{background:var(--dk-tint-err,#FDECEC);color:var(--dk-txt-err,#B42318)}
 .agh__tip p{margin:0;font-size:.88rem;line-height:1.45;color:var(--lx-ink);overflow-wrap:anywhere}
 .agh__tip p.agh__why{color:var(--lx-gray)}
 .agh__lbl{font-weight:700}
@@ -80,23 +84,29 @@
 .agh__calls small{font-size:.78rem;color:var(--lx-gray)}
 .agh__calls p{margin:2px 0 0;font-size:.84rem;color:var(--lx-ink);line-height:1.4;overflow-wrap:anywhere}
 .agh__cst{padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;white-space:nowrap;background:var(--lx-chip);color:var(--lx-gray)}
-.agh__cst--ok{background:#E7F8F0;color:#0B7A4B}
-.agh__cst--bad{background:#FDECEC;color:#B42318}
+.agh__cst--ok{background:var(--dk-tint-ok,#E7F8F0);color:var(--dk-txt-ok,#0B7A4B)}
+.agh__cst--bad{background:var(--dk-tint-err,#FDECEC);color:var(--dk-txt-err,#B42318)}
 .agh__open{grid-column:1 / -1;justify-self:start;font-size:.84rem;font-weight:700;color:var(--lx-blue)}
 
 /* consent */
 .agh__bul{margin:0;padding-left:18px;display:grid;gap:4px}
 .agh__bul li{font-size:.84rem;line-height:1.45;color:var(--lx-ink);overflow-wrap:anywhere}
 
-@media (max-width:430px){
+@media (max-width:900px){
+  .agh__open{display:inline-flex;align-items:center;min-height:40px;margin-bottom:-8px;padding-right:16px}
+  .agv__acts .btn,.agh__self,.agh .ialert .btn{min-height:42px}
+  .agh .seg,.agh-tabs [role="tab"]{min-height:40px}
+  .agh__kload{height:84px}
+}
+@media (max-width:339px){
+  .agh__pair .mpick__btn{padding-inline:10px}
+  .agh__pair .mpick__btn > svg{display:none}
   .agh .lxs-kpis{grid-template-columns:1fr}
-  .agh__pair{grid-template-columns:1fr}
-  .agh__pair > span{display:none}
 }
 @media (max-width:560px){
   .agv__stage{padding:12px;gap:12px}
   .agv__orb{width:56px;height:56px}
   .agv__acts{width:100%}
-  .agv__acts .btn{flex:1 1 0;justify-content:center}
+  .agv__acts .btn{flex:1 1 auto;justify-content:center}
   .agv__line{max-width:94%}
 }

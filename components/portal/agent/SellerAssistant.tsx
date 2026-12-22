@@ -11,6 +11,7 @@ import { IconSparkle, IconMic } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { isAborted, logApiError } from "@/lib/http";
 import { watchAgentCalls } from "@/lib/agentBus";
+import { useAgentOn } from "@/lib/agent/store";
 import { getAgentAnalytics, type AgentAnalytics } from "@/lib/services/lawyerAgent";
 import AgentHub from "./AgentHub";
 
@@ -27,18 +28,33 @@ export default function SellerAssistant({ role }: { role: "advocate" | "lawyer" 
   const { session } = useAuth();
   const me = session?.id ?? "";
   const [analytics, setAnalytics] = useState<AgentAnalytics | null>(null);
+  const [load, setLoad] = useState<"loading" | "ready" | "off" | "failed">("loading");
+  const [attempt, setAttempt] = useState(0);
+  const agentOn = useAgentOn();
   const [seenAgent, setSeenAgent] = useState(false);
 
   useEffect(() => {
     if (!me) return;
     const ac = new AbortController();
-    getAgentAnalytics(ac.signal).then(setAnalytics, (e) => {
-      if (!isAborted(e)) logApiError("agent analytics", e);
-    });
+    getAgentAnalytics(ac.signal).then(
+      (a) => {
+        setAnalytics(a);
+        setLoad(a ? "ready" : "off");
+      },
+      (e) => {
+        if (isAborted(e)) return;
+        logApiError("agent analytics", e);
+        setLoad("failed");
+      },
+    );
     return () => ac.abort();
-  }, [me]);
+  }, [me, attempt]);
 
-  const tab: Tab = sp.get("tab") === "agent" && analytics ? "agent" : "assistant";
+  // A link to the agent's tab (its answered call, a notification) opens it
+  // at once, also while the figures load or when they cannot be read.
+  const wants = sp.get("tab") === "agent";
+  const show = load === "ready" || (load === "failed" && (agentOn || wants)) || (load === "loading" && wants);
+  const tab: Tab = wants && show ? "agent" : "assistant";
   // The voice card stays mounted after the first visit, so a conversation
   // goes on while the lawyer looks at the case assistant.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -46,18 +62,18 @@ export default function SellerAssistant({ role }: { role: "advocate" | "lawyer" 
 
   // An agent call answered on this page while the other tab is open.
   useEffect(() => {
-    if (!analytics) return;
+    if (load === "off") return;
     return watchAgentCalls(() => {
       router.replace(`${pathname}?tab=agent`, { scroll: false });
     });
-  }, [analytics, pathname, router]);
+  }, [load, pathname, router]);
 
   const pick = (k: Tab) => router.replace(k === "agent" ? `${pathname}?tab=agent` : pathname, { scroll: false });
 
   return (
     <>
-      <AgentApprovals role={role} />
-      {analytics ? (
+      <AgentApprovals role={role} agentOn={agentOn || load === "ready"} />
+      {show ? (
         <Tabs<Tab>
           items={[
             { key: "assistant", label: t("tabs.assistant"), icon: <IconSparkle /> },
@@ -73,9 +89,17 @@ export default function SellerAssistant({ role }: { role: "advocate" | "lawyer" 
       <div hidden={tab !== "assistant"}>
         <AiAssistant />
       </div>
-      {analytics && (seenAgent || tab === "agent") ? (
+      {show && (seenAgent || tab === "agent") ? (
         <div hidden={tab !== "agent"}>
-          <AgentHub role={role} analytics={analytics} />
+          <AgentHub
+            role={role}
+            analytics={analytics}
+            analyticsFailed={load === "failed"}
+            onRetry={() => {
+              setLoad("loading");
+              setAttempt((n) => n + 1);
+            }}
+          />
         </div>
       ) : null}
     </>

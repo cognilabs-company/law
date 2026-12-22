@@ -308,3 +308,25 @@ test("client update stays hidden while its flag is off", async ({ page }) => {
   await expect.poll(() => mock.count("GET", /^\/agent\/client-updates\/options$/)).toBeGreaterThan(0);
   await expect(page.locator('[data-ai-id$=".client-update"]')).toHaveCount(0);
 });
+
+test("the agent tab opens from its link when the figures cannot be read, and each failed card can be retried", async ({ page }) => {
+  let down = true;
+  const { ANALYTICS } = await import("./lawyer-agent-data");
+  await open(page, "/uz/portal/advocate/assistant?tab=agent", {
+    "/agent/analytics": () => (down ? { status: 500, json: { detail: "x" } } : ANALYTICS),
+    "/agent/outreach/calls": () => (down ? { status: 500, json: { detail: "x" } } : { items: [] }),
+  });
+  await expect(page.locator('[data-ai-id="agent.analytics.error"]')).toBeVisible();
+  // Talking to the agent does not depend on the figures.
+  await expect(page.locator('[data-ai-id="agent.voice.start"]')).toBeVisible();
+  down = false;
+  await page.locator('[data-ai-id="agent.calls.retry"]').click();
+  await expect(page.locator('[data-ai-id="agent.calls"]')).toContainText("Hali qo'ng'iroq bo'lmagan.");
+  await page.locator('[data-ai-id="agent.analytics.retry"]').click();
+  await expect(page.locator('[data-ai-id="agent.analytics"]')).toBeVisible();
+});
+
+test("a link to an approval that is no longer waiting says so", async ({ page }) => {
+  await open(page, "/uz/portal/advocate/assistant?approval=gone-1");
+  await expect(page.locator('[data-ai-id="agent.approvals.gone"]')).toContainText("Bu so'rov endi kutilmayapti");
+});

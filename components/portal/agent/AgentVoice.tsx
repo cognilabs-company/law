@@ -93,7 +93,7 @@ export default function AgentVoice({ info, role, defaultLang }: { info: VoiceInf
         </button>
         <div className="agv__st">
           <b aria-live="polite">{t(`status.${status}`)}</b>
-          <span>{live ? t("hintLive") : t("hintIdle")}</span>
+          <span>{live ? t(status === "connecting" || status === "reconnecting" ? "hintWait" : "hintLive") : status === "failed" || status === "ended" ? t("hintAgain") : t("hintIdle")}</span>
         </div>
         {live ? (
           <div className="agv__acts">
