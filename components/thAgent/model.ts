@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { http, ApiError, isOffline } from "@/lib/http";
 import { fmtNum } from "@/lib/date";
 
@@ -25,7 +25,16 @@ export type Profile = {
   telegram_available: boolean;
 };
 
-export type Note = { id: string; text: string; source: string; updated_at: string; revision: number };
+export type Note = {
+  id: string;
+  text: string;
+  source: string;
+  updated_at: string;
+  revision: number;
+  order_id?: string | null;
+  order_title?: string;
+  share_with_client_orders?: boolean;
+};
 
 export type CaseCard = {
   status: string;
@@ -40,6 +49,7 @@ export type CaseCard = {
   tasks: unknown;
   missing: unknown;
   advice: unknown;
+  related_notes?: Note[];
 };
 
 export type Decision = {
@@ -52,6 +62,7 @@ export type Decision = {
   expires_at: string;
   client_message?: { body_text: string; client_id: string; client_name?: string };
   payload?: unknown;
+  order_id?: string | null;
 };
 
 export const CHANNELS = ["in_app", "push", "telegram", "in_app_call", "phone"] as const;
@@ -69,6 +80,9 @@ export type Schedule = {
   evening_opt_in: boolean;
   evening_time: string;
   evening_channels: string[];
+  // One-off changes, keyed "YYYY-MM-DD:morning" or "YYYY-MM-DD:evening".
+  overrides?: Record<string, string[]>;
+  override_times?: Record<string, string>;
 };
 
 export type Command = { type: string; href?: string; target?: string; text?: string; payload?: { action_ids?: string[] } };
@@ -80,6 +94,7 @@ export type Reply = {
   error_code?: string;
   status?: string;
   suggestions?: string[];
+  approvals?: unknown;
 };
 
 export type AgentTask = { id: string; title: string; due_at?: string; remind_at?: string; status: string };
@@ -120,8 +135,32 @@ export function errKey(e: unknown): ErrKey {
   return isOffline(e) ? "down" : "generic";
 }
 
+// The error sentence, with the server's own waiting time on a 429.
+type ErrText = (key: ErrKey | "busyIn", values?: { s: number }) => string;
+export function errText(te: ErrText, e: unknown): string {
+  const s = e instanceof ApiError && e.status === 429 ? Math.ceil(e.retryAfter ?? 0) : 0;
+  return s > 0 ? te("busyIn", { s }) : te(errKey(e));
+}
+
+// Retry-After: the control stays off until the server's time has passed.
+export function useHold(): [boolean, (e: unknown) => void] {
+  const [held, setHeld] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const hold = useCallback((e: unknown) => {
+    const s = e instanceof ApiError && e.status === 429 ? (e.retryAfter ?? 0) : 0;
+    if (s <= 0) return;
+    clearTimeout(timer.current);
+    setHeld(true);
+    timer.current = setTimeout(() => setHeld(false), Math.min(s, 3600) * 1000);
+  }, []);
+  return [held, hold];
+}
+
 // One GET, keyed by its path: a stale answer for another path is never shown.
-export function useData<T>(path: string | null) {
+// With `keep`, a passing failure (network, 429, 5xx) leaves the last answer on
+// screen beside the error; losing access (401, 403, 404) always removes it.
+export function useData<T>(path: string | null, keep = false) {
   const [state, set] = useState<{ path: string; data?: T; error?: ErrKey; status?: number }>();
   const [count, tick] = useState(0);
   useEffect(() => {
@@ -132,16 +171,21 @@ export function useData<T>(path: string | null) {
         if (!abort.signal.aborted) set({ path, data });
       })
       .catch((e) => {
-        if (!abort.signal.aborted) set({ path, error: errKey(e), status: e instanceof ApiError ? e.status : 0 });
+        if (abort.signal.aborted) return;
+        const error = errKey(e);
+        const status = e instanceof ApiError ? e.status : 0;
+        const gone = error === "auth" || error === "denied" || error === "missing";
+        set((old) => ({ path, error, status, data: keep && !gone && old?.path === path ? old.data : undefined }));
       });
     return () => abort.abort();
-  }, [path, count]);
+  }, [path, count, keep]);
   const mine = !!path && state?.path === path;
+  const reload = useCallback(() => tick((n) => n + 1), []);
   return {
     data: mine ? state.data : undefined,
     error: mine ? state.error : undefined,
     status: mine ? state.status : undefined,
-    reload: () => tick((n) => n + 1),
+    reload,
   };
 }
 
@@ -184,7 +228,7 @@ export function unchangedShare(r: Pick<Report, "edited" | "unchanged">): number 
 
 // The case card's sections arrive as free JSON (a string, a list of strings
 // or of objects). Pull out readable lines; hide anything secret-looking.
-export type Line = { text: string; note?: string; at?: string };
+export type Line = { text: string; note?: string; at?: string; id?: string };
 const TEXT_KEYS = ["title", "text", "label", "name", "summary", "description", "question", "value"];
 const NOTE_KEYS = ["detail", "details", "reason", "note", "status", "severity", "answer"];
 const AT_KEYS = ["due_at", "deadline_at", "date", "at", "due", "deadline"];
@@ -197,7 +241,7 @@ export function linesOf(data: unknown): Line[] {
     const o = data as Record<string, unknown>;
     const pick = (keys: string[]) => keys.map((k) => o[k]).find((v) => typeof v === "string" && v.trim()) as string | undefined;
     const text = pick(TEXT_KEYS);
-    if (text) return [{ text, note: pick(NOTE_KEYS), at: pick(AT_KEYS) }];
+    if (text) return [{ text, note: pick(NOTE_KEYS), at: pick(AT_KEYS), id: typeof o.id === "string" ? o.id : undefined }];
     return Object.entries(o)
       .filter(([k, v]) => !SECRET.test(k) && v != null && v !== "" && typeof v !== "object")
       .map(([k, v]) => ({ text: String(v), note: k.replaceAll("_", " ") }));

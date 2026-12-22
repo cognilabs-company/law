@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { listOrders, type BackendOrder } from "@/lib/services/backend";
@@ -9,8 +9,10 @@ import Tabs, { tabDomId } from "@/components/ui/Tabs";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/portal/DataState";
 import { IconBriefcase, IconCheck, IconLock, IconSparkle } from "@/components/icons";
-import { useData, root, type Profile } from "./model";
-import { Wait } from "./bits";
+import { root, type Profile } from "./model";
+import { Wait, type Aim } from "./bits";
+import { Planner } from "./Planner";
+import { useDesk, type WatchTarget } from "./plan";
 import { Chat } from "./Chat";
 import { CasePanel } from "./CasePanel";
 import { Memory } from "./Memory";
@@ -24,8 +26,10 @@ import "@/components/portal/pdf1920.css";
 import "./thAgent.css";
 
 // The professional's TH AI Agent (contract 2026-12-21): one order picker and
-// seven tabs in the cabinet's dashboard language. Changing the order or the
-// tab asks first when something typed would be lost.
+// seven tabs in the cabinet's dashboard language, with the day and the work
+// alerts above them (contract 2026-12-22). Changing the order or the tab asks
+// first when an unsaved note or setting would be lost; chats stay mounted,
+// so their drafts and a live microphone are never lost by moving around.
 const TABS = ["chat", "case", "memory", "approvals", "schedule", "settings", "tasks"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -43,12 +47,16 @@ export default function AgentPage() {
 
 function Workspace({ token, role }: { token: string; role: string }) {
   const t = useTranslations("thAgent");
-  const q = useData<Profile>(root + "/profile");
+  const q = useDesk<Profile>(root + "/profile");
   const [orders, setOrders] = useState<BackendOrder[]>();
   const [ordersFailed, setOrdersFailed] = useState(false);
   const [order, setOrder] = useState("");
   const [tab, setTab] = useState<Tab>("chat");
+  const [chats, setChats] = useState<string[]>([]);
+  const [aim, setAim] = useState<Aim>();
+  const work = useRef<HTMLDivElement>(null);
   const inbox = useInbox();
+  if (tab === "chat" && !chats.includes(order)) setChats([...chats, order]);
 
   useEffect(() => {
     let alive = true;
@@ -71,9 +79,31 @@ function Workspace({ token, role }: { token: string; role: string }) {
   }, []);
 
   async function openFromInbox(id: string, next: "case" | "approvals") {
-    if ((id === order && next === tab) || !(await leave())) return;
-    setOrder(id);
-    setTab(next);
+    await go(id, next);
+  }
+
+  // One way to move: ask about unsaved text, then switch and drop the row an
+  // earlier alert pointed at.
+  async function go(id: string, next: Tab, to?: Omit<Aim, "n">): Promise<boolean> {
+    if (id !== order || next !== tab) {
+      if (!(await leave())) return false;
+      setOrder(id);
+      setTab(next);
+    }
+    setAim((old) => (to ? { ...to, n: (old?.n ?? 0) + 1 } : undefined));
+    return true;
+  }
+
+  // A click on an alert or a day's row: the task, deadline or case it is
+  // about, inside this page. Ids stay in memory, nothing goes to the URL.
+  async function openTarget(to: WatchTarget) {
+    let moved = false;
+    if (to.type === "task") moved = await go(to.order, "tasks", { key: `task:${to.id}` });
+    else if (to.type === "deadline") moved = await go(to.order, "case", { key: `deadline:${to.id}`, orElse: "deadlines" });
+    else if (to.type === "order") moved = await go(to.order, to.tab);
+    if (!moved) return;
+    work.current?.scrollIntoView({ block: "start" });
+    work.current?.focus({ preventScroll: true });
   }
 
   async function leave(): Promise<boolean> {
@@ -95,16 +125,17 @@ function Workspace({ token, role }: { token: string; role: string }) {
   ];
 
   let panel;
-  if (tab === "chat") panel = <Chat key={order} order={order} role={role} token={token} guidance={p.permissions.screen_guidance} voiceApprovals={p.permissions.voice_approvals === true} />;
-  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} intake={p.permissions.intake} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
-  else if (tab === "memory") panel = <Memory key={order} order={order} />;
+  if (tab === "chat") panel = null;
+  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} aim={aim} intake={p.permissions.intake} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
+  else if (tab === "memory") panel = <Memory key={order} order={order} orders={orders} autoMemory={p.permissions.auto_memory} aim={aim} onSource={(id, note) => void go(id, "memory", { key: `note:${note}` })} />;
   else if (tab === "approvals") panel = <Approvals inbox={inbox} orders={orders} order={order} />;
   else if (tab === "schedule") panel = <SchedulePanel />;
-  else if (tab === "settings") panel = <Settings key={p.revision + String(p.telegram_linked)} value={p} reload={q.reload} />;
-  else panel = <Tasks key={order} order={order} />;
+  else if (tab === "settings") panel = <Settings value={p} reload={q.reload} />;
+  else panel = <Tasks key={order} order={order} aim={aim} />;
 
   return (
     <div className="lxp tha">
+      <Planner orders={orders} onOpen={(to) => void openTarget(to)} />
       <section className="lx-card tha-bar" aria-label={t("title")}>
         <div className="tha-bar__top">
           <span className="lxs-h__ic"><IconSparkle /></span>
@@ -123,8 +154,8 @@ function Workspace({ token, role }: { token: string; role: string }) {
               value={order}
               options={options}
               search={options.length > 8}
-              onChange={async (v) => {
-                if (v !== order && (await leave())) setOrder(v);
+              onChange={(v) => {
+                if (v !== order) void go(v, tab);
               }}
             />
           </div>
@@ -132,8 +163,8 @@ function Workspace({ token, role }: { token: string; role: string }) {
         <Tabs<Tab>
           items={TABS.map((k) => ({ key: k, label: t(`tabs.${k}`) }))}
           value={tab}
-          onChange={async (k) => {
-            if (k !== tab && (await leave())) setTab(k);
+          onChange={(k) => {
+            if (k !== tab) void go(order, k);
           }}
           label={t("tabsLabel")}
           idPrefix="tha"
@@ -147,7 +178,22 @@ function Workspace({ token, role }: { token: string; role: string }) {
           </p>
         ) : null}
       </section>
-      <div id="tha-work" className="tha-work" role="tabpanel" aria-labelledby={tabDomId("tha", tab)}>
+      <div id="tha-work" ref={work} tabIndex={-1} className="tha-work" role="tabpanel" aria-labelledby={tabDomId("tha", tab)}>
+        {chats.map((id) => (
+          <Chat
+            key={id || "general"}
+            order={id}
+            label={id ? orderLabel(orders?.find((o) => o.id === id), t("orders.untitled")) : ""}
+            role={role}
+            token={token}
+            guidance={p.permissions.screen_guidance}
+            voiceApprovals={p.permissions.voice_approvals === true}
+            orders={orders}
+            active={tab === "chat" && id === order}
+            onReturn={() => void go(id, "chat")}
+            onApprovals={() => void go(id, "approvals")}
+          />
+        ))}
         {panel}
       </div>
     </div>

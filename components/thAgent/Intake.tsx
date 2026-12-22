@@ -7,7 +7,7 @@ import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { IconPhone, IconRefresh, IconSparkle } from "@/components/icons";
 import { errKey, intakeEligible, root, type ErrKey } from "./model";
-import { ANSWER_MAX, ALERT_EVENT, callLive, clientActions, isInterviewState, recentLines, ringFromInterview, serial, type ClientAction, type Interview } from "./interview";
+import { ANSWER_MAX, ALERT_EVENT, callLive, clientActions, clientView, isInterviewState, recentLines, ringFromInterview, serial, type ClientAction, type Interview } from "./interview";
 import { reconcileCall, showRing, useLive } from "./liveCall";
 import { RingCard } from "./CallWatcher";
 import "./intake.css";
@@ -42,7 +42,7 @@ function ClientInterview({ order }: { order: string }) {
     try {
       const data = await http<Interview>(path, { signal });
       if (signal?.aborted) return;
-      setItem(data);
+      setItem(clientView(data));
       reconcileCall(data);
       const ring = ringFromInterview(data);
       if (ring) showRing(ring, "");
@@ -100,7 +100,7 @@ function ClientInterview({ order }: { order: string }) {
     setBusy(true);
     try {
       const next = await serial(order, () => http<Interview>(path, { method: "POST", body: JSON.stringify({ action, revision: item.revision, ...(action === "reply" ? { text: text.trim() } : {}) }) }));
-      setItem(next && next.order_id === order ? next : undefined);
+      setItem(next && next.order_id === order ? clientView(next) : undefined);
       setText("");
     } catch (err) {
       // Unsent text stays in the box; a 409 needs a fresh read first.

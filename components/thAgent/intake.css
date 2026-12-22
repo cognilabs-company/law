@@ -40,3 +40,12 @@
 .thai-rev__c textarea{background:var(--lx-card, #fff)!important}
 .thai-rev__exact{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.84rem;color:var(--lx-blue-ink, #0F4FC7)}
 .thai-rev__exact svg{width:15px;height:15px;flex:none;margin-top:3px}
+/* strategy beside the interview (contract 2026-12-22): the client's words, the
+   suggested steps and the waiting reply never share a box */
+.thai-pro h4{margin:0;font-size:.84rem;font-weight:700;color:var(--lx-gray, #5B6B86)}
+.thai-pro__one,.thai-pro__said,.thai-pro__pending{display:grid;gap:10px;align-content:start;min-width:0}
+.thai-pro__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;min-width:0}
+.thai-pro__one:empty{display:none}
+.thai-pro__plan{display:grid;gap:8px;align-content:start;padding:14px 16px;border-radius:12px;background:var(--lx-card, #fff);min-width:0}
+.thai-pro__plan ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.thai-pro__plan small{font-size:.8rem;color:var(--lx-gray, #5B6B86)}

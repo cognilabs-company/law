@@ -10,11 +10,12 @@ import TimePicker from "@/components/TimePicker";
 import { EmptyState } from "@/components/portal/DataState";
 import { IconBell, IconCheck, IconClipboardList, IconPlus } from "@/components/icons";
 import { dueIso, errKey, useData, write, type AgentTask } from "./model";
-import { Head, Wait } from "./bits";
+import { Head, Wait, useAim, type Aim } from "./bits";
+import { pingDesk } from "./plan";
 
 // The agent's tasks (scoped to the selected order when there is one) and,
 // in the general view, the reminders still scheduled.
-export function Tasks({ order }: { order: string }) {
+export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
   const t = useTranslations("thAgent.tasks");
   const te = useTranslations("thAgent.err");
   const locale = useLocale();
@@ -26,6 +27,7 @@ export function Tasks({ order }: { order: string }) {
   const [remind, setRemind] = useState(false);
   const [requestId, setRequestId] = useState("");
   const [busy, setBusy] = useState("");
+  const missed = useAim(aim, !!tasks.data);
 
   // One idempotency key per draft: a retry of the same draft is the same task.
   const touch = () => setRequestId("");
@@ -44,6 +46,7 @@ export function Tasks({ order }: { order: string }) {
       notify.success(t("added"));
       tasks.reload();
       reminders.reload();
+      pingDesk();
     } catch (e) {
       notify.error(te(errKey(e)));
     } finally {
@@ -56,6 +59,7 @@ export function Tasks({ order }: { order: string }) {
       await write(`/agent/tasks/${encodeURIComponent(id)}`, { status: "done" }, "PATCH");
       tasks.reload();
       reminders.reload();
+      pingDesk();
     } catch (e) {
       notify.error(te(errKey(e)));
     } finally {
@@ -107,6 +111,7 @@ export function Tasks({ order }: { order: string }) {
             </button>
           </div>
         </div>
+        {missed ? <p className="tha-warn" role="alert">{t("notFound")}</p> : null}
         {!tasks.data ? (
           <Wait {...tasks} />
         ) : !list.length ? (
@@ -116,7 +121,7 @@ export function Tasks({ order }: { order: string }) {
             {list.map((x) => {
               const open = ["open", "in_progress"].includes(x.status);
               return (
-                <li key={x.id} className={`tha-item${open ? "" : " is-done"}`}>
+                <li key={x.id} data-aim={`task:${x.id}`} tabIndex={-1} className={`tha-item${open ? "" : " is-done"}`}>
                   <div className="tha-item__t">
                     <b>{x.title}</b>
                     <small>{x.due_at ? t("due", { at: fmtDateTime(x.due_at, locale) }) : t("noDue")}</small>

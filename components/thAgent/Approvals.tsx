@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { notify } from "@/lib/toast";
 import { fmtDateTime } from "@/lib/date";
@@ -13,6 +13,8 @@ import { Head, Lines, Wait } from "./bits";
 import { orderLabel, type useInbox } from "./Inbox";
 import { ReviewBox, proAct, useInterview } from "./ProInterview";
 import { taskChanges, type ProAction } from "./interview";
+import { PlannerCard } from "./PlannerCard";
+import { PLANNER, pingDesk, useDesk } from "./plan";
 
 // Reviewed sends (contract "Reviewed sends and spoken decisions"): an edit is
 // saved first and does not send anything; the refreshed draft, with its new
@@ -38,6 +40,7 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
       } else {
         await write(`${path}/decision`, { decision: action, channel: "in_app", payload_hash: item.payload_hash });
         notify.success(action === "approve" ? t("approved") : t("rejected"));
+        pingDesk();
       }
       reload();
     } catch (e) {
@@ -197,20 +200,23 @@ export function Approvals({ inbox, orders, order }: { inbox: ReturnType<typeof u
   return (
     <>
       <InterviewReviews inbox={inbox} orders={orders} order={order} />
-      <AgentApprovals />
+      <AgentApprovals orders={orders} />
     </>
   );
 }
 
-function AgentApprovals() {
+function AgentApprovals({ orders }: { orders?: BackendOrder[] }) {
   const t = useTranslations("thAgent.approvals");
-  const q = useData<{ items: Decision[] }>("/agent/approvals?status=pending&limit=100");
+  // Re-read on focus too: what another tab has settled leaves this list.
+  const q = useDesk<{ items: Decision[] }>("/agent/approvals?status=pending&limit=100");
   const [open, setOpen] = useState("");
+  const tc = useTranslations("thAgent.change");
+  const refresh = useRef<HTMLButtonElement>(null);
   const items = q.data?.items ?? [];
   return (
     <section className="lx-card lxp-main tha-approvals" aria-labelledby="tha-appr-h">
       <Head id="tha-appr-h" icon={<IconClipboardCheck />} title={t("title")} lead={t("lead")}>
-        <button type="button" className="btn btn--line btn--sm" onClick={q.reload}>
+        <button ref={refresh} type="button" className="btn btn--line btn--sm" onClick={q.reload}>
           <IconRefresh aria-hidden="true" />
           {t("refresh")}
         </button>
@@ -227,7 +233,22 @@ function AgentApprovals() {
                 <span className="tha-row__grow">{a.summary || t("untitled")}</span>
                 <IconArrowRight aria-hidden="true" />
               </button>
-              {open === a.id ? <Opened key={a.id + a.payload_hash} id={a.id} reload={q.reload} /> : null}
+              {open === a.id && a.action_type === PLANNER ? (
+                <div className="tha-review">
+                  <PlannerCard
+                    id={a.id}
+                    orders={orders}
+                    back={() => refresh.current}
+                    onDone={(outcome) => {
+                      if (outcome === "applied") notify.success(tc("out.applied"));
+                      else if (outcome === "rejected") notify.info(tc("out.rejected"));
+                      else notify.warning(tc(`out.${outcome}`));
+                      q.reload();
+                    }}
+                  />
+                </div>
+              ) : null}
+              {open === a.id && a.action_type !== PLANNER ? <Opened key={a.id + a.payload_hash} id={a.id} reload={q.reload} /> : null}
             </li>
           ))}
         </ul>

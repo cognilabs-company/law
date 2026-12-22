@@ -6,13 +6,16 @@ import { http } from "@/lib/http";
 import { Link } from "@/i18n/navigation";
 import CheckBox from "@/components/CheckBox";
 import { IconArrowUp, IconClose, IconExternal, IconMic, IconPhone, IconSparkle, IconSquare } from "@/components/icons";
-import { type Command, type Reply, errKey, safeDestination, useData, write } from "./model";
+import type { BackendOrder } from "@/lib/services/backend";
+import { type Command, type Decision, type Reply, errKey, errText, safeDestination, useData, useHold, write } from "./model";
 import { startVoice, type Voice } from "./voice";
 import { REPORT_CALL_EVENT } from "./interview";
 import { Head, Lines } from "./bits";
+import { PlannerCard } from "./PlannerCard";
+import { PLANNER, approvalRefs, pingDesk, plannerChange } from "./plan";
 
 type Who = "me" | "agent" | "system" | "approval";
-type Line = { from: Who; text: string; data?: unknown };
+type Line = { from: Who; text: string; data?: unknown; approval?: string };
 type Tour = { commands: Command[]; run: string };
 
 // Guided preview: a permitted page of the professional's own portal in an
@@ -72,7 +75,22 @@ function Preview({ tour, role, close }: { tour: Tour; role: string; close: () =>
   );
 }
 
-export function Chat({ order, token, role, guidance, voiceApprovals }: { order: string; token: string; role: string; guidance: boolean; voiceApprovals: boolean }) {
+// One conversation per order (contract 2026-12-22): the page keeps it mounted
+// while other tabs or cases are open, so the typed draft, the conversation id
+// and a live microphone survive moving around. `active` is whether it is the
+// one on screen; a voice session behind another tab keeps a bar of its own.
+export function Chat({ order, label, token, role, guidance, voiceApprovals, orders, active, onReturn, onApprovals }: {
+  order: string;
+  label: string;
+  token: string;
+  role: string;
+  guidance: boolean;
+  voiceApprovals: boolean;
+  orders?: BackendOrder[];
+  active: boolean;
+  onReturn: () => void;
+  onApprovals: () => void;
+}) {
   const t = useTranslations("thAgent.chat");
   const te = useTranslations("thAgent.err");
   const locale = useLocale();
@@ -84,15 +102,26 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [guide, setGuide] = useState(guidance);
-  const [spoken, setSpoken] = useState(voiceApprovals);
+  // Spoken approvals: allowed in the profile, and still chosen per session.
+  const [spoken, setSpoken] = useState(false);
+  const [held, hold] = useHold();
+  const [seenGuidance, setSeenGuidance] = useState(guidance);
+  if (seenGuidance !== guidance) {
+    setSeenGuidance(guidance);
+    setGuide(guidance);
+  }
   const [tour, setTour] = useState<Tour>();
   const thread = useRef<string | undefined>(undefined);
   const voice = useRef<Voice | null>(null);
   const log = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const endVoice = useRef<HTMLButtonElement>(null);
+  const shown = useRef(new Set<string>());
+  const back = () => box.current ?? endVoice.current;
 
   // An incoming agent call, checked every 10 s while the general chat is idle.
   useEffect(() => {
-    if (voiceOn || order) return;
+    if (voiceOn || order || !active) return;
     let alive = true;
     const load = async () => {
       if (document.hidden) return;
@@ -113,13 +142,13 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
       clearInterval(timer);
       window.removeEventListener(REPORT_CALL_EVENT, load);
     };
-  }, [voiceOn, order]);
+  }, [voiceOn, order, active]);
 
   useEffect(() => () => voice.current?.stop(), []);
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [lines]);
+  }, [lines, active]);
 
   const showGuide = guide && guidance;
   const ui =
@@ -129,8 +158,16 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
   const context = () => ({ conversation_id: thread.current, order_id: order || undefined, ui });
   const add = (text: string, from: Who = "agent", data?: unknown) => setLines((old) => [...old, { text, from, data }]);
 
+  // Each approval gets one card in the thread, however often it is named.
+  function addCards(list: unknown): number {
+    const fresh = approvalRefs(list).filter((r) => !shown.current.has(r.id));
+    for (const r of fresh) shown.current.add(r.id);
+    if (fresh.length) setLines((old) => [...old, ...fresh.map((r) => ({ from: "approval" as const, text: "", approval: r.id }))]);
+    return fresh.length;
+  }
+
   async function ask(text: string) {
-    if (!text.trim() || busy || voiceOn) return;
+    if (!text.trim() || busy || voiceOn || held) return;
     setBusy(true);
     setMessage("");
     add(text, "me");
@@ -138,12 +175,25 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
     try {
       const r = await write<Reply>("/agent/chat", { message: text, ...context() });
       if (r.conversation_id) thread.current = r.conversation_id;
-      add(r.reply || t("noReply"));
+      const refs = approvalRefs(r.approvals);
+      add(r.reply || (refs.length ? t("reviewBelow") : t("noReply")));
+      if (refs.length) addCards(r.approvals);
+      else if (r.status === "waiting_lawyer") add(t("reviewInApp"), "system");
+      pingDesk();
       if (r.ui_render?.web?.length) setTour({ commands: r.ui_render.web, run: r.run_id });
     } catch (err) {
-      add(te(errKey(err)), "system");
+      add(errText(te, err), "system");
+      hold(err);
       // Unsent text is kept so nothing has to be typed again.
       setMessage(text);
+      // The answer was lost, not necessarily the request: show a change that
+      // is already waiting before the same thing is asked twice.
+      const k = errKey(err);
+      if (k === "down" || k === "generic") {
+        const list = await http<{ items?: Decision[] }>("/agent/approvals?status=pending&limit=20").catch(() => undefined);
+        const own = (list?.items ?? []).filter((a) => a.action_type === PLANNER && (a.order_id || "") === order);
+        if (addCards(own)) add(t("foundWaiting"), "system");
+      }
     } finally {
       setBusy(false);
     }
@@ -166,10 +216,19 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
         if (e.type === "agent_text" && e.text) add(e.text);
         if (e.type === "ui_action" && e.render?.web) setTour({ commands: e.render.web, run: e.run_id || "" });
         if (e.type === "approval_request") {
-          const how = e.challenge && e.voice_allowed ? t("sayCode", { code: String(e.challenge).split("").join(" ") }) : t("reviewInApp");
-          add([e.summary, how].filter(Boolean).join("\n"), "approval", e.preview);
+          // Turning spoken approvals on or off is never itself spoken.
+          const change = plannerChange({ payload: e.preview });
+          const inApp = change.type === "permission" && change.switches.some((s) => s.key === "voice_approvals");
+          const how = e.challenge && e.voice_allowed && !inApp ? t("sayCode", { code: String(e.challenge).split("").join(" ") }) : t("reviewInApp");
+          if (e.approval_id) {
+            add(how, "approval");
+            addCards([e.approval_id]);
+          } else add([e.summary, how].filter(Boolean).join("\n"), "approval", e.preview);
         }
-        if (e.type === "approval_result") add(t("decision", { status: e.status || "—" }), "approval");
+        if (e.type === "approval_result") {
+          add(t.has(`outcome.${e.status}`) ? t(`outcome.${e.status}`) : t("decision", { status: e.status || "—" }), "approval");
+          pingDesk();
+        }
         if (e.type === "app_confirmation_required") add(t("reviewInApp"), "system");
         if (e.type === "tts_degraded" || e.type === "error") add(t("voiceTrouble"), "system");
         if (e.type === "off" || e.type === "failed") {
@@ -177,6 +236,8 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
           setListening(false);
           setVoiceOn(false);
           if (e.type === "failed") add(t("voiceLost"), "system");
+          // Open cards read their real outcome before anything is retried.
+          pingDesk();
         }
       });
     } catch {
@@ -195,11 +256,23 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
     }
   }
 
-  const starters = [t("starter.plan"), t("starter.deadlines"), order ? t("starter.missing") : t("starter.clients")];
+  const starters = order ? [t("starter.strategy"), t("starter.missing"), t("starter.deadlines")] : [t("starter.plan"), t("starter.watch"), t("starter.free"), t("starter.clients")];
   const who = (f: Who) => (f === "me" ? t("you") : f === "system" ? t("system") : f === "approval" ? t("approval") : t("agent"));
 
   return (
-    <div className="tha-chat-wrap" data-unsaved={voiceOn || busy || !!message.trim()}>
+    <>
+    {voiceOn && !active ? (
+      <section className="tha-voice tha-voice--away" role="region" aria-label={t("voiceAway")}>
+        <span className={`tha-voice__dot${listening ? " is-on" : ""}`} aria-hidden="true" />
+        <b className="tha-row__grow" role="status">{t("voiceAway")}{label ? ` · ${label}` : ""}</b>
+        <button type="button" className="btn btn--line btn--sm" onClick={onReturn}>{t("voiceReturn")}</button>
+        <button type="button" className="btn btn--pri btn--sm tha-end" onClick={() => voice.current?.stop()}>
+          <IconPhone aria-hidden="true" />
+          {t("endVoice")}
+        </button>
+      </section>
+    ) : null}
+    <div className="tha-chat-wrap" hidden={!active}>
       <section className="lx-card lxp-main tha-chat" aria-labelledby="tha-chat-h">
         <Head id="tha-chat-h" icon={<IconSparkle />} title={t("title")} lead={order ? t("leadOrder") : t("leadGeneral")}>
           <button
@@ -208,6 +281,7 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
             disabled={busy || voiceOn || !lines.length}
             onClick={() => {
               setLines([]);
+              shown.current.clear();
               thread.current = undefined;
               setTour(undefined);
               setMessage("");
@@ -239,7 +313,17 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
               </div>
             </div>
           ) : (
-            lines.map((l, i) => (
+            lines.map((l, i) => l.approval ? (
+              <PlannerCard
+                key={l.approval}
+                id={l.approval}
+                orders={orders}
+                back={back}
+                focus={active && !voiceOn}
+                onOther={onApprovals}
+                onClose={() => setLines((old) => old.filter((x) => x.approval !== l.approval))}
+              />
+            ) : (
               <article key={i} className={`tha-msg tha-msg--${l.from}`}>
                 <small>{who(l.from)}</small>
                 <div className="tha-msg__b">{l.text}</div>
@@ -258,7 +342,7 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
               <IconSquare aria-hidden="true" />
               {t("interrupt")}
             </button>
-            <button type="button" className="btn btn--pri btn--sm tha-end" onClick={() => voice.current?.stop()}>
+            <button ref={endVoice} type="button" className="btn btn--pri btn--sm tha-end" onClick={() => voice.current?.stop()}>
               <IconPhone aria-hidden="true" />
               {t("endVoice")}
             </button>
@@ -272,6 +356,7 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
             }}
           >
             <textarea
+              ref={box}
               disabled={busy}
               value={message}
               aria-label={t("inputLabel")}
@@ -289,7 +374,7 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
             <button type="button" className="tha-ico" disabled={busy} onClick={() => start()} aria-label={t("voice")} title={t("voice")}>
               <IconMic />
             </button>
-            <button type="submit" className="tha-ico tha-ico--pri" disabled={!message.trim() || busy} aria-label={t("send")} title={t("send")}>
+            <button type="submit" className="tha-ico tha-ico--pri" disabled={!message.trim() || busy || held} aria-label={t("send")} title={t("send")}>
               <IconArrowUp />
             </button>
           </form>
@@ -318,5 +403,6 @@ export function Chat({ order, token, role, guidance, voiceApprovals }: { order: 
       </section>
       {showGuide && tour ? <Preview key={tour.run} tour={tour} role={role} close={() => setTour(undefined)} /> : null}
     </div>
+    </>
   );
 }

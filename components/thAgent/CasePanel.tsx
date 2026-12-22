@@ -6,7 +6,8 @@ import Select from "@/components/Select";
 import { Link } from "@/i18n/navigation";
 import { IconBriefcase, IconExternal } from "@/components/icons";
 import { errKey, linesOf, root, useData, write, type CaseCard, type ErrKey } from "./model";
-import { Head, Lines, Wait } from "./bits";
+import { Head, Lines, Wait, useAim, type Aim } from "./bits";
+import { pingDesk } from "./plan";
 import { ProInterview } from "./ProInterview";
 
 const SECTIONS = ["summary", "facts", "risks", "deadlines", "missing", "tasks", "advice"] as const;
@@ -14,7 +15,7 @@ const SECTIONS = ["summary", "facts", "risks", "deadlines", "missing", "tasks", 
 // The order's case card: whether the agent works on it (inherit, on, off),
 // the interview invitation and the brief. Empty sections are normal while
 // no brief exists yet.
-export function CasePanel({ order, intake, role, label }: { order: string; intake: boolean; role: string; label: string }) {
+export function CasePanel({ order, intake, role, label, aim }: { order: string; intake: boolean; role: string; label: string; aim?: Aim }) {
   const t = useTranslations("thAgent.case");
   const te = useTranslations("thAgent.err");
   const path = `${root}/cases/${encodeURIComponent(order)}`;
@@ -22,6 +23,7 @@ export function CasePanel({ order, intake, role, label }: { order: string; intak
   const [failure, setFailure] = useState<ErrKey | "">("");
   const [busy, setBusy] = useState(false);
   const data = q.data;
+  const missed = useAim(aim, !!data);
   if (!data) {
     return (
       <section className="lx-card lxp-main">
@@ -40,6 +42,7 @@ export function CasePanel({ order, intake, role, label }: { order: string; intak
     } finally {
       setBusy(false);
       q.reload();
+      pingDesk();
     }
   }
   const empty = SECTIONS.every((k) => !linesOf(data[k]).length);
@@ -67,15 +70,16 @@ export function CasePanel({ order, intake, role, label }: { order: string; intak
       </div>
       {failure ? <p className="tha-warn" role="alert">{te(failure)}</p> : null}
       {intake && data.enabled ? <ProInterview order={order} status={data.status} label={label} /> : null}
+      {missed ? <p className="tha-warn" role="alert">{t("deadlineGone")}</p> : null}
       {empty ? <p className="tha-mute">{t("noBrief")}</p> : null}
       <div className="tha-brief">
         {SECTIONS.map((k) => {
           const v = data[k];
           if (!linesOf(v).length) return null;
           return (
-            <div key={k} className={`tha-brief__s tha-brief__s--${k}`}>
+            <div key={k} className={`tha-brief__s tha-brief__s--${k}`} {...(k === "deadlines" ? { "data-aim": "deadlines", tabIndex: -1 } : {})}>
               <h3>{t(`s.${k}`)}</h3>
-              <Lines data={v} />
+              <Lines data={v} aim={k === "deadlines" ? "deadline" : undefined} />
             </div>
           );
         })}

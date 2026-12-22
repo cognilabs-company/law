@@ -9,7 +9,7 @@ import { notify } from "@/lib/toast";
 import { subscribeUserEvents, onUserSocketResync } from "@/lib/userSocket";
 import CheckBox from "@/components/CheckBox";
 import { IconAlert, IconClose, IconMic, IconMicOff, IconPhone, IconSparkle, IconUser } from "@/components/icons";
-import { ALERT_EVENT, REPORT_CALL_EVENT, alertOf, interviewEventOf, ringConfirmed, ringOf, type Interview, type Ring } from "./interview";
+import { ALERT_EVENT, REPORT_CALL_EVENT, alertOf, interviewEventOf, isWatchEvent, ringConfirmed, ringOf, type Interview, type Ring } from "./interview";
 import { callErr, holdInline, declineRing, dismissedCalls, enableAudio, enterCall, forgetEnded, hangUp, liveState, reconcileCall, resetLive, showRing, clearRing, toggleMute, useLive } from "./liveCall";
 import "./call.css";
 
@@ -53,6 +53,12 @@ export default function CallWatcher() {
       if (alert && pro) {
         window.dispatchEvent(new CustomEvent(ALERT_EVENT, { detail: alert }));
         notify.info(t("alertTitle"), { id: "th-interview-alert", action: { label: t("alertOpen"), href: `/portal/${role}/agent?order=${encodeURIComponent(alert.order_id)}&tab=case` } });
+        return;
+      }
+      // The daily work check: open the overview, never a case title here.
+      if (pro && isWatchEvent(ev)) {
+        window.dispatchEvent(new CustomEvent(ALERT_EVENT, { detail: {} }));
+        notify.info(t("watchTitle"), { id: "th-watch", action: { label: t("watchOpen"), href: `/portal/${role}/agent` } });
         return;
       }
       if (pro && (ev.event === "agent.call.incoming" || ev.event === "agent_call_ring")) window.dispatchEvent(new CustomEvent(REPORT_CALL_EVENT));

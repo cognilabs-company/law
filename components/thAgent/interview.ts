@@ -33,8 +33,18 @@ export type Interview = {
   room_id?: string;
   client_question?: string;
   client_text?: string;
+  strategy?: unknown;
   app_call?: AppCall | null;
 };
+
+// What the client's page may hold. The server already leaves the
+// professional's fields out; should one ever arrive, it is dropped before it
+// reaches the page's state.
+export function clientView(iv: Interview): Interview {
+  const seen = { ...iv };
+  for (const k of ["strategy", "draft", "summary", "kind", "room_id", "client_question", "client_text"] as const) delete seen[k];
+  return seen;
+}
 
 export type InboxItem = { order_id: string; revision: number; state: string; kind?: string; app_call?: AppCall | null };
 
@@ -237,6 +247,12 @@ export function alertOf(ev: Obj): Alert | null {
   if (!order_id) return null;
   const revision = num(pick(ls, "revision"));
   return { order_id, kind: str(pick(ls, "approval_kind")), revision: Number.isNaN(revision) ? 0 : revision };
+}
+
+// agent.watch: the once-a-day work check found something. A signal to open the
+// overview and read it there; nothing from the payload is shown.
+export function isWatchEvent(ev: Obj): boolean {
+  return layers(ev).some((l) => str(l.event) === "agent.watch" || str(l.type) === "agent.watch");
 }
 
 export const INTERVIEW_EVENTS = ["agent.interview.join", "agent.interview.takeover", "agent.interview.ended"] as const;

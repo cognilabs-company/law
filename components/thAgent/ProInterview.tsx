@@ -27,6 +27,7 @@ import {
 } from "./interview";
 import { callErr, enterCall, hangUp, useLive } from "./liveCall";
 import { Lines } from "./bits";
+import { pingDesk, strategySteps } from "./plan";
 import "./intake.css";
 
 const enc = encodeURIComponent;
@@ -65,7 +66,7 @@ export function useInterview(order: string) {
 
 // POST /agent/assistant/cases/{order}/interview, one at a time per order.
 export function proAct(order: string, body: { action: ProAction; revision: number; text?: string; retry_at?: string }) {
-  return serial(order, () => http<Interview | { interview?: Interview }>(`${root}/cases/${enc(order)}/interview`, { method: "POST", body: JSON.stringify(body) }));
+  return serial(order, () => http<Interview | { interview?: Interview }>(`${root}/cases/${enc(order)}/interview`, { method: "POST", body: JSON.stringify(body) })).finally(pingDesk);
 }
 const asInterview = (r: unknown, order: string): Interview | undefined => {
   const o = r as { interview?: Interview } & Partial<Interview>;
@@ -187,6 +188,9 @@ export function ProInterview({ order, label, status }: { order: string; label: s
   const c = iv.app_call;
   const lines = recentLines(iv);
   const has = (a: ProAction) => actions.includes(a);
+  const steps = strategySteps(iv.strategy);
+  const asked = iv.state === "active" && !!iv.question;
+  const words = !!iv.answers?.length || (lines.length > 0 && iv.state !== "review") || asked;
 
   return (
     <section className="thai-intake thai-pro" aria-busy={busy} aria-labelledby={`thai-h-${order}`}>
@@ -210,8 +214,12 @@ export function ProInterview({ order, label, status }: { order: string; label: s
           <Lines data={iv.summary} />
         </div>
       ) : null}
+      <div className={steps.length && words ? "thai-pro__cols" : "thai-pro__one"}>
+      {words ? (
+      <div className="thai-pro__said">
+      {steps.length ? <h4>{t("clientSaid")}</h4> : null}
       {iv.answers?.length ? (
-        <details className="thai-intake__ans">
+        <details open={steps.length > 0} className="thai-intake__ans">
           <summary>{t("answers", { n: iv.answers.length })}</summary>
           {iv.answers.map(({ question, text }, i) => (
             <div key={i}>
@@ -231,9 +239,24 @@ export function ProInterview({ order, label, status }: { order: string; label: s
           ))}
         </ul>
       ) : null}
-      {iv.state === "active" && iv.question ? <p className="thai-pro__q"><b>{t("currentQ")}</b> {iv.question}</p> : null}
+      {asked ? <p className="thai-pro__q"><b>{t("currentQ")}</b> {iv.question}</p> : null}
+      </div>
+      ) : null}
+      {steps.length ? (
+        <div className="thai-pro__plan">
+          <h4>{t("strategy")}</h4>
+          <ol>{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+          <small>{t("strategyNote")}</small>
+        </div>
+      ) : null}
+      </div>
 
-      {iv.state === "review" && !locked ? <ReviewBox iv={iv} busy={busy} act={act} /> : null}
+      {iv.state === "review" && !locked ? (
+        <div className="thai-pro__pending">
+          <h4>{t("pendingReply")}</h4>
+          <ReviewBox iv={iv} busy={busy} act={act} />
+        </div>
+      ) : null}
 
       {has("call") && timed ? (
         <fieldset className="thai-pro__at">
