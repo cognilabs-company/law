@@ -114,3 +114,5 @@ html[data-theme="dark"] .svtravel__r.is-on .svtravel__rb{background:#3B82F6}
    on a phone): at the site's 22px a strip of the form showed under it. */
 html:has(.portal.lx) .amodal__b .svform__acts{bottom:-24px;margin:0 -24px -24px;padding-inline:24px}
 @media (max-width:560px){html:has(.portal.lx) .amodal__b .svform__acts{bottom:-18px;margin:0 -18px -18px;padding:14px 18px 18px}}
+/* Dark, under the pointer: the shell's hover blue leaves white text at 4.3:1. */
+html[data-theme="dark"] .svform__acts .btn{--lx-blue-h:#286DE8}

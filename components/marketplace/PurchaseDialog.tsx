@@ -99,6 +99,7 @@ const PLATE_STYLE = { "--img": "url(/img/doc-catalog/Paketlar-sq.webp)" } as CSS
 export default function PurchaseDialog({
   sellerUserId,
   sellerName,
+  sellerType,
   service,
   returnPath,
   pkg,
@@ -113,6 +114,8 @@ export default function PurchaseDialog({
   auto?: { onChooseMyself: () => void };
   sellerUserId: string;
   sellerName: string;
+  // "advokat" | "yurist" when the caller knows it: how the seller is named.
+  sellerType?: string;
   service: MarketService | null;
   returnPath: string;
   pkg?: PackagePurchaseTarget;
@@ -127,6 +130,7 @@ export default function PurchaseDialog({
   const tm = useTranslations("marketplace");
   const te = useTranslations("enums");
   const router = useRouter();
+  const role = sellerType === "advokat" || sellerType === "yurist" ? sellerType : "other";
   const [note, setNote] = useState("");
   // Contract 2026-12-15 §4: travel asked before checkout, only when on.
   const flowCaps = useFlowCaps();
@@ -382,7 +386,7 @@ export default function PurchaseDialog({
         if (PROVIDER_LIST_ERRORS.includes(marketErrorCode(e))) refreshCheckoutProviders();
         setProvErr(via);
       } else if (marketErrorCode(e) === "seller_travel_not_consented") {
-        setErr(ts("sellerNoTravel"));
+        setErr(ts("sellerNoTravel", { role }));
       } else if (marketErrorCode(e)) {
         const code = marketErrorCode(e);
         setErr(marketErr(e, t("error")));
@@ -729,7 +733,7 @@ export default function PurchaseDialog({
             <ContactGuardNote hits={noteHits} removed={noteStrip.removed} verifiedLine={false} peer="specialist" />
             {flowCaps.travel ? (
               <fieldset ref={travelBox} className="mk-buy__ch mk-travel" data-ai-id="marketplace.purchase.travel">
-                <legend>{ts("question")}</legend>
+                <legend>{ts("question", { role })}</legend>
                 <div className="mk-seg mk-seg--two">
                   {[false, true].map((v) => (
                     <button key={String(v)} type="button" className="mk-seg__b" aria-pressed={travel.required === v} onClick={() => setTravel((x) => ({ ...x, required: v }))} data-ai-id={`marketplace.purchase.travel.${v ? "yes" : "no"}`}>
@@ -759,7 +763,7 @@ export default function PurchaseDialog({
                     </div>
                     <p className="mk-travel__note">
                       <IconInfo aria-hidden="true" />
-                      <span>{ts("costs")}</span>
+                      <span>{ts("costs", { role })}</span>
                     </p>
                     <CheckBox checked={travel.acknowledged} onChange={(on) => setTravel((x) => ({ ...x, acknowledged: on }))} invalid={travelTried && !travel.acknowledged}>
                       {ts("ack")}

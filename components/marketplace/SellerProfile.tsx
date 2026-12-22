@@ -435,6 +435,7 @@ export default function SellerProfile({ userId, variant, preview }: { userId: st
       <PurchaseDialog
         sellerUserId={seller.userId}
         sellerName={seller.name}
+        sellerType={seller.sellerType}
         service={buying}
         returnPath={`/portal/client/lawyers/${encodeURIComponent(userId)}`}
         onClose={() => {

@@ -23,3 +23,5 @@
    under 4.5:1 on the chip. */
 .mk-buy .mk-att__bar .mk-chip small{opacity:1;color:#475569}
 html[data-theme="dark"] .mk-buy .mk-att__bar .mk-chip small{color:#a4b4cc}
+/* Dark, under the pointer: the shell's hover blue leaves white text at 4.3:1. */
+html[data-theme="dark"] .mk-buy__send{--lx-blue-h:#286DE8}

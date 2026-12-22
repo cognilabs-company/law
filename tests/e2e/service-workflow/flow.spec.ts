@@ -116,6 +116,25 @@ test("a signed agreement is changed by a new version that names the one it repla
   expect(sent.create[0]).toMatchObject({ replaces_agreement_id: AGREEMENT_ID });
 });
 
+test("an unsent agreement survives a reload and is gone once sent", async ({ page }) => {
+  const order = withAgreement([], { agreement: { required: true, status: "none" } });
+  const sent = { sign: [] as unknown[], create: [] as unknown[] };
+  const base = agreementRoutes({ order, signed: [] }, sent);
+  const created = base[`/marketplace/me/orders/${ORDER_ID}/agreements`] as () => unknown;
+  await mockBackend(page, await signIn(page, ADVOCATE, { ...base, [`/marketplace/me/orders/${ORDER_ID}/agreements`]: () => (sent.create.length ? created() : { items: [] }) }));
+  await page.goto(`/uz/portal/advocate/marketplace-orders/${ORDER_ID}`);
+  const panel = page.locator(".swf-agr");
+  const terms = "To‘lov platforma orqali, maxfiylik saqlanadi, javobgarlik qonun bo‘yicha.";
+  await panel.getByRole("button", { name: /Ilovada to‘ldirish/ }).click({ timeout: 60_000 });
+  await panel.locator(".swf-f--scope textarea").fill("Da’vo arizasi va sudda vakillik");
+  await panel.locator(".swf-f--terms textarea").fill(terms);
+  await page.reload();
+  await expect(panel.locator(".swf-f--terms textarea")).toHaveValue(terms, { timeout: 60_000 });
+  await panel.getByRole("button", { name: "Shartnomani yaratish" }).click();
+  await expect(panel.getByText("Imzolar: 0/2")).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("lexgo_agreement_draft:")))).toEqual([]);
+});
+
 test("Start stays shut while the agreement list cannot be read", async ({ page }) => {
   const state = { order: withAgreement(["u-adv"], { start_url: `/marketplace/orders/${ORDER_ID}/start` }), signed: ["u-adv"] };
   await mockBackend(page, await signIn(page, ADVOCATE, { ...agreementRoutes(state), [`/marketplace/me/orders/${ORDER_ID}/agreements`]: { status: 500, json: { detail: "x" } } }));
@@ -148,7 +167,7 @@ test("the rating carries the acceptance version; a changed version re-reads the 
   await mockBackend(page, routes);
   await page.goto(`/uz/portal/client/marketplace-orders/${ORDER_ID}`);
   await expect(page.getByText("Natijani tekshiring")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("Yakuniy to‘lov advokatga hali o‘tkazilmagan.")).toBeVisible();
+  await expect(page.getByText("Yakuniy to‘lov mutaxassisga hali o‘tkazilmagan.")).toBeVisible();
   const before = reads;
   await page.locator(".mko__stars button").nth(3).click();
   await page.locator(".mko__rate button.btn--grad").click();

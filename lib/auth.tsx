@@ -1,5 +1,6 @@
 "use client";
 
+import { clearAgreementDrafts } from "@/lib/agreementDraft";
 import {
   createContext,
   useCallback,
@@ -219,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(KEY);
       setToken(null);
       clearTelegramLink();
+      clearAgreementDrafts();
     }
     setSession(s);
   }, []);
@@ -315,7 +317,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         /* unparsable old value */
       }
-      if (!s || ownerOf(s) !== prevOwner) clearTelegramLink();
+      if (!s || ownerOf(s) !== prevOwner) {
+        clearTelegramLink();
+        clearAgreementDrafts();
+      }
       setSession(s);
       if (s) {
         // A live session arrived: any "session expired" notice is stale.

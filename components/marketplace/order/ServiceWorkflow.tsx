@@ -4,6 +4,7 @@ import "./serviceWorkflow.css";
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Building2Icon, FilePlus2Icon, FileUpIcon, PenLineIcon, SignatureIcon, UploadIcon } from "lucide-react";
+import { agreementDraftKey, dropAgreementDraft, readAgreementDraft, saveAgreementDraft } from "@/lib/agreementDraft";
 import { useAuth } from "@/lib/auth";
 import { shortDateTime } from "@/lib/date";
 import { saveBlob } from "@/lib/download";
@@ -757,15 +758,19 @@ function CreateAgreement({ o, aiBase, onCreated, replaces, onCancel }: { o: Mark
   const t = useTranslations("swf.agreement");
   const uid = useId();
   // Only an advocate's cabinet has an organization section to set one up in.
-  const advocate = useAuth().session?.role === "advocate";
+  const session = useAuth().session;
+  const advocate = session?.role === "advocate";
+  // What was typed before a reload of this tab comes back.
+  const draftKey = agreementDraftKey(session?.id ?? "", o.id, replaces?.id);
+  const [saved] = useState(() => readAgreementDraft(draftKey));
   const travel = !!o.travel;
   const form = useRef<HTMLDivElement>(null);
   const [tpl, setTpl] = useState<AgreementTemplates | null>(null);
   const [tplErr, setTplErr] = useState(false);
   const [tplSeq, setTplSeq] = useState(0);
-  const [way, setWay] = useState<Way | "">("");
+  const [way, setWay] = useState<Way | "">(saved?.way ?? "");
   // One request id per draft: a resend returns the same agreement.
-  const [d, setD] = useState<AgreementDraft>(() => ({ templateId: "", organizationId: "", subject: replaces?.subject ?? "", scope: "", terms: "", workDeadline: "", travelTerms: "", requestId: newRequestId(), replacesId: replaces?.id }));
+  const [d, setD] = useState<AgreementDraft>(() => saved?.draft ?? ({ templateId: "", organizationId: "", subject: replaces?.subject ?? "", scope: "", terms: "", workDeadline: "", travelTerms: "", requestId: newRequestId(), replacesId: replaces?.id }));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -780,8 +785,9 @@ function CreateAgreement({ o, aiBase, onCreated, replaces, onCancel }: { o: Mark
         const due = String(r.prefill.work_deadline ?? "");
         setD((x) => ({
           ...x,
-          templateId: x.templateId || r.items[0]?.id || "",
-          organizationId: x.organizationId || r.organizations[0]?.id || "",
+          // A restored choice may be gone from the lists by now.
+          templateId: (r.items.find((i) => i.id === x.templateId) ?? r.items[0])?.id ?? "",
+          organizationId: (r.organizations.find((i) => i.id === x.organizationId) ?? r.organizations[0])?.id ?? "",
           subject: x.subject || String(r.prefill.subject ?? ""),
           scope: x.scope || String(r.prefill.scope ?? ""),
           workDeadline: x.workDeadline || (isIsoDate(due) ? due : ""),
@@ -796,6 +802,10 @@ function CreateAgreement({ o, aiBase, onCreated, replaces, onCancel }: { o: Mark
     return () => ctrl.abort();
   }, [o.id, tplSeq]);
 
+  useEffect(() => {
+    if (way) saveAgreementDraft(draftKey, { draft: d, way });
+  }, [draftKey, d, way]);
+
   const errs = agreementDraftErrors(d, travel);
   const set = (k: keyof AgreementDraft) => (v: string) => setD((x) => ({ ...x, [k]: v }));
   const submit = async () => {
@@ -809,7 +819,9 @@ function CreateAgreement({ o, aiBase, onCreated, replaces, onCancel }: { o: Mark
     setBusy(true);
     setErr("");
     try {
-      onCreated(await createAgreement(o.id, d));
+      const made = await createAgreement(o.id, d);
+      dropAgreementDraft(draftKey);
+      onCreated(made);
     } catch (e) {
       logApiError("agreements.create", e);
       const why = agreementRefusal(e);
@@ -1011,7 +1023,7 @@ function CreateAgreement({ o, aiBase, onCreated, replaces, onCancel }: { o: Mark
       ) : null}
       {onCancel ? (
         <div className="swf__acts">
-          <SxButton size="sm" variant="ghost" disabled={busy} onClick={onCancel} aiId={`${aiBase}.agreement.replace-cancel`}>
+          <SxButton size="sm" variant="ghost" disabled={busy} onClick={() => (dropAgreementDraft(draftKey), onCancel())} aiId={`${aiBase}.agreement.replace-cancel`}>
             {t("replace.cancel")}
           </SxButton>
         </div>
