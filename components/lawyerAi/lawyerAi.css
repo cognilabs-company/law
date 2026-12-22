@@ -69,8 +69,8 @@ html[data-theme="dark"] .lai-tabs { border-color: var(--lx-line); }
 .lai-bar__q input:not([type="file"]) { padding-left: 42px; }
 .lai-bar--rec .lai-bar__q input:not([type="file"]) { padding-right: 50px; }
 .lai-bar__go { position: absolute; right: 4px; color: var(--lx-blue); }
-.lai-bar__sel { flex: 1 1 140px; min-width: 0; max-width: 240px; }
-.lai-bar__date { flex: 1 1 140px; min-width: 0; max-width: 220px; }
+.lai-bar__sel { flex: 1 1 200px; min-width: 0; max-width: 240px; }
+.lai-bar__date { flex: 1 1 145px; min-width: 0; max-width: 220px; }
 .lai-bar > .lai-bar__new { flex: none; min-height: 48px; }
 .lai-bar__count { color: var(--lx-gray); font-size: .82rem; }
 @container lai (max-width: 620px) {
@@ -85,6 +85,10 @@ html[data-theme="dark"] .lai-tabs { border-color: var(--lx-line); }
 }
 @container lai (max-width: 300px) {
   .lai-bar__date { grid-column: 1 / -1; }
+}
+@container lai (max-width: 760px) {
+  .lai-bar--filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lai-bar--filters > * { max-width: none; }
 }
 .lai-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; color: var(--lx-gray); font-size: .9rem; }
 .lai-found > span { min-width: 0; overflow-wrap: anywhere; }
@@ -328,7 +332,7 @@ html[data-theme="dark"] .lai-tabs { border-color: var(--lx-line); }
 
 /* A phone held sideways (the open chat is full screen there, see
    comms1920.css): the panel takes the room's height, header included. */
-@media (max-height: 500px), (max-width: 899px) and (max-height: 700px) {
+@media (max-height: 500px), (max-width: 1180px) and (max-height: 820px) {
   .mxr:has(.lai-rp) :is(.mxr__head, .mxr__stage), .mxr__foot:has(.lai-rp) .lai-cbar { display: none; }
   .mxr__foot:has(.lai-rp) { flex: 1 1 auto; }
   .mxr__foot > .lai-rp { flex: 1 1 auto; max-height: none; }
