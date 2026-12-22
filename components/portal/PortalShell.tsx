@@ -54,7 +54,7 @@ import {
   IconClock,
 } from "../icons";
 import { can } from "@/lib/permissions";
-import { openAgent, useAgentOn } from "@/lib/agent/store";
+import { openAgent, useAgentOn, whenAgentKnown } from "@/lib/agent/store";
 
 
 // While a seller (lawyer/advocate) is `pending` admin approval they can only
@@ -318,7 +318,7 @@ export default function PortalShell({
       {/* For the agent pilot (LexGo Agent web guide §I) the same robot and
           the same corner button open the global agent window instead; its
           header leads on to the system assistant. One button either way. */}
-      {fullscreen ? null : <LexGoRobot onRobotClick={() => (agentOn ? (setAiOpen(false), openAgent()) : setAiOpen(true))} />}
+      {fullscreen ? null : <LexGoRobot onRobotClick={() => void (role === "client" ? Promise.resolve(false) : whenAgentKnown()).then((on) => (on ? (setAiOpen(false), openAgent()) : setAiOpen(true)))} />}
       <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher={fullscreen || agentOn ? "none" : "auto"} />
       {role === "client" ? null : <AgentHost role={role} launcher={fullscreen ? "none" : "auto"} onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}
       <div className={`psb__scrim${open ? " on" : ""}`} onClick={() => setOpenPath(null)} />

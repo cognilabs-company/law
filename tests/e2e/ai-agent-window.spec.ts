@@ -283,3 +283,32 @@ test("12. accessibility: axe finds nothing serious; keyboard opens it, Tab stays
   await expect(page.locator(".agt")).toBeVisible();
   await expect(page.locator(".agt textarea")).toBeFocused();
 });
+
+test("13. on a phone the sheet folds to a bar while the agent shows a page, and opens again", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/uz/portal/advocate", () => ordersToday("screen"));
+  await ask(page, "Bugun tushgan buyurtmalarni ekranda ko'rsat");
+  const bar = page.locator(".agt-peek");
+  await expect(bar).toContainText("Bugun 3 ta buyurtma tushdi.");
+  await expect(page.locator(".agt")).toHaveCount(0);
+  const box = await bar.boundingBox();
+  expect(box && box.y).toBeGreaterThan(600);
+  await bar.getByRole("button", { name: "Agent suhbatini ochish" }).click();
+  await expect(page.locator(".agt .agt-card--order")).toHaveCount(3);
+});
+
+test("14. a long wait can be stopped, and what is being typed survives a retry", async ({ page }) => {
+  let n = 0;
+  await open(page, "/uz/portal/advocate", () => (n++ ? ordersToday("chat") : { status: 500, json: { detail: "x" } }));
+  await ask(page, "Bugun tushgan buyurtmalarni topib ber");
+  await expect(page.locator(".agt .ains__err")).toBeVisible();
+  await page.locator(".agt textarea").fill("Yarim yozilgan savol");
+  await page.locator(".agt .ains__err button").click();
+  await expect(page.locator(".agt .agt-card--order")).toHaveCount(3);
+  await expect(page.locator(".agt textarea")).toHaveValue("Yarim yozilgan savol");
+  await page.route(/\/agent\/chat/, () => undefined);
+  await page.locator(".agt textarea").press("Enter");
+  await page.locator('[data-ai-id="agent.window.stop"]').click();
+  await expect(page.locator(".agt .ains__wait")).toHaveCount(0);
+  await expect(page.locator('.agt button[type="submit"]')).toBeVisible();
+});

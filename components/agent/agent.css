@@ -15,8 +15,14 @@
 body[data-guide="on"] .agt-launch{display:none!important}
 .portal:has(.sup--chat) .agt-launch{display:none}
 
-.agt.ains{z-index:61}
+/* .agt alone is also the chat's thinking card (app/globals.css): its padding
+   and width do not belong here */
+.agt.ains{z-index:61;max-width:none;padding:0}
+.agt.ains.is-left{right:auto;left:12px}
+/* the robot behind the window does not look out from under it */
+.portal:has(.agt.ains) .robot-edge-zone{visibility:hidden}
 /* the tagline wraps instead of ending in an ellipsis */
+.agt .ains__id b{white-space:nowrap}
 .agt .ains__id>span{overflow:visible;white-space:normal;text-overflow:clip;overflow-wrap:anywhere}
 .agt__body{gap:12px}
 .agt-msg,.agt-note{min-width:0}
@@ -30,6 +36,9 @@ body[data-guide="on"] .agt-launch{display:none!important}
 .ains__f .agt__mic:not(:disabled):hover{background:var(--dk-tint-blue, #EEF4FF)}
 .ains__f .agt__mic.is-live{background:#D92D20;color:#fff;box-shadow:none}
 .ains__f .agt__mic.is-live:not(:disabled):hover{background:#B42318}
+.ains__f .agt__stop{background:var(--ink);color:var(--dk-surface, #fff)}
+.ains__f .agt__stop:not(:disabled):hover{background:var(--gray)}
+.agt__stop span{width:13px;height:13px;border-radius:3px;background:currentColor}
 
 /* cards */
 .agt-cards{display:flex;flex-direction:column;gap:8px}
@@ -80,8 +89,44 @@ body[data-guide="on"] .agt-launch{display:none!important}
   .agt.ains{inset:auto 0 0 0;height:min(78dvh,680px);border-radius:22px 22px 0 0;box-shadow:0 -18px 48px -20px rgba(11,31,69,.45),0 0 0 1px var(--dk-bd-neutral, rgba(11,31,69,.08));animation-name:agtSheet}
   .agt .ains__h{padding-top:14px}
   .agt__f textarea{font-size:16px}
+  .agt .ains__icon{width:42px;height:42px}
+  .agt .ains__h{gap:8px}
+  .agt-card__open{min-width:40px;min-height:40px;padding:6px 10px 6px 13px;justify-content:center}
+  .agt .ains__err button,.agt.ains .btn{min-height:40px}
 }
+/* the smallest phones: the name and the buttons, without the tagline */
+@media (max-width:380px){
+  .agt .ains__h{gap:4px}
+  .agt .ains__id>span{display:none}
+  .agt .ains__id b{flex-wrap:wrap;gap:2px 7px}
+}
+/* a phone held sideways: a panel on the right, the page beside it */
+@media (max-width:900px) and (max-height:520px){
+  .agt.ains{inset:0 0 0 auto;width:min(430px,64vw);height:auto;border-radius:20px 0 0 20px}
+  .agt .ains__h{padding-block:6px}
+  .agt .ains__body{padding-block:10px}
+  .agt .ains__foot{padding-top:8px}
+  .agt :is(.ains__note,.ains__id>span){display:none}
+}
+
+/* the sheet folded to the latest answer while the page is shown */
+.agt-peek{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:61;display:flex;align-items:center;gap:4px;max-width:520px;margin-inline:auto;padding:6px;border-radius:18px;background:var(--dk-surface, #fff);box-shadow:0 18px 44px -18px rgba(11,31,69,.55),0 0 0 1px var(--dk-bd-neutral, rgba(11,31,69,.1));animation:agtSheet .25s ease both}
+.agt-peek__m{display:flex;flex:1 1 auto;align-items:center;gap:10px;min-width:0;min-height:46px;padding:4px 8px;border:0;border-radius:13px;background:transparent;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.agt-peek__m:hover{background:var(--dk-surface-2, #F1F5FB)}
+.agt-peek__m:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.agt-peek__up{transform:rotate(180deg)}
+.agt-peek__m>svg{flex:none;width:18px;height:18px;color:var(--gray)}
+.agt-peek__t{flex:1 1 auto;min-width:0;max-height:5.6em;overflow-y:auto;font-size:.86rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.agt-peek__t b{display:block;font-size:.76rem;color:var(--dk-txt-err, #B42318)}
+.agt-peek .ains__icon{width:42px;height:42px}
+.agt-peek .agt-voice__end{color:#D92D20}
 @keyframes agtSheet{from{opacity:0;transform:translateY(24px)}}
+
+/* the round launcher rests in the corner: the end of a page scrolls clear of it */
+@media (max-width:900px){
+  .portal:has(.agt-launch) .pbody__in:not(:has(>.ppanel:only-child,.mx,.lxai))::after{content:"";display:block;height:58px}
+  .portal:has(.agt-launch) .pbody__in>.ppanel:only-child{padding-bottom:74px}
+}
 
 /* the item the agent brings into view */
 .agt-focus{outline:3px solid var(--b500)!important;outline-offset:3px;border-radius:12px;animation:agtFocus 2.5s ease both}
@@ -89,9 +134,10 @@ body[data-guide="on"] .agt-launch{display:none!important}
 
 /* tour caption */
 .agt-tour{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:1250;display:flex;flex-direction:column;gap:10px;width:min(420px,calc(100vw - 24px));padding:14px 14px 12px 16px;border-radius:18px;background:var(--dk-surface, #fff);box-shadow:0 24px 60px -24px rgba(11,31,69,.55),0 0 0 1px var(--dk-bd-neutral, rgba(11,31,69,.1));transform:translateX(-50%)}
+.agt-tour.is-top{top:max(14px,env(safe-area-inset-top));bottom:auto}
 .agt-tour__top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .agt-tour__n{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gray2)}
-.agt-tour__x{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--gray);cursor:pointer}
+.agt-tour__x{display:grid;place-items:center;width:40px;height:40px;margin:-6px -6px -6px 0;border:0;border-radius:11px;background:transparent;color:var(--gray);cursor:pointer}
 .agt-tour__x:hover{background:var(--dk-surface-2, #F1F5FB);color:var(--ink)}
 .agt-tour__x:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .agt-tour__x svg{width:17px;height:17px}
@@ -111,9 +157,16 @@ body[data-guide="on"] .agt-launch{display:none!important}
 .agt-chip button:hover{background:rgba(20,96,220,.12)}
 .agt-chip button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .agt-chip button svg{width:13px;height:13px}
+/* a finger needs more than the mark: the whole right end takes the tap */
+@media (max-width:900px),(pointer:coarse){
+  .agt-chip{min-height:40px;padding:0 0 0 13px}
+  .agt-chip>span{padding-block:6px}
+  .agt-chip button{width:40px;height:40px}
+  .agt-tour .btn{min-height:42px}
+}
 .agt-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 
 @media (prefers-reduced-motion:reduce){
-  .agt-launch,.agt.ains,.agt-card__open{transition:none;animation:none}
+  .agt-launch,.agt.ains,.agt-peek,.agt-card__open{transition:none;animation:none}
   .agt-focus{animation:none}
 }

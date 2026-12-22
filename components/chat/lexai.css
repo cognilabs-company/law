@@ -220,7 +220,7 @@ body:has(.lxai--full) .fab { display: none }
 @media (prefers-reduced-motion: reduce) {
   .lxai__q, .lxai__a, .lxai__mark--busy, .lxai__sk span, .lxai__skq, .lxai__ska span { animation: none }
 }
-.portal:has(.lxai--embed) :is(.robot-edge-zone, .ains__launch) { display: none }
+.portal:has(.lxai--embed) :is(.robot-edge-zone, .ains__launch, .agt-launch) { display: none }
 
 /* ── Polish: aurora canvas, glowing hero, colour-coded prompts ─────────── */
 .lxai__main {

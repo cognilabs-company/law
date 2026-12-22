@@ -43,7 +43,7 @@
 @keyframes mfh-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 @media (max-width:720px){
-  body:has(.mfh--float) :is(.robot-edge-zone, .ains__launch){display:none}
+  body:has(.mfh--float) :is(.robot-edge-zone, .ains__launch, .agt-launch){display:none}
   .mfh{--mfh-pad:8px}
   .mfh--float .mfh__man{width:calc(100% - var(--mfh-pad) * 2)}
   .mfh--float .mfh__dock{max-width:none}

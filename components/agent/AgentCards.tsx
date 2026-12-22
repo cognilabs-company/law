@@ -20,7 +20,7 @@ const KNOWN_STATUS = new Set(["pending", "active", "completed", "cancelled", "in
 
 function useStatus() {
   const t = useTranslations("agent.status");
-  return (s: string) => (s && KNOWN_STATUS.has(s) ? t(s) : s.replace(/_/g, " "));
+  return (s: string) => (KNOWN_STATUS.has(s) ? t(s) : "");
 }
 
 export function AgentCardView({ card, onOpen }: { card: AgentCard; onOpen?: (card: AgentCard) => void }) {
@@ -43,8 +43,7 @@ export function AgentCardView({ card, onOpen }: { card: AgentCard; onOpen?: (car
     case "order":
       icon = <IconBriefcase />;
       title = card.title;
-      if (card.status) meta.push(status(card.status));
-      if (card.paymentStatus) meta.push(status(card.paymentStatus));
+      meta.push(status(card.status), status(card.paymentStatus));
       if (card.createdAt) meta.push(shortDateTime(card.createdAt, locale));
       break;
     case "client":
@@ -56,7 +55,7 @@ export function AgentCardView({ card, onOpen }: { card: AgentCard; onOpen?: (car
     case "task":
       icon = <IconClipboardCheck />;
       title = card.title;
-      if (card.status) meta.push(status(card.status));
+      meta.push(status(card.status));
       if (card.dueAt) meta.push(t("due", { date: dateOnly(card.dueAt, locale) }));
       break;
     default:
@@ -75,7 +74,7 @@ export function AgentCardView({ card, onOpen }: { card: AgentCard; onOpen?: (car
       <div className="agt-card__m">
         <small className="agt-card__k">{t(`kind.${card.kind}`)}</small>
         <b className="agt-card__t">{title || "—"}</b>
-        {meta.length ? <span className="agt-card__meta">{meta.join(" · ")}</span> : null}
+        {meta.some(Boolean) ? <span className="agt-card__meta">{meta.filter(Boolean).join(" · ")}</span> : null}
         {amount ? <span className="agt-card__amt sx-num">{amount}</span> : null}
         {note ? <span className="agt-card__note">{note}</span> : null}
       </div>

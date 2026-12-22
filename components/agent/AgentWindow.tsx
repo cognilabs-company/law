@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import RobotAvatar from "@/components/guide/RobotAvatar";
-import { IconAlert, IconChevronRight, IconClose, IconHelpCircle, IconMic, IconMicOff, IconPhone, IconRefresh, IconSend, IconShieldCheck, IconSparkle } from "@/components/icons";
+import { IconAlert, IconChevronDown, IconChevronRight, IconClose, IconHelpCircle, IconMic, IconMicOff, IconPhone, IconRefresh, IconSend, IconShieldCheck, IconSparkle } from "@/components/icons";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 import type { AgentMsg } from "@/lib/agent/store";
 import type { AgentCard } from "@/lib/agent/types";
@@ -19,9 +19,13 @@ type Props = {
   busy: boolean;
   progress: string;
   uiOff: boolean;
+  peek: boolean;
+  side: "right" | "left";
   voiceOn: boolean;
   voice: VoiceSnapshot | null;
   onSend: (text: string) => void;
+  onStop: () => void;
+  onExpand: () => void;
   onClose: () => void;
   onNew: () => void;
   onGuide?: () => void;
@@ -44,16 +48,28 @@ export default function AgentWindow(p: Props) {
 
   const last = p.msgs.length ? p.msgs[p.msgs.length - 1].id : "";
   useEffect(() => {
-    const el = list.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [last, p.busy, p.voice?.partial]);
+    // The newest message; one longer than the window is read from its start.
+    const raf = requestAnimationFrame(() => {
+      const el = list.current;
+      if (!el) return;
+      if (!last) {
+        el.scrollTop = 0;
+        return;
+      }
+      const msg = el.querySelector<HTMLElement>(":scope > [data-last]");
+      const top = msg ? msg.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop : 0;
+      el.scrollTop = msg && el.scrollHeight - top > el.clientHeight ? top - 12 : el.scrollHeight;
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [last, p.busy, p.voice?.partial, p.peek]);
 
   const live = Boolean(p.voice && LIVE.has(p.voice.status));
   const send = (v: string) => {
     const q = v.trim();
     if (!q || p.busy) return;
     p.onSend(q.slice(0, MAX));
-    setText("");
+    // A suggestion or a retry leaves what is being typed alone.
+    if (v === text) setText("");
   };
   const onKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -62,9 +78,11 @@ export default function AgentWindow(p: Props) {
     }
   };
 
+  if (p.peek) return <Peek {...p} live={live} />;
+
   return (
     <div
-      className="ains agt"
+      className={`ains agt${p.side === "left" ? " is-left" : ""}`}
       role="dialog"
       aria-modal="false"
       aria-labelledby="agt-title"
@@ -130,10 +148,11 @@ export default function AgentWindow(p: Props) {
         ) : null}
 
         {p.msgs.map((m) => {
-          if (m.kind === "me") return <p className="ains__me" key={m.id}>{m.text}</p>;
+          const newest = m.id === last ? "" : undefined;
+          if (m.kind === "me") return <p className="ains__me" key={m.id} data-last={newest}>{m.text}</p>;
           if (m.kind === "err")
             return (
-              <div className="ains__err" key={m.id} role="status">
+              <div className="ains__err" key={m.id} role="status" data-last={newest}>
                 <IconAlert aria-hidden="true" />
                 <span>{m.text}</span>
                 {m.retry && m.id === last && !p.busy ? (
@@ -146,7 +165,7 @@ export default function AgentWindow(p: Props) {
             );
           if (m.kind === "note")
             return (
-              <div className="ains__ai agt-note" key={m.id} data-agent-msg="note">
+              <div className="ains__ai agt-note" key={m.id} data-agent-msg="note" data-last={newest}>
                 <p className="ains__who">{t("agent")}</p>
                 {m.text ? <p className="ains__text">{m.text}</p> : null}
                 {m.cards.map((c, i) => (
@@ -155,7 +174,7 @@ export default function AgentWindow(p: Props) {
               </div>
             );
           return (
-            <div className="ains__ai agt-msg" key={m.id} data-agent-msg="agent" data-mode={m.mode || undefined} data-run={m.runId || undefined}>
+            <div className="ains__ai agt-msg" key={m.id} data-agent-msg="agent" data-last={newest} data-mode={m.mode || undefined} data-run={m.runId || undefined}>
               <p className="ains__who">{t("agent")}</p>
               {m.text ? <p className="ains__text">{m.text}</p> : null}
               {m.cards.length ? (
@@ -246,12 +265,47 @@ export default function AgentWindow(p: Props) {
               {live ? <IconPhone aria-hidden="true" /> : <IconMic aria-hidden="true" />}
             </button>
           ) : null}
-          <button type="submit" disabled={!text.trim() || p.busy} aria-label={t("send")} title={t("send")}>
-            <IconSend aria-hidden="true" />
-          </button>
+          {p.busy ? (
+            <button type="button" className="agt__stop" onClick={p.onStop} aria-label={t("stop")} title={t("stop")} data-ai-id="agent.window.stop">
+              <span aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="submit" disabled={!text.trim()} aria-label={t("send")} title={t("send")}>
+              <IconSend aria-hidden="true" />
+            </button>
+          )}
         </form>
         <p className="ains__note">{t("note")}</p>
       </div>
+    </div>
+  );
+}
+
+// The folded window on a phone: the latest answer in a bar at the bottom
+// while the page shows what the agent opened.
+function Peek(p: Props & { live: boolean }) {
+  const t = useTranslations("agent.win");
+  const tv = useTranslations("agentHub.voice");
+  const m = p.msgs[p.msgs.length - 1];
+  const said = p.busy ? p.progress || t("thinking") : m?.text || t("tagline");
+  return (
+    <div className="agt-peek" role="region" aria-label={t("title")} data-ai-ignore="" data-layer-soft="">
+      <button type="button" className="agt-peek__m" onClick={p.onExpand} aria-label={t("expand")} data-ai-id="agent.window.expand">
+        <RobotAvatar size={34} mood={p.busy ? "think" : "idle"} />
+        <span className="agt-peek__t" aria-live="polite">
+          {p.live && p.voice ? <b>{tv(`status.${p.voice.status}`)}</b> : null}
+          {said}
+        </span>
+        <IconChevronDown className="agt-peek__up" aria-hidden="true" />
+      </button>
+      {p.live ? (
+        <button type="button" className="ains__icon agt-voice__end" onClick={p.onVoice} aria-label={tv("end")} title={tv("end")}>
+          <IconPhone aria-hidden="true" />
+        </button>
+      ) : null}
+      <button type="button" className="ains__icon" onClick={p.onClose} aria-label={t("close")} title={t("close")}>
+        <IconClose aria-hidden="true" />
+      </button>
     </div>
   );
 }

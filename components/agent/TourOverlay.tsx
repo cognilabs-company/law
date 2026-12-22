@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Spotlight from "@/components/guide/Spotlight";
 import { IconChevronLeft, IconChevronRight, IconClose, IconAlert } from "@/components/icons";
-import { waitForTarget } from "@/lib/guide/targets";
-import { revealTarget } from "@/lib/guide/targets";
+import { findTarget, revealTarget, waitForTarget } from "@/lib/guide/targets";
 import { patchAgent, useAgent } from "@/lib/agent/store";
 import type { TourStep } from "@/lib/agent/types";
 
@@ -20,6 +19,7 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
   const step = tour ? tour.steps[tour.index] : null;
   const total = tour?.steps.length ?? 0;
   const index = tour?.index ?? 0;
+  const [top, setTop] = useState(false);
   const capRef = useRef<HTMLDivElement>(null);
   const key = step ? `${index}:${step.screen}:${step.target}` : "";
 
@@ -47,6 +47,27 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // The caption leaves the bottom of the screen when it would lie on the
+  // item it talks about (short screens, items at the end of a page).
+  const target = step?.target ?? "";
+  useEffect(() => {
+    if (found !== "yes" || !target) return;
+    const place = () => {
+      const cap = capRef.current?.getBoundingClientRect();
+      const r = findTarget(target, true, false)?.getBoundingClientRect();
+      if (!cap || !r) return;
+      const gap = 26;
+      const over = (from: number, to: number) => Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from));
+      const atBottom = over(window.innerHeight - cap.height - gap, window.innerHeight);
+      const atTop = over(0, cap.height + gap);
+      if (r.right < cap.left || r.left > cap.right) setTop(false);
+      else setTop((now) => (atBottom === atTop ? now : atTop < atBottom));
+    };
+    place();
+    const iv = window.setInterval(place, 250);
+    return () => window.clearInterval(iv);
+  }, [found, target, key]);
+
   useEffect(() => {
     if (!tour) return;
     const onKey = (e: KeyboardEvent) => {
@@ -63,7 +84,7 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
   if (!tour || !step) return null;
   const last = index >= total - 1;
   function close() {
-    patchAgent({ tour: null, open: true });
+    patchAgent({ tour: null, open: true, peek: window.matchMedia("(max-width: 900px)").matches });
   }
   const next = () => (last ? close() : patchAgent({ tour: { ...tour!, index: index + 1 } }));
   const prev = () => (index > 0 ? patchAgent({ tour: { ...tour!, index: index - 1 } }) : undefined);
@@ -71,7 +92,7 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
   return (
     <>
       {found === "yes" && step.target ? <Spotlight targetId={step.target} stepKey={key} variant="soft" strict /> : null}
-      <div className="agt-tour" role="dialog" aria-modal="false" aria-label={t("label")} ref={capRef} data-ai-ignore="" data-layer-ignore="">
+      <div className={`agt-tour${top && found === "yes" ? " is-top" : ""}`} role="dialog" aria-modal="false" aria-label={t("label")} ref={capRef} data-ai-ignore="" data-layer-ignore="">
         <div className="agt-tour__top">
           <span className="agt-tour__n sx-num">{t("step", { n: index + 1, total })}</span>
           <button type="button" className="agt-tour__x" onClick={close} aria-label={t("close")} title={t("close")}>
@@ -88,10 +109,12 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
           </p>
         ) : null}
         <div className="agt-tour__acts">
-          <button type="button" className="btn btn--line btn--sm" onClick={prev} disabled={index === 0}>
-            <IconChevronLeft aria-hidden="true" />
-            {t("back")}
-          </button>
+          {index > 0 ? (
+            <button type="button" className="btn btn--line btn--sm" onClick={prev}>
+              <IconChevronLeft aria-hidden="true" />
+              {t("back")}
+            </button>
+          ) : null}
           <button type="button" className="btn btn--pri btn--sm agt-tour__next" onClick={next}>
             {last ? t("done") : t("next")}
             {last ? null : <IconChevronRight aria-hidden="true" />}

@@ -32,6 +32,12 @@ export type AgentState = {
   // 404 agent_ui_disabled: plain chat, no screen driving.
   uiOff: boolean;
   open: boolean;
+  // On a phone, the window folded to a bar with the latest answer, so the
+  // page the agent is showing stays in view.
+  peek: boolean;
+  // On a desktop the window moves to the left when it would cover the item
+  // the agent points at.
+  side: "right" | "left";
   busy: boolean;
   progress: string;
   msgs: AgentMsg[];
@@ -41,7 +47,7 @@ export type AgentState = {
   prefill: string;
 };
 
-const INITIAL: AgentState = { avail: "unknown", voice: null, uiOff: false, open: false, busy: false, progress: "", msgs: [], tour: null, prefill: "" };
+const INITIAL: AgentState = { avail: "unknown", voice: null, uiOff: false, open: false, peek: false, side: "right", busy: false, progress: "", msgs: [], tour: null, prefill: "" };
 
 let state: AgentState = INITIAL;
 const listeners = new Set<() => void>();
@@ -82,12 +88,29 @@ export function useAgentOn(): boolean {
   return useSyncExternalStore(subscribeAgent, () => state.avail === "on", () => false);
 }
 
+// Whether this account has the agent, once the first answer about it is in:
+// a robot pressed in the first second must not open the other assistant.
+export function whenAgentKnown(ms = 1500): Promise<boolean> {
+  if (state.avail !== "unknown") return Promise.resolve(state.avail === "on");
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      off();
+      resolve(state.avail === "on");
+    };
+    const timer = setTimeout(done, ms);
+    const off = subscribeAgent(() => {
+      if (state.avail !== "unknown") done();
+    });
+  });
+}
+
 export function openAgent(): void {
-  patchAgent({ open: true });
+  patchAgent({ open: true, peek: false });
 }
 
 export function closeAgent(): void {
-  patchAgent({ open: false });
+  patchAgent({ open: false, peek: false, side: "right" });
 }
 
 // The form the agent prefilled, for the page to show its note.

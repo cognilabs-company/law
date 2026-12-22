@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
@@ -13,14 +13,14 @@ import { guideHref } from "@/lib/guide/routes";
 import { focusApproval } from "@/lib/agentBus";
 import { AgentVoiceSession, type VoiceSnapshot } from "@/lib/agentVoice";
 import RobotAvatar from "@/components/guide/RobotAvatar";
-import { agentChat, agentContract, agentErrorKind, agentUiResult, normReply, probeAgent } from "@/lib/agent/api";
+import { agentChat, agentContract, agentErrorKind, agentUiResult, normReply, probeAgent, resetAgentContract } from "@/lib/agent/api";
 import { buildUi } from "@/lib/agent/capabilities";
 import { buildUiContext } from "@/lib/agent/context";
 import { agentFilters, agentSelection } from "@/lib/agent/selection";
 import { executeRender, isHere, type ExecDeps } from "@/lib/agent/executor";
 import { announceAgentUrl } from "@/lib/agent/useAgentQuery";
 import { cardHref, screenHref, screenOfPath, stripLocale } from "@/lib/agent/registry";
-import { agentMsgId, agentState, patchAgent, pushAgentMsg, useAgent, type AgentMsg } from "@/lib/agent/store";
+import { agentMsgId, agentState, closeAgent, openAgent, patchAgent, pushAgentMsg, resetAgent, useAgent, type AgentMsg } from "@/lib/agent/store";
 import type { AgentCard, AgentReply, AgentRoleTree, AgentUiContract, TourStep, UiResultCode } from "@/lib/agent/types";
 import AgentWindow from "./AgentWindow";
 import TourOverlay from "./TourOverlay";
@@ -34,6 +34,16 @@ let navs = 0;
 let lastHref = "";
 // One probe per signed-in account and page load.
 let probed: { user: string; p: Promise<void> } | null = null;
+
+// The window is a bottom sheet that hides most of the page (agent.css).
+const narrow = () => window.matchMedia("(max-width: 900px)").matches;
+const onNarrow = (fn: () => void) => {
+  const mq = window.matchMedia("(max-width: 900px)");
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+};
+// Render steps that live in the chat; everything else happens on the page.
+const IN_CHAT = new Set(["show_card", "show_results", "confirm_ui", "toast"]);
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const here = () => `${stripLocale(window.location.pathname)}${window.location.search}`;
@@ -78,6 +88,7 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
   const { session } = useAuth();
   const user = session?.id ?? "";
   const st = useAgent();
+  const small = useSyncExternalStore(onNarrow, narrow, () => false);
   const t = useTranslations("agent.win");
   const te = useTranslations("agent.err");
   const locale = useLocale();
@@ -89,7 +100,17 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
   const ctrl = useRef<AbortController | null>(null);
   const contract = useRef<AgentUiContract | null>(null);
 
-  // ── Availability (section B) ──
+  // The store outlives this component: another account signing in on the
+  // same page load must not see the previous one's conversation.
+  useLayoutEffect(() => {
+    if (!user || !probed || probed.user === user) return;
+    probed = null;
+    resetAgent();
+    resetAgentContract();
+  }, [user]);
+
+  // ── Availability (section B) ── a probe that failed (no network) is
+  // tried again on the next page.
   useEffect(() => {
     if (!tree || !user) return;
     if (probed?.user === user) return;
@@ -103,7 +124,7 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
       }
     })();
     probed = { user, p };
-  }, [tree, user]);
+  }, [tree, user, pathname]);
   useEffect(() => {
     if (st.avail === "on" && !contract.current) void agentContract().then((c) => (contract.current = c));
   }, [st.avail]);
@@ -173,6 +194,14 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
           const el = findTarget(id, true, false);
           if (!el) return;
           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const win = narrow() ? null : document.querySelector(".agt.ains")?.getBoundingClientRect();
+          if (win) {
+            // Keep the item visible: the window takes the other side when it
+            // lies over the item's middle.
+            const r = el.getBoundingClientRect();
+            const mid = r.left + r.width / 2;
+            if (mid > win.left - 8 && mid < win.right + 8) patchAgent({ side: mid > window.innerWidth / 2 ? "left" : "right" });
+          }
           el.scrollIntoView({ block: "center", inline: "nearest", behavior: reduce ? "auto" : "smooth" });
           el.classList.add("agt-focus");
           el.setAttribute("data-agent-focus", "");
@@ -253,6 +282,7 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
       if (agentState().uiOff || r.uiStatus !== "ok" || !r.web.length) return;
       const d = deps(report);
       if (!d) return;
+      if (narrow() && agentState().open && r.web.some((a) => !IN_CHAT.has(a.type))) patchAgent({ peek: true });
       await executeRender(r.runId || "local", r.web, d, t("notFound"));
     },
     [deps, t],
@@ -269,7 +299,6 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
     },
     [locale],
   );
-
 
   const send = useCallback(
     async (message: string) => {
@@ -305,7 +334,7 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
         if (isAborted(e)) return;
         const kind = agentErrorKind(e);
         if (kind === "hidden") {
-          patchAgent({ avail: "off", open: false, busy: false });
+          patchAgent({ avail: "off", open: false, peek: false, busy: false });
           return;
         }
         if (kind === "other") logApiError("agent chat", e);
@@ -328,7 +357,7 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
       if (!tree || !d) return;
       const href = cardHref(card, tree);
       if (!href) return;
-      if (window.matchMedia("(max-width: 900px)").matches) patchAgent({ open: false });
+      if (narrow()) closeAgent();
       await executeRender(`card-${agentMsgId()}`, [{ key: "open", id: "open", type: "navigate", href, screen: "", params: {}, target: "", modal: "", form: "", text: "", action: "", fields: {}, steps: [], items: [], durationMs: 0, requiresConfirmation: false }], d, t("notFound"));
     },
     [deps, tree, t],
@@ -337,6 +366,7 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
   const openApproval = useCallback(
     (id: string) => {
       if (!tree) return;
+      if (narrow()) closeAgent();
       router.push(`/portal/${tree}/assistant?approval=${encodeURIComponent(id)}`);
       window.setTimeout(() => focusApproval(id), 400);
     },
@@ -385,13 +415,16 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
     sess.current?.stop();
     sess.current = s;
     mirrored.current = 0;
+    // One "waiting for your approval" box per approval, not one per sentence.
+    const asked = (id: string) => agentState().msgs.some((m) => m.kind === "agent" && m.approvalIds.includes(id));
     s.subscribe((snap) => {
+      if (sess.current !== s) return;
       setVoice(snap);
       for (const l of snap.lines) {
         if (l.id <= mirrored.current) continue;
         mirrored.current = l.id;
         if (l.who === "me") pushAgentMsg({ kind: "me", id: agentMsgId(), text: l.text, voice: true });
-        else pushAgentMsg({ kind: "agent", id: agentMsgId(), text: l.text, runId: "", mode: "", cards: [], results: [], suggestions: [], approvalIds: snap.approval ? [snap.approval.id] : [], voice: true });
+        else pushAgentMsg({ kind: "agent", id: agentMsgId(), text: l.text, runId: "", mode: "", cards: [], results: [], suggestions: [], approvalIds: snap.approval && !asked(snap.approval.id) ? [snap.approval.id] : [], voice: true });
       }
     });
     void s.start();
@@ -407,6 +440,7 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
 
   useEffect(
     () => () => {
+      ctrl.current?.abort();
       sess.current?.stop();
       sess.current = null;
     },
@@ -417,7 +451,8 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
   useEffect(() => {
     if (st.avail !== "on") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && agentState().open && !agentState().tour) patchAgent({ open: false });
+      // A dialog on top of the page takes its own Escape first.
+      if (e.key === "Escape" && !e.defaultPrevented && agentState().open && !agentState().tour && !openModalRoot()) closeAgent();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -427,19 +462,25 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
 
   const open = () => {
     onOpen?.();
-    patchAgent({ open: true });
+    openAgent();
   };
-  const close = () => patchAgent({ open: false });
   const fresh = () => {
     ctrl.current?.abort();
-    sess.current?.stop();
+    const s = sess.current;
+    sess.current = null;
+    s?.stop();
+    setVoice(null);
     patchAgent({ msgs: [], busy: false, progress: "" });
+  };
+  const stop = () => {
+    ctrl.current?.abort();
+    patchAgent({ busy: false, progress: "" });
   };
 
   return (
     <>
       {!st.open && launcher !== "none" && !st.tour ? (
-        <button type="button" className={`agt-launch${launcher === "always" ? " agt-launch--always" : ""}`} onClick={open} aria-label={t("open")} title={t("title")} data-ai-id="agent.window.open" aria-keyshortcuts="Escape">
+        <button type="button" className={`agt-launch${launcher === "always" ? " agt-launch--always" : ""}`} onClick={open} aria-label={t("open")} title={t("title")} data-ai-id="agent.window.open">
           <RobotAvatar size={34} mood="idle" />
           <span className="agt-launch__t">{t("title")}</span>
         </button>
@@ -450,15 +491,19 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
           busy={st.busy}
           progress={st.progress}
           uiOff={st.uiOff}
+          peek={st.peek && small}
+          side={st.side}
           voiceOn={Boolean(st.voice)}
           voice={voice}
           onSend={(m) => void send(m)}
-          onClose={close}
+          onStop={stop}
+          onExpand={openAgent}
+          onClose={closeAgent}
           onNew={fresh}
           onGuide={
             onGuide
               ? () => {
-                  close();
+                  closeAgent();
                   onGuide();
                 }
               : undefined
