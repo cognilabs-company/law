@@ -11,13 +11,13 @@ import {
   type IdentityProvider,
   type IdentityStatus,
 } from "@/lib/services/backend";
-import { errDetail, isDemoUnavailable, isProviderUnavailable, isRateLimited, retryAfterSec } from "@/lib/http";
+import { ApiError, errDetail, isDemoUnavailable, isProviderUnavailable, isRateLimited, retryAfterSec } from "@/lib/http";
 import { fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { useResourceOne } from "@/lib/useResource";
 import { Skeleton } from "./DataState";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
-import { IconArrowRight, IconShieldCheck } from "@/components/icons";
+import { IconArrowRight, IconInfo, IconShieldCheck } from "@/components/icons";
 import MyIdStart from "@/components/identity/MyIdStart";
 import { isMyIdTest, readMyIdBinding } from "@/lib/myid";
 import { useAuth } from "@/lib/auth";
@@ -26,6 +26,14 @@ const provName = (p: IdentityProvider | null) => (p === "myid" ? "MyID" : "OneID
 // The dashboard's identity picture (navy + blue line art) on a light plate.
 const ID_ART = { "--art": "url(/img/doc-catalog/ID_tasdiqlash-sq.webp)" } as CSSProperties;
 const NID = "identity-verify";
+const NONE: IdentityStatus = { verified: false, provider: "", status: "" };
+// 404 = this account has no checks yet; any other failure is said as one,
+// so a verified person is never asked to verify again.
+const loadIdentity = () =>
+  getIdentity().catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 404) return NONE;
+    throw e;
+  });
 
 // OneID / MyID identity verification through the backend provider interface.
 // Start either returns a provider URL (followed in the same tab) or, on a
@@ -37,7 +45,7 @@ export default function IdentityVerify() {
   const tm = useTranslations("myid");
   const uid = useId();
   const [key, setKey] = useState(0);
-  const res = useResourceOne(getIdentity, [key]);
+  const res = useResourceOne(loadIdentity, [key]);
   const [id, setId] = useState<IdentityStatus | null>(null);
   const cur = id ?? res.data;
   const [prov, setProv] = useState<IdentityProvider | null>(null);
@@ -56,6 +64,21 @@ export default function IdentityVerify() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setResumable(!!owner && !!readMyIdBinding(owner));
   }, [owner, key]);
+  // "Start a new check" on the MyID return page leads straight to the form.
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#myid") return;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMyIdForm(true);
+    card.current?.scrollIntoView({ block: "start" });
+  }, []);
+  function closeMyId() {
+    setMyIdForm(false);
+    // The check may have been cancelled in the form: the status is read again.
+    if (resumable && !readMyIdBinding(owner)) refresh();
+    else requestAnimationFrame(() => card.current?.querySelector<HTMLElement>("[data-myid-open]")?.focus({ preventScroll: true }));
+  }
   const [codeErr, setCodeErr] = useState("");
   const redirectedRef = useRef(false);
   // 429 → count down the server's wait; the provider buttons stay disabled.
@@ -155,7 +178,7 @@ export default function IdentityVerify() {
   const providers = (
     <div className="idv__providers">
       {waiting ? <p className="advmuted" role="status">{t("retryIn", { time: fmtClock(wait.resendIn) })}</p> : null}
-      <button className="idv__prov idv__prov--main" type="button" disabled={busy || waiting} onClick={() => start("myid")} data-ai-id="profile.identity.myid">
+      <button className="idv__prov idv__prov--main" type="button" disabled={busy || waiting} onClick={() => start("myid")} data-myid-open data-ai-id="profile.identity.myid">
         <span className="idv__provtx">
           <b>MyID <em className="idv__tag">{t("primary")}</em></b>
           <span>{t("myidSub")}</span>
@@ -174,16 +197,23 @@ export default function IdentityVerify() {
   );
 
   return (
-    <div className="ppanel" data-ai-target="profile:identity" data-ai-id="profile.identity" data-ai-type="section">
+    <div ref={card} className="ppanel idv" data-ai-target="profile:identity" data-ai-id="profile.identity" data-ai-type="section">
       <div className="ppanel__h"><b className="ppanel__t"><span className="pico"><IconShieldCheck /></span>{t("title")}</b></div>
       <div className="idv__intro">
         <span className="idv__art" style={ID_ART} aria-hidden="true" />
         <p className="ppanel__note">{t("lead")}</p>
       </div>
 
-      {res.status === "loading" && !id ? (
+      {myIdForm ? (
+        <MyIdStart onCancel={closeMyId} />
+      ) : res.status === "loading" && !id ? (
         <Skeleton rows={2} />
-      ) : myIdForm ? <MyIdStart onCancel={() => setMyIdForm(false)} /> : cur?.verified ? (
+      ) : res.status === "error" && !id ? (
+        <>
+          <p className="myid-err" role="alert">{tm("loadFailed")}</p>
+          <div className="idv__acts"><button className="btn btn--line btn--sm" type="button" onClick={refresh}>{tm("retry")}</button></div>
+        </>
+      ) : cur?.verified ? (
         <>
         <div className={`idv__ok${isMyIdTest(cur.environment) ? " idv__ok--test" : ""}`} data-ai-private>
           <span className="idv__oki"><IconShieldCheck /></span>
@@ -195,7 +225,7 @@ export default function IdentityVerify() {
         {isMyIdTest(cur.environment) ? (
           <p className="myid-note myid-note--test" role="note"><span className="myid-tag">{tm("testTag")}</span><span>{tm("sandbox")}</span></p>
         ) : null}
-        {cur.provider !== "myid" ? <div className="idv__acts"><button className="btn btn--pri" type="button" onClick={() => setMyIdForm(true)}>MyID · {t("verify")}</button></div> : null}
+        {cur.provider !== "myid" ? <div className="idv__acts"><button className="btn btn--pri" type="button" data-myid-open onClick={() => setMyIdForm(true)}>{tm("title")}</button></div> : null}
         </>
       ) : flow ? (
         <div className="idv__flow" data-ai-private>
@@ -243,8 +273,8 @@ export default function IdentityVerify() {
         </div>
       ) : (
         <>
-          {cur?.provider === "myid" && cur.status === "review_required" ? (
-            <p className="myid-note" role="note">{tm("status.review_required")}</p>
+          {cur?.provider === "myid" && (cur.status === "review_required" || cur.status === "failed" || cur.status === "expired") ? (
+            <p className="myid-note" role="note"><IconInfo /><span>{tm(`last.${cur.status}`)}</span></p>
           ) : null}
           {providers}
         </>

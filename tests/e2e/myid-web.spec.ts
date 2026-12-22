@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import ru from "../../messages/ru.json";
 import uz from "../../messages/uz.json";
 import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
 
@@ -72,7 +73,9 @@ test.describe("MyID web start", () => {
     await page.getByLabel(m.pinfl).fill("12345678901234");
     await page.getByRole("combobox", { name: m.birthDate }).pressSequentially("01021990");
     await page.keyboard.press("Escape");
-    await expect(submit).toBeDisabled(); // no consent yet
+    await submit.click(); // no consent yet: said on the field, nothing sent
+    await expect(page.getByText(m.need.consent)).toBeVisible();
+    expect(created).toBeNull();
     await page.locator(".myid-form .cbx__row").nth(1).click();
     await expect(submit).toBeEnabled();
     await submit.click();
@@ -84,20 +87,47 @@ test.describe("MyID web start", () => {
     expect(mock.refused).toEqual([]);
   });
 
-  test("a running check (409) is not retried; the tab's own check can be resumed or cancelled", async ({ page }) => {
-    await bind(page);
-    const mock = await profile(page, {
-      "POST /identity/sessions": { status: 409, json: { detail: { code: "myid_session_already_active", message: "active" } } },
-      "POST /identity/sessions/th-1/cancel": { ...SESSION, status: "cancelled", expires_at: future(9) },
-    });
+  test("missing fields are named, and a birth year is one click away", async ({ page }) => {
+    const mock = await profile(page, {});
+    await openForm(page);
+    await page.locator(".myid-form button[type=submit]").click();
+    await expect(page.getByText(m.need.pinfl)).toBeVisible();
+    await expect(page.getByText(m.need.birthDate, { exact: true })).toBeVisible();
+    await expect(page.getByLabel(m.pinfl)).toBeFocused();
+    await page.getByRole("combobox", { name: m.birthDate }).click();
+    await page.locator('.dpick__y[data-year="1985"]').click();
+    await page.locator(".dpick__d:not(:disabled)").nth(4).click();
+    await expect(page.getByRole("combobox", { name: m.birthDate })).toHaveValue(/^05\.\d\d\.1985$/);
+    expect(mock.count("POST", /^\/identity\/sessions$/)).toBe(0);
+  });
+
+  test("a config that did not load can be asked for again", async ({ page }) => {
+    let n = 0;
+    await profile(page, { "/identity/config": () => (n++ ? config() : { status: 500, json: { detail: "x" } }) });
+    await openForm(page);
+    await page.getByRole("button", { name: m.retry }).click();
+    await expect(page.getByLabel(m.pinfl)).toBeVisible();
+  });
+
+  test("a check started elsewhere (409) is explained and not retried", async ({ page }) => {
+    const mock = await profile(page, { "POST /identity/sessions": { status: 409, json: { detail: { code: "myid_session_already_active", message: "active" } } } });
     await openForm(page);
     await fill(page);
     await page.locator(".myid-form button[type=submit]").click();
     await expect(page.locator(".myid-err")).toContainText(m.errors.active);
     expect(mock.count("POST", /^\/identity\/sessions$/)).toBe(1);
+  });
+
+  test("the tab's own running check is resumed or cancelled before a new form", async ({ page }) => {
+    await bind(page);
+    const mock = await profile(page, {
+      "POST /identity/sessions/th-1/cancel": { ...SESSION, status: "cancelled", expires_at: future(9) },
+    });
+    await openForm(page);
+    await expect(page.getByLabel(m.pinfl)).toHaveCount(0);
     await expect(page.getByRole("link", { name: m.resume })).toHaveAttribute("href", "/uz/identity/myid");
     await page.getByRole("button", { name: m.cancelActive }).click();
-    await expect(page.locator(".myid-err")).toHaveCount(0);
+    await expect(page.getByLabel(m.pinfl)).toBeVisible();
     const cancel = mock.calls.find((c) => c.path === "/identity/sessions/th-1/cancel");
     expect(cancel?.body).toEqual({ state: "opaque-state" });
     expect(await page.evaluate((k) => sessionStorage.getItem(k), KEY)).toBeNull();
@@ -172,6 +202,56 @@ test.describe("MyID return page", () => {
     await expect(page.locator(".myid-err")).toContainText(m.errors.mismatch);
     await expect(page.getByRole("button", { name: m.confirm })).toHaveCount(0);
     expect(await page.evaluate((k) => sessionStorage.getItem(k), KEY)).toBeNull();
+  });
+
+  test("a refused result does not offer itself again on the next status read", async ({ page }) => {
+    await bind(page);
+    await callback(page, "?auth_code=one-time&session_id=p-1", {
+      "POST /identity/sessions/th-1/complete": { status: 403, json: { detail: { code: "myid_code_session_mismatch", message: "x" } } },
+      "POST /identity/sessions/th-1/cancel": { ...SESSION, status: "cancelled" },
+    });
+    await page.getByRole("button", { name: m.confirm }).click();
+    await expect(page.locator(".myid-page h1")).toHaveText(m.titles.rejected);
+    await page.waitForTimeout(5500); // one poll period
+    await expect(page.locator(".myid-page button")).toHaveCount(0);
+  });
+
+  test("a person linked to another account is told so, and the message stays", async ({ page }) => {
+    await bind(page);
+    let done = false;
+    await callback(page, "?auth_code=one-time&session_id=p-1", {
+      "/identity/sessions/th-1": () => ({ ...SESSION, status: done ? "failed" : "pending", expires_at: future(9) }),
+      "POST /identity/sessions/th-1/complete": () => ((done = true), { status: 409, json: { detail: { code: "myid_identity_linked_to_other_account", message: "x" } } }),
+    });
+    await page.getByRole("button", { name: m.confirm }).click();
+    await expect(page.locator(".myid-page h1")).toHaveText(m.titles.failed);
+    await expect(page.locator(".myid-err")).toContainText(m.errors.identityConflict);
+  });
+
+  test("the return continues in the language the check was started in", async ({ page }) => {
+    await bind(page, { returnPath: "/ru/portal/client/profile" });
+    const mock = await callback(page, "?auth_code=one-time&session_id=p-1", {
+      "POST /identity/sessions/th-1/complete": { ...SESSION, status: "verified", verified: true },
+    });
+    await page.waitForURL(/\/ru\/identity\/myid$/);
+    await page.getByRole("button", { name: ru.myid.confirm }).click();
+    await expect(page.locator(".myid-page h1")).toHaveText(ru.myid.sandboxVerified);
+    expect(mock.calls.find((c) => c.path.endsWith("/complete"))?.body).toEqual({ state: "opaque-state", code: "one-time" });
+  });
+
+  test("a check given up in MyID is closed before a new one starts", async ({ page }) => {
+    await bind(page);
+    const mock = await callback(page, "?reason_code=3&session_id=p-1", {
+      "POST /identity/sessions/th-1/cancel": { ...SESSION, status: "cancelled" },
+      "/identity/me": [],
+      "/identity/config": config(),
+      "/clients/me": { id: CLIENT.id, name: CLIENT.name, phone: CLIENT.phone },
+    });
+    await page.getByRole("button", { name: m.again }).click();
+    await page.waitForURL(/portal\/client\/profile/);
+    expect(mock.count("POST", /cancel$/)).toBe(1);
+    // The binding fixture is written again on every load, so the form shows it as running.
+    await expect(page.locator(".myid-form")).toBeVisible();
   });
 
   test("another account's binding is never used", async ({ page }) => {

@@ -17,18 +17,37 @@ describe("MyID redirect binding", () => {
     const store = storage();
     vi.stubGlobal("sessionStorage", store);
     saveMyIdBinding({ ...created, full_name: "Private Name" }, "owner-a", "/uz/portal/advocate/profile");
-    expect(JSON.parse(store.getItem(MYID_BINDING_KEY)!)).toEqual({ id: "local-session", state: "server-nonce", providerSessionId: "provider-session", ownerId: "owner-a", expiresAt: created.expires_at, returnPath: "/uz/portal/advocate/profile" });
+    expect(JSON.parse(store.getItem(MYID_BINDING_KEY)!)).toEqual({ id: "local-session", state: "server-nonce", providerSessionId: "provider-session", ownerId: "owner-a", expiresAt: new Date(created.expires_at).toISOString(), returnPath: "/uz/portal/advocate/profile" });
     expect(readMyIdBinding("owner-a", store)?.id).toBe("local-session");
     expect(readMyIdBinding("owner-b", store)).toBeNull();
     expect(store.getItem(MYID_BINDING_KEY)).toBeNull();
   });
 
-  it("rejects expired and unreasonably long sessions", () => {
+  it("keeps the check until the server's recovery deadline, and survives a wrong clock", () => {
     vi.useFakeTimers().setSystemTime(new Date("2026-12-12T12:00:00Z"));
     const store = storage();
     vi.stubGlobal("sessionStorage", store);
-    expect(() => saveMyIdBinding({ ...created, expires_at: "2026-12-12T11:59:59Z" }, "owner-a", "/uz/portal/client/profile")).toThrow();
-    expect(() => saveMyIdBinding({ ...created, expires_at: "2026-12-12T13:00:00Z" }, "owner-a", "/uz/portal/client/profile")).toThrow();
+    const kept = (over: Partial<MyIdSession>) => {
+      saveMyIdBinding({ ...created, ...over }, "owner-a", "/uz/portal/client/profile");
+      return readMyIdBinding("owner-a", store)?.expiresAt;
+    };
+    expect(kept({ recover_until: "2026-12-12T12:15:00Z" })).toBe("2026-12-12T12:15:00.000Z");
+    // The computer's clock is far from the server's: ten minutes from now.
+    expect(kept({ expires_at: "2026-12-12T11:59:59Z" })).toBe("2026-12-12T12:10:00.000Z");
+    expect(kept({ expires_at: "2026-12-12T13:00:00Z" })).toBe("2026-12-12T12:10:00.000Z");
+  });
+
+  it("never reads an expired or unreasonably long binding", () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-12T12:00:00Z"));
+    const store = storage();
+    vi.stubGlobal("sessionStorage", store);
+    saveMyIdBinding(created, "owner-a", "/uz/portal/client/profile");
+    const good = JSON.parse(store.getItem(MYID_BINDING_KEY)!) as Record<string, string>;
+    for (const expiresAt of ["2026-12-12T11:59:59Z", "2026-12-12T13:00:00Z"]) {
+      store.setItem(MYID_BINDING_KEY, JSON.stringify({ ...good, expiresAt }));
+      expect(readMyIdBinding("owner-a", store)).toBeNull();
+      expect(store.getItem(MYID_BINDING_KEY)).toBeNull();
+    }
   });
 
   it("never uses a return path as an external redirect", () => {

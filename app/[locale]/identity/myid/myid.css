@@ -2,6 +2,8 @@
    (components/account/deletion.css .adel-page) with the form's tokens. */
 .myid-page{display:grid;gap:14px;width:100%;max-width:480px;min-width:0}
 .myid-page__t{margin:0;font-size:1.5rem;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+/* Focused by the page itself, to be read out: not a control. */
+.myid-page__t:focus{outline:none}
 .myid-page__ic{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,#1668F0 12%,transparent);color:var(--b600,#1668F0)}
 .myid-page__ic svg{width:24px;height:24px}
 .myid-page__ic--ok{background:color-mix(in srgb,#16a34a 14%,transparent);color:#15803d}

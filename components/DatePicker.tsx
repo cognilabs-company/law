@@ -98,6 +98,9 @@ export default function DatePicker({
   max,
   disabled,
   clearLabel,
+  years,
+  invalid,
+  describedBy,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -107,6 +110,11 @@ export default function DatePicker({
   max?: string;
   disabled?: boolean;
   clearLabel?: string;
+  // For dates decades away (a birth date): the month's title opens a list
+  // of years, and an empty field starts there.
+  years?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const locale = useLocale();
   const ta = useTranslations("common.a11y");
@@ -123,6 +131,7 @@ export default function DatePicker({
   const [vm, setVm] = useState(parsed ? parsed.m : today.getMonth());
   const [typed, setTyped] = useState(() => (parsed ? toTyped(parsed) : ""));
   const [cursor, setCursor] = useState("");
+  const [pickYear, setPickYear] = useState(false);
   const fieldRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -168,9 +177,9 @@ export default function DatePicker({
       req === "field"
         ? p.querySelector<HTMLElement>(".mpick__sheetval")
         : (cursor ? p.querySelector<HTMLElement>(`.dpick__d[data-iso="${cursor}"]:not(:disabled)`) : null) ??
-          p.querySelector<HTMLElement>('.dpick__d[tabindex="0"]');
+          p.querySelector<HTMLElement>('.dpick__d[tabindex="0"],.dpick__y[tabindex="0"]');
     (target ?? p).focus({ preventScroll: true });
-  }, [open, cursor, vy, vm]);
+  }, [open, cursor, vy, vm, pickYear]);
 
   function openCal(focus: FocusReq) {
     if (disabled) return;
@@ -181,11 +190,28 @@ export default function DatePicker({
     if (p) { setVy(p.y); setVm(p.m); }
     setCursor(start);
     focusReq.current = focus;
+    setPickYear(!!years && !sel);
     setOpen(true);
   }
 
+  // The list of years opens at the year in view, or at an adult's birth year.
+  useEffect(() => {
+    if (!open || !pickYear) return;
+    const list = popRef.current?.querySelector<HTMLElement>(".dpick__years");
+    const at = list?.querySelector<HTMLElement>('[tabindex="0"]');
+    if (list && at) list.scrollTop = at.offsetTop - list.clientHeight / 2 + at.offsetHeight / 2;
+  }, [open, pickYear]);
+
+  function onYearKey(e: ReactKeyboardEvent<HTMLDivElement>) {
+    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
+    const from = e.target instanceof HTMLElement ? Number(e.target.dataset.year) : 0;
+    if (!by || !from) return;
+    e.preventDefault();
+    e.currentTarget.querySelector<HTMLElement>(`[data-year="${from + by}"]`)?.focus();
+  }
+
   function focusGrid() {
-    popRef.current?.querySelector<HTMLElement>('.dpick__d[tabindex="0"]')?.focus({ preventScroll: true });
+    popRef.current?.querySelector<HTMLElement>('.dpick__d[tabindex="0"],.dpick__y[tabindex="0"]')?.focus({ preventScroll: true });
   }
 
   function inRange(s: string | null): s is string {
@@ -291,6 +317,9 @@ export default function DatePicker({
     [cursor, selIso, todayIso].find((s) => s && usable(s)) ??
     Array.from({ length: daysIn }, (_, i) => iso(vy, vm, i + 1)).find(usable) ??
     "";
+  const lastYear = hi ? Number(hi.slice(0, 4)) : today.getFullYear();
+  const firstYear = lo ? Number(lo.slice(0, 4)) : lastYear - 110;
+  const yearAt = parsed || vy !== today.getFullYear() ? vy : Math.max(firstYear, lastYear - 35);
 
   return (
     <div className="mpick dpick" data-open={open}>
@@ -332,6 +361,8 @@ export default function DatePicker({
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? popId : undefined}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           disabled={disabled}
           value={typed}
           onKeyDown={onInputKey}
@@ -380,9 +411,45 @@ export default function DatePicker({
                 />
               </div>
             ) : null}
+            {pickYear ? (
+              <>
+                <div className="mpick__nav mpick__nav--years"><b>{ta("chooseYear")}</b></div>
+                <div className="dpick__years" role="group" aria-label={ta("chooseYear")} onKeyDown={onYearKey}>
+                  {Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i).map((y) => (
+                    <button
+                      key={y}
+                      type="button"
+                      className={`dpick__y${parsed?.y === y ? " on" : ""}`}
+                      data-year={y}
+                      tabIndex={y === yearAt ? 0 : -1}
+                      aria-pressed={parsed?.y === y}
+                      onClick={() => {
+                        const first = clampIso(iso(y, vm, 1), lo, hi);
+                        const p = parse(first);
+                        setVy(y);
+                        if (p) setVm(p.m);
+                        setCursor(first);
+                        focusReq.current = "grid";
+                        setPickYear(false);
+                      }}
+                    >
+                      {y}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+            <>
             <div className="mpick__nav">
               <button type="button" aria-label={ta("prev")} onClick={() => step(-1)}><IconChevronLeft /></button>
-              <b>{monthTitle(vy, vm, locale)}</b>
+              {years ? (
+                <button type="button" className="mpick__year" aria-label={`${monthTitle(vy, vm, locale)}, ${ta("chooseYear")}`} onClick={() => setPickYear(true)}>
+                  {monthTitle(vy, vm, locale)}
+                  <span className="mpick__cv" />
+                </button>
+              ) : (
+                <b>{monthTitle(vy, vm, locale)}</b>
+              )}
               <button type="button" aria-label={ta("next")} onClick={() => step(1)}><IconChevronRight /></button>
             </div>
             <div className="dpick__wd" aria-hidden="true">
@@ -417,6 +484,8 @@ export default function DatePicker({
                 </div>
               ))}
             </div>
+            </>
+            )}
             {value && clearLabel ? (
               <button type="button" className="mpick__clear" onClick={() => { onChange(""); setTyped(""); pop.close(); }}>
                 <IconClose />

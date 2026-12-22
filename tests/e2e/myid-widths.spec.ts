@@ -62,10 +62,9 @@ for (const lang of ["uz", "ru", "en"]) {
     const bad: string[] = [];
 
     await client(page, { "POST /identity/sessions": { status: 409, json: { detail: { code: "myid_session_already_active", message: "x" } } } });
-    await page.addInitScript((b) => sessionStorage.setItem("tezkor_myid_web_session", JSON.stringify(b)), { id: SESSION.id, state: "s", providerSessionId: "p-1", ownerId: CLIENT.id, expiresAt: future(9), returnPath: "/uz/portal/client/profile" });
     await page.goto(`/${lang}/portal/client/profile`, { waitUntil: "networkidle" });
     await page.locator('[data-ai-id="profile.identity.myid"]').click();
-    await expect(page.locator(".myid-form")).toBeVisible();
+    await expect(page.locator(".myid-form .seg").first()).toBeVisible();
     await sweep(page, "form", ".myid-form", bad);
     await page.locator(".myid-form .seg").nth(1).click();
     await page.locator(".myid-form input.myid-input").fill("AA1234567");
@@ -75,6 +74,11 @@ for (const lang of ["uz", "ru", "en"]) {
     await page.locator(".myid-form button[type=submit]").click();
     await expect(page.locator(".myid-err")).toBeVisible();
     await sweep(page, "form-409", ".myid-form", bad);
+
+    await page.addInitScript((b) => sessionStorage.setItem("tezkor_myid_web_session", JSON.stringify(b)), { id: SESSION.id, state: "s", providerSessionId: "p-1", ownerId: CLIENT.id, expiresAt: future(9), returnPath: `/${lang}/portal/client/profile` });
+    await page.goto(`/${lang}/portal/client/profile`, { waitUntil: "networkidle" });
+    await page.locator('[data-ai-id="profile.identity.myid"]').click();
+    await sweep(page, "form-resume", ".myid-form", bad);
 
     await page.goto(`/${lang}/identity/myid?auth_code=x&session_id=p-1`, { waitUntil: "networkidle" });
     await page.route(/\/api\/backend\/identity\/sessions\/[^/]+$/, (r) => r.fulfill({ json: { ...SESSION, expires_at: future(9) } }));

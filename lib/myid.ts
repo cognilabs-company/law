@@ -108,6 +108,26 @@ export function myIdReturnPath(path: string): string {
   return /^\/(uz|ru|en)\/portal\/(client|lawyer|advocate)(?:\/[^?#\\]*)?$/.test(path) ? path : "/uz/portal/client/profile";
 }
 
+// The profile section that holds the identity check, for a role's cabinet.
+export function myIdProfilePath(locale: string, role?: string): string {
+  return `/${locale}/portal/${role === "advocate" || role === "lawyer" ? role : "client"}/profile`;
+}
+
+const TTL_MS = 10 * 60_000;
+const MAX_TTL_MS = 15 * 60_000;
+
+// How long this tab keeps the check. The server alone decides when it is
+// over; `recover_until` (five minutes past the capture window) is its last
+// word. A computer whose clock is wrong would read a fresh check as already
+// expired or far away, so an impossible time falls back to the capture window.
+function bindingExpiry(session: MyIdSession, now = Date.now()): string {
+  for (const at of [session.recover_until, session.expires_at]) {
+    const ms = Date.parse(at || "");
+    if (Number.isFinite(ms) && ms > now && ms <= now + MAX_TTL_MS) return new Date(ms).toISOString();
+  }
+  return new Date(now + TTL_MS).toISOString();
+}
+
 export function forgetMyIdBinding(): void {
   try {
     sessionStorage.removeItem(MYID_BINDING_KEY);
@@ -122,7 +142,7 @@ export function readMyIdBinding(ownerId: string, storage: Pick<Storage, "getItem
     const keys = ["id", "state", "providerSessionId", "ownerId", "expiresAt", "returnPath"] as const;
     if (!keys.every((key) => typeof d[key] === "string" && d[key].length > 0 && d[key].length < 512)) return null;
     const expires = Date.parse(String(d.expiresAt));
-    if (d.ownerId !== ownerId || !Number.isFinite(expires) || expires <= Date.now() || expires > Date.now() + 15 * 60_000) {
+    if (d.ownerId !== ownerId || !Number.isFinite(expires) || expires <= Date.now() || expires > Date.now() + MAX_TTL_MS) {
       storage.removeItem(MYID_BINDING_KEY);
       return null;
     }
@@ -134,7 +154,7 @@ export function readMyIdBinding(ownerId: string, storage: Pick<Storage, "getItem
 
 export function saveMyIdBinding(session: MyIdSession, ownerId: string, returnPath: string): void {
   if (!session.id || !session.state || !session.provider_session_id || !ownerId) throw new Error("myid_session_invalid");
-  const binding: MyIdBinding = { id: session.id, state: session.state, providerSessionId: session.provider_session_id, ownerId, expiresAt: session.expires_at, returnPath: myIdReturnPath(returnPath) };
+  const binding: MyIdBinding = { id: session.id, state: session.state, providerSessionId: session.provider_session_id, ownerId, expiresAt: bindingExpiry(session), returnPath: myIdReturnPath(returnPath) };
   sessionStorage.setItem(MYID_BINDING_KEY, JSON.stringify(binding));
   if (!readMyIdBinding(ownerId)) throw new Error("myid_session_invalid");
 }
@@ -158,17 +178,23 @@ export function parseMyIdCallback(search: string): MyIdCallback {
   return { code: invalid ? "" : code, providerSessionId: invalid ? "" : providerSessionId, rejected: params.has("reason_code"), invalid };
 }
 
-export const getMyIdConfig = () => http<MyIdConfig>("/identity/config", { cache: "no-store" });
+// A server that never answers ends as "no connection", not as an endless wait.
+const within = (ms: number) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
+const READ_MS = 20_000;
+const WRITE_MS = 60_000;
+
+export const getMyIdConfig = () => http<MyIdConfig>("/identity/config", { cache: "no-store", signal: within(READ_MS) });
 
 export function startMyIdSession(input: { consentVersion: string; locale: string; pinfl?: string; passData?: string; isResident?: boolean; birthDate: string; redirectUri: string }): Promise<MyIdSession> {
   return http<MyIdSession>("/identity/sessions", {
     method: "POST",
+    signal: within(WRITE_MS),
     body: JSON.stringify({ platform: "web", consent: true, consent_version: input.consentVersion, locale: input.locale, pinfl: input.pinfl, pass_data: input.passData, is_resident: input.isResident ?? true, birth_date: input.birthDate, redirect_uri: input.redirectUri }),
   });
 }
 
-export const getMyIdSession = (id: string) => http<MyIdSession>(`/identity/sessions/${encodeURIComponent(id)}`, { cache: "no-store" });
+export const getMyIdSession = (id: string) => http<MyIdSession>(`/identity/sessions/${encodeURIComponent(id)}`, { cache: "no-store", signal: within(READ_MS) });
 
-export const completeMyIdSession = (id: string, state: string, code: string) => http<MyIdSession>(`/identity/sessions/${encodeURIComponent(id)}/complete`, { method: "POST", body: JSON.stringify({ state, code }) });
+export const completeMyIdSession = (id: string, state: string, code: string) => http<MyIdSession>(`/identity/sessions/${encodeURIComponent(id)}/complete`, { method: "POST", signal: within(WRITE_MS), body: JSON.stringify({ state, code }) });
 
-export const cancelMyIdSession = (id: string, state: string) => http<MyIdSession>(`/identity/sessions/${encodeURIComponent(id)}/cancel`, { method: "POST", body: JSON.stringify({ state }) });
+export const cancelMyIdSession = (id: string, state: string) => http<MyIdSession>(`/identity/sessions/${encodeURIComponent(id)}/cancel`, { method: "POST", signal: within(READ_MS), body: JSON.stringify({ state }) });
