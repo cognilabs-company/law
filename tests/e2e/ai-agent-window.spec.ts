@@ -312,3 +312,12 @@ test("14. a long wait can be stopped, and what is being typed survives a retry",
   await expect(page.locator(".agt .ains__wait")).toHaveCount(0);
   await expect(page.locator('.agt button[type="submit"]')).toBeVisible();
 });
+
+test("15. in the desktop view the agent button sits above the taskbar and opens the window", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("lexgo_desk_mode", "desktop"));
+  await open(page, "/uz/portal/advocate", () => ordersToday("chat"));
+  await page.locator(".wd .agt-launch").click();
+  const win = (await page.locator(".agt").boundingBox())!;
+  const bar = (await page.locator(".wd-bar").boundingBox())!;
+  expect(win.y + win.height).toBeLessThanOrEqual(bar.y);
+});
