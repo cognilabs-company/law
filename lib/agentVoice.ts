@@ -324,17 +324,21 @@ export class AgentVoiceSession {
     try {
       await this.openMic();
     } catch (e) {
+      // Hung up while the browser was still asking for the microphone.
+      if (this.stopped) return this.teardownAudio();
       const name = e instanceof Error ? e.name : "";
       this.set({ status: "failed", error: voiceErrorKey(name === "NotFoundError" ? "mic_missing" : "mic_denied") });
       this.teardownAudio();
       return;
     }
+    if (this.stopped) return this.teardownAudio();
     this.connect();
   }
 
   private async openMic() {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no mic"), { name: "NotFoundError" });
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    if (this.stopped) return; // start() turns the microphone off again
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new AC();
     if (this.ctx.state === "suspended") await this.ctx.resume().catch(() => undefined);

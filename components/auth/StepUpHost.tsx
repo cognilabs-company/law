@@ -107,6 +107,12 @@ export default function StepUpHost() {
     }
   }
 
+  // The field is off while a code is checked, which drops the focus: after a
+  // refused code the next one can be typed straight away.
+  useEffect(() => {
+    if (open && err && !busy) document.getElementById(`${uid}-code`)?.focus();
+  }, [open, err, busy, uid]);
+
   const totp = ch?.method === "totp";
   // The code ran out while the dialog stood open: only a new one helps.
   const live = !!ch && !expired;

@@ -194,6 +194,11 @@ html[lang="en"] .portal.lx{--lx-search-min:292px}
 .portal.lx .pbody{container:lxbody / inline-size}
 
 /* header pills */
+.lx-robot{display:none;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#0B1F45,#16408E);box-shadow:inset 0 0 0 1px rgba(147,198,255,.3);cursor:pointer}
+.lx-robot:hover{filter:brightness(1.15)}
+.lx-robot:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+@media (max-width:900px){.lx-robot{display:grid}}
+@media (max-width:560px){.lx-robot{width:40px;height:40px}}
 .lx-pill,.portal.lx .psup__btn,.portal.lx .lx-top .ptop__bell{
   height:44px;border-radius:999px;background:var(--lx-card);border:1px solid var(--lx-line);box-shadow:var(--lx-shadow);
   color:var(--lx-ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:.92rem;cursor:pointer;padding:0 16px;text-decoration:none;
@@ -304,7 +309,7 @@ html[data-theme="dark"] .portal.lx .btn--soft:hover{background:#22314F}
   .portal.lx .ptop.lx-top{align-items:center;margin-bottom:18px;gap:12px}
   .portal.lx .lx-top__burger{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--lx-line);background:var(--lx-card);color:var(--lx-ink);flex:none;cursor:pointer;order:0}
   .portal.lx .lx-top__burger svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2}
-  .lx-top__head{order:1;flex:1 1 calc(100% - 200px)}
+  .lx-top__head{order:1;flex:1 1 calc(100% - 320px)}
   .lx-top__tools{order:2;width:auto;padding:0}
   .lx-top__tools .lx-search{display:none}
   .lx-top__tools .lx-lang{display:none}
@@ -326,6 +331,28 @@ html[data-theme="dark"] .portal.lx .btn--soft:hover{background:#22314F}
   .lx-chips{gap:6px}
   .portal.lx .ppanel,.lx-card{padding:16px;border-radius:18px}
 }
+/* finger-sized small controls on a phone, upright or sideways */
+@media (max-width:900px),(max-height:520px){
+  .portal.lx .btn,.portal.lx .fmgr__btn,.portal.lx .fmgr__crumb,.portal.lx .cpl-launch--button,.portal.lx .mod-head__bar .sx-btn,
+  .portal.lx .uf-chosen__c,.portal.lx .uf-chosen__all,.portal.lx .utabs .seg,.portal.lx .shk__chat,
+  .portal.lx .lxs-seg button,.portal.lx .calgrid__nav > button,.portal.lx .mk-orders .mko-tab,.portal.lx .mk-orders .mko-more{min-height:40px}
+  .portal.lx .calgrid__nav > button{min-width:40px}
+  .portal.lx .lxs-seg button{height:auto}
+  .portal.lx .uf-chosen__all{padding-inline:8px}
+  .portal.lx .cprofile__tabs .utabs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  .portal.lx .mod-head__tools .cpl-launch--button{min-width:40px}
+  .portal.lx :is(.fmgr__viewbtn,.aitem__act,.pipe__mv,.lx-sb__fold,.lx-sb__x){width:40px;height:40px}
+  .portal.lx .sarr__b{width:40px;height:40px}
+  .portal.lx .pipe--tasks{grid-template-columns:repeat(4,minmax(264px,1fr))}
+  .portal.lx .pipe--tasks .pipe__actions{gap:4px}
+  .portal.lx .pipe--tasks .task__tools{gap:4px}
+  .portal.lx .pipe__mv{flex:none}
+  .portal.lx .lx-sb__link{min-height:40px}
+  .portal.lx .lx-top__crumbs a{display:inline-flex;align-items:center;min-height:40px;margin-block:-10px;padding-right:8px}
+  .portal.lx .mko-card__link{display:inline-block;padding-block:10px;margin-block:-10px}
+  .portal.lx .mod-head__wid{position:relative}
+  .portal.lx .mod-head__wid::after{content:"";position:absolute;inset:-7px 0}
+}
 /* a 320px phone: the breadcrumb keeps only the way back ("Boshqaruv
    paneli"); the page's own name is the title right under it */
 @media (max-width:360px){
@@ -338,9 +365,11 @@ html[data-theme="dark"] .portal.lx .btn--soft:hover{background:#22314F}
 .portal.lx .cbx__box{border-width:2px;border-color:#9AA8BC;border-radius:5px}
 .portal.lx input.cbx__in:checked + .cbx__row .cbx__box{background:var(--lx-blue);border-color:var(--lx-blue)}
 .portal.lx input.cbx__in:checked + .cbx__row .cbx__box::before,.portal.lx input.cbx__in:checked + .cbx__row .cbx__box::after{background:#fff}
-.portal.lx input.cbx__in:checked + .cbx__row .cbx__box::before{box-shadow:0 0 0 calc(var(--cbx-h) * .05) var(--lx-blue)}
-.portal.lx .cbx__box::before{top:calc(var(--cbx-h) * .66);left:calc(var(--cbx-h) * .36)}
-.portal.lx .cbx__box::after{top:calc(var(--cbx-h) * .34);left:calc(var(--cbx-h) * .1)}
+/* the whole tick stays inside the square: a short and a long stroke that
+   meet at the lower corner */
+.portal.lx input.cbx__in:checked + .cbx__row .cbx__box::before,.portal.lx input.cbx__in:checked + .cbx__row .cbx__box::after{animation:none;width:calc(var(--cbx-h) * .13);border-radius:1px;box-shadow:none}
+.portal.lx input.cbx__in:checked + .cbx__row .cbx__box::before{top:calc(var(--cbx-h) * .72);left:calc(var(--cbx-h) * .36);height:calc(var(--cbx-h) * .62)}
+.portal.lx input.cbx__in:checked + .cbx__row .cbx__box::after{top:calc(var(--cbx-h) * .41);left:calc(var(--cbx-h) * .09);height:calc(var(--cbx-h) * .34)}
 
 /* Banners: the design has no gradients — flat navy (feature hero) or flat
    blue/red (action), one radius, no glow. Tokens first so every gradient

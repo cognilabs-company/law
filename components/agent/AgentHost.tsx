@@ -83,7 +83,7 @@ const agentMsg = (r: AgentReply, voice = false): AgentMsg => ({
 // availability, keeps the conversation in lib/agent/store across pages,
 // sends `ui` + `ui_context` with every message and runs the web renderings.
 // Hidden entirely for anyone outside the pilot (404 agent_not_in_pilot).
-export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: { role: string; launcher?: "auto" | "always" | "none"; onOpen?: () => void; onGuide?: () => void }) {
+export default function AgentHost({ role, launcher = "none", onOpen, onGuide }: { role: string; launcher?: "always" | "none"; onOpen?: () => void; onGuide?: () => void }) {
   const tree: AgentRoleTree | null = role === "advocate" || role === "lawyer" ? role : null;
   const { session } = useAuth();
   const user = session?.id ?? "";
@@ -479,8 +479,8 @@ export default function AgentHost({ role, launcher = "auto", onOpen, onGuide }: 
 
   return (
     <>
-      {!st.open && launcher !== "none" && !st.tour ? (
-        <button type="button" className={`agt-launch${launcher === "always" ? " agt-launch--always" : ""}`} onClick={open} aria-label={t("open")} title={t("title")} data-ai-id="agent.window.open">
+      {!st.open && launcher === "always" && !st.tour ? (
+        <button type="button" className="agt-launch agt-launch--always" onClick={open} aria-label={t("open")} title={t("title")} data-ai-id="agent.window.open">
           <RobotAvatar size={34} mood="idle" />
           <span className="agt-launch__t">{t("title")}</span>
         </button>

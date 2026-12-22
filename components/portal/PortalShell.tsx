@@ -54,6 +54,7 @@ import {
   IconClock,
 } from "../icons";
 import { can } from "@/lib/permissions";
+import RobotButton from "./shell/RobotButton";
 import { openAgent, useAgentOn, whenAgentKnown } from "@/lib/agent/store";
 
 
@@ -136,6 +137,7 @@ export default function PortalShell({
   // the robot in the corner can open it.
   const [aiOpen, setAiOpen] = useState(false);
   const agentOn = useAgentOn();
+  const openRobot = () => void (role === "client" ? Promise.resolve(false) : whenAgentKnown()).then((on) => (on ? (setAiOpen(false), openAgent()) : setAiOpen(true)));
   useAiReveal(/^nav:/, () => {
     if (window.matchMedia("(max-width: 900px)").matches) setOpenPath(pathname);
   });
@@ -313,14 +315,13 @@ export default function PortalShell({
           }}
         />
       ) : null}
-      {/* The robot in the bottom-right corner opens the system assistant;
-          below 900px the assistant shows its own launcher instead. */}
-      {/* For the agent pilot (LexGo Agent web guide §I) the same robot and
-          the same corner button open the global agent window instead; its
-          header leads on to the system assistant. One button either way. */}
-      {fullscreen ? null : <LexGoRobot onRobotClick={() => void (role === "client" ? Promise.resolve(false) : whenAgentKnown()).then((on) => (on ? (setAiOpen(false), openAgent()) : setAiOpen(true)))} />}
-      <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher={fullscreen || agentOn ? "none" : "auto"} />
-      {role === "client" ? null : <AgentHost role={role} launcher={fullscreen ? "none" : "auto"} onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}
+      {/* The robot at the right edge opens the system assistant; at 900px and
+          below the button in the top bar (RobotButton) does. For the agent
+          pilot (LexGo Agent web guide §I) both open the global agent window
+          instead; its header leads on to the system assistant. */}
+      {fullscreen ? null : <LexGoRobot onRobotClick={openRobot} />}
+      <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher="none" />
+      {role === "client" ? null : <AgentHost role={role} launcher="none" onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}
       <div className={`psb__scrim${open ? " on" : ""}`} onClick={() => setOpenPath(null)} />
       {fullscreen ? <div className="psb__hotzone" onMouseEnter={() => setPeek(true)} /> : null}
       <aside
@@ -454,6 +455,7 @@ export default function PortalShell({
               </div>
               <div className="ptop__sp lx-top__tools">
                 <HeaderSearch role={role} pages={nav.concat(titleOnly).filter((n) => !isLocked(role, n.key, limited, actions))} label={navLabel} />
+                <RobotButton agent={role !== "client" && agentOn} onClick={openRobot} />
                 <SupportMenu role={role} text={tx("help")} />
                 <NotificationBell role={role} />
                 <LangSelect />

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { notify } from "@/lib/toast";
-import { isAborted, logApiError } from "@/lib/http";
+import { isAborted, isStepUpRequired, logApiError } from "@/lib/http";
 import { dateOnly, localDay, shortDateTime, timeOnly } from "@/lib/date";
 import { fmtUzs } from "@/lib/money";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -43,6 +43,7 @@ export default function AgentApprovals({ compact = false, role, agentOn = false 
   const t = useTranslations("portal.agentApprovals");
   const tDraft = useTranslations("copilot.action.type");
   const tStatus = useTranslations("agent.status");
+  const tStep = useTranslations("common.stepUp");
   const locale = useLocale();
   const { session } = useAuth();
   const me = session?.id ?? "";
@@ -160,6 +161,8 @@ export default function AgentApprovals({ compact = false, role, agentOn = false 
       }
       reload();
     } catch (e) {
+      // The lawyer closed the security-code dialog: nothing went wrong.
+      if (isStepUpRequired(e)) return void notify.warning(tStep("cancelled"), { id: nid });
       const c = approvalConflictOf(e);
       if (c) {
         notify.warning(t(`conflict.${c}`), { id: nid });

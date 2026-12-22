@@ -180,7 +180,7 @@ function answer(body: Record<string, unknown>) {
 
 async function ask(page: Page, text: string) {
   const win = page.locator(".agt");
-  if (!(await win.isVisible())) await page.locator(".agt-launch:visible, .robot-viewport:visible").first().click();
+  if (!(await win.isVisible())) await page.locator(".lx-robot:visible, .robot-viewport:visible").first().click();
   await expect(win).toBeVisible();
   await win.locator("textarea").fill(text);
   await win.locator("textarea").press("Enter");
@@ -203,10 +203,10 @@ for (const lang of ["uz", "ru", "en"]) {
     const routes = await signIn(page, ADVOCATE, { ...mocksFor("advocate"), ...agentChatRoutes({ "POST /agent/chat": (b: unknown) => answer(b as Record<string, unknown>) }) });
     await mockBackend(page, routes);
 
-    // The launcher on a phone (one corner button).
+    // The robot in the top bar on a phone.
     await page.goto(`/${lang}/portal/advocate`, { waitUntil: "networkidle" });
     await page.setViewportSize({ width: 320, height: 900 });
-    await expect(page.locator(".agt-launch")).toBeVisible();
+    await expect(page.locator(".lx-robot")).toBeVisible();
     await page.setViewportSize({ width: 1470, height: 900 });
 
     // Intro with the example questions.

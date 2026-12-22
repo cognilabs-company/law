@@ -84,7 +84,12 @@ export default function AgentVoice({ info, role, defaultLang }: { info: VoiceInf
         <button
           type="button"
           className={`agv__orb${live ? " is-live" : ""}`}
-          onClick={() => (live ? sess.current?.stop() : begin())}
+          onClick={(e) => {
+            // The second press of a double click does not hang up what the first began.
+            if (e.detail > 1) return;
+            if (live) sess.current?.stop();
+            else begin();
+          }}
           aria-label={live ? t("end") : t("start")}
           data-ai-id={live ? "agent.voice.end" : "agent.voice.start"}
           style={{ ["--lvl" as string]: String(snap?.level ?? 0) }}

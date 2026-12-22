@@ -55,8 +55,8 @@
 }
 /* Orders: the list gets the room, the right column stays narrow */
 .lxp-grid{grid-template-columns:minmax(0,1fr) minmax(300px,360px)}
-.mk-orders--seller .mko-tabs{overflow-x:auto;scrollbar-width:none;max-width:100%}
-.mk-orders--seller .mko-tabs::-webkit-scrollbar{display:none}
+/* every tab in view: on a narrow list they take a second row */
+.mk-orders--seller .mko-tabs{flex-wrap:wrap;overflow:visible;max-width:100%}
 .mk-orders--seller .mko-card__title{font-size:.98rem}
 .mk-orders--seller .mko-card__chips{gap:6px}
 

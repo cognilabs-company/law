@@ -37,7 +37,7 @@ async function open(page: Page, path: string, chat: Chat, over: Routes = {}) {
 
 async function ask(page: Page, text: string) {
   const win = page.locator(".agt");
-  if (!(await win.isVisible())) await page.locator(".agt-launch:visible, .robot-viewport:visible").first().click();
+  if (!(await win.isVisible())) await page.locator(".lx-robot:visible, .robot-viewport:visible").first().click();
   await expect(win).toBeVisible();
   await win.locator("textarea").fill(text);
   await win.locator("textarea").press("Enter");
@@ -245,19 +245,20 @@ test("10. outside the pilot (404 agent_not_in_pilot) there is no agent: the robo
   const { mock } = await open(page, "/uz/portal/advocate", () => notInPilot, { "/agent/voice/info": notInPilot, "/agent/ui/contract": notInPilot });
   await expect.poll(() => mock.count("GET", /^\/agent\/voice\/info$/)).toBeGreaterThan(0);
   await page.waitForTimeout(500);
-  await expect(page.locator(".agt-launch")).toHaveCount(0);
+  await expect(page.locator('[data-ai-id="agent.window.open"]')).toHaveCount(0);
   await page.locator(".robot-viewport").click();
   await expect(page.locator(".ains")).toBeVisible();
   await expect(page.locator(".agt")).toHaveCount(0);
   expect(mock.count("POST", /^\/agent\/chat$/)).toBe(0);
 });
 
-test("10b. on a phone the agent has the one corner button and opens as a bottom sheet", async ({ page }) => {
+test("10b. on a phone the agent opens from the top bar as a bottom sheet, and nothing floats over the page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/uz/portal/advocate", () => ordersToday("chat"));
-  await expect(page.locator(".agt-launch")).toBeVisible();
-  await expect(page.locator(".ains__launch")).toHaveCount(0);
-  await page.locator(".agt-launch").click();
+  const robot = page.locator('.lx-top [data-ai-id="agent.window.open"]');
+  await expect(robot).toBeVisible();
+  await expect(page.locator(".agt-launch, .ains__launch")).toHaveCount(0);
+  await robot.click();
   const box = await page.locator(".agt").boundingBox();
   expect(box && box.y).toBeGreaterThan(100);
   expect(box && Math.round(box.y + box.height)).toBe(844);

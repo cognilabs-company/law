@@ -15,5 +15,12 @@
 .orginv__acts{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}
 .orginv--compact{margin-bottom:0}
 @media (max-width:420px){.orginv{padding:14px}.orginv__acts{width:100%}.orginv__acts .btn{flex:1 1 auto;padding-inline:10px;justify-content:center}}
-@media (max-width:900px){.orginv__acts .btn,[data-ai-id="organization.members-modal"] .btn{min-height:42px}}
-[data-ai-id="organization.members-modal"] .aitem__m b{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:900px),(max-height:520px){.orginv__acts .btn,[data-ai-id="organization.members-modal"] .btn{min-height:42px}}
+:is([data-ai-id="organization.members-modal"],[data-ai-id="organization.list"]) .aitem__m b{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:640px){
+  [data-ai-id="organization.list"] .aitem{flex-wrap:wrap;row-gap:10px}
+  [data-ai-id="organization.list"] .aitem__m{flex:1 1 0}
+  [data-ai-id="organization.list"] .aitem__r{flex:1 1 100%}
+  [data-ai-id="organization.list"] .aitem__r .ahdr{justify-content:stretch;gap:8px}
+  [data-ai-id="organization.list"] .aitem__r .btn{flex:1 1 auto;min-height:42px}
+}

@@ -65,7 +65,7 @@ html[data-theme="dark"] .mxr {
    instructor does too — the room header carries its own button, and the
    floating one sat on top of the Send button. */
 .pbody__in:has(> .mx) > .giftn { display: none }
-body:has(.mx[data-open]) :is(.robot-edge-zone, .ains__launch, .agt-launch) { display: none }
+body:has(.mx[data-open]) :is(.robot-edge-zone, .ains__launch) { display: none }
 
 /* A phone held sideways: the list of chats needs more height than the screen
    has under the page header, so the page scrolls. */

@@ -12393,7 +12393,7 @@
       "lead": "Manage your advocate organization and its members.",
       "create": "New organization",
       "empty": "No organization yet",
-      "emptyText": "Create one to add members and staff.",
+      "emptyText": "The organizations you opened are shown here. Create one to add members and staff.",
       "pending": "Pending",
       "members": "Members",
       "name": "Name",

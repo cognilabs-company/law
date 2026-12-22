@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { backendLink, normPublicSupport, prettyPhone } from "@/lib/publicSupport";
+
+// The default address is what is checked here, whatever BACKEND_ORIGIN the
+// shell has (a test run points it at a dead port). Nothing is requested.
+vi.hoisted(() => {
+  delete process.env.BACKEND_ORIGIN;
+});
 
 // TEZKOR_HIMOYA_PUBLIC_SUPPORT_FRONTEND.md: GET /public/support?lang=…
 const RAW = {

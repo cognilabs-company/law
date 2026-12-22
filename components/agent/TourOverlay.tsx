@@ -35,10 +35,15 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
         return;
       }
       await revealTarget(step.target);
-      const el = await waitForTarget(step.target, 3000, undefined, false);
+      let el = await waitForTarget(step.target, 3000, undefined, false);
+      // A slow page: say so, but ring the place as soon as it does appear.
+      while (live && !el) {
+        setFound("no");
+        el = await waitForTarget(step.target, 10_000, undefined, false);
+      }
       if (!live) return;
-      if (el) el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      setFound(el ? "yes" : "no");
+      el?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      setFound("yes");
     })();
     return () => {
       live = false;

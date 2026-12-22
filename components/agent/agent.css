@@ -7,13 +7,9 @@
 .agt-launch:hover{transform:translateY(-2px)}
 .agt-launch:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .agt-launch__t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (min-width:901px){
-  .agt-launch{display:none}
-  .agt-launch.agt-launch--always{display:inline-flex;width:auto;height:50px;padding:0 18px 0 8px;border-radius:var(--pill)}
-  .agt-launch--always .agt-launch__t{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:.86rem;font-weight:800}
-}
+.agt-launch--always{width:auto;height:50px;padding:0 18px 0 8px;border-radius:var(--pill)}
+.agt-launch--always .agt-launch__t{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:.86rem;font-weight:800}
 body[data-guide="on"] .agt-launch{display:none!important}
-.portal:has(.sup--chat) .agt-launch{display:none}
 
 /* .agt alone is also the chat's thinking card (app/globals.css): its padding
    and width do not belong here */
@@ -123,12 +119,6 @@ body[data-guide="on"] .agt-launch{display:none!important}
 .agt-peek .ains__icon{width:42px;height:42px}
 .agt-peek .agt-voice__end{color:#D92D20}
 @keyframes agtSheet{from{opacity:0;transform:translateY(24px)}}
-
-/* the round launcher rests in the corner: the end of a page scrolls clear of it */
-@media (max-width:900px){
-  .portal:has(.agt-launch) .pbody__in:not(:has(>.ppanel:only-child,.mx,.lxai))::after{content:"";display:block;height:58px}
-  .portal:has(.agt-launch) .pbody__in>.ppanel:only-child{padding-bottom:74px}
-}
 
 /* the desktop view (.wd): above its windows and clear of the taskbar or the
    Mac dock and menu bar, which would otherwise lie over the button and the
