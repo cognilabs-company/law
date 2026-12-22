@@ -72,6 +72,18 @@ function Timeline({ rows, live, base }: { rows: ResearchRow[]; live: boolean; ba
   );
 }
 
+function Lines({ items }: { items: string[] }) {
+  return items.length === 1 ? (
+    <span className="cpl-legal__line">{items[0]}</span>
+  ) : (
+    <ul className="cpl-legal__lines">
+      {items.map((x, i) => (
+        <li key={i}>{x}</li>
+      ))}
+    </ul>
+  );
+}
+
 function useElapsed(since: number | undefined, running: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -86,7 +98,7 @@ function useElapsed(since: number | undefined, running: boolean): number {
 // far, how many sources were found, and the steps so far behind a toggle.
 // Shown before the first word arrives, so a deep request never looks frozen.
 export function ResearchProgress({ live, startedAt, base }: { live: LegalLive | null; startedAt?: number; base: string }) {
-  const { t, label } = useRowText();
+  const { t, label, facts } = useRowText();
   const [open, setOpen] = useState(false);
   const elapsed = useElapsed(startedAt, true);
   const rows = live ? researchRows(live.events) : [];
@@ -95,8 +107,8 @@ export function ResearchProgress({ live, startedAt, base }: { live: LegalLive | 
   const found = live?.sources.length ?? 0;
   return (
     <div className="cpl-rs cpl-rs--live" data-ai-id={`${base}.research`}>
-      <div className="cpl-rs__head" role="status" aria-live="polite">
-        <span className="cpl-rs__now">
+      <div className="cpl-rs__head">
+        <span className="cpl-rs__now" role="status">
           {queued ? <Clock3Icon {...ICON} /> : <LoaderCircleIcon {...ICON} className="cpl-spin" />}
           <span>{cur ? label(cur) : live?.text ? t("writing") : t("starting")}</span>
         </span>
@@ -106,6 +118,7 @@ export function ResearchProgress({ live, startedAt, base }: { live: LegalLive | 
       </div>
       {found || rows.length ? (
         <div className="cpl-rs__bar">
+          {queued && facts(cur) ? <span className="cpl-rs__stat">{facts(cur)}</span> : null}
           {found ? (
             <span className="cpl-rs__stat">
               <BookOpenCheckIcon {...ICON} size={13} />
@@ -167,7 +180,8 @@ export function LegalBlock({ legal, live, base }: { legal: LegalExtras; live: Le
   const cited = legal.citedSources ? [...legal.citedSources].sort((a, b) => a - b) : null;
   const citedSet = new Set(cited ?? []);
   const others = cited ? legal.sources.filter((s) => s.n === null || !citedSet.has(s.n)) : legal.sources;
-  const rows = researchRows(r?.timeline.length ? r.timeline : (live?.events ?? []));
+  // The answer is here, so its writing is over even if no event said so.
+  const rows = researchRows(r?.timeline.length ? r.timeline : (live?.events ?? [])).map((x) => (x.type === "draft.started" ? { ...x, type: "draft.completed", state: "ok" as const } : x));
   const mode = r?.mode && td.has(`name.${r.mode}`) ? td(`name.${r.mode}`) : "";
   const dur = durOf(legal);
   const stats = [
@@ -197,6 +211,33 @@ export function LegalBlock({ legal, live, base }: { legal: LegalExtras; live: Le
           <span>{t("citedWeb", { ids: legal.citedWeb.join(", ") })}</span>
         </p>
       ) : null}
+      {warnings.length || legal.unsupportedClaims ? (
+        <div className="cpl-note cpl-note--warn cpl-legal__box" role="note">
+          <TriangleAlertIcon {...ICON} />
+          <div>
+            <b>{t("verifyTitle")}</b>
+            <Lines items={[...(legal.unsupportedClaims ? [t("unsupported", { n: legal.unsupportedClaims })] : []), ...warnings]} />
+          </div>
+        </div>
+      ) : null}
+      {legal.missingFacts.length ? (
+        <div className="cpl-note cpl-legal__box cpl-legal__box--info" role="note">
+          <HelpCircleIcon {...ICON} />
+          <div>
+            <b>{t("missingTitle")}</b>
+            <Lines items={legal.missingFacts} />
+          </div>
+        </div>
+      ) : null}
+      {limits.length ? (
+        <div className="cpl-note cpl-legal__box cpl-legal__box--info" role="note">
+          <CircleAlertIcon {...ICON} />
+          <div>
+            <b>{t("limitsTitle")}</b>
+            <Lines items={limits} />
+          </div>
+        </div>
+      ) : null}
       {others.length ? (
         <details className="cpl-det cpl-ls__more" open={!cited}>
           <summary data-ai-id={`${base}.sources`}>
@@ -210,46 +251,6 @@ export function LegalBlock({ legal, live, base }: { legal: LegalExtras; live: Le
             ))}
           </ol>
         </details>
-      ) : null}
-      {warnings.length || legal.unsupportedClaims ? (
-        <div className="cpl-note cpl-note--warn cpl-legal__box" role="note">
-          <TriangleAlertIcon {...ICON} />
-          <span>
-            <b>{t("verifyTitle")}</b>
-            {legal.unsupportedClaims ? <span className="cpl-legal__line">{t("unsupported", { n: legal.unsupportedClaims })}</span> : null}
-            {warnings.map((w, i) => (
-              <span key={i} className="cpl-legal__line">
-                {w}
-              </span>
-            ))}
-          </span>
-        </div>
-      ) : null}
-      {legal.missingFacts.length ? (
-        <div className="cpl-note cpl-legal__box cpl-legal__box--info" role="note">
-          <HelpCircleIcon {...ICON} />
-          <span>
-            <b>{t("missingTitle")}</b>
-            {legal.missingFacts.map((f, i) => (
-              <span key={i} className="cpl-legal__line">
-                {f}
-              </span>
-            ))}
-          </span>
-        </div>
-      ) : null}
-      {limits.length ? (
-        <div className="cpl-note cpl-legal__box cpl-legal__box--info" role="note">
-          <CircleAlertIcon {...ICON} />
-          <span>
-            <b>{t("limitsTitle")}</b>
-            {limits.map((l, i) => (
-              <span key={i} className="cpl-legal__line">
-                {l}
-              </span>
-            ))}
-          </span>
-        </div>
       ) : null}
       {r || rows.length ? (
         <details className="cpl-det cpl-rs__done">

@@ -95,7 +95,7 @@ export type CopilotAction =
   | { type: "attach" }
   | { type: "reset"; sessionId: string }
   | { type: "ask"; key: string; turn: CopilotTurn }
-  | { type: "retry"; key: string; turnId: string }
+  | { type: "retry"; key: string; turnId: string; depth?: LegalDepth }
   | { type: "live"; key: string; turnId: string; live: LegalLive }
   | { type: "answer"; key: string; turnId: string; reply: CopilotReply }
   | { type: "fail"; key: string; turnId: string; error: CopilotErrorKind }
@@ -179,7 +179,7 @@ export function copilotReduce(s: CopilotState, a: CopilotAction): CopilotState {
     case "ask":
       return patchConv(s, a.key, (c) => ({ ...c, turns: [...c.turns, { ...a.turn, startedAt: a.turn.startedAt ?? Date.now() }].slice(-MAX_TURNS) }));
     case "retry":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null, live: null, startedAt: Date.now() }));
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null, live: null, startedAt: Date.now(), depth: a.depth ?? t.depth }));
     case "live":
       // Only the request still running may write its progress, and only into
       // its own turn (a stream never lands in another chat).

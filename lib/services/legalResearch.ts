@@ -268,6 +268,7 @@ function stateOf(e: ResearchEvent): RowState {
   // A failed optional step (web search, verification) is a limitation of
   // the answer, not a failure of it: the answer still comes.
   if (e.status === "failed") return "warn";
+  if (e.type === "research.started") return "ok";
   if (e.status === "started") return "run";
   return "ok";
 }

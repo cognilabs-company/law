@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { CheckIcon, ChevronDownIcon, TelescopeIcon } from "lucide-react";
 import { isLegalDepth, LEGAL_DEPTHS, type LegalDepth } from "@/lib/services/legalResearch";
@@ -50,6 +50,23 @@ export default function DepthPicker({ value, disabled, onChange }: { value: Lega
     };
   }, [shown]);
 
+  // Never taller than the room above it inside the panel: on a phone held
+  // sideways, or with a long question typed, the menu scrolls instead of
+  // losing its first options.
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const fit = () => {
+      const el = pop.current;
+      const panel = el?.closest(".cpl");
+      if (!el || !panel) return;
+      const room = el.getBoundingClientRect().bottom - panel.getBoundingClientRect().top - 10;
+      el.style.maxHeight = `${Math.max(120, Math.floor(room))}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [shown]);
+
   const close = (focus: boolean) => {
     setOpen(false);
     if (focus) window.requestAnimationFrame(() => btn.current?.focus({ preventScroll: true }));
@@ -72,7 +89,13 @@ export default function DepthPicker({ value, disabled, onChange }: { value: Lega
   }
 
   return (
-    <div ref={wrap} className="cpl-depth">
+    <div
+      ref={wrap}
+      className="cpl-depth"
+      onBlur={(e) => {
+        if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <span className="cpl-depth__l" id={`${id}-l`}>
         {t("label")}
       </span>

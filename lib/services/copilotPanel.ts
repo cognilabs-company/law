@@ -289,7 +289,8 @@ export function normCopilotReply(raw: unknown, requestId: string, sessionId: str
     requestId: asStr(d.request_id) || requestId,
     sessionId: asStr(d.session_id) || sessionId,
     intent,
-    answer: asStr(d.answer ?? d.message ?? d.text),
+    // A final frame without the text keeps what was already streamed.
+    answer: asStr(d.answer ?? d.message ?? d.text).trim() ? asStr(d.answer ?? d.message ?? d.text) : (live?.text ?? ""),
     confidence: conf,
     navigation,
     highlight: normHighlight(d.highlight),

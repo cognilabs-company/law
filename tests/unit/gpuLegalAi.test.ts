@@ -212,6 +212,12 @@ describe("final response", () => {
     expect(normLegalExtras({ route: "rag" }, live)?.unsupportedClaims).toBe(2);
   });
 
+  it("a final frame without the text keeps what was already streamed", () => {
+    const live: LegalLive = { ...emptyLive("r1"), text: "Javob matni" };
+    expect(normCopilotReply({ route: "rag", answer: "" }, "r1", "s1", live).answer).toBe("Javob matni");
+    expect(normCopilotReply({ route: "rag", answer: "Yakuniy" }, "r1", "s1", live).answer).toBe("Yakuniy");
+  });
+
   it("merges cards with the same number and fills only the gaps", () => {
     const a = normLegalSource({ n: 1, act: "A" })!;
     const b = normLegalSource({ n: 1, act: "B", url: "https://x.uz/" })!;

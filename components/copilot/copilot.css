@@ -101,11 +101,8 @@ html[data-theme="dark"] {
   color: var(--ink);
 }
 .cpl-head__id > span {
-  overflow: hidden;
   font-size: 0.76rem;
   line-height: 1.3;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--gray);
 }
 .cpl-ib {
@@ -198,45 +195,36 @@ html[data-theme="dark"] {
   min-height: 22px;
 }
 .cpl-ctx__row small {
-  overflow: hidden;
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.04em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
   color: var(--gray2);
 }
 .cpl-ctx__row .cpl-ctx__none {
-  overflow: hidden;
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   text-transform: none;
   color: var(--gray);
 }
 .cpl-ctx__title {
-  display: -webkit-box;
-  overflow: hidden;
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.32;
   color: var(--ink);
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }
 .cpl-ctx__btn {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 5px;
-  max-width: 62%;
+  white-space: nowrap;
   min-height: 24px;
   padding: 3px 8px;
   border: 0;
@@ -251,9 +239,7 @@ html[data-theme="dark"] {
   transition: background 0.15s ease, color 0.15s ease;
 }
 .cpl-ctx__btn span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .cpl-ctx__btn svg {
   flex: none;
@@ -613,9 +599,9 @@ html[data-theme="dark"] {
   flex: none;
 }
 .cpl-go span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .cpl-go:hover {
   background: var(--b700);
@@ -688,10 +674,8 @@ html[data-theme="dark"] {
 }
 .cpl-act__tt small,
 .cpl-draft__tt small {
-  overflow: hidden;
   font-size: 0.72rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   color: var(--gray2);
 }
 .cpl-tag {
@@ -719,9 +703,7 @@ html[data-theme="dark"] {
   flex: none;
 }
 .cpl-act__rel span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .cpl-act__pv {
   position: relative;
@@ -909,10 +891,9 @@ html[data-theme="dark"] {
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  overflow: hidden;
   padding: 4px 10px;
   border: 0;
-  border-radius: var(--pill, 999px);
+  border-radius: 14px;
   background: var(--dk-surface, #fff);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--gray);
@@ -920,8 +901,8 @@ html[data-theme="dark"] {
   font-size: 0.74rem;
   font-weight: 600;
   line-height: 1.4;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .cpl-chip--go {
   color: var(--dk-acc, var(--b600));
@@ -935,18 +916,10 @@ html[data-theme="dark"] {
 .cpl-chips {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 6px;
-  padding: 8px 14% 2px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
-  mask-image: linear-gradient(90deg, #000 86%, transparent);
-}
-.cpl-chips::-webkit-scrollbar {
-  display: none;
 }
 .cpl-chip--q {
-  flex: none;
   padding: 6px 12px;
   color: var(--ink);
   font-size: 0.78rem;
@@ -1322,11 +1295,7 @@ html[data-theme="dark"] {
   color: var(--gray);
 }
 .cpl-foot {
-  display: flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   margin: 0;
   padding: 8px 14px 12px;
   border-top: 1px solid var(--line);
@@ -1337,7 +1306,9 @@ html[data-theme="dark"] {
   color: var(--gray);
 }
 .cpl-foot svg {
-  flex: none;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -2px;
 }
 
 .cpl-drafts {
@@ -1359,12 +1330,10 @@ html[data-theme="dark"] {
   min-width: 0;
 }
 .cpl-drafts__h p {
-  overflow: hidden;
   margin: 0;
   font-size: 0.8rem;
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   color: var(--gray);
 }
 .cpl-drafts__state {
@@ -1584,6 +1553,9 @@ html[data-theme="dark"] {
   box-sizing: border-box;
   width: min(300px, 100%);
   padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   border-radius: 14px;
   background: var(--dk-surface, #fff);
   box-shadow: 0 18px 40px -18px rgba(11, 31, 69, 0.45), 0 0 0 1px var(--line);
@@ -1767,7 +1739,8 @@ html[data-theme="dark"] {
 .cpl-rs__note {
   font-size: 0.7rem;
 }
-.cpl-stream .cpl-text > :last-child::after {
+.cpl-stream .cpl-text > p:last-child::after,
+.cpl-stream .cpl-text > :last-child > li:last-child::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -1894,7 +1867,25 @@ html[data-theme="dark"] {
   flex: none;
   margin-top: 2px;
 }
-.cpl-legal__box > span {
+.cpl-legal:empty {
+  display: none;
+}
+.cpl-cite {
+  font-size: 0.86em;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--dk-acc, var(--b600));
+}
+.cpl-legal__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 1px 0 0;
+  padding-left: 14px;
+  font-weight: 500;
+}
+.cpl-legal__box > span,
+.cpl-legal__box > div {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1978,20 +1969,240 @@ html[data-theme="dark"] {
   .cpl-log {
     padding: 16px 14px 10px;
   }
-  .cpl-chips {
-    padding: 8px 14% 2px 14px;
-  }
   .cpl-compose {
     padding: 8px 12px 6px;
   }
   .cpl-field textarea {
     font-size: 16px;
   }
-  .cpl-hint {
+  .cpl-hint:not(.cpl-hint--keep) {
     display: none;
   }
   .cpl-foot {
     padding: 7px 12px 10px;
+  }
+}
+
+/* Fingers: every control of the panel is at least 40px. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .cpl-ib,
+  .cpl-ib--sm,
+  .cpl-ls__go {
+    width: 40px;
+    height: 40px;
+  }
+  .cpl-ls__go {
+    margin: -8px -9px -8px -4px;
+  }
+  .cpl-tabs button,
+  .cpl-depth__btn,
+  .cpl-link,
+  .cpl-go,
+  .cpl-btn,
+  .cpl-btn--sm,
+  .cpl-chip--go,
+  .cpl-chip--q,
+  .cpl-useful,
+  .cpl-err button,
+  .cpl-det summary,
+  .cpl-fb__more input {
+    min-height: 40px;
+  }
+  .cpl-ctx__btn {
+    min-height: 40px;
+    margin: -9px 0;
+  }
+  .cpl-stars button {
+    width: 40px;
+    height: 40px;
+  }
+  .cpl-stars {
+    margin-left: -8px;
+  }
+  .cpl-fb__more input {
+    font-size: 16px;
+  }
+  .cpl-err button {
+    border-radius: 14px;
+  }
+  .cpl-err > svg,
+  .cpl-err > span {
+    margin-top: 9px;
+  }
+}
+
+/* A phone: the retry button drops under the message. */
+@media (max-width: 559px) {
+  .cpl-err > svg {
+    margin-top: 2px;
+  }
+  .cpl-err > span {
+    margin-top: 0;
+  }
+}
+
+/* Narrow phones: the answer takes the whole width. */
+@media (max-width: 374px) {
+  .cpl-ai__av {
+    display: none;
+  }
+  .cpl-ai__body {
+    border-radius: 16px;
+  }
+}
+
+/* Short screens (small phones, a phone held sideways): the panel's own
+   bars shrink so the conversation keeps the room. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .cpl {
+    height: 94dvh;
+  }
+  .cpl-grip {
+    margin-top: 6px;
+  }
+  .cpl-head {
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .cpl-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+  .cpl-head__id > span,
+  .cpl-hint.cpl-hint--keep {
+    display: none;
+  }
+  .cpl-ctx {
+    padding: 4px 8px 4px 6px;
+  }
+  .cpl-ctx__row {
+    min-height: 18px;
+  }
+  .cpl-ctx__tx {
+    gap: 0;
+  }
+  .cpl-tabs button {
+    padding: 8px 12px 10px;
+  }
+  .cpl-log {
+    padding-top: 12px;
+  }
+  .cpl-intro__mark {
+    display: none;
+  }
+  .cpl-field textarea {
+    max-height: 110px;
+  }
+  .cpl-foot {
+    padding: 5px 12px 6px;
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 480px) {
+  .cpl {
+    height: calc(100dvh - 8px);
+    border-radius: 16px 16px 0 0;
+  }
+  .cpl-grip {
+    display: none;
+  }
+  /* One row: name, tabs, the work in focus, buttons. */
+  .cpl-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+    padding: 4px max(12px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  }
+  .cpl-head__bar {
+    display: contents;
+  }
+  .cpl-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+  .cpl-head__id {
+    flex: none;
+  }
+  .cpl-tabs {
+    order: 1;
+    margin: 0;
+  }
+  .cpl-tabs button {
+    padding: 10px;
+  }
+  .cpl-ctx {
+    display: none;
+  }
+  .cpl-head .cpl-ib {
+    order: 3;
+  }
+  .cpl-head__bar .cpl-head__id + .cpl-ib {
+    margin-left: auto;
+  }
+  .cpl-ctx.is-on,
+  .cpl-ctx:has(.cpl-ctx__btn) {
+    display: flex;
+    order: 4;
+    flex: 1 0 100%;
+    margin-bottom: 6px;
+  }
+  .cpl-ctx.is-on .cpl-ctx__tx,
+  .cpl-ctx:has(.cpl-ctx__btn) .cpl-ctx__tx {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .cpl-ctx.is-on .cpl-ctx__row,
+  .cpl-ctx:has(.cpl-ctx__btn) .cpl-ctx__row {
+    flex: none;
+  }
+  .cpl-ctx__ic {
+    width: 26px;
+    height: 26px;
+  }
+  .cpl-log,
+  .cpl-drafts {
+    padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+  }
+  .cpl-compose {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 6px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+  }
+  .cpl-field {
+    flex: 1;
+    min-width: 0;
+    padding-block: 2px;
+  }
+  .cpl-field textarea {
+    max-height: 72px;
+  }
+  .cpl-depth {
+    position: static;
+    flex: none;
+    margin: 0 0 2px;
+  }
+  .cpl-depth__l {
+    display: none;
+  }
+  .cpl-depth__pop {
+    right: auto;
+    left: max(12px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(560px, calc(100% - 24px));
+    bottom: calc(100% + 2px);
+  }
+  .cpl-depth__note {
+    grid-column: 1 / -1;
+  }
+  .cpl-foot {
+    padding: 3px 12px 5px;
   }
 }
 
@@ -2026,7 +2237,8 @@ html[data-theme="dark"] {
   .cpl-spin,
   .cpl-depth__pop,
   .cpl-rs__list,
-  .cpl-stream .cpl-text > :last-child::after {
+  .cpl-stream .cpl-text > p:last-child::after,
+  .cpl-stream .cpl-text > :last-child > li:last-child::after {
     animation: none;
   }
   .cpl-dots i {

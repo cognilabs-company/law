@@ -94,17 +94,31 @@ function parseBlocks(text: string): Block[] {
   return out;
 }
 
+// "[1]" in a legal answer is a citation: it carries the look of the numbered
+// source cards below, and never breaks away from its brackets.
+function cited(s: string, at: number): ReactNode[] {
+  return s.split(/(\[(?:\d{1,3}|W\d{1,3})\])/g).map((x, i) =>
+    i % 2 ? (
+      <span key={`${at}-${i}`} className="cpl-cite">
+        {x}
+      </span>
+    ) : (
+      x
+    ),
+  );
+}
+
 function inline(s: string): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /\*\*([^*]+?)\*\*|__([^_]+?)__/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
-    if (m.index > last) out.push(s.slice(last, m.index));
-    out.push(<strong key={m.index}>{m[1] ?? m[2]}</strong>);
+    if (m.index > last) out.push(...cited(s.slice(last, m.index), last));
+    out.push(<strong key={m.index}>{cited(m[1] ?? m[2], m.index)}</strong>);
     last = m.index + m[0].length;
   }
-  if (last < s.length) out.push(s.slice(last));
+  if (last < s.length) out.push(...cited(s.slice(last), last));
   return out;
 }
 

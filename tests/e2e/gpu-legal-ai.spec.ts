@@ -76,7 +76,7 @@ test("lawyer: deep research shows progress before text, then cited sources by th
   await expect(answer.locator('a[href^="javascript"]')).toHaveCount(0);
   await expect(cited.locator("a").first()).toHaveAttribute("href", "https://lex.uz/docs/6257288");
   await expect(cited.locator("a").first()).toHaveAttribute("rel", /noopener/);
-  await expect(answer).toContainText("Veb-manbalarga havola: W1");
+  await expect(answer).toContainText("Internetdagi manbalar: W1");
   await expect(answer).toContainText("Nafaqa miqdori bo'yicha da'vo manba bilan to'liq tasdiqlanmadi.");
   await expect(answer).toContainText("Veb-qidiruv vaqtincha mavjud emas edi.");
   await expect(answer).toContainText("Ish staji");
@@ -161,6 +161,64 @@ test("client: a backend without the stream route is asked the old way, without d
   expect(old[0].body).not.toHaveProperty("depth");
 });
 
+test("lawyer: retry after a refused depth sends the depth chosen now", async ({ page }) => {
+  await setup(page, LAWYER, { status: 422, json: { detail: [{ loc: ["body", "depth"], msg: "x" }] }, steps: [] });
+  await openPanel(page, LAWYER);
+  await page.locator('[data-ai-id="copilot.depth"]').click();
+  await page.locator('[data-ai-id="copilot.depth.extended"]').click();
+  await ask(page);
+  await expect(page.locator(".cpl-err")).toContainText("Standartni tanlab");
+  await setScenario(page, { steps: deepSteps() });
+  await page.locator('[data-ai-id="copilot.depth"]').click();
+  await page.locator('[data-ai-id="copilot.depth.normal"]').click();
+  await page.locator('[data-ai-id="copilot.turn.0.retry"]').click();
+  await expect(page.locator(".cpl-ls").first()).toBeVisible();
+  const calls = await streamCalls(page);
+  expect(calls.map((c) => c.body.depth)).toEqual(["extended", "normal"]);
+});
+
+test("the newest streamed line stays in view, until the person scrolls up", async ({ page }) => {
+  const line = (i: number) => ({ wait: 60, chunk: frame("delta", { text: `${i}-qator: mehnat shartnomasi bo'yicha izoh.\n\n` }) });
+  await setup(page, LAWYER, { steps: Array.from({ length: 60 }, (_, i) => line(i + 1)), hold: true });
+  await openPanel(page, LAWYER);
+  await ask(page);
+  const log = page.locator(".cpl-log");
+  const gap = () => log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+  await expect(page.locator(".cpl-stream")).toContainText("25-qator");
+  expect(await gap()).toBeLessThan(80);
+  await log.hover();
+  await page.mouse.wheel(0, -400);
+  await expect(page.locator(".cpl-stream")).toContainText("60-qator");
+  expect(await gap()).toBeGreaterThan(300);
+});
+
+for (const [w, h] of [[568, 320], [844, 390], [320, 568], [1280, 720], [1470, 745]] as const) {
+  test(`room to read, and the whole depth menu within reach, at ${w}x${h}`, async ({ page }) => {
+    await setup(page, LAWYER, { steps: deepSteps() });
+    await openPanel(page, LAWYER);
+    await ask(page);
+    await expect(page.locator(".cpl-ls").first()).toBeVisible();
+    await page.setViewportSize({ width: w, height: h });
+    // A long question typed: the field grows, the menu still fits.
+    await page.locator('[data-ai-id="copilot.input"]').fill(`${ANSWER}\n${ANSWER}`);
+    await page.locator('[data-ai-id="copilot.depth"]').click();
+    for (const d of ["normal", "auto"]) {
+      const opt = page.locator(`[data-ai-id="copilot.depth.${d}"]`);
+      await opt.scrollIntoViewIfNeeded();
+      const cut = await opt.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const p = el.closest(".cpl")!.getBoundingClientRect();
+        return r.top < p.top || r.bottom > Math.min(p.bottom, window.innerHeight);
+      });
+      expect(cut, d).toBe(false);
+    }
+    await page.locator('[data-ai-id="copilot.depth.normal"]').click();
+    await expect(page.locator('[data-ai-id="copilot.send"]')).toBeInViewport({ ratio: 1 });
+    await page.locator('[data-ai-id="copilot.input"]').fill("");
+    expect(await page.locator(".cpl-log").evaluate((el) => el.clientHeight)).toBeGreaterThan(150);
+  });
+}
+
 // ── Widths ──────────────────────────────────────────────────────────────
 
 async function problems(page: Page, oneLine: string[]): Promise<string[]> {
@@ -172,10 +230,7 @@ async function problems(page: Page, oneLine: string[]): Promise<string[]> {
       const root = document.querySelector<HTMLElement>(scope);
       if (!root) return [`${scope} missing`];
       const box = root.getBoundingClientRect();
-      // The quick-question row scrolls sideways on purpose; the header's
-      // tagline is clamped with an ellipsis by the panel's design (before
-      // this work) — neither is this contract's UI.
-      const skip = (el: Element) => !!el.closest(".cpl-chips,.sr-only,.cpl-head__id");
+      const skip = (el: Element) => !!el.closest(".sr-only");
       for (const el of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
         if (skip(el)) continue;
         const r = el.getBoundingClientRect();
