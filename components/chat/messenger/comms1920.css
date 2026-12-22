@@ -691,3 +691,9 @@ html[data-theme="dark"] .ntitem__art{box-shadow:none}
 .mxi__calls.is-on{border-style:solid;border-color:var(--lx-ok);color:var(--lx-ok)}
 .mxi__ci{display:none}
 @media (max-width:1399px){.portal.lx .mx.mx--info{grid-template-columns:minmax(280px,320px) minmax(0,1fr)}.mx__info{display:none}.mx--info .mxr__acts > a.mxr__ib{display:grid}}
+/* a phone held sideways: the page header leaves under 200px for the chat and
+   the message box falls off the screen, so an open chat takes all of it (its
+   own back button leads out) */
+@media (max-height:500px) and (max-width:960px){.portal.lx .mx[data-open]{position:fixed;inset:0;z-index:90;width:auto;height:auto;margin:0;border:0;border-radius:0}}
+/* one pane on a phone: the order-info variant must not keep its list column */
+@media (max-width:899px){.portal.lx .mx.mx--info{grid-template-columns:minmax(0,1fr)}}
