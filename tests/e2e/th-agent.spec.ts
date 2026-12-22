@@ -47,16 +47,16 @@ test("professional: chat sends the selected order and continues the conversation
   const box = page.getByRole("textbox", { name: "Agentga savol" });
   await box.fill("Muddatlar qanday?");
   await box.press("Enter");
-  await expect(page.locator(".tha-log")).toContainText("Javob 1");
+  await expect(page.locator(".tha-log:visible")).toContainText("Javob 1");
   await box.fill("Yana?");
   await page.getByRole("button", { name: "Yuborish" }).click();
-  await expect(page.locator(".tha-log")).toContainText("Javob 2");
+  await expect(page.locator(".tha-log:visible")).toContainText("Javob 2");
   expect(sent[0]).toMatchObject({ message: "Muddatlar qanday?", order_id: AGENT_ORDER });
   expect(sent[0].conversation_id).toBeUndefined();
   expect(sent[1]).toMatchObject({ order_id: AGENT_ORDER, conversation_id: "conv-1" });
   // Another order starts clean: no carried-over conversation.
   await pickOrder(page, "MP-10431");
-  await expect(page.locator(".tha-log")).not.toContainText("Javob 1");
+  await expect(page.locator(".tha-log:visible")).not.toContainText("Javob 1");
   expect(mock.refused).toEqual([]);
 });
 
@@ -68,7 +68,7 @@ test("professional: guidance off means no screen contract and no preview", async
   await expect(page.locator(".tha-chat")).toBeVisible({ timeout: 30000 });
   await expect(page.getByText("Kerakli sahifani ekranda ko'rsatish")).toHaveCount(0);
   await page.getByRole("button", { name: "Mijozlar sahifasini ko'rsat" }).click();
-  await expect(page.locator(".tha-log")).toContainText("Mijozlar sahifasi");
+  await expect(page.locator(".tha-log:visible")).toContainText("Mijozlar sahifasi");
   await expect(page.locator(".tha-demo iframe")).toHaveCount(0);
   expect(mock.count("GET", /\/agent\/ui\/contract$/)).toBe(0);
 });

@@ -175,3 +175,101 @@ export const clientRinging = (order = "o-1", over: Record<string, unknown> = {})
   app_call: { id: "call-1", state: "ringing", expires_at: unix(40), joined: false },
   ...over,
 });
+
+// Web planner (contract 2026-12-22): the day agenda, the work watch list, a
+// professional-only strategy, related notes and agent.planner.change cards.
+// Every time is written with Tashkent's +05:00 so the page's zone is tested.
+const DAY = 86_400_000;
+export const tkDay = (offset = 0) => new Date(Date.now() + 5 * 3_600_000 + offset * DAY).toISOString().slice(0, 10);
+export const tkAt = (offset: number, hm: string) => `${tkDay(offset)}T${hm}:00+05:00`;
+
+export const agendaOf = (offset = 0, over: Record<string, unknown> = {}) =>
+  offset === 0
+    ? {
+        date: tkDay(0),
+        events: [
+          { id: "ev-1", order_id: AGENT_ORDER, title: "Malika Namunova bilan uchrashuv", start: tkAt(0, "10:00"), end: tkAt(0, "10:45"), estimated: false, conflict: true },
+          { id: "ev-2", order_id: null, title: "Mehnat inspeksiyasiga tashrif", start: tkAt(0, "10:30"), end: tkAt(0, "11:00"), estimated: true, conflict: true },
+          { id: "ev-3", order_id: AGENT_ORDER_2, title: "Ijara shartnomasi muhokamasi", start: tkAt(0, "15:00"), end: tkAt(0, "16:00"), estimated: false, conflict: false },
+        ],
+        tasks: [
+          { id: "t-1", title: "Talabnoma loyihasini tayyorlash", order_id: AGENT_ORDER, due_at: tkAt(-1, "18:00"), overdue: true },
+          { id: "t-2", title: "Mijozga qo'ng'iroq qilish", order_id: null, due_at: tkAt(0, "17:30"), overdue: false },
+        ],
+        free_at: tkAt(0, "11:00"),
+        conflicts: 2,
+        ...over,
+      }
+    : {
+        date: tkDay(offset),
+        events: [{ id: `ev-d${offset}`, order_id: AGENT_ORDER, title: "Sud majlisiga tayyorgarlik", start: tkAt(offset, "09:30"), end: tkAt(offset, "10:30"), estimated: false, conflict: false }],
+        tasks: [],
+        free_at: tkAt(offset, "09:00"),
+        conflicts: 0,
+        ...over,
+      };
+
+export const watchList = () => ({
+  items: [
+    { kind: "overlap", id: "ev-1", order_id: AGENT_ORDER, at: tkAt(0, "10:00"), advice: "Ikki uchrashuv vaqti ustma-ust tushgan. Birini boshqa vaqtga ko'chiring." },
+    { kind: "late_task", id: "t-1", order_id: AGENT_ORDER, at: tkAt(-1, "18:00"), advice: "Talabnoma loyihasi muddati o'tgan." },
+    { kind: "legal_deadline", id: "dl-1", order_id: AGENT_ORDER, at: tkDay(3), advice: "Mehnat inspeksiyasiga ariza topshirish muddati yaqin." },
+    { kind: "review", id: AGENT_ORDER, at: tkAt(0, "09:10"), advice: "Mijozning huquqiy savoliga javob loyihasi tayyor." },
+    { kind: "idle", id: AGENT_ORDER_2, at: tkAt(-4, "12:00"), advice: "Bu ishda uch kundan beri yangilanish yo'q. Holatini tekshirib qo'ying." },
+  ],
+});
+
+export const relatedNotes = () => [
+  { id: "n-rel-1", order_id: AGENT_ORDER_2, order_title: "Ijara shartnomasini tekshirish", text: "Hujjatlarni Telegram orqali emas, kabinet orqali yuborishni afzal ko'radi.", updated_at: tkAt(-2, "12:00"), revision: 1, share_with_client_orders: true },
+];
+
+export const proStrategy = () => [
+  "Bo'shatish buyrug'i nusxasini ish beruvchidan yozma so'rang.",
+  "Ikki oylik maosh bo'yicha hisob-kitob tuzing va talabnomaga qo'shing.",
+  "9-yanvargacha ishga tiklash da'vosini tayyorlang.",
+];
+
+export const plannerEvent = (over: Record<string, unknown> = {}) => ({
+  id: "ap-pl-1",
+  action_type: "agent.planner.change",
+  summary: "Ertaga 15:00 da uchrashuv belgilash",
+  status: "pending",
+  risk: "medium",
+  payload_hash: "hash-pl-1",
+  expires_at: ahead(9),
+  payload: { type: "event", title: "Malika Namunova bilan uchrashuv", start: tkAt(1, "15:00"), end: tkAt(1, "16:00"), duration_minutes: 60, order_id: AGENT_ORDER, conflicts: [] },
+  ...over,
+});
+export const plannerPermission = (over: Record<string, unknown> = {}) => ({
+  id: "ap-pl-2",
+  action_type: "agent.planner.change",
+  summary: "Avtomatik xotirani yoqish",
+  status: "pending",
+  risk: "high",
+  payload_hash: "hash-pl-2",
+  expires_at: ahead(9),
+  payload: { type: "permission", permission: "auto_memory", enabled: true },
+  ...over,
+});
+
+// The professional's page with the whole planner around it.
+export function plannerRoutes(): Routes {
+  const planner = plannerEvent();
+  const base = agentRoutes();
+  return {
+    ...base,
+    "/agent/assistant/agenda": (_b: unknown, url: URL) => agendaOf(Number(url.searchParams.get("day_offset") || 0)),
+    "/agent/assistant/watch": watchList(),
+    [`/agent/assistant/cases/${AGENT_ORDER}`]: agentCase(AGENT_ORDER, { related_notes: relatedNotes() }),
+    [`/agent/assistant/intake/${AGENT_ORDER}`]: agentIntake(AGENT_ORDER, { strategy: proStrategy() }),
+    "/agent/assistant/memory": (_b: unknown, url: URL) =>
+      url.searchParams.get("order_id")
+        ? { items: [{ ...agentNotes("x").items[0], share_with_client_orders: false }] }
+        : { items: [...agentNotes().items, { id: "n-style-1", text: "Qisqa javoblarni afzal ko'radi.", source: "style_length", updated_at: iso(90), revision: 1 }] },
+    "/agent/approvals": { items: [planner, agentApproval()] },
+    "/agent/approvals/ap-pl-1": planner,
+    "/agent/outreach/settings": {
+      settings: { ...agentSchedule().settings, overrides: { [`${tkDay(1)}:morning`]: ["telegram"] }, override_times: { [`${tkDay(1)}:morning`]: "09:00" } },
+    },
+  };
+}
