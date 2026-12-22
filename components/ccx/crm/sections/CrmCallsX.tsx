@@ -8,6 +8,7 @@ import { callEnded, crmCan, isFinalStatus, listLeadCalls, type CrmCall } from "@
 import { minutesUntil, useNow } from "@/lib/crm/useCrm";
 import { useLeadFeed } from "@/components/crm/useLeadFeed";
 import PhoneRecording from "@/components/crm/PhoneRecording";
+import { WEB_PHONE } from "@/lib/phone/usePhone";
 import { prettyPhone } from "../../now/feed";
 import { IcArrowRight, IcClock, IcPhone, IcWave } from "../../icons";
 import { Card, Empty, Failed, Kpi, KpiRow, RefreshButton, Seg, Skel, When, type Tone } from "../misc/ui";
@@ -23,6 +24,7 @@ export default function CrmCallsX({ meta }: CrmSectionProps) {
   const tc = useTranslations("crm.calls");
   const tx = useTranslations("admin.ccx.crmMisc");
   const tp = useTranslations("admin.ccx.panel");
+  const ttel = useTranslations("crm.tel");
   const locale = useLocale();
   const now = useNow();
   const crmErr = useCrmErr();
@@ -63,7 +65,7 @@ export default function CrmCallsX({ meta }: CrmSectionProps) {
           <span className="opx-cm-tel__ic" aria-hidden="true">
             <IcPhone size={16} />
           </span>
-          <span>{tel.enabled ? tc("telOn") : tc("telOff")}</span>
+          <span>{tel.enabled ? (tel.provider === WEB_PHONE ? ttel("onWeb") : tc("telOn")) : tc("telOff")}</span>
           {tel.recordingConsentRequired ? (
             <em className="opx-pill" data-tone="warn">
               {t("consent")}

@@ -47,7 +47,15 @@ async function faults(page: Page): Promise<string[]> {
     // In the workspace the launcher is one of its top bar's tools.
     const docked = launcher.classList.contains("is-dock");
     if (document.querySelector(".opx-top") && !(docked && launcher.closest(".opx-top"))) out.push("launcher not in the top bar");
+    // The bar stays one row, a ring's count and a call's time included.
+    const brand = document.querySelector(".opx-top__brand")?.getBoundingClientRect();
+    const tools = launcher.closest(".opx-top__tools")?.getBoundingClientRect();
+    if (brand && tools && brand.width && tools.top > brand.bottom - 4) out.push("top bar broken onto two rows");
     const launch = launcher.getBoundingClientRect();
+    // Its icon alone (between calls, or a call whose word a narrow bar drops) sits in its middle.
+    const words = [...launcher.querySelectorAll(".thp-launch__t, .thp-clock, .thp-launch__mute, .thp-count")].filter((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).position !== "absolute");
+    const icon = launcher.querySelector(".thp-launch__ic")?.getBoundingClientRect();
+    if (docked && !words.length && icon?.width && Math.abs(icon.left + icon.width / 2 - (launch.left + launch.width / 2)) > 1.5) out.push(`launcher icon off its centre: ${name(launcher)}`);
     if (launch.width)
       for (const sel of [".opx-mtabs", ".ains__launch", ".robot-edge-zone", ...(docked ? [] : [".opx-top"])]) {
         const o = document.querySelector(sel)?.getBoundingClientRect();

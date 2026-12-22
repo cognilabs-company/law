@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockBackend, signIn, type Mock, type Who } from "./mock";
+import { ADMIN, ADVOCATE, mockBackend, signIn, type Mock, type Who } from "./mock";
 import { OPERATOR, ROP, ROP_PERMS, crmServer } from "./crmServer";
 import { CALL_ID, audioLog, fakeAudio, phoneServer } from "./phoneServer";
 
@@ -104,6 +104,8 @@ test("an incoming call: only after the microphone test, claimed and joined, neve
   await box.getByRole("button", { name: "Javob berish" }).click();
   p.status = "active";
   await expect(box.locator(".thp-who")).toContainText("Suhbat");
+  // In the workspace the customer's card is the workspace's own lead view.
+  await expect(box.getByRole("link", { name: "Mijoz kartasi" })).toHaveAttribute("href", "/uz/admin/call-center?view=crm&s=leads&lead=m1");
   expect(p.log).toEqual(["claim", "join"]);
   await expect.poll(() => p.presence.at(-1)).toMatchObject({ status: "busy" });
 
@@ -223,4 +225,70 @@ test("a recording is fetched with the session and played from memory; a missing 
   await page.route(`**/api/backend/phone/calls/${CALL_ID}/audio`, (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: wav }));
   await pane.getByRole("button", { name: "Qayta urinish" }).click();
   await expect(pane.locator("audio")).toHaveAttribute("src", /^blob:/);
+});
+
+test("the supervisor's answered call leads to the CRM's lead page, not into the operators' workspace", async ({ page }) => {
+  const { p, missing } = await setup(page, ROP, ROP_PERMS, { operator: true, supervisor: true });
+  p.rings = [{ call_id: CALL_ID, caller_number: "+998901112233" }];
+  await page.goto("/uz/admin/crm");
+  const box = phoneBox(page);
+  await page.locator(".thp-launch").click();
+  await box.getByRole("button", { name: "Mikrofonni tekshirib, ishga kirish" }).click();
+  await box.getByRole("button", { name: "Javob berish" }).click();
+  p.status = "active";
+  const card = box.getByRole("link", { name: "Mijoz kartasi" });
+  await expect(card).toHaveAttribute("href", "/uz/admin/crm/leads/m1");
+  await card.click();
+  await expect(page).toHaveURL(/\/uz\/admin\/crm\/leads\/m1/);
+  await expect(page.locator("header.lx-top .thp-launch.is-dock")).toHaveAttribute("data-st", "call");
+  expect(missing).toEqual([]);
+});
+
+test("the phone sits among the admin, HRM and cabinet bars' tools where they have room, and floats where they have none", async ({ page }) => {
+  const admin = await setup(page, ADMIN, ["*", ...ROP_PERMS], { operator: false, supervisor: true });
+  await page.goto("/uz/admin/crm");
+  const docked = (bar: string) => page.locator(`${bar} .thp-launch.is-dock`);
+  await expect(docked("header.ptop")).toBeVisible();
+  // The admin bar on a phone: no room, the launcher floats above the robot.
+  await page.setViewportSize({ width: 540, height: 900 });
+  await expect(page.locator(".thp-launch:not(.is-dock)")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(docked("header.ptop")).toBeVisible();
+  await page.locator("a.ptop__hrm").click();
+  await expect(page).toHaveURL(/\/uz\/internal/);
+  await expect(docked("header.hn-top")).toBeVisible();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(page.locator(".thp-launch:not(.is-dock)")).toBeVisible();
+  expect(admin.missing).toEqual([]);
+});
+
+test("an advocate's phone sits in the cabinet's bar on a phone and on a laptop", async ({ page }) => {
+  const adv = await setup(page, ADVOCATE, ["crm.calls.start"], { operator: false, supervisor: false });
+  await page.goto("/uz/portal/advocate");
+  await expect(page.locator("header.lx-top .thp-launch.is-dock")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const launcher = page.locator("header.lx-top .thp-launch.is-dock");
+  await expect(launcher).toBeVisible();
+  const r = await launcher.boundingBox();
+  expect(r && Math.round(r.width) === 40 && Math.round(r.height) === 40).toBe(true);
+  expect(adv.missing).toEqual([]);
+});
+
+test("on a phone the open sheet keeps the keyboard inside it, and Escape gives the focus back to the launcher", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(CARD);
+  const launcher = page.locator(".thp-launch");
+  await launcher.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".thp-panel")).toHaveAttribute("aria-modal", "true");
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".thp-panel"))).toBe(true);
+  }
+  await page.keyboard.press("Shift+Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest(".thp-panel"))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".thp-panel")).toHaveCount(0);
+  await expect(launcher).toBeFocused();
 });

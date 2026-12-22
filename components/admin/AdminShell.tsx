@@ -9,6 +9,7 @@ import { useDemoTools } from "@/lib/demoTools";
 import LanguageSwitcher from "../LanguageSwitcher";
 import ThemeToggle from "../ThemeToggle";
 import FeedbackButton from "@/components/internal/feedback/FeedbackButton";
+import PhoneDock from "@/components/crm/PhoneDock";
 import { isRopAccount } from "@/components/crm/rop/ropNav";
 import { useAiReveal } from "@/lib/guide/targets";
 import { fuzzyContains } from "@/lib/searchMatch";
@@ -577,6 +578,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 <span>HRM</span>
               </Link>
             ) : null}
+            {/* The call-center phone, where it is on; a phone's bar has no
+                room for it, so there it floats at the bottom corner. */}
+            <PhoneDock media="(min-width: 561px)" />
             <FeedbackButton />
             <ThemeToggle variant="square" />
             <LanguageSwitcher />

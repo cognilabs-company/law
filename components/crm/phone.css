@@ -11,6 +11,8 @@
   --thp-bg: var(--dk-surface, #fff);
   --thp-soft: var(--dk-surface-2, #f2f6fc);
   --thp-acc: var(--dk-acc, var(--b600));
+  /* The accent as text on its own light tint: a shade deeper, so it reads. */
+  --thp-acc-ink: var(--dk-acc, color-mix(in srgb, var(--b600) 86%, #000));
   --thp-line: var(--dk-bd-neutral, var(--line));
   --thp-ok: #087a55;
   --thp-ok-soft: var(--dk-tint-ok, #e3f6ee);
@@ -119,35 +121,75 @@ html[data-thp-clear] .portal:not(.portal--full) .pbody { padding-bottom: max(var
 /* In the workspace's top bar, beside the duty status and the search. */
 .thp-launch.is-dock { height: 42px; padding: 0 14px 0 4px; gap: 8px; box-shadow: 0 10px 22px -14px rgba(8, 82, 58, .9); font-size: 13.5px; font-weight: 800 }
 .thp-launch.is-dock .thp-launch__ic { width: 34px; height: 34px }
-.thp-launch.is-dock.is-idle { width: 42px; height: 42px; border-color: var(--opx-line, var(--thp-line)); border-radius: 13px; background: var(--opx-glass-2, var(--thp-bg)); color: var(--opx-ink-2, var(--thp-acc)); box-shadow: none }
+.thp-launch.is-dock.is-idle { width: 42px; height: 42px; padding: 0; border-color: var(--opx-line, var(--thp-line)); border-radius: 13px; background: var(--opx-glass-2, var(--thp-bg)); color: var(--opx-ink-2, var(--thp-acc)); box-shadow: none }
 .thp-launch.is-dock.is-idle:hover { border-color: var(--opx-line-2, var(--thp-acc)); background: var(--opx-glass-3, var(--thp-bg)); color: var(--opx-ink, var(--thp-acc)) }
 .thp-launch.is-dock.is-idle .thp-launch__ic { width: 30px; height: 30px; background: transparent }
 .thp-launch.is-dock .thp-launch__dot { border-color: var(--opx-base, var(--thp-bg)) }
-/* In the sales supervisor's top bar: the size and look of its pills. */
+/* In the sales supervisor's and the staff portal's top bar: the size and
+   look of its pills. */
 .lx-top .thp-launch.is-dock { height: 44px; padding-left: 5px }
-.lx-top .thp-launch.is-dock.is-idle { width: 44px; height: 44px; border-color: var(--lx-line, var(--thp-line)); border-radius: 999px; background: var(--lx-card, var(--thp-bg)); color: var(--lx-ink, var(--thp-acc)); box-shadow: var(--lx-shadow, none) }
+.lx-top .thp-launch.is-dock.is-idle { width: 44px; height: 44px; padding: 0; border-color: var(--lx-line, var(--thp-line)); border-radius: 999px; background: var(--lx-card, var(--thp-bg)); color: var(--lx-ink, var(--thp-acc)); box-shadow: var(--lx-shadow, none) }
 .lx-top .thp-launch.is-dock.is-idle:hover { border-color: color-mix(in srgb, var(--thp-acc) 40%, var(--lx-line, var(--thp-line))); background: var(--lx-card, var(--thp-bg)) }
 .lx-top .thp-launch.is-dock .thp-launch__dot { border-color: var(--lx-card, var(--thp-bg)) }
-.thp-launch.is-dock[aria-expanded="true"].is-idle { border-color: var(--thp-acc); color: var(--thp-acc) }
+/* In the admin and HRM top bars: the size and look of their square tools
+   (the theme, the feedback and the bell buttons). */
+.ptop:not(.lx-top) .thp-launch.is-dock { height: 40px; padding-left: 3px; border-radius: 12px }
+.ptop:not(.lx-top) .thp-launch.is-dock .thp-launch__ic { width: 32px; height: 32px; border-radius: 9px }
+.ptop:not(.lx-top) .thp-launch.is-dock.is-idle { width: 40px; height: 40px; padding: 0; border-color: var(--line); background: var(--dk-surface, #fff); color: var(--gray) }
+.ptop:not(.lx-top) .thp-launch.is-dock.is-idle:hover { border-color: var(--b300); background: var(--dk-surface, #fff); color: var(--dk-acc, var(--b600)) }
+.ptop:not(.lx-top) .thp-launch.is-dock .thp-launch__dot { border-color: var(--dk-surface, #fff) }
+.thp-launch.is-dock[aria-expanded="true"].is-idle, .ptop:not(.lx-top) .thp-launch.is-dock[aria-expanded="true"].is-idle { border-color: var(--thp-acc); color: var(--thp-acc) }
+/* The admin and HRM bars with the phone in them: up to a small laptop the
+   avatar alone stands for the account and the arrow for the way back, and up
+   to a wide screen HRM's search is its round button (as on a tablet), so the
+   page's title keeps its room. */
+@media (max-width: 1100px) {
+  .ptop:not(.lx-top):has(.thp-dock .thp-launch) :is(.ptop__user span:not(.ptop__av), .hn-user__n) { display: none }
+  .ptop:not(.lx-top):has(.thp-dock .thp-launch) .ptop__user { padding: 0 }
+  .ptop:not(.lx-top):has(.thp-dock .thp-launch) .hn-user { padding: 0 3px }
+  .hn-top:has(.thp-dock .thp-launch) .hn-back { width: 40px; padding: 0; justify-content: center }
+  .hn-top:has(.thp-dock .thp-launch) .hn-back span { display: none }
+}
+@media (max-width: 1366px) {
+  .hn-top:has(.thp-dock .thp-launch) .hn-search { flex: none; width: 42px; padding: 0; justify-content: center }
+  .hn-top:has(.thp-dock .thp-launch) .hn-search :is(span, kbd) { display: none }
+}
 /* Up to wide screens the bar is full: the call's pill keeps its time and
-   drops the word (the panel and the pill's name tell it). */
+   drops the word (the panel and the pill's name tell it). With nothing but
+   its icon left (a call still dialing, a call just ended) it is round. */
 @media (max-width: 1599px) {
   .thp-launch.is-dock { padding-right: 12px }
   .thp-launch.is-dock .thp-launch__t { display: none }
+  .thp-launch.is-dock.is-bare { justify-content: center; width: 42px; padding: 0 }
+  .lx-top .thp-launch.is-dock.is-bare { width: 44px }
+  .ptop:not(.lx-top) .thp-launch.is-dock.is-bare { width: 40px; padding: 0 }
 }
 /* In a call, between 1441 and 1599px, the logo of the bar gives its
    wordmark's room to the search (narrower bars show the logo alone). */
 @media (min-width: 1441px) and (max-width: 1599px) {
   .opx-top:has(.thp-launch.is-dock:not(.is-idle)) .opx-top__brand b { display: none }
 }
+/* The staff portal's and the supervisor's pills are 40px on a phone. */
+@media (max-width: 560px) {
+  .lx-top .thp-launch.is-dock { height: 40px; padding-left: 3px }
+  .lx-top .thp-launch.is-dock .thp-launch__ic { width: 32px; height: 32px }
+  .lx-top .thp-launch.is-dock:is(.is-idle, .is-bare) { width: 40px; height: 40px }
+}
+/* A phone: the time alone. */
 @media (max-width: 520px) {
   .thp-launch.is-dock { padding-right: 10px }
-  .thp-launch.is-dock .thp-launch__t, .thp-launch.is-dock .thp-launch__mute { display: none }
+  .thp-launch.is-dock .thp-launch__t, .thp-launch.is-dock.is-timed .thp-launch__mute { display: none }
   .thp-launch.is-dock .thp-clock { font-size: 13px }
 }
+/* The narrowest phones: the call's time goes to the panel too, and a ring
+   is the round button with its count on the corner, so the bar never
+   breaks onto a second line. */
 @media (max-width: 374px) {
-  .thp-launch.is-dock:not(.is-idle) { padding-right: 4px }
   .thp-launch.is-dock .thp-clock { display: none }
+  .thp-launch.is-dock:is(.is-timed, [data-st="ring"]) { position: relative; justify-content: center; width: 42px; padding: 0 }
+  .lx-top .thp-launch.is-dock:is(.is-timed, [data-st="ring"]) { width: 40px }
+  .thp-launch.is-dock[data-st="ring"] .thp-count { position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; padding: 0 4px; background: var(--thp-end); color: #fff; font-size: 10.5px; line-height: 1; box-shadow: 0 0 0 2px var(--opx-base, var(--thp-bg)) }
+  .lx-top .thp-launch.is-dock[data-st="ring"] .thp-count { box-shadow: 0 0 0 2px var(--lx-bg, var(--thp-bg)) }
 }
 
 /* ── Panel ────────────────────────────────────────────────────────────── */
@@ -286,7 +328,7 @@ html[data-thp-clear] .portal:not(.portal--full) .pbody { padding-bottom: max(var
 .thp-list li { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 10px 10px 10px 11px; border: 1px solid var(--thp-line); border-radius: 16px; background: var(--thp-bg) }
 .thp-list li.is-tall { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 10px }
 .thp-list li.is-tall .thp-two { grid-column: 1 / -1 }
-.thp-row__ic, .thp-row__av { position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--thp-blue-soft); color: var(--thp-acc); font-size: 13px; font-weight: 800 }
+.thp-row__ic, .thp-row__av { position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--thp-blue-soft); color: var(--thp-acc-ink); font-size: 13px; font-weight: 800 }
 .thp-row__ic[data-tone="miss"] { background: var(--thp-bad-soft); color: var(--thp-bad-ink) }
 .thp-row__av .thp-dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; margin: 0; border: 2px solid var(--thp-bg) }
 .thp-row__t { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere }
@@ -304,7 +346,7 @@ html[data-thp-clear] .portal:not(.portal--full) .pbody { padding-bottom: max(var
 .thp-sum > :is([data-st="failed"], [data-st="no_answer"]) dd { color: var(--thp-bad-ink) }
 
 .thp-who { display: grid; justify-items: center; gap: 4px; padding: 2px 0; text-align: center }
-.thp-who__av { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; background: var(--thp-blue-soft); color: var(--thp-acc); font-size: 18px; font-weight: 800 }
+.thp-who__av { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; background: var(--thp-blue-soft); color: var(--thp-acc-ink); font-size: 18px; font-weight: 800 }
 .thp-who > b { max-width: 100%; color: var(--ink); font-size: 21px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere }
 .thp-who__st { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; color: var(--gray); font-weight: 650 }
 .thp-who__st[data-on] { color: var(--thp-ok-ink) }
@@ -318,7 +360,7 @@ html[data-thp-clear] .portal:not(.portal--full) .pbody { padding-bottom: max(var
 .thp-flags em[data-tone="hold"] { background: var(--thp-warn-soft); color: var(--thp-warn-ink) }
 @keyframes thpBlink { 50% { opacity: .25 } }
 .thp-link { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: 12px; color: var(--thp-acc); font-weight: 750; text-decoration: none }
-.thp-link:hover { background: var(--thp-blue-soft) }
+.thp-link:hover { background: var(--thp-blue-soft); color: var(--thp-acc-ink) }
 .thp-advice { display: grid; gap: 2px; margin: 0; padding: 10px 12px; border-left: 3px solid var(--thp-acc); border-radius: 12px; background: var(--thp-blue-soft); color: var(--ink); overflow-wrap: anywhere }
 
 .thp-sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; scroll-margin-block: 12px }
@@ -326,8 +368,10 @@ html[data-thp-clear] .portal:not(.portal--full) .pbody { padding-bottom: max(var
 .thp-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .thp-acts button { display: grid; justify-items: center; align-content: center; gap: 6px; min-width: 0; min-height: 68px; padding: 8px 4px; border: 1px solid transparent; border-radius: 16px; background: var(--thp-soft); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: background .18s, border-color .18s, color .18s }
 .thp-acts button:hover:not(:disabled) { border-color: var(--thp-acc) }
-.thp-acts button[aria-expanded="true"] { border-color: var(--thp-acc); background: var(--thp-blue-soft); color: var(--thp-acc) }
+.thp-acts button[aria-expanded="true"] { border-color: var(--thp-acc); background: var(--thp-blue-soft); color: var(--thp-acc-ink) }
 .thp-acts button[aria-pressed="true"] { border-color: transparent; background: var(--b600); color: #fff }
+/* One action alone (listening in: the devices): a full row, not a third of one. */
+.thp-acts > button:only-child { grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; min-height: 52px }
 .thp-acts button[data-rec] { color: var(--thp-bad-ink) }
 .thp-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; border-radius: 18px; background: var(--thp-soft) }
 .thp-keys__out { grid-column: 1 / -1; min-height: 28px; color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: .12em; line-height: 1.4; text-align: center; overflow-wrap: anywhere }

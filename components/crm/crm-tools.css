@@ -156,4 +156,8 @@
 .crm-lo__ctx .crm-btn { justify-self: start; margin-top: 4px; }
 .crm-lo__ai > b { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; }
 .crm-lo__ai > b svg { width: 14px; height: 14px; color: var(--crm-acc); }
+.crm-lo__rec { display: grid; justify-items: start; gap: 6px; margin-top: 4px; }
+.crm-lo__rec > audio { width: 100%; }
+.crm-lo__rec .thp-rec { grid-column: 1; justify-items: start; }
+.crm-lo__rec .thp-rec__err { text-align: left; }
 @media (max-width: 900px) { .crm-lo, .crm-lo__grid { grid-template-columns: minmax(0, 1fr); } }

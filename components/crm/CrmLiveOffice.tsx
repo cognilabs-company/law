@@ -186,13 +186,15 @@ function LiveDetail({ call, recordings, canLeads }: { call: LiveCall; recordings
         {call.transcript.length ? <Transcript segments={call.transcript} /> : <p className="crm-sub">{t("noTranscript")}</p>}
         {recordings && call.recordingUrl ? (
           <div className="crm-lo__rec">
-            <small>{tr("recording")}</small>
             {isPhoneRecording(call.recordingUrl) ? (
               <PhoneRecording path={call.recordingUrl} className="crm-btn crm-btn--sm" />
             ) : (
-              <audio controls preload="none" src={call.recordingUrl}>
-                <track kind="captions" />
-              </audio>
+              <>
+                <small>{tr("recording")}</small>
+                <audio controls preload="none" src={call.recordingUrl}>
+                  <track kind="captions" />
+                </audio>
+              </>
             )}
           </div>
         ) : null}

@@ -30,7 +30,8 @@ import {
 import { Link, usePathname } from "@/i18n/navigation";
 import Select from "@/components/Select";
 import { prettyPhone } from "@/components/ccx/now/feed";
-import { leadHref } from "@/components/ccx/crm/nav";
+import { useAuth } from "@/lib/auth";
+import { leadCardHref } from "./phoneLinks";
 import { useNow } from "@/lib/crm/useCrm";
 import { shortDateTime } from "@/lib/date";
 import { currentTokenOwner } from "@/lib/http";
@@ -58,7 +59,7 @@ const useSheet = () => useSyncExternalStore(sheetSubscribe, () => window.matchMe
 // What else stays at the bottom-right of the screen: the assistant's robot,
 // the bottom tab bars, the cookie and version banners. The floating
 // launcher and the panel stand above them, never on them.
-const LOW = ".ains__launch, .robot-edge-zone, .fab, .tabbar, .dock, .opx-mtabs, .ckc, .verwatch";
+const LOW = ".ains__launch, .robot-edge-zone, .fab, .tabbar, .dock, .opx-mtabs, .hn-tabs, .ckc, .verwatch";
 // The landing fades its chat button in past the hero: its place is kept, so
 // the phone does not jump when it comes.
 const KEEP = ".fab";
@@ -241,18 +242,39 @@ function Launcher({ s, docked, onClick }: { s: PhoneState; docked: boolean; onCl
   const { asking, on, st, idle } = launchState(s);
   const label = st === "away" ? t("launch.away") : asking ? t("launch.ring") : s.call ? (on && s.held ? t("flag.held") : status(s.call.status)) : t(s.ready ? "state.ready" : "state.break");
   const Icon = st === "ring" ? PhoneIncoming : st === "away" ? PhoneForwarded : Phone;
+  // Nothing but its icon once a narrow bar drops the word: no time yet (a
+  // call still dialing), no count, no mute. Round then, like between calls.
+  const timed = on && !!s.call?.since;
+  const bare = !idle && !asking && !timed && !(on && s.muted);
   return (
-    <button type="button" className={`thp-launch${docked ? " is-dock" : ""}${idle ? " is-idle" : ""}`} data-st={st} data-layer-ignore="" aria-expanded={s.open} aria-label={`${t("title")}: ${label}`} title={`${t("title")}: ${label}`} onClick={onClick}>
+    <button type="button" className={`thp-launch${docked ? " is-dock" : ""}${idle ? " is-idle" : ""}${bare ? " is-bare" : ""}${timed ? " is-timed" : ""}`} data-st={st} data-layer-ignore="" aria-expanded={s.open} aria-label={`${t("title")}: ${label}`} title={`${t("title")}: ${label}`} onClick={onClick}>
       <span className="thp-launch__ic" aria-hidden="true">
         <Icon size={idle ? 19 : 17} />
         {idle ? <i className="thp-launch__dot" /> : null}
       </span>
       {idle ? null : <b className="thp-launch__t">{label}</b>}
-      {on && s.call ? <Clock since={s.call.since} /> : null}
+      {timed && s.call ? <Clock since={s.call.since} /> : null}
       {on && s.muted ? <MicOff className="thp-launch__mute" size={15} aria-hidden="true" /> : null}
       {asking ? <i className="thp-count">{asking}</i> : null}
     </button>
   );
+}
+
+// A sheet lies over a dimmed page: Tab goes round inside it, never behind it.
+function keepIn(e: KeyboardEvent<HTMLElement>) {
+  const box = e.currentTarget;
+  if (!box.contains(document.activeElement)) return;
+  const all = [...box.querySelectorAll<HTMLElement>("a[href], button, input, textarea, select, [tabindex]")].filter((el) => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0);
+  if (!all.length) return;
+  const first = all[0];
+  const last = all[all.length - 1];
+  // The title takes the focus when the panel opens: Shift+Tab from it goes round too.
+  const at = document.activeElement;
+  const round = e.shiftKey ? at === first || at === box.querySelector("h2") : at === last;
+  if (round) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
 }
 
 function Panel({ s, docked, sheet, onClose }: { s: PhoneState; docked: boolean; sheet: boolean; onClose: () => void }) {
@@ -261,6 +283,7 @@ function Panel({ s, docked, sheet, onClose }: { s: PhoneState; docked: boolean; 
   // Escape folds the panel. Only from inside it: the open list of a device
   // select lives in a portal and takes its own Escape first.
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === "Tab" && sheet) keepIn(e);
     if (e.key !== "Escape" || e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
     e.preventDefault();
     onClose();
@@ -269,15 +292,15 @@ function Panel({ s, docked, sheet, onClose }: { s: PhoneState; docked: boolean; 
     <Away s={s} />
   ) : s.call ? (
     phoneEnded(s.call.status) ? (
-      <Result key={s.call.id} s={s} call={s.call} docked={docked} />
+      <Result key={s.call.id} s={s} call={s.call} />
     ) : (
-      <InCall key={s.call.id} s={s} call={s.call} docked={docked} />
+      <InCall key={s.call.id} s={s} call={s.call} />
     )
   ) : (
     <Waiting s={s} />
   );
   return (
-    <section className="thp-panel" role="dialog" aria-labelledby={`${uid}t`} onKeyDown={onKey}>
+    <section className="thp-panel" role="dialog" aria-modal={sheet || undefined} aria-labelledby={`${uid}t`} onKeyDown={onKey}>
       <header className="thp-head">
         <span className="thp-head__ic" aria-hidden="true">
           <Phone size={18} />
@@ -613,7 +636,7 @@ function Watch({ s }: { s: PhoneState }) {
 // ── In a call ──────────────────────────────────────────────────────────
 type Sub = "keys" | "people" | "record" | "device";
 
-function InCall({ s, call, docked }: { s: PhoneState; call: PhoneCall; docked: boolean }) {
+function InCall({ s, call }: { s: PhoneState; call: PhoneCall }) {
   const t = useTranslations("crm.phone");
   const status = useStatusLabel();
   const [sub, setSub] = useState<Sub | null>(null);
@@ -637,7 +660,7 @@ function InCall({ s, call, docked }: { s: PhoneState; call: PhoneCall; docked: b
       }
     >
       <Notice s={s} />
-      <Who call={call} docked={docked}>
+      <Who call={call}>
         <span className="thp-who__st" data-on={open || undefined}>
           {status(call.status)}
           <Clock since={call.since} />
@@ -749,9 +772,18 @@ function InCall({ s, call, docked }: { s: PhoneState; call: PhoneCall; docked: b
   );
 }
 
-function Who({ call, docked, children }: { call: PhoneCall; docked: boolean; children?: ReactNode }) {
+// The customer's card: the workspace's own lead view inside the operator's
+// workspace, else the CRM's lead page (components/crm/phoneLinks).
+function useLeadLink(id: string | null | undefined): string | null {
+  const dock = usePhoneDock();
+  const { session } = useAuth();
+  return leadCardHref(id, !!dock?.closest(".opx"), session);
+}
+
+function Who({ call, children }: { call: PhoneCall; children?: ReactNode }) {
   const t = useTranslations("crm.phone");
   const customer = call.kind === "external";
+  const card = useLeadLink(customer ? call.leadId : null);
   const name = call.peer ? (customer ? prettyPhone(call.peer) : call.peer) : t(customer ? "in.hidden" : "title");
   return (
     <div className="thp-who">
@@ -760,8 +792,8 @@ function Who({ call, docked, children }: { call: PhoneCall; docked: boolean; chi
       </span>
       <b className={customer ? "thp-num" : undefined}>{name}</b>
       {children}
-      {customer && call.leadId ? (
-        <Link href={docked ? leadHref(call.leadId) : `/admin/crm/leads/${call.leadId}`} className="thp-link">
+      {card ? (
+        <Link href={card} className="thp-link">
           {t("card")}
         </Link>
       ) : null}
@@ -905,7 +937,7 @@ function Advise({ busy }: { busy: boolean }) {
 }
 
 // ── After a customer's call ────────────────────────────────────────────
-function Result({ s, call, docked }: { s: PhoneState; call: PhoneCall; docked: boolean }) {
+function Result({ s, call }: { s: PhoneState; call: PhoneCall }) {
   const t = useTranslations("crm.phone");
   const tc = useTranslations("crm.calls");
   const status = useStatusLabel();
@@ -943,7 +975,7 @@ function Result({ s, call, docked }: { s: PhoneState; call: PhoneCall; docked: b
         }
       >
         <Notice s={s} />
-        <Who call={call} docked={docked}>
+        <Who call={call}>
           <span className="thp-who__st" data-end={call.status}>
             {status(call.status)}
           </span>
