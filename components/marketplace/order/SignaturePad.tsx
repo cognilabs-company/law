@@ -16,6 +16,9 @@ export default function SignaturePad({ value, onChange, disabled, labelId }: { v
   const hintId = useId();
   const box = useRef<HTMLCanvasElement>(null);
   const live = useRef<Stroke | null>(null);
+  // The one finger, pen or button that draws: a palm or a second finger on
+  // the field neither joins the line nor cuts it.
+  const pen = useRef(-1);
   // A stroke under way: the hint in the field steps aside.
   const [drawing, setDrawing] = useState(false);
   const [, force] = useState(0);
@@ -55,17 +58,20 @@ export default function SignaturePad({ value, onChange, disabled, labelId }: { v
   const total = value.reduce((n, s) => n + s.length, 0);
 
   const down = (e: RPointerEvent<HTMLCanvasElement>) => {
-    if (disabled || value.length >= MAX_STROKES) return;
+    if (disabled || live.current || e.button !== 0 || value.length >= MAX_STROKES) return;
+    pen.current = e.pointerId;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     live.current = [at(e)];
     setDrawing(true);
   };
   const move = (e: RPointerEvent<HTMLCanvasElement>) => {
-    if (!live.current || total + live.current.length >= MAX_POINTS) return;
+    if (!live.current || e.pointerId !== pen.current || total + live.current.length >= MAX_POINTS) return;
     live.current.push(at(e));
     force((n) => n + 1);
   };
-  const up = () => {
+  const up = (e: RPointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerId !== pen.current) return;
+    pen.current = -1;
     const s = live.current;
     live.current = null;
     setDrawing(false);
@@ -98,7 +104,7 @@ export default function SignaturePad({ value, onChange, disabled, labelId }: { v
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
-          onPointerLeave={() => drawing && up()}
+          onPointerLeave={up}
         />
       </div>
       <div className="swf-pad__row">

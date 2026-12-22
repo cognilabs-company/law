@@ -205,6 +205,7 @@ const FILED = new Set(["open", "pending", "submitted", "in_review", "under_revie
 export function ComplaintPanel({ o, onFiled, onExpired }: { o: MarketOrder; onFiled: () => void; onExpired?: () => void }) {
   const t = useTranslations("marketplace.orderExtras.complaint");
   const tx = useTranslations("marketplace.orderExtras");
+  const tsw = useTranslations("swf.acceptance");
   const marketErr = useMarketError();
   const leftLabel = useLeftLabel();
   const [open, setOpen] = useState(false);
@@ -256,7 +257,12 @@ export function ComplaintPanel({ o, onFiled, onExpired }: { o: MarketOrder; onFi
       const code = marketErrorCode(e);
       // The window closed on the backend: said in our words, never its text.
       if (code === "complaint_window_closed" || code === "rating_window_closed") setClosed(true);
-      else setErr(marketErr(e, t("error")));
+      else {
+        const conflict = decisionConflictOf(e);
+        setErr(conflict ? tsw(`conflict.${conflict}`) : marketErr(e, t("error")));
+        // Decided or moved on meanwhile: the order is re-read with the reason.
+        if (conflict) onFiled();
+      }
       if (isForbidden(e)) markRefused(o.id, "complaint");
     } finally {
       setBusy(false);

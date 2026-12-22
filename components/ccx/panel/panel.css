@@ -691,6 +691,8 @@ html[data-opx-theme="light"] .opx-choice__opt.is-on:not(.is-danger) {
 .opx-field.has-error .mpick__btn {
   border-color: color-mix(in srgb, var(--opx-hot) 60%, transparent);
 }
+.opx-field.has-error [data-only="time"] .mpick:not(.tpick) .mpick__btn,
+.opx-field.has-error [data-only="date"] .mpick.tpick .mpick__btn { border-color: var(--opx-line); }
 
 .opx-field__meta {
   display: flex;

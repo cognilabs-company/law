@@ -184,3 +184,10 @@
   .mod .swf-way__o{transition:none}
 }
 
+
+/* A new version of the agreement: the way in under the signatures, and its form. */
+.mod .swf-re{display:grid;gap:16px;min-width:0}
+.mod .swf-re__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-width:0;padding-top:14px;border-top:1px solid var(--sx-line)}
+.mod .swf-re__row > p{flex:1 1 220px;min-width:0;margin:0}
+/* A template's or an organization's full name in the open list, never cut. */
+.swf-opts .dsel__lbl{display:block;-webkit-line-clamp:none;line-clamp:none}

@@ -1,6 +1,6 @@
 "use client";
 
-import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, zonedIso } from "@/lib/services/serviceWorkflow";
+import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, userErrorText, zonedIso } from "@/lib/services/serviceWorkflow";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
 import "./escalations.css";
@@ -18,7 +18,8 @@ import { MoneyInput } from "@/components/admin/studio/sx/form/MoneyInput";
 import { TextArea } from "@/components/admin/studio/sx/form/TextArea";
 import { SxNote } from "@/components/admin/studio/sx/layout/Note";
 import { shortDateTime } from "@/lib/date";
-import { ApiError, errDetail, isAborted, isForbidden, logApiError } from "@/lib/http";
+import { notify } from "@/lib/toast";
+import { ApiError, isAborted, isForbidden, logApiError } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
@@ -77,7 +78,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
   const reworkAt = rwDate && rwTime ? zonedIso(`${rwDate}T${rwTime}`) : "";
   if (action === "valid_rework") {
     const re = reworkDeadlineError(reworkAt);
-    errs.rework = re ? tw(`reworkErr.${re}`, { days: REWORK_MAX_DAYS }) : "";
+    errs.rework = re ? tw(`reworkErr.${re === "required" && rwDate ? "time" : re === "required" && rwTime ? "date" : re}`, { days: REWORK_MAX_DAYS }) : "";
   }
   const rwDays = reworkDateBounds();
   const shown = tried ? errs : { action: "", amount: "", note: "", rework: "" };
@@ -100,7 +101,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
     } catch (e) {
       logApiError("mpComplaint.evidence", e);
       if (isForbidden(e)) setNoUpload(true);
-      setError({ title: t("err.upload"), text: errDetail(e) });
+      setError({ title: t("err.upload"), text: userErrorText(e, tw("tryAgain")) });
     } finally {
       setUploading(false);
     }
@@ -114,7 +115,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
       // first one into view and put the focus in it.
       window.setTimeout(() => {
         const field = document.querySelector<HTMLElement>(`[data-ai-id="call_center.mp_complaints.resolve"] .sx-field[data-invalid]`);
-        const ctl = field?.querySelector<HTMLElement>("input:not([type=hidden]):not(:disabled), textarea:not(:disabled), button:not(:disabled)");
+        const ctl = field?.querySelector<HTMLElement>('[data-only="time"] .tpick .mpick__btn') ?? field?.querySelector<HTMLElement>("input:not([type=hidden]):not(:disabled), textarea:not(:disabled), button:not(:disabled)");
         field?.scrollIntoView({ block: "center", behavior: "smooth" });
         ctl?.focus({ preventScroll: true });
       }, 0);
@@ -130,7 +131,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
       // Refused: the message stays here and Resolve leaves the row.
       if (isForbidden(e)) onForbidden();
       logApiError("mpComplaint.resolve", e);
-      setError({ title: t("err.failed"), text: errDetail(e) });
+      setError({ title: t("err.failed"), text: userErrorText(e, tw("tryAgain")) });
     } finally {
       setBusy(false);
     }
@@ -169,7 +170,7 @@ function ResolveDialog({ c, onClose, onDone, onStale, onForbidden }: { c: MpComp
       ) : null}
       {action === "valid_rework" ? (
         <Field id={`${uid}-r`} as="fieldset" label={tw("reworkDeadline")} required error={shown.rework} help={tw("reworkHint", { days: REWORK_MAX_DAYS })}>
-          <div className="sx-date esc__dt" data-time="" data-invalid={shown.rework ? "" : undefined}>
+          <div className="sx-date esc__dt" data-time="" data-invalid={shown.rework ? "" : undefined} data-only={shown.rework && rwDate && !rwTime ? "time" : shown.rework && rwTime && !rwDate ? "date" : undefined}>
             <DatePicker value={rwDate} onChange={setRwDate} placeholder={tw("date")} ariaLabel={tw("date")} min={rwDays.min} max={rwDays.max} disabled={busy} />
             <TimePicker value={rwTime} onChange={setRwTime} placeholder={tw("time")} ariaLabel={tw("time")} disabled={busy} step={15} />
           </div>
@@ -234,6 +235,7 @@ function Party({ p }: { p: MpParty | null }): ReactElement {
 // (backend answers 2026-10-31 §1.7).
 function Row({ c, settled, onResolve }: { c: MpComplaint; settled: boolean; onResolve: () => void }): ReactElement {
   const t = useTranslations("callCenter.mpComplaints");
+  const tw = useTranslations("swf.operator");
   const none = useTranslations("common")("none");
   const tp = useTranslations("marketplace.orderDetail.pricing");
   const locale = useLocale();
@@ -299,7 +301,7 @@ function Row({ c, settled, onResolve }: { c: MpComplaint; settled: boolean; onRe
           {c.evidence.length ? (
             <span className="esc__acts sx">
               {c.evidence.map((f) => (
-                <SxButton key={f.id} size="sm" variant="secondary" onClick={() => void downloadEvidence(f).catch((e) => logApiError("mpComplaint.download", e))}>
+                <SxButton key={f.id} size="sm" variant="secondary" onClick={() => void downloadEvidence(f).catch((e) => (logApiError("mpComplaint.download", e), notify.error(tw("fileFailed"), { id: `mp-evidence-${f.id}` })))}>
                   {f.fileName || t("file")}
                 </SxButton>
               ))}

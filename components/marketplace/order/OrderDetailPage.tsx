@@ -6,6 +6,7 @@ import "./orderLook.css";
 import "./orderDetail1920.css";
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { agreementSigned } from "@/lib/services/serviceWorkflow";
 import { useAuth } from "@/lib/auth";
 import { SxEmpty } from "@/components/admin/studio/sx/layout/Empty";
 import { SxNote } from "@/components/admin/studio/sx/layout/Note";
@@ -123,9 +124,11 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
   // the delivered result's acceptance state.
   // Start waits for both signatures when the agreement is required: the
   // panel says whether they are there (null while it does not know).
-  const agreement = !preview ? <AgreementPanel key="agreement" o={o} view={view} aiBase={aiBase} onReady={setAgreementReady} /> : null;
+  const agreement = !preview ? <AgreementPanel key="agreement" o={o} view={view} aiBase={aiBase} onReady={setAgreementReady} onChanged={() => d.refresh("order")} /> : null;
   const acceptance = !preview ? <AcceptanceStatus key="acceptance" o={o} view={view} onRefresh={() => d.refresh("order")} /> : null;
-  const startBlocked = !preview && agreementReady === false && (o.agreement?.required ?? true);
+  // Not known yet (still loading, or its list failed): the order's own word
+  // on a required agreement decides, so Start never opens by accident.
+  const startBlocked = !preview && (agreementReady === null ? !!o.agreement?.required && !agreementSigned(o.agreement.status) : !agreementReady && (o.agreement?.required ?? true));
   const start = !client ? <StartWork key="start" o={o} aiBase={aiBase} runtime={d.runtime} onStarted={onStarted} onRefresh={() => d.refresh("order")} agreementBlocked={startBlocked} onShowAgreement={() => focusSection(SECTION_ID.agreement)} /> : null;
 
   let parts: ReactNode[] = [];

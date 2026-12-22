@@ -110,3 +110,7 @@ html[data-theme="dark"] .svtravel__r.is-on .svtravel__rb{background:#3B82F6}
 /* The form's footer on a phone: Cancel and Save share one row, so a long
    label ("Сохранить") needs less side padding to fit whole. */
 @media (max-width:560px){.svform__acts .btn{padding-inline:16px}}
+/* The pinned footer fills the dialog's own padding (24px in the cabinet, 18px
+   on a phone): at the site's 22px a strip of the form showed under it. */
+html:has(.portal.lx) .amodal__b .svform__acts{bottom:-24px;margin:0 -24px -24px;padding-inline:24px}
+@media (max-width:560px){html:has(.portal.lx) .amodal__b .svform__acts{bottom:-18px;margin:0 -18px -18px;padding:14px 18px 18px}}

@@ -198,6 +198,8 @@ export default function PurchaseDialog({
   if (key !== prevKey) {
     setPrevKey(key);
     setNote("");
+    setTravel({ required: false, region: "", acknowledged: false });
+    setTravelTried(false);
     setChannel("chat");
     setChOpen(false);
     setSpeed("");

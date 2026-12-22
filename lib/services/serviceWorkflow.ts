@@ -9,6 +9,7 @@
 // features / flags — the same reading as the mobile app. Missing, 404 or
 // an error: everything stays off.
 
+import { currentLocale } from "@/lib/apiMessage";
 import { ApiError, asArr, asDict, asNum, asStr, errDetail, http, httpBlobNamed, parseServerTime, type Dict } from "@/lib/http";
 
 // ── Capabilities ────────────────────────────────────────────────────────
@@ -56,7 +57,18 @@ const HTTP_PHRASE = /^(?:bad request|unauthori[sz]ed|forbidden|not found|method 
 export function userErrorText(e: unknown, fallback: string): string {
   if (!(e instanceof ApiError) || e.status < 400 || e.status >= 500) return fallback;
   const d = errDetail(e).trim();
-  return d && !HTTP_PHRASE.test(d) ? d : fallback;
+  return d && !HTTP_PHRASE.test(d) && inLanguage(d, currentLocale()) ? d : fallback;
+}
+
+// A server sentence is shown only on a page of its own language: Cyrillic on
+// ru, English on en, and on uz neither of them ("Organization bank requisites
+// are not verified" tells an Uzbek reader nothing).
+const ENGLISH = /\b(?:the|an?|is|are|was|be|been|must|not|no|and|or|of|for|to|should|cannot|missing|invalid|required|already|has|have|only|with|failed|too|expired|unsupported)\b/i;
+export function inLanguage(text: string, locale: string): boolean {
+  const cyrillic = /[а-яё]/i.test(text);
+  if (locale === "ru") return cyrillic;
+  const english = !cyrillic && ENGLISH.test(text);
+  return locale === "en" ? english : !cyrillic && !english;
 }
 
 // The local calendar day of a moment as "YYYY-MM-DD" (the date pickers' value).
@@ -357,6 +369,23 @@ export function agreementErrorCode(e: unknown): string {
   if (!(e instanceof ApiError)) return "";
   return e.code || asStr(asDict(e.data.detail).code) || asStr(e.data.code);
 }
+
+// Why the backend refused an agreement or its Word file, when its code or
+// sentence says so: told in our own words with what to do about it.
+export type AgreementRefusal = "organization" | "anchors" | "unsafe" | "signed" | "notCurrent" | "";
+export function agreementRefusal(e: unknown): AgreementRefusal {
+  if (!(e instanceof ApiError) || e.status < 400 || e.status >= 500) return "";
+  const s = `${agreementErrorCode(e)} ${e.detail ?? ""} ${asStr(asDict(e.data.detail).message)}`.toLowerCase();
+  if (/already_signed|already signed|immutable/.test(s)) return "signed";
+  if (/not_current|order_inactive/.test(s)) return "notCurrent";
+  if (/anchor|\{\{|(?:lawyer|client)_signature/.test(s)) return "anchors";
+  if (/macro|malware|virus|embedded|external[ _]relationship|unsafe/.test(s)) return "unsafe";
+  if (/organi[sz]ation|requisite|bank_details/.test(s)) return "organization";
+  return "";
+}
+
+// The order's own word that both sides signed its agreement.
+export const agreementSigned = (status: string): boolean => ["signed", "active", "ready", "completed", "fully_signed"].includes(status);
 
 export type SignEvidence = { signer: string; role: string; signedAt: string; platform: string; device: string; ip: string; imageHash: string };
 export type AgreementEvidence = { sourceHash: string; signatures: SignEvidence[] };

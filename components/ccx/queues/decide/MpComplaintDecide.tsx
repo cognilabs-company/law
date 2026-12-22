@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ApiError, errDetail, isForbidden, logApiError } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { shortDateTime } from "@/lib/date";
+import { notify } from "@/lib/toast";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import {
   MP_EVIDENCE_MAX,
@@ -24,7 +25,7 @@ import type { DecideProps } from "./types";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
-import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, zonedIso } from "@/lib/services/serviceWorkflow";
+import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, userErrorText, zonedIso } from "@/lib/services/serviceWorkflow";
 
 const NOTE_MIN = NOTE_MIN_MEANINGFUL;
 const NOTE_MAX = 2000;
@@ -101,7 +102,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
   const rwDays = reworkDateBounds();
   if (act === "valid_rework") {
     const re = reworkDeadlineError(reworkAt);
-    errs.rework = re ? tw(`reworkErr.${re}`, { days: REWORK_MAX_DAYS }) : "";
+    errs.rework = re ? tw(`reworkErr.${re === "required" && rwDate ? "time" : re === "required" && rwTime ? "date" : re}`, { days: REWORK_MAX_DAYS }) : "";
   }
   const shown = tried ? errs : { action: "", amount: "", note: "", rework: "" };
   const price = c.order.price ?? 0;
@@ -132,7 +133,10 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
   };
 
   const download = (f: MpEvidence) => {
-    void downloadEvidence(f).catch((e: unknown) => logApiError("mpComplaint.download", e));
+    void downloadEvidence(f).catch((e: unknown) => {
+      logApiError("mpComplaint.download", e);
+      notify.error(tw("fileFailed"), { id: `mp-evidence-${f.id}` });
+    });
   };
 
   const addFiles = async (all: File[]) => {
@@ -156,7 +160,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
     } catch (e) {
       logApiError("mpComplaint.evidence", e);
       if (isForbidden(e)) return deny(e);
-      setErr({ title: t("err.upload"), text: errDetail(e) });
+      setErr({ title: t("err.upload"), text: userErrorText(e, tw("tryAgain")) });
     } finally {
       setUploading(false);
     }
@@ -181,7 +185,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
       }
       logApiError("mpComplaint.resolve", e);
       if (isForbidden(e)) return deny(e);
-      setErr({ title: t("err.failed"), text: errDetail(e) });
+      setErr({ title: t("err.failed"), text: userErrorText(e, tw("tryAgain")) });
     } finally {
       setBusy(false);
     }
@@ -309,7 +313,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
                     {tw("reworkDeadline")}
                     <i aria-hidden="true">*</i>
                   </span>
-                  <div className="crm-dt">
+                  <div className="crm-dt" data-only={shown.rework && rwDate && !rwTime ? "time" : shown.rework && rwTime && !rwDate ? "date" : undefined}>
                     <DatePicker value={rwDate} onChange={(v) => (setRwDate(v), onDirty(true))} placeholder={tw("date")} ariaLabel={tw("date")} min={rwDays.min} max={rwDays.max} disabled={busy} />
                     <TimePicker value={rwTime} onChange={(v) => (setRwTime(v), onDirty(true))} placeholder={tw("time")} ariaLabel={tw("time")} disabled={busy} step={15} />
                   </div>

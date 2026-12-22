@@ -74,3 +74,5 @@ html[data-theme="dark"] .esc { --esc-acc: var(--dk-acc, #6ea8ff); --esc-soft: rg
 .esc__vis { min-width: 220px; }
 .esc__files .cbx { --cbx-bg: var(--dk-surface, #fff); }
 .esc__pager { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: .8rem; color: var(--gray); }
+/* Only the missing half of the deadline is marked. */
+.sx-date[data-invalid][data-only="time"].esc__dt .mpick:not(.tpick) .mpick__btn, .sx-date[data-invalid][data-only="date"].esc__dt .mpick.tpick .mpick__btn { border-color: var(--sx-control-line); box-shadow: none; }

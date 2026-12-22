@@ -66,6 +66,64 @@ test("a changed document discards the drawing and asks again", async ({ page }) 
   await expect(panel.getByRole("button", { name: "Imzolash" })).toBeDisabled();
 });
 
+test("a text replaced while the page is open drops the drawing; a failed re-read does not", async ({ page }) => {
+  const state = { order: withAgreement(["u-adv"]), signed: ["u-adv"] };
+  let hash = HASH;
+  let listDown = false;
+  const base = agreementRoutes(state);
+  const list = base[`/marketplace/me/orders/${ORDER_ID}/agreements`] as () => unknown;
+  const routes = await signIn(page, CLIENT, {
+    ...base,
+    [`/marketplace/me/orders/${ORDER_ID}/agreements`]: () => (listDown ? { status: 500, json: { detail: "x" } } : list()),
+    [`/private-agreements/${AGREEMENT_ID}/signing-context`]: () => ({ content_hash: hash, consent_text: "Roziman", signed_user_ids: ["u-adv"], source_url: `/private-agreements/${AGREEMENT_ID}/source` }),
+  });
+  await mockBackend(page, routes);
+  await page.goto(`/uz/portal/client/marketplace-orders/${ORDER_ID}`);
+  const panel = page.locator(".swf-agr");
+  await panel.getByRole("button", { name: "Shartnomani yuklab olish" }).click({ timeout: 60_000 });
+  await draw(page);
+  await panel.getByText("Roziman").click();
+  const submit = panel.getByRole("button", { name: "Imzolash" });
+  await expect(submit).toBeEnabled();
+  const reread = async () => {
+    const done = page.waitForResponse((r) => r.url().endsWith(`/orders/${ORDER_ID}/agreements`));
+    await page.locator('[data-ai-id$=".refresh"]').first().click();
+    await done;
+  };
+  listDown = true;
+  await reread();
+  await expect(submit).toBeEnabled();
+  listDown = false;
+  hash = "b".repeat(64);
+  await reread();
+  await expect(panel.getByText("Shartnoma matni o‘zgardi", { exact: false })).toBeVisible();
+  await expect(submit).toBeDisabled();
+});
+
+test("a signed agreement is changed by a new version that names the one it replaces", async ({ page }) => {
+  const both = ["u-adv", "u-client"];
+  const state = { order: withAgreement(both, { start_url: `/marketplace/orders/${ORDER_ID}/start` }), signed: both };
+  const sent = { sign: [] as unknown[], create: [] as unknown[] };
+  await mockBackend(page, await signIn(page, ADVOCATE, agreementRoutes(state, sent)));
+  await page.goto(`/uz/portal/advocate/marketplace-orders/${ORDER_ID}`);
+  const panel = page.locator(".swf-agr");
+  await panel.getByRole("button", { name: "Yangi versiya tuzish" }).click({ timeout: 60_000 });
+  await panel.getByRole("button", { name: /Ilovada to‘ldirish/ }).click();
+  await panel.locator(".swf-f--scope textarea").fill("Da’vo arizasi va sudda vakillik");
+  await panel.locator(".swf-f--terms textarea").fill("To‘lov platforma orqali, maxfiylik saqlanadi, javobgarlik qonun bo‘yicha.");
+  await panel.getByRole("button", { name: "Yangi versiyani yaratish" }).dblclick();
+  await expect.poll(() => sent.create.length).toBe(1);
+  expect(sent.create[0]).toMatchObject({ replaces_agreement_id: AGREEMENT_ID });
+});
+
+test("Start stays shut while the agreement list cannot be read", async ({ page }) => {
+  const state = { order: withAgreement(["u-adv"], { start_url: `/marketplace/orders/${ORDER_ID}/start` }), signed: ["u-adv"] };
+  await mockBackend(page, await signIn(page, ADVOCATE, { ...agreementRoutes(state), [`/marketplace/me/orders/${ORDER_ID}/agreements`]: { status: 500, json: { detail: "x" } } }));
+  await page.goto(`/uz/portal/advocate/marketplace-orders/${ORDER_ID}`);
+  await expect(page.getByText("Shartnomani yuklab bo‘lmadi")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".mod-start").getByRole("button", { name: "Ishni boshlash" })).toBeDisabled();
+});
+
 test("the seller is told both signatures come before Start, and Start waits", async ({ page }) => {
   const state = { order: withAgreement([], { start_url: `/marketplace/orders/${ORDER_ID}/start` }), signed: [] as string[] };
   await mockBackend(page, await signIn(page, ADVOCATE, agreementRoutes(state)));

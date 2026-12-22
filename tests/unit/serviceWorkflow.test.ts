@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/http";
 import {
+  agreementRefusal,
+  inLanguage,
   acceptanceOver,
   agreementDraftErrors,
   decisionConflictOf,
@@ -73,6 +75,21 @@ describe("what a failed call tells the user", () => {
     expect(userErrorText(new ApiError(404, "Not Found"), "x")).toBe("x");
     expect(userErrorText(new ApiError(400, "Hujjatda imzo belgisi topilmadi"), "x")).toBe("Hujjatda imzo belgisi topilmadi");
     expect(userErrorText(new Error("boom"), "x")).toBe("x");
+  });
+  it("shows a server sentence only in the page's own language", () => {
+    expect(userErrorText(new ApiError(409, "Organization bank requisites are not verified"), "x")).toBe("x");
+    expect(inLanguage("Hujjatda imzo belgisi topilmadi", "uz")).toBe(true);
+    expect(inLanguage("Hujjatda imzo belgisi topilmadi", "ru")).toBe(false);
+    expect(inLanguage("Документ уже подписан", "ru")).toBe(true);
+    expect(inLanguage("The document is signed", "en")).toBe(true);
+  });
+  it("names why an agreement or its file was refused", () => {
+    const why = (status: number, detail: string) => agreementRefusal(new ApiError(status, detail));
+    expect(why(409, "Organization bank requisites are not verified")).toBe("organization");
+    expect(why(422, "Signature anchor {{CLIENT_SIGNATURE}} is missing")).toBe("anchors");
+    expect(why(422, "Macros are not allowed")).toBe("unsafe");
+    expect(why(409, "agreement_already_signed")).toBe("signed");
+    expect(why(500, "Organization service failed")).toBe("");
   });
 });
 

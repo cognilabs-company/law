@@ -3,12 +3,12 @@
 import "./serviceWorkflow.css";
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Building2Icon, FileUpIcon, PenLineIcon, SignatureIcon, UploadIcon } from "lucide-react";
+import { Building2Icon, FilePlus2Icon, FileUpIcon, PenLineIcon, SignatureIcon, UploadIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { shortDateTime } from "@/lib/date";
 import { saveBlob } from "@/lib/download";
 import { isAborted, logApiError } from "@/lib/http";
-import type { MarketOrder } from "@/lib/services/marketplace";
+import { marketPhaseOf, type MarketOrder } from "@/lib/services/marketplace";
 import {
   AGREEMENT_DOCX_MAX,
   AGREEMENT_MIN,
@@ -20,6 +20,7 @@ import {
   acceptancePending,
   agreementDraftErrors,
   agreementErrorCode,
+  agreementRefusal,
   createAgreement,
   deviceLabel,
   fetchAgreementFile,
@@ -179,8 +180,9 @@ export function AcceptanceStatus({ o, view, onRefresh }: { o: MarketOrder; view:
 type Load = "loading" | "ready" | "error";
 
 // The panel with the agreement versions; `onReady` tells the page whether
-// both signatures are there (null while unknown), for the Start button.
-export function AgreementPanel({ o, view, aiBase, onReady }: { o: MarketOrder; view: OrderView; aiBase: string; onReady?: (ready: boolean | null) => void }): ReactElement | null {
+// both signatures are there (null while unknown), for the Start button;
+// `onChanged` re-reads the order after a signature or a new version.
+export function AgreementPanel({ o, view, aiBase, onReady, onChanged }: { o: MarketOrder; view: OrderView; aiBase: string; onReady?: (ready: boolean | null) => void; onChanged?: () => void }): ReactElement | null {
   const t = useTranslations("swf.agreement");
   const locale = useLocale();
   const caps = useFlowCaps();
@@ -189,12 +191,15 @@ export function AgreementPanel({ o, view, aiBase, onReady }: { o: MarketOrder; v
   const [rows, setRows] = useState<Agreement[]>([]);
   const [load, setLoad] = useState<Load>("loading");
   const [seq, setSeq] = useState(0);
-  // A re-read keeps the card as it is; only a failed one shows the blocks.
+  // Counts the finished reads: the signing block then checks that its text
+  // is still the current one.
+  const [reads, setReads] = useState(0);
+  const [replacing, setReplacing] = useState("");
+  // A re-read keeps the card as it is; only a failed first one shows the blocks.
   const reload = useCallback(() => {
     setLoad((l) => (l === "error" ? "loading" : l));
     setSeq((n) => n + 1);
   }, []);
-  const stamp = `${o.status}|${o.agreement?.status ?? ""}|${o.agreement?.currentId ?? ""}`;
 
   useEffect(() => {
     if (!shown) return;
@@ -203,16 +208,22 @@ export function AgreementPanel({ o, view, aiBase, onReady }: { o: MarketOrder; v
       (r) => {
         setRows(r);
         setLoad("ready");
+        setReads((n) => n + 1);
       },
       (e: unknown) => {
         if (isAborted(e)) return;
         logApiError("agreements.list", e);
-        setLoad("error");
+        // A background re-read that fails never takes away a drawing or a
+        // draft under way: what is shown stays.
+        setLoad((l) => (l === "ready" ? l : "error"));
       },
     );
     return () => ctrl.abort();
-    // An order refresh (agreement.* events, polling) re-reads the versions.
-  }, [shown, o.id, seq, stamp]);
+    // `o` is a new object after every read of the order (an agreement.*
+    // event, the refresh button, a reconnect): the versions are re-read with
+    // it. The order's own status does not change on a first signature or a
+    // replaced document, so it alone would miss both.
+  }, [shown, o, seq]);
 
   const cur = rows.find((r) => r.current) ?? rows[0] ?? null;
   const bothSigned = !!cur && cur.signedUserIds.length >= 2;
@@ -228,10 +239,43 @@ export function AgreementPanel({ o, view, aiBase, onReady }: { o: MarketOrder; v
   if (!shown) return null;
   const seller = view === "seller";
   const required = o.agreement?.required ?? true;
-  const lawyerId = seller ? me : o.lawyerUserId;
+  // Two parties: this account and the other one (the order may come without
+  // the seller's id, so it is never needed here).
   const iSigned = !!cur && cur.signedUserIds.includes(me);
-  const lawyerSigned = !!cur && cur.signedUserIds.includes(lawyerId);
-  const clientSigned = !!cur && cur.signedUserIds.some((x) => x !== lawyerId);
+  const otherSigned = !!cur && cur.signedUserIds.some((x) => x !== me);
+  const lawyerSigned = seller ? iSigned : otherSigned;
+  const clientSigned = seller ? otherSigned : iSigned;
+  // The seller may replace the current version until the work starts (§3):
+  // a signed text is never edited, a new version is signed again by both.
+  const canReplace = seller && !!cur && marketPhaseOf(o) === "paid";
+  const replaceOpen = canReplace && replacing === cur.id;
+
+  // What had the focus is gone with the old block: the panel takes it, so a
+  // keyboard or a screen reader goes on from here, not from the page's top.
+  const refocus = () =>
+    requestAnimationFrame(() => {
+      const el = document.getElementById(SECTION_ID.agreement);
+      el?.scrollIntoView?.({ block: "nearest" });
+      el?.focus({ preventScroll: true });
+    });
+  // The backend took it: shown at once, so a second press has nothing to
+  // press; the re-read then brings the backend's own state.
+  const signedNow = () => {
+    const id = cur?.id;
+    setRows((all) => all.map((r) => (r.id === id && !r.signedUserIds.includes(me) ? { ...r, signedUserIds: [...r.signedUserIds, me] } : r)));
+    reload();
+    onChanged?.();
+    refocus();
+  };
+  const createdNow = (a: Agreement | null) => {
+    setReplacing("");
+    if (a) setRows((all) => [a, ...all.filter((r) => r.id !== a.id).map((r) => ({ ...r, current: false }))]);
+    // No version in the answer: the list has to say what was made.
+    else setLoad("loading");
+    reload();
+    onChanged?.();
+    refocus();
+  };
 
   const pill =
     load !== "ready" ? null : bothSigned ? (
@@ -294,23 +338,38 @@ export function AgreementPanel({ o, view, aiBase, onReady }: { o: MarketOrder; v
                 <Signer on={clientSigned} name={seller ? o.clientName : ""} role={t("party.client")} you={!seller} />
               </ul>
             </div>
-            {seller && !cur.signedUserIds.length ? <DocUpload id={cur.id} aiBase={aiBase} onDone={reload} /> : null}
-            {bothSigned ? (
+            {replaceOpen ? null : seller && !cur.signedUserIds.length ? <DocUpload key={`up-${cur.id}`} id={cur.id} aiBase={aiBase} onDone={reload} /> : null}
+            {replaceOpen ? (
+              <section className="swf-re" aria-label={t("replace.title")}>
+                <SxNote tone="warn" title={t("replace.title")}>
+                  {t("replace.text")}
+                </SxNote>
+                <CreateAgreement o={o} aiBase={aiBase} replaces={cur} onCancel={() => (setReplacing(""), refocus())} onCreated={createdNow} />
+              </section>
+            ) : bothSigned ? (
               <AgreementFiles id={cur.id} aiBase={aiBase} />
             ) : iSigned ? (
               <SxNote tone="info" icon={HourglassIcon} title={t("waitOtherTitle")} role="status">
                 {seller ? t("waitClient") : t("waitLawyerSign")}
               </SxNote>
             ) : (
-              <SignBox key={cur.id} id={cur.id} aiBase={aiBase} onSigned={reload} onStale={reload} />
+              <SignBox key={cur.id} id={cur.id} reads={reads} aiBase={aiBase} onSigned={signedNow} onStale={reload} />
             )}
+            {canReplace && !replaceOpen ? (
+              <div className="swf-re__row">
+                <p className="swf-muted">{t("replace.hint")}</p>
+                <SxButton size="sm" icon={FilePlus2Icon} onClick={() => (setReplacing(cur.id), refocus())} aiId={`${aiBase}.agreement.replace`}>
+                  {t("replace.open")}
+                </SxButton>
+              </div>
+            ) : null}
             <p className="swf-fine">
               {glyph(ShieldCheckIcon, { size: 16 })}
               <span>{t("notTransfer")}</span>
             </p>
           </>
         ) : null}
-        {load === "ready" && seller && !cur ? <CreateAgreement o={o} aiBase={aiBase} onCreated={reload} /> : null}
+        {load === "ready" && seller && !cur ? <CreateAgreement o={o} aiBase={aiBase} onCreated={createdNow} /> : null}
         {load === "ready" && !cur && !seller ? (
           <div className="swf-empty" role="status">
             <span className="swf-empty__ico" aria-hidden="true">
@@ -431,7 +490,7 @@ function AgreementFiles({ id, aiBase }: { id: string; aiBase: string }): ReactEl
   );
 }
 
-function SignBox({ id, aiBase, onSigned, onStale }: { id: string; aiBase: string; onSigned: () => void; onStale: () => void }): ReactElement {
+function SignBox({ id, reads, aiBase, onSigned, onStale }: { id: string; reads: number; aiBase: string; onSigned: () => void; onStale: () => void }): ReactElement {
   const t = useTranslations("swf.agreement");
   const ts = useTranslations("swf.sign");
   const labelId = useId();
@@ -444,28 +503,45 @@ function SignBox({ id, aiBase, onSigned, onStale }: { id: string; aiBase: string
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [seq, setSeq] = useState(0);
+  // The text this block shows, and whether anything was done with it yet.
+  const hash = useRef("");
+  const begun = useRef(false);
+  useEffect(() => {
+    begun.current = viewed || consent || strokes.length > 0;
+  }, [viewed, consent, strokes]);
 
   useEffect(() => {
     const ctrl = new AbortController();
     loadSigningContext(id, ctrl.signal).then(
       (c) => {
+        // The text was replaced while this page was open (§3): what was
+        // read, ticked and drawn belonged to the old one.
+        if (hash.current && hash.current !== c.contentHash) {
+          setStrokes([]);
+          setConsent(false);
+          setViewed(false);
+          if (begun.current) setErr(t("err.changed"));
+        }
+        hash.current = c.contentHash;
         setCtx(c);
         setCtxErr(false);
       },
       (e: unknown) => {
         if (isAborted(e)) return;
         logApiError("agreements.context", e);
-        setCtxErr(true);
+        // A quiet re-check that fails leaves the block as it is.
+        if (!hash.current) setCtxErr(true);
       },
     );
     return () => ctrl.abort();
-  }, [id, seq]);
+  }, [id, seq, reads, t]);
 
   // The document changed: a fresh preview, a fresh consent, a new drawing.
   const restart = () => {
     setStrokes([]);
     setConsent(false);
     setViewed(false);
+    hash.current = "";
     setCtx(null);
     setCtxErr(false);
     setSeq((n) => n + 1);
@@ -609,7 +685,10 @@ function DocUpload({ id, aiBase, onDone }: { id: string; aiBase: string; onDone:
       onDone();
     } catch (e) {
       logApiError("agreements.upload", e);
-      setMsg({ ok: false, text: userErrorText(e, t("uploadFailed")) });
+      const why = agreementRefusal(e);
+      setMsg({ ok: false, text: why ? t(`refused.${why}`) : userErrorText(e, t("uploadFailed")) });
+      // Signed or replaced meanwhile: the panel shows where it stands now.
+      if ((AGREEMENT_RELOAD as readonly string[]).includes(agreementErrorCode(e))) onDone();
     } finally {
       setBusy(false);
     }
@@ -673,7 +752,8 @@ const newRequestId = () => (typeof crypto !== "undefined" && "randomUUID" in cry
 type Way = "app" | "docx";
 type FieldKey = "subject" | "scope" | "terms" | "workDeadline" | "travelTerms";
 
-function CreateAgreement({ o, aiBase, onCreated }: { o: MarketOrder; aiBase: string; onCreated: () => void }): ReactElement {
+// `replaces`: a new version of an existing agreement (`replaces_agreement_id`).
+function CreateAgreement({ o, aiBase, onCreated, replaces, onCancel }: { o: MarketOrder; aiBase: string; onCreated: (a: Agreement | null) => void; replaces?: Agreement; onCancel?: () => void }): ReactElement {
   const t = useTranslations("swf.agreement");
   const uid = useId();
   // Only an advocate's cabinet has an organization section to set one up in.
@@ -685,7 +765,7 @@ function CreateAgreement({ o, aiBase, onCreated }: { o: MarketOrder; aiBase: str
   const [tplSeq, setTplSeq] = useState(0);
   const [way, setWay] = useState<Way | "">("");
   // One request id per draft: a resend returns the same agreement.
-  const [d, setD] = useState<AgreementDraft>(() => ({ templateId: "", organizationId: "", subject: "", scope: "", terms: "", workDeadline: "", travelTerms: "", requestId: newRequestId() }));
+  const [d, setD] = useState<AgreementDraft>(() => ({ templateId: "", organizationId: "", subject: replaces?.subject ?? "", scope: "", terms: "", workDeadline: "", travelTerms: "", requestId: newRequestId(), replacesId: replaces?.id }));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -729,11 +809,11 @@ function CreateAgreement({ o, aiBase, onCreated }: { o: MarketOrder; aiBase: str
     setBusy(true);
     setErr("");
     try {
-      await createAgreement(o.id, d);
-      onCreated();
+      onCreated(await createAgreement(o.id, d));
     } catch (e) {
       logApiError("agreements.create", e);
-      setErr(userErrorText(e, t("createFailed")));
+      const why = agreementRefusal(e);
+      setErr(why ? t(`refused.${why}`) : userErrorText(e, t("createFailed")));
     } finally {
       setBusy(false);
     }
@@ -856,7 +936,7 @@ function CreateAgreement({ o, aiBase, onCreated }: { o: MarketOrder; aiBase: str
           {t("f.template")}
         </span>
         <div className="swf-sel">
-          <Select value={d.templateId} labelId={`${uid}-tpl`} onChange={set("templateId")} disabled={busy} options={tpl.items.map((x) => ({ value: x.id, label: x.title }))} />
+          <Select value={d.templateId} popClass="swf-opts" labelId={`${uid}-tpl`} onChange={set("templateId")} disabled={busy} options={tpl.items.map((x) => ({ value: x.id, label: x.title }))} />
         </div>
         <p className="sx-field__help">{t("templateNote")}</p>
       </div>
@@ -899,7 +979,7 @@ function CreateAgreement({ o, aiBase, onCreated }: { o: MarketOrder; aiBase: str
                 {t("f.organization")}
               </span>
               <div className="swf-sel">
-                <Select value={d.organizationId} labelId={`${uid}-org`} onChange={set("organizationId")} disabled={busy} options={tpl.organizations.map((x) => ({ value: x.id, label: x.name || x.id }))} />
+                <Select value={d.organizationId} popClass="swf-opts" labelId={`${uid}-org`} onChange={set("organizationId")} disabled={busy} options={tpl.organizations.map((x) => ({ value: x.id, label: x.name || x.id }))} />
               </div>
             </div>
           ) : org ? (
@@ -922,12 +1002,19 @@ function CreateAgreement({ o, aiBase, onCreated }: { o: MarketOrder; aiBase: str
           ) : null}
           <div className="swf__acts">
             <SxButton variant="primary" icon={CheckIcon} busy={busy} disabled={noOrg} onClick={() => void submit()} aiId={`${aiBase}.agreement.create`}>
-              {t("create")}
+              {replaces ? t("replace.create") : t("create")}
             </SxButton>
           </div>
         </div>
       ) : err ? (
         <SxNote tone="error">{err}</SxNote>
+      ) : null}
+      {onCancel ? (
+        <div className="swf__acts">
+          <SxButton size="sm" variant="ghost" disabled={busy} onClick={onCancel} aiId={`${aiBase}.agreement.replace-cancel`}>
+            {t("replace.cancel")}
+          </SxButton>
+        </div>
       ) : null}
     </div>
   );
