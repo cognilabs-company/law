@@ -18,6 +18,12 @@
 .agap__exp.is-late{color:var(--dk-txt-err, #b42318);font-weight:700}
 .agap__sum{margin:0;font-size:.95rem;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
 .agap__more{justify-self:start;padding:0;border:0;background:none;font:inherit;font-size:.84rem;font-weight:700;color:var(--dk-acc, var(--b600));cursor:pointer}
+.agap__more:focus-visible,.agap__link:focus-visible,.agap__all:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
+.agap__link{display:inline-flex;align-items:center;font-weight:700;color:var(--dk-acc, var(--b600))}
+.pbody__in > .agap{margin-bottom:0}
+.agap-note .btn{min-height:42px}
+.agap-note--gone{flex-wrap:nowrap}
+.agap-note--gone .ialert__close{flex:none;min-width:40px;min-height:40px}
 .agap__more:hover{text-decoration:underline}
 .agap__fields{display:grid;gap:6px;margin:0;padding:10px 12px;border-radius:11px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--line)}
 .agap__fields div{display:grid;gap:1px;min-width:0}
@@ -30,4 +36,11 @@
 .agap__row.is-focus{box-shadow:inset 0 0 0 2px var(--dk-acc, var(--b600))}
 .agap__row.is-focus[data-risk="high"]{box-shadow:inset 3px 0 0 var(--dk-bd-warn, #f3c24f),inset 0 0 0 2px var(--dk-acc, var(--b600))}
 .agap__look{margin:0;font-size:.84rem;font-weight:600;color:var(--dk-txt-warn, #8a5300);overflow-wrap:anywhere}
-@media (max-width:420px){.agap{padding:14px}.agap__acts .btn{flex:1 1 0;justify-content:center}}
+@media (max-width:420px){.agap{padding:14px}.agap__acts .btn{flex:1 1 auto;padding-inline:10px;justify-content:center}}
+@media (max-width:900px){
+  .agap__acts .btn{min-height:42px}
+  .agap__more,.agap__all,.agap__link{min-height:40px}
+  .agap__link{margin-block:-8px;padding-right:16px}
+  .agap__more{margin-block:-8px;padding-right:12px}
+  .agap__all{display:inline-flex;align-items:center}
+}

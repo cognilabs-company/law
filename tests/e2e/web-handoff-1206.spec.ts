@@ -91,8 +91,9 @@ test("a 428 asks for a fresh code and finishes the action", async ({ page }) => 
   const dialog = page.locator('[data-ai-id="security.step-up"]');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("+99890*****05");
+  // A second code waits for its pause; the sixth digit confirms by itself.
+  await expect(dialog.getByRole("button", { name: /Qayta yuborish: \d:\d\d/ })).toBeDisabled();
   await page.keyboard.type("123456");
-  await dialog.getByRole("button", { name: "Tasdiqlash" }).click();
   await expect(dialog).toBeHidden();
   expect(verified).toEqual({ verification_id: "v1", code: "123456" });
   // The original request ran once more, with the new token.

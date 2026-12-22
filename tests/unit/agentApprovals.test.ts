@@ -4,6 +4,7 @@ import {
   agentApprovalsUnavailable,
   approvalConflictOf,
   approvalFields,
+  lacksMessageText,
   approveOutcomeOf,
   decideApproval,
   listPendingApprovals,
@@ -95,8 +96,28 @@ describe("agent approvals", () => {
   it("shows the payload without hashes", () => {
     const a = normApproval({ ...ROW, payload: { title: "Reja", content: "Matn", content_hash: "h", request_id: "r", empty: "" } });
     expect(approvalFields(a)).toEqual([
-      { key: "title", value: "Reja" },
-      { key: "content", value: "Matn" },
+      { key: "title", value: "Reja", kind: "text" },
+      { key: "content", value: "Matn", kind: "text" },
     ]);
+  });
+
+  it("shows the order as one link, formats values and hides internal ids", () => {
+    expect(
+      approvalFields({
+        payload: { entity_type: "service_order", entity_id: "so-1", order_id: "so-1", draft_id: "d1", id: "x", amount: 1250000, fee: 0, due_at: "2026-12-10", notify: true },
+      }),
+    ).toEqual([
+      { key: "order_id", value: "so-1", kind: "order" },
+      { key: "amount", value: "1250000", kind: "money" },
+      { key: "due_at", value: "2026-12-10", kind: "date" },
+      { key: "notify", value: "true", kind: "bool" },
+    ]);
+  });
+
+  it("says when a message to the client came without its text", () => {
+    const actionType = "agent.client_message.send";
+    expect(lacksMessageText({ actionType, payload: { draft_id: "d1", content_hash: "h" } })).toBe(true);
+    expect(lacksMessageText({ actionType, payload: { content: "Assalomu alaykum" } })).toBe(false);
+    expect(lacksMessageText({ actionType: "agent.task.create", payload: {} })).toBe(false);
   });
 });

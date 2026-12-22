@@ -8,7 +8,8 @@ import CodeSlots from "@/components/CodeSlots";
 import FieldError from "@/components/ui/FieldError";
 import { IconShieldCheck } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
-import { errDetail, setStepUpHandler } from "@/lib/http";
+import { errDetail, retryAfterSec, setStepUpHandler } from "@/lib/http";
+import { OTP_RESEND_SEC, fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { startStepUp, stepUpFailureOf, verifyStepUp, type StepUpChallenge } from "@/lib/services/stepUp";
 
 // The global answer to HTTP 428 step_up_required (backend 99dea58): a short
@@ -27,6 +28,8 @@ export default function StepUpHost() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
+  // A second code can be asked for only after a pause, as everywhere else.
+  const { issue: issued, cooldown, clear, resendIn, expired } = useOtpTimer();
   const pending = useRef<Pending | null>(null);
   const updateRef = useRef(update);
   useEffect(() => {
@@ -38,14 +41,17 @@ export default function StepUpHost() {
     setErr("");
     setCode("");
     try {
-      setCh(await startStepUp());
+      const c = await startStepUp();
+      setCh(c);
+      issued(Date.parse(c.expiresAt) || 0);
     } catch (e) {
       setCh(null);
+      if (stepUpFailureOf(e) === "rate") cooldown(retryAfterSec(e, OTP_RESEND_SEC));
       setErr(stepUpFailureOf(e) === "rate" ? t("rate") : errDetail(e) || t("startFailed"));
     } finally {
       setStarting(false);
     }
-  }, [t]);
+  }, [t, issued, cooldown]);
 
   const finish = useCallback((token: string | null) => {
     const p = pending.current;
@@ -54,8 +60,9 @@ export default function StepUpHost() {
     setCh(null);
     setCode("");
     setErr("");
+    clear();
     p?.resolve(token);
-  }, []);
+  }, [clear]);
 
   const signedIn = !!session?.token;
   useEffect(() => {
@@ -76,12 +83,12 @@ export default function StepUpHost() {
     };
   }, [signedIn, issue]);
 
-  async function confirm() {
-    if (!ch || busy || code.length !== 6) return;
+  async function confirm(value = code) {
+    if (!ch || busy || expired || value.length !== 6) return;
     setBusy(true);
     setErr("");
     try {
-      const r = await verifyStepUp(ch.verificationId, code);
+      const r = await verifyStepUp(ch.verificationId, value);
       if (!r.token) {
         setErr(t("startFailed"));
         return;
@@ -101,6 +108,9 @@ export default function StepUpHost() {
   }
 
   const totp = ch?.method === "totp";
+  // The code ran out while the dialog stood open: only a new one helps.
+  const live = !!ch && !expired;
+  const wait = resendIn > 0 ? t("resendIn", { time: fmtClock(resendIn) }) : "";
   return (
     <Modal
       open={open}
@@ -116,19 +126,26 @@ export default function StepUpHost() {
           <button type="button" className="btn btn--line btn--sm" onClick={() => finish(null)} disabled={busy}>
             {t("cancel")}
           </button>
-          {ch ? (
-            <button type="button" className="btn btn--pri btn--sm" onClick={confirm} disabled={busy || code.length !== 6}>
+          {live ? (
+            <button type="button" className="btn btn--pri btn--sm" onClick={() => void confirm()} disabled={busy || code.length !== 6}>
               {busy ? t("checking") : t("confirm")}
             </button>
           ) : (
-            <button type="button" className="btn btn--pri btn--sm" onClick={() => void issue()} disabled={starting}>
-              {starting ? t("sending") : t("newCode")}
+            <button type="button" className="btn btn--pri btn--sm" onClick={() => void issue()} disabled={starting || resendIn > 0}>
+              {starting ? t("sending") : wait || t("newCode")}
             </button>
           )}
         </div>
       }
     >
-      <div className="stepup" data-ai-private>
+      <form
+        className="stepup"
+        data-ai-private
+        onSubmit={(e) => {
+          e.preventDefault();
+          void confirm();
+        }}
+      >
         {ch ? (
           <>
             <p className="stepup__how">{totp ? t("howTotp") : ch.phone ? t("howCodeTo", { to: ch.phone }) : t("howCode")}</p>
@@ -140,20 +157,22 @@ export default function StepUpHost() {
                 setCode(v);
                 if (err) setErr("");
               }}
+              onComplete={(v) => void confirm(v)}
+              disabled={busy || !live}
               autoFocus
               describedBy={err ? `${uid}-err` : undefined}
             />
-            {!totp ? (
-              <button type="button" className="stepup__again" onClick={() => void issue()} disabled={starting || busy}>
-                {starting ? t("sending") : t("resend")}
+            {!totp && live ? (
+              <button type="button" className="stepup__again" onClick={() => void issue()} disabled={starting || busy || resendIn > 0}>
+                {starting ? t("sending") : wait || t("resend")}
               </button>
             ) : null}
           </>
         ) : starting ? (
           <p className="stepup__how">{t("sending")}</p>
         ) : null}
-        <FieldError id={`${uid}-err`} msg={err} />
-      </div>
+        <FieldError id={`${uid}-err`} msg={err || (ch && expired ? t("expired") : "")} />
+      </form>
     </Modal>
   );
 }

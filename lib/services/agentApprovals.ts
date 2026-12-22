@@ -115,13 +115,29 @@ export function approvalConflictOf(e: unknown): ApprovalConflict {
   return "";
 }
 
-// Payload fields worth showing (hashes and internal ids are not).
-export function approvalFields(a: Approval): { key: string; value: string }[] {
-  const out: { key: string; value: string }[] = [];
+// Payload fields worth showing. Hashes and internal ids say nothing to a
+// lawyer; the order's id becomes a link to that order instead.
+export type ApprovalField = { key: string; value: string; kind: "text" | "money" | "date" | "bool" | "order" };
+const DATE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}.*)?$/;
+const MONEY = /(?:^|_)(?:amount|price|sum|fee|total)$/;
+export function approvalFields(a: Pick<Approval, "payload">): ApprovalField[] {
+  const out: ApprovalField[] = [];
+  const order = (id: string) => {
+    if (id.trim() && !out.some((f) => f.kind === "order")) out.push({ key: "order_id", value: id.trim(), kind: "order" });
+  };
+  const type = String(a.payload.entity_type ?? "");
   for (const [k, v] of Object.entries(a.payload)) {
-    if (/hash$|^request_id$/.test(k)) continue;
     if (typeof v === "string" ? !v.trim() : typeof v !== "number" && typeof v !== "boolean") continue;
-    out.push({ key: k, value: String(v) });
+    if (k === "order_id" || (k === "entity_id" && type === "service_order")) {
+      order(String(v));
+      continue;
+    }
+    if (/hash$|(?:^|_)ids?$|^entity_type$/.test(k)) continue;
+    const s = String(v);
+    const kind = typeof v === "boolean" ? "bool" : MONEY.test(k) && Number.isFinite(Number(s)) ? "money" : DATE.test(s) ? "date" : "text";
+    // The server fills a zero amount where money plays no part.
+    if (kind === "money" && Number(s) === 0) continue;
+    out.push({ key: k, value: s, kind });
   }
   return out.slice(0, 12);
 }
@@ -140,6 +156,12 @@ export function riskLevel(a: Pick<Approval, "risk">): RiskLevel {
 // Anything with money or documents, and every high-risk action, is confirmed
 // once more on its own screen; the agent never approves by itself (§5, §11).
 const SENSITIVE = /(?:^|[._-])(?:amount|price|sum|fee|pay|payment|refund|payout|money|document|file|contract|attachment|invoice)s?(?:[._-]|$)/i;
+// A message to the client whose text did not come with the approval: the
+// lawyer is told so instead of approving blind.
+export function lacksMessageText(a: Pick<Approval, "actionType" | "payload">): boolean {
+  return /client_message/.test(a.actionType) && !["text", "content", "final_content", "body", "message"].some((k) => typeof a.payload[k] === "string" && String(a.payload[k]).trim());
+}
+
 export function needsCarefulConfirm(a: Pick<Approval, "risk" | "actionType" | "payload">): boolean {
   if (riskLevel(a) === "high") return true;
   if (SENSITIVE.test(a.actionType)) return true;
