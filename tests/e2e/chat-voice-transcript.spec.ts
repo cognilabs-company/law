@@ -112,7 +112,7 @@ test("the dictation choice decides the alphabet asked for", async ({ page }) => 
   await bub.getByRole("button", { name: "Matnga o‘girish" }).click();
   await expect(bub.locator(".vtx__text")).toHaveText("Шартномада ижара муддати бир йил");
   expect(posts(mock).map((c) => c.body)).toEqual([{ lang: "uz_cyrl" }]);
-  await expect(bub.getByRole("button", { name: "Ўзбекча (кирилл)" })).toHaveAttribute("aria-pressed", "true");
+  await expect(bub.getByRole("button", { name: "O‘zbekcha (kirill)" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("failures say why and can be retried; 403 removes the button", async ({ page }) => {
@@ -132,15 +132,32 @@ test("failures say why and can be retried; 403 removes the button", async ({ pag
   await expect(mine.locator(".vnote--bub")).toBeVisible();
 });
 
+test("a language that fails leaves the text already there; going back asks nothing", async ({ page }) => {
+  const mock = await openRoom(page, {
+    "POST /secure-chats/ra/messages/v2/transcript": (b: unknown) => ((b as { lang: string }).lang === "ru" ? { status: 503, json: { detail: "down" } } : { status: "ready", text: TEXT, language: (b as { lang: string }).lang }),
+  });
+  const bub = theirs(page);
+  await bub.getByRole("button", { name: "Matnga o‘girish" }).click();
+  await expect(bub.locator(".vtx__text")).toHaveText(TEXT);
+  await bub.getByRole("button", { name: "Ruscha" }).click();
+  await expect(bub.getByRole("status")).toContainText("Xizmat hozir ishlamayapti");
+  await expect(bub.locator(".vtx__text")).toHaveText(TEXT);
+  await bub.getByRole("button", { name: "O‘zbekcha (kirill)" }).click();
+  await expect(bub.getByRole("button", { name: "O‘zbekcha (kirill)" })).toHaveAttribute("aria-pressed", "true");
+  await bub.getByRole("button", { name: "O‘zbekcha (lotin)" }).click();
+  await expect(bub.getByRole("button", { name: "O‘zbekcha (lotin)" })).toHaveAttribute("aria-pressed", "true");
+  expect(posts(mock).map((c) => c.body)).toEqual([{ lang: "uz" }, { lang: "ru" }, { lang: "uz_cyrl" }]);
+});
+
 test("429 waits before another try", async ({ page }) => {
   await page.clock.install();
   await openRoom(page, { "POST /secure-chats/ra/messages/v2/transcript": { status: 429, json: { detail: "Too many requests", retry_after: 30 } } });
   const bub = theirs(page);
   await bub.getByRole("button", { name: "Matnga o‘girish" }).click();
   await expect(bub.getByRole("status")).toContainText("Xizmat band");
-  await expect(bub.getByRole("button", { name: "Birozdan keyin" })).toBeDisabled();
+  await expect(bub.getByRole("button", { name: /^Qayta urinish: 0:/ })).toBeDisabled();
   await page.clock.runFor(31_000);
-  await expect(bub.getByRole("button", { name: "Qayta urinish" })).toBeEnabled();
+  await expect(bub.getByRole("button", { name: "Qayta urinish", exact: true })).toBeEnabled();
 });
 
 test("advocate desk window: the same button, and the user socket event ends the wait", async ({ page }) => {

@@ -12,7 +12,7 @@
 // Every way out releases the microphone, so the tab's recording light never
 // stays on.
 import { PcmFramer } from "./pcm";
-import { parseSttMessage, startFrame, sttSocketUrl, type SttMessage, type SttVariant } from "./protocol";
+import { isSttErrorCode, parseSttMessage, startFrame, sttSocketUrl, type SttMessage, type SttVariant } from "./protocol";
 
 export type SttFailure = { code: string; retryAfter: number };
 export type SttCallbacks = {
@@ -25,9 +25,27 @@ export type SttCallbacks = {
   onServerStop?: (text: string, reason: string) => void;
 };
 
-const PRE_READY_FRAMES = 50; // 5 s
+// The server gets this long to say "ready"; everything said meanwhile is kept
+// and sent after it.
+const READY_WAIT_MS = 10_000;
+const PRE_READY_FRAMES = READY_WAIT_MS / 100;
 const FINAL_WAIT_MS = 8000;
 const PING_MS = 15_000;
+
+// Why the microphone could not be opened: refused by the user or the browser,
+// not connected at all, or held by another program.
+export type MicProblem = "denied" | "missing" | "busy";
+export class MicError extends Error {
+  constructor(readonly problem: MicProblem) {
+    super("mic");
+  }
+}
+export function micProblemOf(e: unknown): MicProblem {
+  const name = e && typeof e === "object" ? String((e as { name?: unknown }).name ?? "") : "";
+  if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") return "missing";
+  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") return "busy";
+  return "denied";
+}
 
 export function canDictate(): boolean {
   if (typeof window === "undefined") return false;
@@ -55,13 +73,18 @@ export class SttSession {
   private finish: ((text: string) => void) | null = null;
   private ended: Promise<string> | null = null;
   private finishTimer: ReturnType<typeof setTimeout> | null = null;
+  private readyTimer: ReturnType<typeof setTimeout> | null = null;
+  private renewed = false;
   private startedAt = 0;
   micOn = false;
 
   constructor(
-    private readonly token: string,
+    private token: string,
     private readonly cb: SttCallbacks,
     private readonly variant?: SttVariant,
+    // A fresh access token, asked for once when the server says the one the
+    // session started with has run out.
+    private readonly renew?: () => Promise<string | null>,
   ) {}
 
   // The audio context is made here, synchronously, so it is created inside
@@ -86,17 +109,16 @@ export class SttSession {
     return this.draft;
   }
 
-  // Resolves once the microphone is open; throws "mic" when it is refused and
-  // "socket" when the socket cannot even be made.
+  // Resolves once the microphone is open; throws MicError when it is not.
   async open(): Promise<void> {
     this.prime();
     this.connect();
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    } catch {
+    } catch (e) {
       this.teardown();
-      throw new Error("mic");
+      throw new MicError(micProblemOf(e));
     }
     // Released or cancelled while the permission prompt was up.
     if (this.done || this.ending) {
@@ -104,12 +126,21 @@ export class SttSession {
       return;
     }
     this.stream = stream;
-    const ac = this.ac;
-    if (!ac) {
+    try {
+      await this.listen(stream);
+    } catch {
+      // The audio could not be set up: the microphone must not stay open.
+      if (this.done || this.ending) return;
       this.teardown();
-      throw new Error("mic");
+      throw new MicError("busy");
     }
+  }
+
+  private async listen(stream: MediaStream): Promise<void> {
+    const ac = this.ac;
+    if (!ac) throw new Error("audio");
     if (ac.state === "suspended") await ac.resume().catch(() => {});
+    if (this.done || this.ending) return this.stopMic();
     this.framer = new PcmFramer(ac.sampleRate);
     const src = ac.createMediaStreamSource(stream);
     this.meter = ac.createAnalyser();
@@ -169,12 +200,13 @@ export class SttSession {
     return (this.ended = new Promise((resolve) => {
       this.finish = resolve;
       // Nothing was ever heard, or the server never answered: keep the draft.
-      if (!this.ws || this.ws.readyState === WebSocket.CLOSED || this.ws.readyState === WebSocket.CLOSING) {
-        this.close(this.draft);
+      const renewing = !this.ws && this.renewed && !this.ready;
+      if (!renewing && (!this.ws || this.ws.readyState === WebSocket.CLOSED || this.ws.readyState === WebSocket.CLOSING)) {
+        this.giveUp();
         return;
       }
       if (this.ready) this.raw(JSON.stringify({ type: "end" }));
-      this.finishTimer = setTimeout(() => this.close(this.draft), FINAL_WAIT_MS);
+      this.finishTimer = setTimeout(() => this.giveUp(), FINAL_WAIT_MS);
     }));
   }
 
@@ -195,22 +227,49 @@ export class SttSession {
     }
     ws.binaryType = "arraybuffer";
     this.ws = ws;
+    // A socket that never answers would leave the user speaking to nobody.
+    if (this.readyTimer) clearTimeout(this.readyTimer);
+    this.readyTimer = setTimeout(() => {
+      if (!this.ready && !this.ending) this.fail("socket", 0);
+    }, READY_WAIT_MS);
     ws.onopen = () => {
-      if (this.done) return;
+      if (this.done || this.ws !== ws) return;
+      if (this.ping) clearInterval(this.ping);
       ws.send(startFrame(this.variant));
       this.ping = setInterval(() => this.raw(JSON.stringify({ type: "ping" })), PING_MS);
     };
     ws.onmessage = (e) => {
-      if (typeof e.data !== "string") return;
+      if (this.ws !== ws || typeof e.data !== "string") return;
       const m = parseSttMessage(e.data);
       if (m) this.handle(m);
     };
     ws.onerror = () => undefined;
     ws.onclose = () => {
-      if (this.done) return;
-      if (this.ending) this.close(this.draft);
+      if (this.done || this.ws !== ws) return;
+      if (this.ending) this.giveUp();
       else this.fail("socket", 0);
     };
+  }
+
+  // The access token ran out between two pages: a new one and a new socket,
+  // with everything said so far still queued. Once per session.
+  private async reconnect() {
+    this.renewed = true;
+    const old = this.ws;
+    this.ws = null;
+    if (this.readyTimer) clearTimeout(this.readyTimer);
+    if (this.ping) clearInterval(this.ping);
+    this.ping = null;
+    try {
+      old?.close(1000);
+    } catch {
+      /* already closed */
+    }
+    const token = this.renew ? await this.renew().catch(() => null) : null;
+    if (this.done) return;
+    if (!token) return this.fail("unauthorized", 0);
+    this.token = token;
+    this.connect();
   }
 
   private handle(m: SttMessage) {
@@ -218,6 +277,7 @@ export class SttSession {
     switch (m.type) {
       case "ready": {
         this.ready = true;
+        if (this.readyTimer) clearTimeout(this.readyTimer);
         for (const f of this.queue.splice(0)) this.raw(f);
         this.cb.onReady?.(m.variant);
         if (this.ending) this.raw(JSON.stringify({ type: "end" }));
@@ -241,10 +301,12 @@ export class SttSession {
         else if (m.reason === "max_duration" || m.reason === "stop") {
           this.cb.onServerStop?.(this.draft, m.reason);
           this.close(this.draft);
-        } else this.fail("stt_unavailable", 0);
+        } else this.fail(isSttErrorCode(m.reason) ? m.reason : "stt_unavailable", 0);
         return;
       case "error":
-        if (m.fatal) this.fail(m.code, m.retryAfter);
+        if (!m.fatal) return;
+        if (m.code === "unauthorized" && this.renew && !this.renewed && !this.ready) void this.reconnect();
+        else this.fail(m.code, m.retryAfter);
         return;
       case "pong":
         return;
@@ -268,6 +330,13 @@ export class SttSession {
         /* the close handler reports it */
       }
     }
+  }
+
+  // The final never came: what was heard so far is kept; with nothing heard
+  // it is a failure, not silence.
+  private giveUp() {
+    if (this.draft) this.close(this.draft);
+    else this.fail("socket", 0);
   }
 
   private fail(code: string, retryAfter: number) {
@@ -301,6 +370,7 @@ export class SttSession {
 
   private teardown() {
     this.done = true;
+    if (this.readyTimer) clearTimeout(this.readyTimer);
     if (this.ping) clearInterval(this.ping);
     this.ping = null;
     this.stopMic();

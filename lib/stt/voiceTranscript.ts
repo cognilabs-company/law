@@ -169,11 +169,14 @@ export function subscribeVtEvents(fn: (e: VtEvent) => void): () => void {
 // ── results kept for the tab's life ──────────────────────────────────────
 // A bubble that scrolls away or a room that is reopened shows its text again
 // without another request. Memory only.
+// Each language's text is kept, so going back to one is instant.
 const done = new Map<string, VoiceTranscript>();
 const key = (roomId: string, messageId: string) => `${roomId}/${messageId}`;
-export const vtCached = (roomId: string, messageId: string) => done.get(key(roomId, messageId)) ?? null;
+export const vtCached = (roomId: string, messageId: string, lang: VtLang | "" = "") => done.get(`${key(roomId, messageId)}/${lang}`) ?? null;
 export function vtRemember(roomId: string, messageId: string, t: VoiceTranscript): void {
-  if (t.status === "ready") done.set(key(roomId, messageId), t);
+  if (t.status !== "ready") return;
+  done.set(`${key(roomId, messageId)}/`, t); // the last one shown
+  if (t.lang) done.set(`${key(roomId, messageId)}/${t.lang}`, t);
 }
 export function resetVtCache(): void {
   done.clear();

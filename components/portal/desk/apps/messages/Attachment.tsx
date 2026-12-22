@@ -68,7 +68,7 @@ function Voice({ roomId, msg }: { roomId: string; msg: ChatMsg }) {
   };
   return (
     <>
-      <span className="dxm-voice">
+      <span className="dxm-voice" data-err={err || undefined}>
         <button type="button" className="dxm-voice__b" onClick={toggle} disabled={!url} aria-label={on ? t("voicePause") : t("voicePlay")}>
           {!url && !err ? <Spinner small /> : on ? <IconPause /> : <IconPlay />}
         </button>
@@ -86,7 +86,7 @@ function Voice({ roomId, msg }: { roomId: string; msg: ChatMsg }) {
             if (a) a.currentTime = Number(e.target.value);
           }}
         />
-        <time>{err ? t("attachFailed") : clock(on || pos ? pos : len)}</time>
+        <time>{err ? t("attachLoadFailed") : clock(on || pos ? pos : len)}</time>
         {url ? (
           <audio
             ref={audio}
@@ -133,7 +133,7 @@ function Photo({ roomId, msg, name, onBroken }: { roomId: string; msg: ChatMsg; 
           <img src={url} alt={name} onError={onBroken} />
         </button>
       ) : (
-        <span className="dxm-photo__ph">{err ? t("attachFailed") : msg.pending ? t("attachSending") : <Spinner small />}</span>
+        <span className="dxm-photo__ph">{err ? t("attachLoadFailed") : msg.pending ? t("attachSending") : <Spinner small />}</span>
       )}
       {open && url ? createPortal(<Dialog
         open
@@ -180,7 +180,7 @@ function Doc({ roomId, msg, name }: { roomId: string; msg: ChatMsg; name: string
         </span>
         <span className="dxm-doc__t">
           <b>{name}</b>
-          <small>{err ? t("attachFailed") : msg.pending ? t("attachSending") : [ext, fmtSize(msg.file?.size || 0)].filter(Boolean).join(" · ")}</small>
+          <small>{err ? t("attachLoadFailed") : msg.pending ? t("attachSending") : [ext, fmtSize(msg.file?.size || 0)].filter(Boolean).join(" · ")}</small>
         </span>
       </button>
       <button type="button" className="dxm-doc__dl" onClick={() => void save()} disabled={busy || msg.pending} aria-label={t("attachDownload")} title={t("attachDownload")}>

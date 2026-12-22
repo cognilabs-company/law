@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { notify } from "@/lib/toast";
 import { chooseSttVariant, useSttPrefs } from "@/lib/stt/prefs";
 import { variantChip, type SttVariant } from "@/lib/stt/protocol";
-import { VariantText } from "@/components/chat/messenger/Dictation";
+import { radioKeys, VariantText } from "@/components/chat/messenger/Dictation";
 
 // The language and alphabet of chat dictation (GET/PUT /me/stt-preferences,
 // kd3 contract). The backend opens dictation account by account, so the card
@@ -47,11 +47,11 @@ export default function SttPrefsCard() {
           <h3 className="cx-h4 prefs__gh" id={`${uid}-g`}>
             {t("dictLanguage")}
           </h3>
-          <div className="prefs__rows" role="radiogroup" aria-labelledby={`${uid}-g`}>
+          <div className="prefs__rows" role="radiogroup" aria-labelledby={`${uid}-g`} onKeyDown={radioKeys}>
             {prefs.variants.map((v) => {
               const on = v === prefs.variant;
               return (
-                <button key={v} type="button" role="radio" aria-checked={on} aria-label={tv(v)} className={`prefs__row stt-card__row${on ? " on" : ""}`} disabled={stt.saving} onClick={() => void pick(v)}>
+                <button key={v} type="button" role="radio" aria-checked={on} aria-label={tv(v)} className={`prefs__row stt-card__row${on ? " on" : ""}`} tabIndex={on ? 0 : -1} onClick={() => void pick(v)}>
                   <span className="stt-card__lbl">
                     <span className="stt-card__chip" aria-hidden>
                       {variantChip(v)}

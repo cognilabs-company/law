@@ -54,6 +54,7 @@ export function startFrame(variant?: SttVariant): string {
 // "the service could not do it" (stt_unavailable).
 export const STT_ERRORS = ["live_stt_disabled", "unauthorized", "rate_limited", "start_required", "bad_message", "stt_unavailable", "duplicate"] as const;
 export type SttErrorCode = (typeof STT_ERRORS)[number];
+export const isSttErrorCode = (v: string): v is SttErrorCode => (STT_ERRORS as readonly string[]).includes(v);
 
 export type SttMessage =
   | { type: "ready"; sessionId: string; variant: SttVariant | null }
@@ -94,7 +95,7 @@ export function parseSttMessage(raw: unknown): SttMessage | null {
       return { type: "closed", reason: str(o.reason) };
     case "error": {
       const c = str(o.code);
-      const code = (STT_ERRORS as readonly string[]).includes(c) ? (c as SttErrorCode) : "stt_unavailable";
+      const code = isSttErrorCode(c) ? c : "stt_unavailable";
       return { type: "error", code, fatal: o.fatal !== false, retryAfter: Math.max(0, num(o.retry_after)) };
     }
     case "pong":

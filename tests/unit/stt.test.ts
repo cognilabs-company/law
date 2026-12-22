@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FRAME_BYTES, PcmFramer, toInt16 } from "@/lib/stt/pcm";
 import { dictationView, normSttPrefs, parseSttMessage, startFrame, sttSocketUrl, variantChip } from "@/lib/stt/protocol";
-import { SttSession, type SttFailure } from "@/lib/stt/session";
+import { micProblemOf, SttSession, type SttFailure } from "@/lib/stt/session";
 
 // kd3 contract: live speech-to-text for chat dictation.
 
@@ -259,4 +259,47 @@ describe("SttSession", () => {
     ws.server({ type: "closed", reason: "max_duration" });
     expect(stops).toEqual(["uzun gap"]);
   });
+
+  it("a server that never says ready is a failure, not an endless wait", () => {
+    const fails: SttFailure[] = [];
+    const s = new SttSession("tok", { onFail: (f) => fails.push(f) });
+    void s.open();
+    FakeWS.last!.open();
+    vi.advanceTimersByTime(10_000);
+    expect(fails).toEqual([{ code: "socket", retryAfter: 0 }]);
+  });
+
+  it("an expired token is renewed once, on a new socket", async () => {
+    const fails: SttFailure[] = [];
+    const s = new SttSession("old", { onFail: (f) => fails.push(f) }, "ru", async () => "new");
+    void s.open();
+    const first = FakeWS.last!;
+    first.open();
+    first.server({ type: "error", code: "unauthorized", fatal: true });
+    first.drop();
+    await vi.advanceTimersByTimeAsync(0);
+    const second = FakeWS.last!;
+    expect(second).not.toBe(first);
+    expect(second.url).toContain("token=new");
+    second.open();
+    expect(second.json()[0]).toMatchObject({ type: "start", variant: "ru" });
+    expect(fails).toEqual([]);
+    second.server({ type: "error", code: "unauthorized", fatal: true });
+    expect(fails).toEqual([{ code: "unauthorized", retryAfter: 0 }]);
+  });
+
+  it("closed with a known reason says that reason", () => {
+    const fails: SttFailure[] = [];
+    const s = new SttSession("tok", { onFail: (f) => fails.push(f) });
+    void s.open();
+    FakeWS.last!.open();
+    FakeWS.last!.server({ type: "closed", reason: "duplicate" });
+    expect(fails).toEqual([{ code: "duplicate", retryAfter: 0 }]);
+  });
+});
+
+it("names why the microphone did not open", () => {
+  expect(micProblemOf(new DOMException("x", "NotAllowedError"))).toBe("denied");
+  expect(micProblemOf(new DOMException("x", "NotFoundError"))).toBe("missing");
+  expect(micProblemOf(new DOMException("x", "NotReadableError"))).toBe("busy");
 });

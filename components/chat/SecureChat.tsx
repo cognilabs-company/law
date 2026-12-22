@@ -371,7 +371,7 @@ function Attachment({ roomId, msg, t }: { roomId: string; msg: LocalMsg; t: Retu
             seed={msg.id || name}
           />
         ) : (
-          <span className="sattach__wait">{err ? t("attachFailed") : msg.pending ? t("attachSending") : t("attachLoading")}</span>
+          <span className="sattach__wait">{err ? t("attachLoadFailed") : msg.pending ? t("attachSending") : t("attachLoading")}</span>
         )}
         {/* Sent and playable: the server can turn it into text (CHAT_LIVE_STT). */}
         {src && msg.id && !msg.pending && !msg.failed ? <VoiceTranscriptBox roomId={roomId} messageId={msg.id} /> : null}
@@ -393,7 +393,7 @@ function Attachment({ roomId, msg, t }: { roomId: string; msg: LocalMsg; t: Retu
         ) : (
           <span className={`sattach__ph${err ? " sattach__ph--err" : ""}`}>
             <i aria-hidden />
-            {err ? t("attachFailed") : msg.pending ? t("attachSending") : t("attachLoading")}
+            {err ? t("attachLoadFailed") : msg.pending ? t("attachSending") : t("attachLoading")}
           </span>
         )}
         <span className="sattach__cap">
@@ -429,7 +429,7 @@ function Attachment({ roomId, msg, t }: { roomId: string; msg: LocalMsg; t: Retu
         <span className="sattach__t">
           {/* A camera's "96B3381C-….heic" says nothing; its kind and type do. */}
           <b title={name}>{isMachineFileName(name) ? `${t("fileGeneric")} · ${(name.split(".").pop() || "").toUpperCase()}` : breakName(name)}</b>
-          <small>{err ? t("attachFailed") : msg.pending ? t("attachSending") : fmtSize(msg.file?.size || 0)}</small>
+          <small>{err ? t("attachLoadFailed") : msg.pending ? t("attachSending") : fmtSize(msg.file?.size || 0)}</small>
         </span>
       </button>
       <button
@@ -1706,6 +1706,13 @@ export default function SecureChat({
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }
+  // The window turned or resized: the text wraps differently, so the field's
+  // height is measured again.
+  useEffect(() => {
+    const fit = () => sizeInput();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
   // A tap elsewhere closes the open message actions.
   useEffect(() => {
     if (!actFor) return;
@@ -1735,7 +1742,15 @@ export default function SecureChat({
     resize: sizeInput,
     onVoiceFallback: voiceOk ? () => void startVoice() : undefined,
     scope: roomId,
+    disabled: finished,
   });
+
+  // Opening dictation changes the field's width, and a narrow phone may wrap
+  // even the placeholder: the height follows.
+  useEffect(() => {
+    const h = requestAnimationFrame(sizeInput);
+    return () => cancelAnimationFrame(h);
+  }, [dict.available, dict.active, status, voice]);
 
   function reloadHistory() {
     setStatus("loading");
@@ -2256,35 +2271,35 @@ export default function SecureChat({
               <div className="mxr__bar" data-ai-target="chat-room:composer" data-ai-label={t("placeholder")} data-dict={dict.available ? "" : undefined} data-live={dict.active ? "" : undefined}>
                 <AttachMenu disabled={!canAttach || dict.active} busy={attachBusy} onPick={pickFile} />
                 <span className="mxr__field" data-live={dict.active ? "" : undefined}>
-                <textarea
-                  ref={inputRef}
-                  rows={1}
-                  readOnly={dict.active}
-                  value={text}
-                  onChange={(e) => {
-                    setText(e.target.value);
-                    sizeInput();
-                  }}
-                  onKeyDown={(e) => {
-                    // Dictated text is never sent on its own: Enter waits
-                    // until the session is over and the text can be checked.
-                    if (dict.active) {
-                      if (e.key === "Enter") e.preventDefault();
-                      return;
-                    }
-                    // Enter sends on a keyboard; on a touch screen it is a
-                    // new line and the button sends, as in every messenger.
-                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !window.matchMedia("(pointer: coarse)").matches) {
-                      e.preventDefault();
-                      void (pending.length ? sendPending() : send());
-                    }
-                    if (e.key === "Escape" && replyTo) setReplyTo(null);
-                  }}
-                  onPaste={onPaste}
-                  placeholder={dict.active ? t("dictListening") : pending.length ? t("captionPh") : t("placeholder")}
-                  aria-label={pending.length ? t("captionPh") : t("placeholder")}
-                />
-                <DictationMirror d={dict} inputRef={inputRef} />
+                  <textarea
+                    ref={inputRef}
+                    rows={1}
+                    readOnly={dict.active}
+                    value={text}
+                    onChange={(e) => {
+                      setText(e.target.value);
+                      sizeInput();
+                    }}
+                    onKeyDown={(e) => {
+                      // Dictated text is never sent on its own: Enter waits
+                      // until the session is over and the text can be checked.
+                      if (dict.active) {
+                        if (e.key === "Enter") e.preventDefault();
+                        return;
+                      }
+                      // Enter sends on a keyboard; on a touch screen it is a
+                      // new line and the button sends, as in every messenger.
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !window.matchMedia("(pointer: coarse)").matches) {
+                        e.preventDefault();
+                        void (pending.length ? sendPending() : send());
+                      }
+                      if (e.key === "Escape" && replyTo) setReplyTo(null);
+                    }}
+                    onPaste={onPaste}
+                    placeholder={dict.active ? t("dictListening") : pending.length ? t("captionPh") : t("placeholder")}
+                    aria-label={pending.length ? t("captionPh") : t("placeholder")}
+                  />
+                  <DictationMirror d={dict} inputRef={inputRef} />
                 </span>
                 <EmojiPicker disabled={!canAttach || dict.active} onPick={insertEmoji} />
                 <DictateButton d={dict} />

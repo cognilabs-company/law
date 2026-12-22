@@ -1,5 +1,5 @@
 import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
-import { CLIENT, mockBackend, signIn, type Mock, type Routes } from "./mock";
+import { ADVOCATE, CLIENT, mockBackend, signIn, type Mock, type Routes } from "./mock";
 
 // kd3 contract: live speech-to-text in the chat composer. Hold the button,
 // the words appear live in the field (gray until settled), release and the
@@ -189,14 +189,104 @@ test("tap: the panel picks language and script (PUT), hands-free start and Done"
   await expect(field(page)).toHaveValue("Здравствуйте");
 });
 
+test("hands-free: the lit button itself is Done; nothing heard is said in words", async ({ page }) => {
+  await openChat(page);
+  const stt = await sttServer(page, undefined, (ws, m) => {
+    if (m.type === "end") ws.send(JSON.stringify({ type: "final", text: "", complete: true }));
+  });
+  await gotoRoom(page);
+  await field(page).fill("Salom");
+  await page.locator(".mxr__dict").click();
+  await page.locator(".mxdp__start").click();
+  await expect.poll(() => stt.frames.length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect(page.locator(".mxd__b--done")).toBeFocused();
+  await page.locator(".mxr__dict").click();
+  await expect.poll(() => types(stt)).toContain("end");
+  await expect(page.locator(".mxd")).toHaveCount(0);
+  await expect(page.locator(".ntf__t", { hasText: "Nutq eshitilmadi" })).toBeVisible();
+  await expect(field(page)).toHaveValue("Salom");
+});
+
+test("no microphone connected is not called a refusal", async ({ page }) => {
+  await openChat(page);
+  await page.addInitScript(() => {
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => Promise.reject(new DOMException("none", "NotFoundError"));
+  });
+  await sttServer(page);
+  await gotoRoom(page);
+  await press(page);
+  await expect(page.locator(".ntf__t", { hasText: "Mikrofon topilmadi" })).toBeVisible();
+  await page.mouse.up();
+});
+
+test("a phone on its side: the panel fits, its Start is in reach, and the field stays in view", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await openChat(page);
+  const stt = await sttServer(page);
+  await gotoRoom(page);
+  await page.locator(".mxr__dict").click();
+  await expect(page.locator(".mxdp__start")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".mxdp__x")).toBeInViewport({ ratio: 1 });
+  await page.locator(".mxdp__start").click();
+  await expect.poll(() => stt.frames.length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect(page.locator(".mxd__b--done")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".mxr__bar")).toBeInViewport({ ratio: 1 });
+});
+
+test("the advocate's desk window dictates too", async ({ page }) => {
+  await page.setViewportSize({ width: 1470, height: 745 });
+  await fakeMic(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("lexgo_onboarding_v1:u-adv", "1");
+    localStorage.setItem("lexgo_desk_mode", "desktop");
+    localStorage.setItem("lexgo_desk_os", "mac");
+  });
+  const room = { ...ROOM, participants: [{ user_id: "u-adv", name: "Test Advokat", role: "advokat" }, { user_id: "u-c", name: "Aziza Karimova", role: "client" }] };
+  const mock = await mockBackend(page, await signIn(page, ADVOCATE, { ...CHAT, ...PREFS_ON, "/secure-chats": { rooms: [room] }, "/secure-chats/ra": room, "/lawyers/me": { id: "u-adv" } }));
+  const stt = await sttServer(page, undefined, (ws, m) => {
+    if (m.type === "end") ws.send(JSON.stringify({ type: "final", text: "ertaga kelaman", complete: true }));
+  });
+  await page.goto("/uz/portal/advocate/messages");
+  await page.locator(".dxm-room").first().click();
+  await page.locator(".mxr__dict").click();
+  await page.locator(".mxdp__start").click();
+  await expect.poll(() => stt.frames.length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await page.locator(".mxd__b--done").click();
+  await expect(page.locator(".dxm-field")).toHaveValue("ertaga kelaman");
+  expect(mock.count("POST", /\/messages$/)).toBe(0);
+});
+
+test("the advocate's document workspace on a phone: the chat opens and dictates", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fakeMic(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("lexgo_onboarding_v1:u-adv", "1");
+    localStorage.setItem("lexgo_desk_mode", "web");
+  });
+  const room = { ...ROOM, participants: [{ user_id: "u-adv", name: "Test Advokat", role: "advokat" }, { user_id: "u-c", name: "Aziza Karimova", role: "client" }] };
+  const rec = { lawyer_request: { id: "r1", status: "claimed", title: "Ijara shartnomasi", client: { name: "Aziza Karimova" }, secure_chat_room: { id: "ra" }, can_open_editor: true } };
+  await mockBackend(page, await signIn(page, ADVOCATE, { ...CHAT, ...PREFS_ON, "/secure-chats": { rooms: [room] }, "/secure-chats/ra": room, "/lawyers/me": { id: "u-adv" }, "/lawyers/me/document-requests/r1": rec, "/lawyers/me/document-requests/r1/editor": { editor_mode: "draft", record_id: "r1" } }));
+  await sttServer(page);
+  await page.goto("/uz/portal/advocate/document-requests/r1/editor");
+  // the page's own menu button used to lie over this toggle
+  await page.locator(".deditor__toggle").last().click();
+  await page.locator(".mxr__dict").click();
+  await expect(page.locator(".mxdp__start")).toBeInViewport({ ratio: 1 });
+});
+
 test("keyboard: Enter on the button opens the panel, Escape closes it", async ({ page }) => {
   await openChat(page);
   await gotoRoom(page);
   await page.locator(".mxr__dict").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".mxdp")).toBeVisible();
+  // the chosen language has the focus; arrows move the choice
+  await expect(page.locator(".mxdp__opt[aria-checked=true]")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".mxdp__opt").nth(1)).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await expect(page.locator(".mxdp")).toHaveCount(0);
+  await expect(page.locator(".mxr__dict")).toBeFocused();
 });
 
 test("live_stt_disabled hides the button and offers a voice message instead", async ({ page }) => {
@@ -207,7 +297,7 @@ test("live_stt_disabled hides the button and offers a voice message instead", as
   });
   await gotoRoom(page);
   await press(page);
-  await expect(page.locator(".ntf__t", { hasText: "Ovoz bilan yozish hozir yopiq" })).toBeVisible();
+  await expect(page.locator(".ntf__t", { hasText: "Ovoz bilan yozish hozircha mavjud emas" })).toBeVisible();
   await page.mouse.up();
   await expect(page.locator(".mxr__dict")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ovozli xabar" }).first()).toBeVisible();
@@ -243,9 +333,9 @@ test("settings: the dictation language card saves the choice; absent when closed
   await page.goto("/uz/portal/client/profile?tab=notifications");
   const card = page.locator(".stt-card");
   await expect(card).toBeVisible();
-  await card.getByRole("radio", { name: /кирилл/ }).click();
+  await card.getByRole("radio", { name: /kirill/ }).click();
   await expect.poll(() => mock.calls.find((c) => c.method === "PUT" && c.path === "/me/stt-preferences")?.body).toEqual({ variant: "uz_cyrl" });
-  await expect(card.getByRole("radio", { name: /кирилл/ })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: /kirill/ })).toHaveAttribute("aria-checked", "true");
 });
 
 test("settings: no card for accounts without dictation", async ({ page }) => {
@@ -274,7 +364,7 @@ async function problems(page: Page, scope: string, oneLine: string[]): Promise<s
         if (!r.width || !r.height || el.closest(".sr-only")) continue;
         if (r.left < box.left - 1 || r.right > box.right + 1) out.push(`${el.tagName.toLowerCase()}.${el.className} sticks out of ${scope}`);
         if (el.tagName !== "TEXTAREA" && el.tagName !== "CANVAS" && !el.classList.contains("mxr__mirror") && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible") out.push(`${el.tagName.toLowerCase()}.${el.className} is cut`);
-        if (el.tagName !== "TEXTAREA" && el.tagName !== "CANVAS" && !el.classList.contains("mxr__mirror") && el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== "visible") out.push(`${el.tagName.toLowerCase()}.${el.className} is cut vertically`);
+        if (el.tagName !== "TEXTAREA" && el.tagName !== "CANVAS" && !el.classList.contains("mxr__mirror") && el.scrollHeight > el.clientHeight + 1 && !["visible", "auto"].includes(getComputedStyle(el).overflowY)) out.push(`${el.tagName.toLowerCase()}.${el.className} is cut vertically`);
       }
       const lines = (el: HTMLElement): number => {
         const tops: number[] = [];
@@ -315,7 +405,7 @@ async function sweep(page: Page, label: string, scope: string, oneLine: string[]
   return found;
 }
 
-const ONE_LINE = [".mxdp__start", ".mxdp__chip", ".sttv__n", ".sttv__s", ".mxd__lang", ".mxv__clock", ".mxr__dictlang", ".mxdp__head b"];
+const ONE_LINE = [".mxdp__start", ".mxdp__chip", ".sttv__n", ".sttv__s", ".mxd__lang", ".mxd__clock", ".mxr__dictlang", ".mxdp__head b"];
 
 for (const locale of ["uz", "ru", "en"] as const) {
   test(`composer, panel and live strip fit every width (${locale})`, async ({ page }) => {
@@ -328,7 +418,7 @@ for (const locale of ["uz", "ru", "en"] as const) {
     found.push(...(await sweep(page, "idle", ".mxr__foot", ONE_LINE)));
     await page.locator(".mxr__dict").click();
     await expect(page.locator(".mxdp")).toBeVisible();
-    found.push(...(await sweep(page, "panel", ".mxr__foot", ONE_LINE)));
+    found.push(...(await sweep(page, "panel", ".mxdp", ONE_LINE)));
     // hands-free (the buttons) and push-to-talk (the slide hint)
     await page.locator(".mxdp__start").click();
     await expect(page.locator(".mxd")).toBeVisible();

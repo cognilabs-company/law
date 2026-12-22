@@ -2,27 +2,38 @@
    the chat (.mxr, whose --mx-* tokens it uses) and in the desk's messages
    window (messages.css maps them to the desk's own). Loaded by
    VoiceTranscript.tsx so it is there in both. */
-.vtx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; min-width: 0; max-width: 100% }
+.vtx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; min-width: 0; max-width: 100%; scroll-margin-block: 30px }
 .vtx button { border: 0; font-family: inherit; cursor: pointer }
-.vtx button:disabled { cursor: default; opacity: .6 }
-.vtx__go { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 3px 10px; border-radius: 999px; background: var(--mx-on); color: var(--mx-acc); font-size: .78rem; font-weight: 600; line-height: 1.2; text-align: left }
-.vtx__go svg { width: 14px; height: 14px; flex: none }
+.vtx button:disabled { cursor: default; opacity: .75 }
+.vtx button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+.vtx__go { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: var(--mx-on); color: var(--mx-acc); font-size: .8rem; font-weight: 600; line-height: 1.2; text-align: left; font-variant-numeric: tabular-nums }
+.vtx__go svg { width: 15px; height: 15px; flex: none }
 .vtx__go:hover:not(:disabled) { filter: brightness(.97) }
-.vtx__wait { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--mx-muted) }
-.vtx__spin { width: 14px; height: 14px; flex: none; animation: vtx-spin 1s linear infinite }
+.vtx__wait { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: .8rem; color: var(--mx-muted) }
+.vtx__spin { width: 15px; height: 15px; flex: none; animation: vtx-spin 1s linear infinite }
 @keyframes vtx-spin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .vtx__spin { animation: none } }
-.vtx__msg { font-size: .8rem; color: var(--mx-err) }
+.vtx__err { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0 }
+.vtx__msg { font-size: .8rem; line-height: 1.35; color: var(--mx-err) }
 .vtx--done { display: block }
-.vtx__text { display: block; padding: 7px 10px; border-radius: 12px; background: var(--mx-raise); box-shadow: inset 0 0 0 1px var(--mx-line); font-size: .9rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere }
+.vtx--done > :is(.vtx__wait, .vtx__err) { margin-top: 6px }
+.vtx__text { display: block; padding: 8px 12px; border-radius: 12px; background: var(--mx-raise); box-shadow: inset 0 0 0 1px var(--mx-line); font-size: .9rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere }
 .vtx__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 6px }
 .vtx__langs { display: inline-flex; gap: 4px }
-.vtx__langs button { min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--mx-line); color: var(--mx-muted); font-size: .66rem; font-weight: 700; letter-spacing: .02em }
+.vtx__langs button { min-width: 36px; height: 30px; padding: 0 8px; border-radius: 9px; background: transparent; box-shadow: inset 0 0 0 1px var(--mx-line); color: var(--mx-muted); font-size: .7rem; font-weight: 700; letter-spacing: .02em }
 .vtx__langs button[aria-pressed="true"] { background: var(--mx-acc); box-shadow: none; color: #fff; cursor: default }
-.vtx__hide { padding: 2px 0; background: none; color: var(--mx-acc); font-size: .76rem; font-weight: 600 }
+.vtx__langs button[aria-busy="true"] { box-shadow: inset 0 0 0 1.5px var(--mx-acc); color: var(--mx-acc) }
+.vtx .vtx__hide { min-height: 30px; padding: 4px 6px; border-radius: 9px; background: none; color: var(--mx-acc); font-size: .78rem; font-weight: 600 }
+/* a finger needs 40px */
+@media (pointer: coarse), (max-width: 640px), (max-height: 520px) {
+  .vtx__go, .vtx .vtx__hide { min-height: 40px }
+  .vtx__go { padding-inline: 14px }
+  .vtx__langs button { min-width: 44px; height: 40px }
+}
 .mxm--me .vtx__go { background: rgba(255, 255, 255, .18); color: #fff }
-.mxm--me .vtx__wait, .mxm--me .vtx__msg { color: rgba(255, 255, 255, .92) }
+.mxm--me .vtx__wait, .mxm--me .vtx__msg { color: #fff }
 .mxm--me .vtx__text { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) }
-.mxm--me .vtx__langs button { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); color: rgba(255, 255, 255, .9) }
+.mxm--me .vtx__langs button { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); color: #fff }
 .mxm--me .vtx__langs button[aria-pressed="true"] { background: #fff; color: var(--mx-me) }
-.mxm--me .vtx__hide { color: #fff }
+.mxm--me .vtx__langs button[aria-busy="true"] { box-shadow: inset 0 0 0 2px #fff; color: #fff }
+.mxm--me .vtx .vtx__hide { color: #fff }
