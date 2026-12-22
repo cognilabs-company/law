@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SxPanel } from "@/components/admin/studio/sx/layout/Panel";
 import { SxButton } from "@/components/admin/studio/sx/Button";
@@ -9,7 +9,7 @@ import Segmented from "@/components/ui/Segmented";
 import InlineAlert from "@/components/ui/InlineAlert";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { notify } from "@/lib/toast";
-import { timeOnly } from "@/lib/date";
+import { localDay, shortDateTime, timeOnly } from "@/lib/date";
 import { isAborted, logApiError } from "@/lib/http";
 import {
   createUpdateDraft,
@@ -43,6 +43,9 @@ export default function ClientUpdatePanel({ orderId, aiBase }: { orderId: string
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"" | "make" | "send" | "drop">("");
   const [problem, setProblem] = useState("");
+  const [today] = useState(() => localDay(Date.now()));
+  // One question at a time: a second press while it is open asks nothing.
+  const asking = useRef(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -76,8 +79,22 @@ export default function ClientUpdatePanel({ orderId, aiBase }: { orderId: string
     else notify.error(t("error"), { id: "client-update", error: e });
   }
 
+  const short = text.trim().length < 10;
+
+  async function ask(q: Parameters<typeof confirmDialog>[0]): Promise<boolean> {
+    if (asking.current) return false;
+    asking.current = true;
+    try {
+      return await confirmDialog(q);
+    } finally {
+      asking.current = false;
+    }
+  }
+
   async function make() {
     if (busy) return;
+    // A text the lawyer has changed is not thrown away without asking.
+    if (draft && text.trim() !== draft.text.trim() && !(await ask({ title: t("remakeTitle"), text: t("remakeText"), confirmLabel: t("remakeOk"), cancelLabel: t("cancel") }))) return;
     setBusy("make");
     setProblem("");
     try {
@@ -92,8 +109,8 @@ export default function ClientUpdatePanel({ orderId, aiBase }: { orderId: string
   }
 
   async function send() {
-    if (busy || !draft) return;
-    const ok = await confirmDialog({ title: t("confirmTitle"), text: t("confirmText"), confirmLabel: t("confirmOk"), cancelLabel: t("cancel") });
+    if (busy || !draft || short) return;
+    const ok = await ask({ title: t("confirmTitle"), text: t("confirmText"), confirmLabel: t("confirmOk"), cancelLabel: t("cancel") });
     if (!ok) return;
     setBusy("send");
     setProblem("");
@@ -131,16 +148,22 @@ export default function ClientUpdatePanel({ orderId, aiBase }: { orderId: string
     setBusy("drop");
     try {
       await discardUpdateDraft(draft.id);
+      setDraft(null);
+      setText("");
+      setProblem("");
     } catch (e) {
-      logApiError("client update discard", e);
+      const p = updateProblemOf(e);
+      // Already gone on the server: nothing is left to discard.
+      if (p === "stale" || p === "expired") {
+        setDraft(null);
+        setText("");
+      } else notify.error(t("dropError"), { id: "client-update", error: e });
+    } finally {
+      setBusy("");
     }
-    setDraft(null);
-    setText("");
-    setProblem("");
-    setBusy("");
   }
 
-  const short = text.trim().length < 10;
+  const until = draft?.expiresAt ? (localDay(draft.expiresAt) === today ? timeOnly(draft.expiresAt, locale) : shortDateTime(draft.expiresAt, locale)) : "";
   return (
     <SxPanel title={t("title")} lead={t("lead")} aiId={ai} className="cupd">
       <div className="cupd__pick">
@@ -171,8 +194,8 @@ export default function ClientUpdatePanel({ orderId, aiBase }: { orderId: string
 
       {draft ? (
         <div className="cupd__draft">
-          <TextArea value={text} onChange={setText} minRows={5} maxRows={14} maxLength={2000} counter aria-label={t("textLabel")} aiId={`${ai}.text`} />
-          <p className="cupd__hint">{draft.expiresAt ? t("hintUntil", { time: timeOnly(draft.expiresAt, locale) }) : t("hint")}</p>
+          <TextArea value={text} onChange={setText} minRows={5} maxRows={14} maxLength={2000} counter disabled={!!busy} aria-label={t("textLabel")} aiId={`${ai}.text`} />
+          <p className="cupd__hint">{until ? t("hintUntil", { time: until }) : t("hint")}</p>
           <div className="cupd__acts">
             <SxButton variant="ghost" size="sm" onClick={() => void drop()} busy={busy === "drop"} aiId={`${ai}.discard`}>
               {t("discard")}
@@ -180,7 +203,7 @@ export default function ClientUpdatePanel({ orderId, aiBase }: { orderId: string
             <SxButton variant="secondary" size="sm" icon={RefreshCwIcon} onClick={() => void make()} busy={busy === "make"} aiId={`${ai}.remake`}>
               {t("remake")}
             </SxButton>
-            <SxButton variant="primary" size="sm" icon={MessageSquareTextIcon} onClick={() => void send()} busy={busy === "send"} aria-disabled={short || undefined} aiId={`${ai}.send`}>
+            <SxButton variant="primary" size="sm" icon={MessageSquareTextIcon} onClick={() => void send()} busy={busy === "send"} disabled={short} aiId={`${ai}.send`}>
               {t("send")}
             </SxButton>
           </div>

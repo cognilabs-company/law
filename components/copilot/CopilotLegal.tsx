@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { dateOnly } from "@/lib/date";
 import { BadgeCheckIcon, CircleHelpIcon, ExternalLinkIcon, InfoIcon, ScaleIcon, TriangleAlertIcon } from "lucide-react";
@@ -24,6 +25,8 @@ function SourceCard({ s, base }: { s: LegalSource; base: string }) {
   const t = useTranslations("copilot.legal");
   const locale = useLocale();
   const out = isOutOfForce(s);
+  const [all, setAll] = useState(false);
+  const long = s.excerpt.length > 160;
   const head = (
     <>
       {s.n !== null ? <span className="cpl-lg__n">{s.n}</span> : null}
@@ -53,7 +56,12 @@ function SourceCard({ s, base }: { s: LegalSource; base: string }) {
           {s.versionDate ? <span>{t("edition", { date: dateOnly(s.versionDate, locale) || s.versionDate })}</span> : null}
         </span>
       ) : null}
-      {s.excerpt ? <span className="cpl-lg__ex">{s.excerpt}</span> : null}
+      {s.excerpt ? <span className={`cpl-lg__ex${long && !all ? " is-short" : ""}`}>{s.excerpt}</span> : null}
+      {long ? (
+        <button type="button" className="cpl-lg__more" aria-expanded={all} onClick={() => setAll((v) => !v)} data-ai-id={`${base}.more`}>
+          {t(all ? "less" : "more")}
+        </button>
+      ) : null}
     </li>
   );
 }

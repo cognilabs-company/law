@@ -99,6 +99,8 @@ export default function ClientsPanel({ ns }: { ns: string }) {
           <ErrorState error={res.error} onRetry={() => res.refresh()} />
         ) : !res.data.length ? (
           <EmptyState icon={<IconUsers />} title={t("empty")} text={t("emptyText")} />
+        ) : !clients.length ? (
+          <EmptyState icon={<IconSearch />} title={ta("filter.none")} text={ta("filter.noneText")} action={{ label: ta("filter.clear"), onClick: clearQ }} />
         ) : (
           <div className="pclients" data-ai-target="seller:client-list" data-ai-label={t("title")} data-ai-id="advocate.clients" data-ai-type="list">
             {clients.map((c) => (
@@ -222,10 +224,20 @@ function ConflictModal({ open, onClose }: { open: boolean; onClose: () => void }
   const [f, setF] = useState({ phone: "", pinfl: "", opponent: "", representatives: "" });
   const [busy, setBusy] = useState(false);
   const [r, setR] = useState<ConflictResult | null>(null);
-  const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const [miss, setMiss] = useState(false);
+  // The answer belongs to what was typed when it was asked for.
+  const set = (k: keyof typeof f, v: string) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setR(null);
+    setMiss(false);
+  };
   async function run(e: FormEvent) {
     e.preventDefault();
-    if (busy || !(f.phone || f.pinfl || f.opponent || f.representatives)) return;
+    if (busy) return;
+    if (![f.phone, f.pinfl, f.opponent, f.representatives].some((v) => v.trim())) {
+      setMiss(true);
+      return;
+    }
     setBusy(true);
     try {
       setR(await checkConflict({ phone: f.phone, pinfl: f.pinfl, opponent: f.opponent, representatives: split(f.representatives) }));
@@ -248,6 +260,7 @@ function ConflictModal({ open, onClose }: { open: boolean; onClose: () => void }
         <div><label>{tc("opponent")}</label><input value={f.opponent} onChange={(e) => set("opponent", e.target.value)} /></div>
         <div><label>{tc("representatives")}</label><input value={f.representatives} onChange={(e) => set("representatives", e.target.value)} placeholder={tc("listPh")} /></div>
         {r ? <ConflictView r={r} /> : null}
+        {miss ? <InlineAlert tone="warn" compact role="alert">{tc("checkMiss")}</InlineAlert> : null}
         <button className="btn btn--pri btn--full" type="submit" disabled={busy}>{busy ? tc("checking") : tc("checkCta")}</button>
       </form>
     </Modal>

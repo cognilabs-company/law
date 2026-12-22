@@ -256,7 +256,9 @@ export default function LoginForm() {
       } else if (serverFailed(e)) {
         bannerFail(tv("serverError"));
       } else if (isAccountClosed(e)) {
-        bannerFail(t("accountClosed"));
+        // The form itself says it (authNotice): a toast would repeat it over the fields.
+        notify.dismiss(NID);
+        setErrN((n) => n + 1);
       } else {
         // Wrong phone / password: from the 3rd miss in a row pause locally
         // (5, 10, 20, 40, 60 s) instead of letting the server's limit trip.

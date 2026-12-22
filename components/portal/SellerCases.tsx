@@ -7,7 +7,7 @@ import { matchesSearch } from "@/lib/searchText";
 import { useLocale, useTranslations } from "next-intl";
 import { getMyCases, getLawyerClients, type BackendCase } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import CaseManageModal from "@/components/portal/CaseManageModal";
 import { IconClose, IconFileText, IconMapPin, IconUser } from "@/components/icons";
 import { statusLabel } from "@/lib/labels";
@@ -123,6 +123,10 @@ function CasesList({ ns }: { ns: string }) {
       ) : null}
       {cases.status === "loading" ? (
         <Skeleton rows={3} />
+      ) : cases.status === "error" ? (
+        <ErrorState error={cases.error} onRetry={() => cases.refresh()} />
+      ) : !shown.length && cases.data.length && agentClient ? (
+        <EmptyState icon={<IconUser />} title={ta("filter.none")} text={ta("filter.noneText")} action={{ label: ta("filter.clear"), onClick: clearClient }} />
       ) : !shown.length ? (
         <EmptyState icon={<IconFileText />} title={emptyTitle} text={t("emptyText")} />
       ) : (

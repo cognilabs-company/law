@@ -5,8 +5,11 @@
 .cupd__row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
 .cupd__row > span{font-size:.86rem;font-weight:600;color:var(--sx-ink, var(--lx-ink));min-width:72px}
 .cupd__row .segs{max-width:100%}
-.cupd__draft{display:grid;gap:8px;min-width:0}
+.cupd__pick + *{margin-top:14px}
+.cupd .ialert + *{margin-top:12px}
+.cupd__draft{display:grid;gap:10px;min-width:0}
 .cupd__hint{margin:0;font-size:.8rem;line-height:1.45;color:var(--sx-muted, var(--lx-gray));overflow-wrap:anywhere}
 .cupd__acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .cupd__acts--start{justify-content:flex-start}
-@media (max-width:480px){.cupd__acts .sx-btn{flex:1 1 auto;justify-content:center}}
+@media (max-width:900px){.cupd__acts .sx-btn,.cupd .seg{min-height:42px}}
+@media (max-width:480px){.cupd__row .segs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}.cupd .seg{flex:1 1 auto}.cupd__acts{margin-top:4px}.cupd__acts .sx-btn{flex:1 1 auto;justify-content:center}}

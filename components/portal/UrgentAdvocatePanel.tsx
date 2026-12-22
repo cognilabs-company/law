@@ -30,6 +30,7 @@ import {
 import { subscribeUserEvents, onUserSocketResync, type UserEvent } from "@/lib/userSocket";
 import { asDict, asStr, errDetail, logApiError } from "@/lib/http";
 import { directionErrorOf } from "@/lib/services/urgentDirections";
+import InlineAlert from "@/components/ui/InlineAlert";
 import UrgentDirectionPicker, { isTrafficKind, pathGap, useDirectionScope } from "@/components/portal/UrgentDirectionPicker";
 import { fmtUzs } from "@/lib/money";
 import { dateTimeFull } from "@/lib/date";
@@ -1096,9 +1097,14 @@ export default function UrgentAdvocatePanel() {
                     describedBy={miss === "dirs" ? "ua-dirs-bad" : undefined}
                     aiId={(k) => aiId("urgent_advokat.request.direction", k)}
                   />
+                  {dirScope.failed ? (
+                    <InlineAlert tone="warn" compact action={{ label: t("dirRetry"), onClick: () => (setDirs([]), dirScope.reload()), aiId: "urgent_advokat.request.direction.retry" }} aiId="urgent_advokat.request.direction.error">
+                      {t("dirFailed")}
+                    </InlineAlert>
+                  ) : null}
                   {miss === "dirs" ? (
                     <p className="cform__bad" id="ua-dirs-bad" role="alert"><IconAlert />{t(pathGap(dirScope.roots, dirs) === "partial" ? "missDirectionSub" : "missDirection")}</p>
-                  ) : (
+                  ) : dirScope.failed ? null : (
                     <span className="rf__hint">{t("directionsHint")}</span>
                   )}
                 </div>

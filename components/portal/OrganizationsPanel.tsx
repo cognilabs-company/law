@@ -223,7 +223,7 @@ export default function OrganizationsPanel() {
                     title={m.title || t("member")}
                     meta={m.status && ts.has(m.status) ? ts(m.status) : m.status}
                     right={
-                      membersOrg && membersOrg.ownerUserId === me && m.userId ? (
+                      membersOrg && membersOrg.ownerUserId === me && m.userId && m.status !== "invited" && m.status !== "declined" ? (
                         <Link
                           className="btn btn--soft btn--sm"
                           href={`/portal/advocate/organization/${encodeURIComponent(membersOrg.id)}/members/${encodeURIComponent(m.userId)}/services`}

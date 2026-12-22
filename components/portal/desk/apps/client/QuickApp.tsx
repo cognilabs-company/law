@@ -676,9 +676,15 @@ function OrderSheet({
               </span>
             ))
           )}
+          {dirScope.failed ? (
+            <Banner tone="warn">
+              {t("dirFailed")}{" "}
+              <Btn onClick={() => (setDirs([]), dirScope.reload())}>{t("dirRetry")}</Btn>
+            </Banner>
+          ) : null}
           {miss === "dirs" ? (
             <small className="dx-field__e">{t(pathGap(dirScope.roots, dirs) === "partial" ? "missDirectionSub" : "missDirection")}</small>
-          ) : (
+          ) : dirScope.failed ? null : (
             <small className="dx-field__h">{t("directionsHint")}</small>
           )}
         </div>

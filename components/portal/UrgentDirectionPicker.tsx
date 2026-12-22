@@ -11,6 +11,8 @@ export const isTrafficKind = (key: string | undefined) => !!key && /^traffic_acc
 export type DirectionScope = {
   // The tree is being read; the send waits for it.
   loading: boolean;
+  // The tree could not be read: only "Bilmayman" can be picked until a retry.
+  failed: boolean;
   // The rows the client picks from (already under YTX for road accidents).
   roots: DirectionNode[];
   // Keys sent before the picked ones ("ytx" for road accidents).
@@ -43,11 +45,15 @@ export function useDirectionScope(serviceKey: string | undefined, open: boolean)
   const roots = scope ? scope.roots : state.failed ? [{ key: unknownKey, title: "", children: [] }] : [];
   return {
     loading: open && !state.tree && !state.failed,
+    failed: state.failed,
     roots,
     prefix: scope?.prefix ?? [],
     asks: roots.length > 0 || (open && !state.tree && !state.failed),
     unknownKey,
-    reload: () => setNonce((n) => n + 1),
+    reload: () => {
+      setState((s) => (s.failed ? { tree: null, failed: false } : s));
+      setNonce((n) => n + 1);
+    },
   };
 }
 

@@ -14,4 +14,6 @@
 .orginv__m span{color:var(--dk-txt-2, var(--gray));font-size:.84rem;overflow-wrap:anywhere}
 .orginv__acts{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}
 .orginv--compact{margin-bottom:0}
-@media (max-width:420px){.orginv{padding:14px}.orginv__acts{width:100%}.orginv__acts .btn{flex:1 1 0;justify-content:center}}
+@media (max-width:420px){.orginv{padding:14px}.orginv__acts{width:100%}.orginv__acts .btn{flex:1 1 auto;padding-inline:10px;justify-content:center}}
+@media (max-width:900px){.orginv__acts .btn,[data-ai-id="organization.members-modal"] .btn{min-height:42px}}
+[data-ai-id="organization.members-modal"] .aitem__m b{white-space:normal;overflow-wrap:anywhere}

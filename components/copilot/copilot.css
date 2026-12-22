@@ -104,8 +104,6 @@ html[data-theme="dark"] {
   overflow: hidden;
   font-size: 0.76rem;
   line-height: 1.3;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--gray);
 }
 .cpl-ib {
@@ -947,6 +945,8 @@ html[data-theme="dark"] {
 }
 .cpl-chip--q {
   flex: none;
+  /* a long question keeps its whole text; the row scrolls sideways */
+  max-width: none;
   padding: 6px 12px;
   color: var(--ink);
   font-size: 0.78rem;
@@ -1566,6 +1566,18 @@ html[data-theme="dark"] {
   .cpl-chips {
     padding: 8px 14% 2px 14px;
   }
+  .cpl-chip--q,
+  .cpl-err button {
+    min-height: 40px;
+  }
+  .cpl-ib {
+    width: 40px;
+    height: 40px;
+  }
+  .cpl-stars button {
+    min-width: 40px;
+    min-height: 40px;
+  }
   .cpl-compose {
     padding: 8px 12px 6px;
   }
@@ -1767,7 +1779,25 @@ a.cpl-lg__head:focus-visible {
   font-weight: 700;
   color: var(--dk-txt-warn, #8a5300);
 }
-.cpl-lg__ex {
+.cpl-lg__more {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--dk-acc, var(--b600));
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .cpl-lg__more {
+    min-height: 40px;
+  }
+}
+.cpl-lg__ex.is-short {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
