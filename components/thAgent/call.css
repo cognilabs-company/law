@@ -34,7 +34,7 @@
 /* the last lines and buttons of the page can always be scrolled clear of it */
 /* (a page that is one panel scrolls inside that panel, so the room goes there) */
 body:has(.thc-bar){--thc-room:124px}
-@media (max-width:640px){body:has(.thc-bar){--thc-room:200px}}
+@media (max-width:640px){body:has(.thc-bar){--thc-room:236px}}
 body:has(.thc-bar) .pbody:not(:has(> .pbody__in > .ppanel:only-child)){padding-bottom:var(--thc-room)!important}
 body:has(.thc-bar) .pbody__in > .ppanel:only-child{padding-bottom:var(--thc-room)!important}
 .thc-end{background:#B42328!important;border-color:#B42328!important;color:#fff!important;box-shadow:none!important}
@@ -42,4 +42,12 @@ body:has(.thc-bar) .pbody__in > .ppanel:only-child{padding-bottom:var(--thc-room
   .thc-ring{right:12px;left:12px;bottom:12px;width:auto}
   .thc-bar{left:12px;right:12px;transform:none;width:auto;bottom:12px}
   .thc-acts .btn{white-space:normal;text-align:center}
+  .thc-bar .thc-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .thc-bar .thc-acts > *{justify-content:center;min-width:0}
+  .thc-bar .thc-acts > :last-child:nth-child(odd){grid-column:1/-1}
 }
+/* a half-width button keeps each word whole */
+@media (max-width:380px){.thc-bar{padding-inline:12px}.thc-bar .thc-acts .btn{padding-inline:6px;gap:5px;font-size:.8rem;overflow-wrap:normal}}
+.thc-bar .tha-nb{white-space:nowrap}
+/* The robot stands where the bar's last button is: it waits until the call ends. */
+.portal:has(.thc-bar) :is(.robot-edge-zone,.ains__launch){display:none}

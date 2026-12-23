@@ -11,6 +11,7 @@ import CheckBox from "@/components/CheckBox";
 import { IconAlert, IconClose, IconMic, IconMicOff, IconPhone, IconSparkle, IconUser } from "@/components/icons";
 import { ALERT_EVENT, REPORT_CALL_EVENT, alertOf, interviewEventOf, isWatchEvent, ringConfirmed, ringOf, type Interview, type Ring } from "./interview";
 import { callErr, holdInline, declineRing, dismissedCalls, enableAudio, enterCall, forgetEnded, hangUp, liveState, reconcileCall, resetLive, showRing, clearRing, toggleMute, useLive } from "./liveCall";
+import { CaseName } from "./bits";
 import "./call.css";
 
 // App-level TH AI Agent listener (guide 2026-12-21): the client's in-app
@@ -246,7 +247,7 @@ function CallBar() {
       <div className="thc-bar__t">
         <b role="status">
           {live.phase === "connecting" ? t("connecting") : live.phase === "connected" ? t("connected") : live.phase === "failed" ? t("failed") : t("ended")}
-          {live.label ? ` · ${live.label}` : ""}
+          {live.label ? <> · <CaseName text={live.label} /></> : null}
         </b>
         {on ? (
           <small>
