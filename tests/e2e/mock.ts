@@ -28,6 +28,7 @@ const BACKGROUND: Routes = {
   "POST /internal/live-office/heartbeat": {},
   "POST /studio/constructors/[^/]+/visits": {},
   "POST /studio/activity/heartbeat": {},
+  "POST /analytics/product/events": {},
 };
 
 // Every spec runs as a visitor who has already accepted all cookies, so the
