@@ -108,6 +108,12 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
   // and the drafts are what the lawyer came for.
   const [setup, setSetup] = useState(true);
   const ctl = useRef<AbortController | null>(null);
+  const panel = useRef<HTMLElement | null>(null);
+  // The form comes back from its first line, and the reason with the button to
+  // try again stand under it: a short panel would hide both.
+  useEffect(() => {
+    if (err && setup && panel.current) panel.current.scrollTop = panel.current.scrollHeight;
+  }, [err, setup]);
   const context: LaiContext = { chat_room_id: roomId };
 
   useEffect(() => {
@@ -163,7 +169,7 @@ function ReplyPanel({ roomId, onClose, onPick }: { roomId: string; onClose: () =
   }
 
   return (
-    <section className="lai-rp" aria-label={t("title")} data-ai-id="chat.reply-assist" onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.stopPropagation(); onClose(); } }}>
+    <section ref={panel} className="lai-rp" aria-label={t("title")} data-ai-id="chat.reply-assist" onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.stopPropagation(); onClose(); } }}>
       <header className="lai-rp__h">
         <b>
           <Sparkles aria-hidden />

@@ -428,6 +428,8 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxr__send.mxr__send--mi
 :is(.portal.lx,.mx--standalone) .mxt__head{flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:.82rem;color:var(--lx-gray)}
 :is(.portal.lx,.mx--standalone) .mxt__head b{font-weight:600;color:var(--lx-ink)}
 :is(.portal.lx,.mx--standalone) .mxt__head span{white-space:normal;overflow:visible;text-overflow:clip}
+/* a narrow room: the message box itself asks for the caption */
+@container mxr (max-width:440px){:is(.portal.lx,.mx--standalone) .mxt__head span{display:none}}
 :is(.portal.lx,.mx--standalone) .mxt__clear{margin-left:auto;font:600 .84rem/1.2 var(--fb);color:var(--lx-link)}
 :is(.portal.lx,.mx--standalone) .mxt__clear:hover{text-decoration:underline}
 :is(.portal.lx,.mx--standalone) .mxt__item{width:248px;align-items:flex-start;padding:8px 32px 8px 8px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line-2)}

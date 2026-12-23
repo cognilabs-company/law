@@ -346,6 +346,11 @@ function TemplateEditor({ tpl, opts, onClose, onSaved }: { tpl: ReplyTemplate | 
   const [err, setErr] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  // Save is in the footer, the reason at the end of a form that scrolls.
+  const errRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (err) errRef.current?.scrollIntoView({ block: "center" });
+  }, [err]);
   const allowed = (opts?.variables ?? []).map((v) => v.key);
   const bad = allowed.length ? unknownVariables(body, allowed) : [];
   const langs = opts?.languages.length ? opts.languages.map((l) => l.key) : LANGS;
@@ -461,7 +466,7 @@ function TemplateEditor({ tpl, opts, onClose, onSaved }: { tpl: ReplyTemplate | 
           </p>
         ) : null}
         {err ? (
-          <p className="lai-err" role="alert">
+          <p ref={errRef} className="lai-err" role="alert">
             {err}
           </p>
         ) : null}

@@ -2,7 +2,7 @@
 
 import "./messenger/messenger.css";
 import "./messenger/comms1920.css";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ClipboardEvent, type DragEvent } from "react";
+import { useCallback, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ClipboardEvent, type DragEvent } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
@@ -1691,6 +1691,15 @@ export default function SecureChat({
       sizeInput();
     });
   }
+  // The full hint wraps out of sight in a one-line box on phones and in narrow
+  // columns: there a short word stands in (the field keeps its full name).
+  const [barNarrow, setBarNarrow] = useState(false);
+  const barRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBarNarrow(el.clientWidth < 460));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   function sizeInput() {
     const el = inputRef.current;
     if (!el) return;
@@ -2245,7 +2254,7 @@ export default function SecureChat({
             {voice ? (
               <VoiceBar rec={voice} onSend={sendVoice} onClose={() => setVoice(null)} />
             ) : (
-              <div className="mxr__bar" data-ai-target="chat-room:composer" data-ai-label={t("placeholder")}>
+              <div ref={barRef} className="mxr__bar" data-ai-target="chat-room:composer" data-ai-label={t("placeholder")}>
                 <AttachMenu disabled={!canAttach} busy={attachBusy} onPick={pickFile} />
                 <textarea
                   ref={inputRef}
@@ -2265,7 +2274,7 @@ export default function SecureChat({
                     if (e.key === "Escape" && replyTo) setReplyTo(null);
                   }}
                   onPaste={onPaste}
-                  placeholder={pending.length ? t("captionPh") : t("placeholder")}
+                  placeholder={barNarrow ? (pending.length ? t("captionShort") : t("placeholderShort")) : pending.length ? t("captionPh") : t("placeholder")}
                   aria-label={pending.length ? t("captionPh") : t("placeholder")}
                 />
                 <EmojiPicker disabled={!canAttach} onPick={insertEmoji} />

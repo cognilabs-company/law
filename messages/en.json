@@ -18861,7 +18861,7 @@
     "close": "Close",
     "loading": "Loading…",
     "empty": "This is the start of your private, protected conversation.",
-    "placeholder": "Write a message…",
+    "placeholder": "Write a message…", "placeholderShort": "Message…", "captionShort": "Caption…",
     "send": "Send",
     "safetyNote": "Sharing phone numbers, Telegram or external links is blocked. Keep everything on Tezkor Himoya.",
     "attachFile": "Attach a file",

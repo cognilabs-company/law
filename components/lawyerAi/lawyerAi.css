@@ -2,6 +2,24 @@
    cabinet's dashboard language: .lx-card cards, the --lx tokens, soft
    inputs, blue accent, chip-coloured strips. Everything wraps; no text is
    cut at 320px, and every control is at least 40px high. */
+
+/* Inside a window of the desktop view the page is drawn without .portal.lx,
+   and its dialogs hang on the body: no --lx token is set in either place.
+   They take the window's own colours there. */
+html[data-desk-embed] [class*="lai-"] {
+  --lx-blue: var(--b600); --lx-link: var(--b700); --lx-blue-ink: var(--b700); --lx-blue-tint: var(--b100); --lx-navy: #0A1526;
+  --lx-bg: var(--b50); --lx-card: var(--dapp-card, #FFFFFF); --lx-line: var(--line); --lx-line-2: var(--line); --lx-chip: color-mix(in srgb, var(--ink) 5%, var(--lx-card));
+  --lx-ink: var(--ink); --lx-gray: var(--gray); --lx-gray2: var(--gray);
+  --lx-ok: #0E7A55; --lx-ok-bg: #E7F6EE; --lx-warn: #9A5B00; --lx-warn-bg: #FFF3D6; --lx-err: #D93B30; --lx-err-bg: #FDECEA;
+  --lx-r: var(--rl); --lx-r-md: var(--r); --lx-r-sm: var(--r);
+}
+html[data-theme="dark"][data-desk-embed] [class*="lai-"] {
+  --lx-link: var(--dk-acc, #6EA8FF); --lx-blue-ink: var(--dk-acc, #A3C8FF);
+  --lx-card: var(--dapp-card, var(--dk-surface, #121C31));
+  --lx-ok: #4ADE9F; --lx-ok-bg: rgba(52,211,153,.14); --lx-warn: #FBC15E; --lx-warn-bg: rgba(251,191,36,.14); --lx-err: #FF9494; --lx-err-bg: rgba(248,113,113,.14);
+}
+html[data-desk-embed] .lai-tabs button[aria-selected="true"] { background: var(--b700); }
+
 .lai-note { margin: 0; min-width: 0; max-width: 100%; }
 .lai-note .ailbl__b { max-width: 100%; height: auto; white-space: normal; line-height: 1.35; }
 .lai-ib { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--lx-gray); cursor: pointer; }
@@ -194,7 +212,8 @@ html[data-theme="dark"] .lai-tabs { border-color: var(--lx-line); }
 .lai-conf[data-level="low"] { background: var(--lx-err-bg); color: color-mix(in srgb, var(--lx-err) 78%, var(--lx-ink)); }
 .lai-fact small { color: var(--lx-gray); font-size: .78rem; }
 
-.lai-sessions__h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; }
+/* the button stays by the title: the robot stands at the right edge */
+.lai-sessions__h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-height: 40px; }
 .lai-sessions ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
 .lai-session { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-right: 4px; border: 1.5px solid var(--lx-line); border-radius: 14px; }
 .lai-session:hover { border-color: var(--lx-blue); }
