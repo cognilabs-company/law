@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { registrationPractice } from "@/lib/services/workspaceSos";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { setToken } from "./client";
@@ -466,6 +467,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: normUzPhone(draft.phone),
       password: draft.password,
       otpDeliveryMethod: draft.otpDeliveryMethod,
+      // §3: only what the chosen role may hold; a client sends neither.
+      ...registrationPractice(role, draft.profile.directions ?? [], draft.profile.sos === true),
     });
   }, []);
 
@@ -615,6 +618,8 @@ export const ADMIN_PERMISSIONS = [
   "callcenter.access",
   // The CRM (contract 2026-10-26): staff-only codes, never held by sellers.
   "crm.leads.view",
+  // SOS prices and timings (contract 2026-12-21 §6): staff-only.
+  "workspace.sos_prices",
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 

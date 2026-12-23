@@ -79,6 +79,11 @@ export type ProfessionalProfile = {
   barAssociation?: string;
   specialization?: string;
   practiceAreas: string[]; // enums.areas
+  // Contract 2026-12-21 §3: the main practice areas sent at registration
+  // (criminal | civil | economic | administrative; legal specialists civil
+  // and economic only) and, for advocates only, SOS willingness.
+  directions?: string[];
+  sos?: boolean;
   serviceRegions?: string[]; // enums.regions the advocate serves (T1A-02 step 3)
   workDays?: string[]; // mon…sun
   workFrom?: string; // HH:MM

@@ -18,6 +18,8 @@ import { initials } from "@/lib/lawyers";
 import NotificationBell from "./NotificationBell";
 import SupportMenu from "./SupportMenu";
 import MarketWatcher from "../marketplace/MarketWatcher";
+import SosOfferWatcher from "../sos/SosOfferWatcher";
+import { ConsentWatcher } from "../sos/ConsentCards";
 import SellerHeaderSlot from "./SellerHeaderSlot";
 import { listenToDesk, tellDesk } from "@/lib/deskBridge";
 import { canUseDesk, setDeskMode, useDeskEmbedOs, useDeskEmbedded, useDeskMode, useDeskOs, useDesktopDevice } from "./desk/deskMode";
@@ -299,6 +301,11 @@ export default function PortalShell({
   return (
     <div className={`portal lx${collapsed ? " psb-collapsed" : ""}${fullscreen ? " portal--full" : ""}`}>
       <MarketWatcher role={role} />
+      {/* Contract 2026-12-21: SOS offers reach a signed-in advocate on any
+          page; an operator's permission request reaches the client (the SOS
+          page draws it inline). */}
+      {role === "advocate" && session?.role === "advocate" ? <SosOfferWatcher /> : null}
+      {role === "client" ? <ConsentWatcher skip={/\/portal\/client\/sos$/.test(pathname)} /> : null}
       {fullscreen && role !== "client" && !limited ? <SellerHeaderSlot role={role} quiet /> : null}
       {picking ? (
         <OsPicker

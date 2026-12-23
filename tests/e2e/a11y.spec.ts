@@ -5,9 +5,9 @@ import { CLIENT, mockBackend, signIn } from "./mock";
 // Launch checklist items 6 (contrast), 8 (alt text) and 9 (keyboard): axe
 // runs over the public pages, sign-up / sign-in, the legal pages and the
 // plans page, in light and in dark, and fails on any serious or critical
-// finding. Public pages read the live backend (GET only: anything else is
-// refused here before it leaves the browser); the signed-in plan page runs
-// on the mocked backend.
+// finding. Nothing reads the live backend (see webServer.env in the
+// Playwright config): the lawyers page gets one mocked seller, other public
+// pages show their built-in content; the signed-in plan page is mocked.
 const PAGES = [
   "/ru",
   "/ru/services",
@@ -39,6 +39,7 @@ async function readOnly(page: Page, banner = false) {
     if (m === "GET" || m === "HEAD" || m === "OPTIONS") return route.fallback();
     return route.fulfill({ status: 503, contentType: "application/json", body: '{"detail":"read-only test"}' });
   });
+  await page.route(/\/marketplace\/lawyers(\?|$)/, (route) => route.fulfill({ json: { items: [{ user_id: "s1", name: "Dilnoza Karimova", seller_type: "advokat", region: "tashkent", rating: 4.9, reviews_count: 5, is_verified: true, services: [{ service_id: "v1", title: "Консультация", category_id: "c1", category_title: "Семейное право", base_price: 300000, selected_price: 300000, effective_price: 300000, currency: "UZS" }] }], count: 1, total: 1 } }));
   // The cookie banner (launch item 3) is answered so it does not cover
   // the page under test; it is checked on its own below.
   if (banner) return;
