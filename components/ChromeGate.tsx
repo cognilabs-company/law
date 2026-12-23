@@ -11,5 +11,5 @@ import { useDeskEmbedded } from "@/components/portal/desk/deskMode";
 export default function ChromeGate({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "";
   const embedded = useDeskEmbedded();
-  return path.endsWith(PREVIEW_PATH) || embedded ? null : <>{children}</>;
+  return path.endsWith(PREVIEW_PATH) || /^\/(uz|ru|en)\/identity\/myid\/?$/.test(path) || embedded ? null : <>{children}</>;
 }

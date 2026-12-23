@@ -58,6 +58,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   async headers() {
     return [
+      { source: "/:locale(uz|ru|en)/identity/myid", headers: [{ key: "Cache-Control", value: "no-store, private" }, { key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }] },
       { source: "/mediapipe/wasm/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/mediapipe/models/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/meeting-bg/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },

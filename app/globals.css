@@ -3542,6 +3542,17 @@ body:has(.auth) .fab{display:none}
 .dpick__d.on{background:var(--grad);color:#fff;box-shadow:var(--sblue)}
 .dpick__d:disabled{color:var(--dk-faint, var(--line));cursor:default}
 .dpick__blank{padding:8px 0}
+/* A birth date: the title opens the years, listed four in a row. */
+.mpick__nav .mpick__year{display:inline-flex;align-items:center;gap:8px;width:auto;height:36px;padding:0 12px;background:transparent;color:var(--ink);font-family:var(--fd);font-size:1.05rem;font-weight:700;letter-spacing:-.02em}
+.mpick__nav--years{justify-content:center;min-height:36px}
+.dpick__years{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-height:min(260px,44vh);overflow-y:auto;overscroll-behavior:contain}
+.dpick__y{min-height:40px;padding:0;border:0;border-radius:10px;background:transparent;font:inherit;font-size:.88rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);cursor:pointer}
+.dpick__y:hover{background:var(--b50);color:var(--dk-acc, var(--b600))}
+.dpick__y.on{background:var(--grad);color:#fff}
+.dpick__y:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.mpick__pop--sheet .dpick__grid{column-gap:1px}
+.mpick__pop--sheet .dpick__y{min-height:44px;font-size:.95rem}
+.mpick__pop--sheet .mpick__nav .mpick__year{width:auto}
 /* Sales workspace: view toggle, table stage badge, lead drawer */
 .segtab{display:inline-flex;gap:2px;background:var(--b50);border-radius:10px;padding:2px}
 .segtab button{display:inline-flex;align-items:center;gap:5px;border:0;background:none;border-radius:8px;padding:6px 11px;font-size:.8rem;font-weight:700;color:var(--gray);cursor:pointer;font-family:inherit}
