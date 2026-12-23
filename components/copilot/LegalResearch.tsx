@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
+  BadgeCheckIcon,
   BookOpenCheckIcon,
   ChevronDownIcon,
   CircleAlertIcon,
@@ -15,7 +16,8 @@ import {
   LoaderCircleIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { clock, researchRows, type LegalExtras, type LegalLive, type LegalSource, type ResearchRow, type RowState } from "@/lib/services/legalResearch";
+import { dateOnly } from "@/lib/date";
+import { clock, isOutOfForce, researchRows, type LegalExtras, type LegalLive, type LegalSource, type ResearchRow, type RowState } from "@/lib/services/legalResearch";
 
 const ICON = { size: 14, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -144,14 +146,36 @@ function SourceItem({ s, n, base }: { s: LegalSource | null; n: number | null; b
   const t = useTranslations("copilot.research");
   const head = s ? [s.act, s.article].filter(Boolean).join(", ") : "";
   const title = s ? (s.title && s.title !== head ? s.title : "") : "";
+  const tl = useTranslations("copilot.legal");
+  const locale = useLocale();
+  const [all, setAll] = useState(false);
+  const out = !!s && isOutOfForce(s);
+  const long = !!s && s.snippet.length > 160;
   return (
-    <li className="cpl-ls__it" data-ai-id={base}>
+    <li className={`cpl-ls__it${out ? " is-out" : ""}`} data-ai-id={base}>
       {n !== null ? <span className="cpl-ls__n">{n}</span> : <span className="cpl-ls__n cpl-ls__n--none" aria-hidden="true" />}
       <span className="cpl-ls__tx">
         {s ? (
           <>
             <b>{head || s.title}</b>
             {title ? <span>{title}</span> : null}
+            {out || s.version ? (
+              <span className="cpl-ls__meta">
+                {out ? (
+                  <span className="cpl-ls__out" title={tl("outOfForceNote")}>
+                    <TriangleAlertIcon {...ICON} size={12} />
+                    {tl("outOfForce")}
+                  </span>
+                ) : null}
+                {s.version ? <span>{tl("edition", { date: dateOnly(s.version, locale) || s.version })}</span> : null}
+              </span>
+            ) : null}
+            {s.snippet ? <span className={`cpl-ls__ex${long && !all ? " is-short" : ""}`}>{s.snippet}</span> : null}
+            {long ? (
+              <button type="button" className="cpl-ls__all" aria-expanded={all} onClick={() => setAll((v) => !v)} data-ai-id={`${base}.more`}>
+                {tl(all ? "less" : "more")}
+              </button>
+            ) : null}
           </>
         ) : (
           <span className="cpl-ls__miss">{t("sourceMissing")}</span>
@@ -163,6 +187,19 @@ function SourceItem({ s, n, base }: { s: LegalSource | null; n: number | null; b
         </a>
       ) : null}
     </li>
+  );
+}
+
+// The verification label of a legal answer (handoff 2026-12-06 §12.4). An
+// answer without sources has its own notice (DirectNotice).
+function LegalBadge({ state }: { state: "verified" | "warning" }) {
+  const t = useTranslations("copilot.legal");
+  const Icon = state === "verified" ? BadgeCheckIcon : TriangleAlertIcon;
+  return (
+    <span className={`cpl-verdict cpl-verdict--${state}`} data-ai-id={`copilot.legal.${state}`}>
+      <Icon {...ICON} />
+      {t(state)}
+    </span>
   );
 }
 
@@ -191,10 +228,19 @@ export function LegalBlock({ legal, live, base }: { legal: LegalExtras; live: Le
     r?.acts !== null && r?.acts !== undefined ? t("count.acts", { n: r.acts }) : "",
     r?.additionalSearches ? t("count.extra", { n: r.additionalSearches }) : "",
   ].filter(Boolean);
-  const warnings = legal.verification?.warnings ?? [];
+  const tl = useTranslations("copilot.legal");
+  // What the check could not confirm, in one place: the server's own
+  // warnings, the articles it did not find, the claims without a source.
+  const warnings = [
+    ...(legal.unchecked.length ? [tl("warningLead", { list: legal.unchecked.join(", ") })] : []),
+    ...(legal.unsupportedClaims ? [t("unsupported", { n: legal.unsupportedClaims })] : []),
+    ...(legal.verification?.warnings ?? []),
+  ];
+  if (legal.state === "warning" && !warnings.length) warnings.push(tl("warningPlain"));
   const limits = r?.limitations ?? [];
   return (
-    <div className="cpl-legal" data-route={legal.route || undefined}>
+    <div className="cpl-legal" data-route={legal.route || undefined} data-ai-id={`${base}.legal`}>
+      {legal.state === "verified" || legal.state === "warning" ? <LegalBadge state={legal.state} /> : null}
       {cited && cited.length ? (
         <section className="cpl-ls" aria-label={t("cited")}>
           <p className="cpl-ls__t">{t("cited")}</p>
@@ -211,12 +257,12 @@ export function LegalBlock({ legal, live, base }: { legal: LegalExtras; live: Le
           <span>{t("citedWeb", { ids: legal.citedWeb.join(", ") })}</span>
         </p>
       ) : null}
-      {warnings.length || legal.unsupportedClaims ? (
+      {warnings.length ? (
         <div className="cpl-note cpl-note--warn cpl-legal__box" role="note">
           <TriangleAlertIcon {...ICON} />
           <div>
             <b>{t("verifyTitle")}</b>
-            <Lines items={[...(legal.unsupportedClaims ? [t("unsupported", { n: legal.unsupportedClaims })] : []), ...warnings]} />
+            <Lines items={warnings} />
           </div>
         </div>
       ) : null}

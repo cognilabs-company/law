@@ -37,6 +37,7 @@ const LexGoRobot = dynamic(() => import("@/components/lexgo/robot/LexGoRobot"), 
 // with the shell would pull the AI client into the first paint of a cabinet
 // that may never open it.
 const AiSystemAssistant = dynamic(() => import("./AiSystemAssistant"), { ssr: false });
+const AgentHost = dynamic(() => import("@/components/agent/AgentHost"), { ssr: false });
 import { CabinetProvider, useCabinetLoader } from "./SellerCabinet";
 import { ADVOCATE_NAV, CLIENT_NAV, LAWYER_NAV, TITLE_ONLY, groupsFor, type NavItem } from "./portalNav";
 import { useLaiAny } from "@/lib/lawyerAi/useLai";
@@ -57,6 +58,9 @@ import {
   IconClock,
 } from "../icons";
 import { can } from "@/lib/permissions";
+import RobotButton from "./shell/RobotButton";
+import { noteHref } from "@/lib/agent/navs";
+import { openAgent, useAgentOn, whenAgentKnown } from "@/lib/agent/store";
 
 
 // While a seller (lawyer/advocate) is `pending` admin approval they can only
@@ -98,6 +102,8 @@ export default function PortalShell({
   // The Lawyer AI row exists only for the pilot account (404 elsewhere).
   const lawyerAiOn = useLaiAny();
   const pathname = usePathname();
+  // Counted here, before the agent's own code has arrived: its "back" needs it.
+  useEffect(() => noteHref(`${pathname}${window.location.search}`), [pathname]);
   const router = useRouter();
   // The mobile sidebar is open only on the path it was opened on, so navigating closes it.
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -139,6 +145,8 @@ export default function PortalShell({
   // The system assistant's panel. Owned here rather than by the component so
   // the robot in the corner can open it.
   const [aiOpen, setAiOpen] = useState(false);
+  const agentOn = useAgentOn();
+  const openRobot = () => void (role === "client" ? Promise.resolve(false) : whenAgentKnown()).then((on) => (on ? (setAiOpen(false), openAgent()) : setAiOpen(true)));
   useAiReveal(/^nav:/, () => {
     if (window.matchMedia("(max-width: 900px)").matches) setOpenPath(pathname);
   });
@@ -322,10 +330,13 @@ export default function PortalShell({
           }}
         />
       ) : null}
-      {/* The robot in the bottom-right corner opens the system assistant;
-          below 900px the assistant shows its own launcher instead. */}
-      {fullscreen ? null : <LexGoRobot onRobotClick={() => setAiOpen(true)} />}
-      <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher={fullscreen ? "none" : "auto"} />
+      {/* The robot at the right edge opens the system assistant; at 900px and
+          below the button in the top bar (RobotButton) does. For the agent
+          pilot (LexGo Agent web guide §I) both open the global agent window
+          instead; its header leads on to the system assistant. */}
+      {fullscreen ? null : <LexGoRobot onRobotClick={openRobot} />}
+      <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher="none" />
+      {role === "client" ? null : <AgentHost role={role} launcher="none" onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}
       <div className={`psb__scrim${open ? " on" : ""}`} onClick={() => setOpenPath(null)} />
       {fullscreen ? <div className="psb__hotzone" onMouseEnter={() => setPeek(true)} /> : null}
       <aside
@@ -460,6 +471,7 @@ export default function PortalShell({
               <div className="ptop__sp lx-top__tools">
                 <HeaderSearch role={role} pages={nav.concat(titleOnly).filter((n) => !isLocked(role, n.key, limited, actions))} label={navLabel} />
                 <PhoneDock />
+                <RobotButton agent={role !== "client" && agentOn} onClick={openRobot} />
                 <SupportMenu role={role} text={tx("help")} />
                 <NotificationBell role={role} />
                 <LangSelect />

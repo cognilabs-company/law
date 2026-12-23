@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
   ServerCrash,
+  UserRound,
   Users,
   Video,
   WifiOff,
@@ -24,8 +25,11 @@ import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/http";
 import { CALL_LINK_RE, isMachineFileName, maskContacts } from "@/lib/chatFilter";
 import { statusLabel } from "@/lib/labels";
-import { aiId } from "@/lib/ai/ids";
+import { aiId, aiSeg } from "@/lib/ai/ids";
 import { useAiField } from "@/lib/ai/registry";
+import { useAiReveal } from "@/lib/guide/targets";
+import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters } from "@/lib/agent/selection";
 import { isLegacyReaction, type SecureRoom, type UrgentRequest } from "@/lib/services/backend";
 import { breakName, excerpt, initialsOf, listTime, peerOf, roleLabel, toneOf } from "./format";
 import { reloadRooms, useRooms } from "./rooms";
@@ -60,6 +64,7 @@ export function ChatList({
   const tc = useTranslations("portal.common");
   const tk = useTranslations("portal.client.urgent");
   const tl = useTranslations("lxComms");
+  const ta = useTranslations("agent");
   const locale = useLocale();
   const { session } = useAuth();
   const me = session?.id ?? "";
@@ -68,6 +73,8 @@ export function ChatList({
   const offline = !(error instanceof ApiError) || error.status === 0;
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("");
+  // The agent's client filter (?client=), local only, on the lawyer's side.
+  const [agentClient, setAgentClient] = useState("");
 
   const svcOf = (req: UrgentRequest) => (tk.has(`kinds.${req.serviceKind}`) ? tk(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind);
   const kindOf = (r: SecureRoom): Kind => (records.has(r.id) ? "urgent" : r.orderId ? "order" : r.caseId ? "case" : "other");
@@ -83,19 +90,40 @@ export function ChatList({
     [rooms, records, me],
   );
 
+  const ofClient = (x: (typeof rows)[number]) => x.room.clientUserId === agentClient || x.peer.ids.includes(agentClient);
+  const base = agentClient ? rows.filter(ofClient) : rows;
   const needle = q.trim().toLowerCase();
   const matched = needle
-    ? rows.filter((x) =>
+    ? base.filter((x) =>
         [x.peer.name, ...x.peer.others.map((p) => p.name), x.rec?.workId, x.service, x.room.lastMessage?.content, x.room.orderId].some((v) =>
           (v || "").toLowerCase().includes(needle),
         ),
       )
-    : rows;
-  const kinds = KINDS.filter((k) => k === filter || rows.some((x) => x.kind === k));
+    : base;
+  const kinds = KINDS.filter((k) => k === filter || base.some((x) => x.kind === k));
   const unreadRooms = matched.filter((x) => x.room.unreadCount > 0 || x.room.hasUnread).length;
   const shown = filter === "unread" ? matched.filter((x) => x.room.unreadCount > 0 || x.room.hasUnread) : filter ? matched.filter((x) => x.kind === filter) : matched;
 
   const ai = session ? (session.role === "client" ? "marketplace.messages" : "advocate.messages") : "";
+  const seller = ai === "advocate.messages";
+  useAgentQuery(seller ? ["client"] : [], (sp) => setAgentClient((sp.get("client") ?? "").trim()));
+  const clearClient = () => {
+    setAgentClient("");
+    dropAgentQuery(["client"]);
+  };
+  // The agent wants a room the search, the select or its client filter hides.
+  useAiReveal(/^advocate\.messages\.item\./, (id) => {
+    const s = id.split(".")[3] ?? "";
+    if (shown.some((x) => aiSeg(x.room.id) === s) || !rows.some((x) => aiSeg(x.room.id) === s)) return;
+    setQ("");
+    setFilter("");
+    if (agentClient && !base.some((x) => aiSeg(x.room.id) === s)) clearClient();
+  });
+  useAgentFilters(seller ? { client: agentClient, kind: filter } : {});
+  const clientName = agentClient
+    ? rows.flatMap((x) => x.room.participants).find((p) => p.userId === agentClient && p.name.trim())?.name.trim() || ""
+    : "";
+  const clientLabel = clientName ? ta("filter.client", { name: clientName }) : ta("filter.clientAny");
   const chips: { value: Filter; label: string; n: number }[] = [
     { value: "", label: t("filterAll"), n: matched.length },
     { value: "unread", label: t("filterUnread"), n: unreadRooms },
@@ -191,7 +219,7 @@ export function ChatList({
           const role = peer.role ? roleLabel(peer.role, ts) : "";
           const metaBits = [role, rec ? service : ""].filter(Boolean);
           return (
-            <li key={r.id}>
+            <li key={r.id} data-ai-id={r.id && ai ? aiId(`${ai}.item`, r.id) : undefined}>
               <Link
                 href={hrefOf(r, rec)}
                 scroll={false}
@@ -298,6 +326,17 @@ export function ChatList({
               options={chips.map((c) => ({ value: c.value, label: c.n ? `${c.label} · ${c.n}` : c.label }))}
               ariaLabel={t("fKind")}
             />
+          </div>
+        ) : null}
+        {agentClient ? (
+          <div className="agt-chips" style={{ margin: 0 }} role="group" aria-label={ta("filter.label")} data-ai-id="advocate.messages.agent-filters">
+            <span className="agt-chip">
+              <UserRound aria-hidden />
+              <span>{clientLabel}</span>
+              <button type="button" onClick={clearClient} aria-label={`${ta("filter.clear")}: ${clientLabel}`} title={ta("filter.clear")}>
+                <X aria-hidden />
+              </button>
+            </span>
           </div>
         ) : null}
       </div>

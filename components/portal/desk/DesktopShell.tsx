@@ -59,6 +59,7 @@ import { KitMenu, KitOs } from "./kit/kit";
 import type { FromDesk, ToDesk } from "@/lib/deskBridge";
 
 const AiSystemAssistant = dynamic(() => import("../AiSystemAssistant"), { ssr: false });
+const AgentHost = dynamic(() => import("@/components/agent/AgentHost"), { ssr: false });
 
 type IconSize = "lg" | "md" | "sm";
 type Sort = "default" | "name" | "type";
@@ -961,6 +962,8 @@ export default function DesktopShell({ os, role, apps: navApps, name, isAdmin, o
     >
       <MarketWatcher role={role} />
       <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher="none" />
+      {/* The desk has no corner robot: the agent pilot gets its own button. */}
+      {role === "client" ? null : <AgentHost role={role} launcher="always" onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}
       <Wallpaper id={wallpaper} />
 
       <div

@@ -241,9 +241,11 @@ export type CopilotReply = {
   providerError: string;
   limited: boolean;
   partial: boolean;
-  // The GPU legal AI's additions (route, research summary, cited sources,
+  // The legal AI's additions (route, research summary, cited sources,
   // verification): null when the answer carried none of them.
   legal: LegalExtras | null;
+  // false when the server says not to ask for a rating (feedback.ask).
+  askRating: boolean;
 };
 
 const LIMITED = new Set(["openai_text_fallback", "fallback", "local_navigation"]);
@@ -327,6 +329,7 @@ export function normCopilotReply(raw: unknown, requestId: string, sessionId: str
     limited: isLimitedProvider(provider),
     partial: toolResults.some((t) => !t.ok),
     legal: normLegalExtras(d, live),
+    askRating: asDict(d.feedback).ask !== false,
   };
 }
 
@@ -363,9 +366,12 @@ export type CopilotAskInput = {
   // Research depth for the legal AI (normal, deep, extended, auto). Omitted
   // = the backend's previous behaviour.
   depth?: LegalDepth;
+  // How long a standard question waits for the first streamed frame.
+  firstWaitMs?: number;
 };
 
-function askBody(input: CopilotAskInput, requestId: string): Dict {
+// The AiAssistantRequest body, the same for the JSON and the streamed endpoint.
+export function copilotAskBody(input: CopilotAskInput, requestId: string): Dict {
   const type = input.entity?.id ? copilotEntityType(input.entity.type) : null;
   const body: Dict = {
     message: input.message,
@@ -385,7 +391,7 @@ function askBody(input: CopilotAskInput, requestId: string): Dict {
 
 export async function askCopilotFull(input: CopilotAskInput, signal?: AbortSignal): Promise<CopilotReply> {
   const requestId = input.requestId || newCopilotId();
-  const body = askBody(input, requestId);
+  const body = copilotAskBody(input, requestId);
   const raw = await withTimeout(
     (s) => http("/api/ai/assistant", { method: "POST", body: JSON.stringify(body), signal: s }),
     signal,
@@ -403,6 +409,15 @@ export function streamRouteMissing(e: unknown): boolean {
   return e.status === 404 && !e.code && /^not found$/i.test(asStr(e.data.detail).trim());
 }
 
+export const STREAM_FIRST_WAIT_MS = 15_000;
+
+// Once the stream route answered "not here", this page load asks the JSON
+// endpoint directly instead of paying a 404 per question.
+let streamMissing = false;
+export function resetCopilotStream(): void {
+  streamMissing = false;
+}
+
 // The live endpoint (POST /api/ai/assistant/stream). Progress, sources and
 // text arrive through onLive while the research runs; the promise resolves
 // with the final answer from the `done` frame. A server without the stream
@@ -411,15 +426,55 @@ export function streamRouteMissing(e: unknown): boolean {
 // once text has been shown.
 export async function streamCopilotFull(input: CopilotAskInput, onLive: (live: LegalLive) => void, signal?: AbortSignal): Promise<CopilotReply> {
   const requestId = input.requestId || newCopilotId();
-  const body = askBody(input, requestId);
+  const full = () => askCopilotFull({ ...input, requestId, depth: undefined }, signal);
+  if (streamMissing) return full();
+  const body = copilotAskBody(input, requestId);
+  const simple = !input.depth || input.depth === "normal";
+  // A proxy that holds the stream back would leave a plain question silent:
+  // with nothing heard for a while it is asked the single-answer way. Deeper
+  // research is only waited for, never swapped for a shallower answer.
+  const first = new AbortController();
+  let heard = false;
+  let silent = false;
+  const relay = () => first.abort();
+  signal?.addEventListener("abort", relay, { once: true });
+  const wait = simple
+    ? setTimeout(() => {
+        if (heard) return;
+        silent = true;
+        first.abort();
+      }, input.firstWaitMs ?? STREAM_FIRST_WAIT_MS)
+    : undefined;
   try {
-    const out = await withTimeout((s) => streamLegal(body, onLive, s), signal, Math.max(LEGAL_STREAM_TIMEOUT_MS, input.timeoutMs ?? 0));
+    if (signal?.aborted) throw new ApiError(0, "aborted");
+    const out = await withTimeout(
+      (s) =>
+        streamLegal(
+          body,
+          (live) => {
+            heard = true;
+            onLive(live);
+          },
+          s,
+        ),
+      first.signal,
+      Math.max(LEGAL_STREAM_TIMEOUT_MS, input.timeoutMs ?? 0),
+    );
     return normCopilotReply(out.response, requestId, input.sessionId, out.live);
   } catch (e) {
+    if (signal?.aborted) throw e;
     if (streamRouteMissing(e)) {
-      return askCopilotFull({ ...input, requestId, depth: undefined }, signal);
+      streamMissing = true;
+      return full();
     }
+    if (silent) return full();
+    // The connection failed before a single word: the same request, by the
+    // same id, once by the plain way.
+    if (simple && !heard && e instanceof ApiError && e.status === 0 && e.detail === "network_error") return full();
     throw e;
+  } finally {
+    clearTimeout(wait);
+    signal?.removeEventListener("abort", relay);
   }
 }
 

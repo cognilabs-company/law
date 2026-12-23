@@ -38,6 +38,7 @@ import SecondOpinion from "./SecondOpinion";
 import StartWork from "./StartWork";
 import StayInLexGo from "./StayInLexGo";
 import { AcceptanceStatus, AgreementPanel } from "./ServiceWorkflow";
+import ClientUpdatePanel from "./ClientUpdatePanel";
 import { AtmosPayPanel } from "@/components/payments/AtmosPay";
 import { ArrowLeftIcon, RefreshCwIcon, ClipboardListIcon, SearchIcon, SxIconScope, CircleAlertIcon, artStyle } from "./icons";
 import { SECTION_ID, orderAiBase, type OrderSectionProps, type OrderView } from "./types";
@@ -130,6 +131,9 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
   // Not known yet (still loading, or its list failed): the order's own word
   // on a required agreement decides, so Start never opens by accident.
   const startBlocked = !preview && (agreementReady === null ? !!o.agreement?.required && !agreementSigned(o.agreement.status) : !agreementReady && (o.agreement?.required ?? true));
+  // FINAL agent contract §7: a status message for the client, drafted by the
+  // agent and sent only after the lawyer approves it — needs the order's chat.
+  const update = !client && !preview && o.roomId ? <ClientUpdatePanel key="client-update" orderId={o.id} aiBase={aiBase} /> : null;
   const start = !client ? <StartWork key="start" o={o} aiBase={aiBase} runtime={d.runtime} onStarted={onStarted} onRefresh={() => d.refresh("order")} agreementBlocked={startBlocked} onShowAgreement={() => focusSection(SECTION_ID.agreement)} /> : null;
 
   let parts: ReactNode[] = [];
@@ -190,6 +194,7 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
           {t("start.waitClient")}
         </SxNote>
       ) : null,
+      update,
       documents,
       supplemental,
       retain,
@@ -197,9 +202,9 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
       !client || o.canRequestCancellation ? cancel : null,
     ];
   } else if (phase === "in_progress") {
-    parts = [start, checklist, agreement, documents, supplemental, opinion, retain, warranty, !client || o.canRequestCancellation ? cancel : null];
+    parts = [start, checklist, agreement, update, documents, supplemental, opinion, retain, warranty, !client || o.canRequestCancellation ? cancel : null];
   } else if (phase === "review") {
-    parts = [cancel, checklist, documents, opinion, retain];
+    parts = [cancel, checklist, update, documents, opinion, retain];
   } else if (phase === "completed" || phase === "rated") {
     parts = [
       acceptance,

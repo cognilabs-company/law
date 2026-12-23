@@ -53,6 +53,10 @@ import SellerOrderActions from "@/components/portal/OrderActions";
 import { clockOf, useCountdown } from "@/lib/useCountdown";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
+import { dateOnly } from "@/lib/date";
+import { inRange, orderParams, presetRange, tashkentRange, type DateFilter } from "@/lib/agent/params";
+import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters } from "@/lib/agent/selection";
 
 type View = "client" | "seller";
 type Tab = "all" | MarketStage;
@@ -69,11 +73,29 @@ const STAGE_RANK: Record<Exclude<Tab, "all">, number> = { pending: 0, active: 1,
 
 const lower = (s: string) => s.trim().toLowerCase();
 
+// The parameters an agent navigation may carry (LexGo Agent web guide §F).
+const AGENT_KEYS = ["status", "payment_status", "date", "date_from", "date_to", "client", "q", "focus"] as const;
+const DATE_KEYS = ["date", "date_from", "date_to"] as const;
+
+// "today" / "YYYY-MM-DD" / "YYYY-MM-DD..YYYY-MM-DD" from the AI field.
+function dateFieldValue(v: string): DateFilter | null {
+  const w = v.trim().toLowerCase();
+  if (w === "today" || w === "yesterday" || w === "week" || w === "month") {
+    const r = presetRange(w);
+    return r ? { label: w, range: r } : null;
+  }
+  const [a, b] = w.split(/\s*(?:\.\.|–|—|\/)\s*/);
+  const r = tashkentRange(a ?? "", b ?? a ?? "");
+  return r ? { label: "", range: r } : null;
+}
+
 const haystackOf = (o: MarketOrder, view: View) => [o.serviceTitle, o.workId, view === "client" ? o.lawyerName : o.clientName].join(" ");
 
 export default function MarketOrders({ view }: { view: View }) {
   const t = useTranslations("marketplace.orders");
   const tl = useTranslations("lxOrders");
+  const ta = useTranslations("agent");
+  const tas = useTranslations("agent.status");
   // The client's list is drawn in the client dashboard's vocabulary
   // (components/portal/ordersList1920.css); the seller's keeps its own look.
   const client = view === "client";
@@ -90,6 +112,11 @@ export default function MarketOrders({ view }: { view: View }) {
   const [completeFor, setCompleteFor] = useState<MarketOrder | null>(null);
   const [supFor, setSupFor] = useState<MarketOrder | null>(null);
   const [flash, setFlash] = useState("");
+  // Filters only an agent navigation sets (a date range, one client, a
+  // payment state); the lawyer removes them with the chip's ×.
+  const [agentDate, setAgentDate] = useState<DateFilter | null>(null);
+  const [agentClient, setAgentClient] = useState("");
+  const [agentPay, setAgentPay] = useState("");
   const refusedFor = useRefused();
   const seq = useRef(0);
   const owner = useAuth().session?.id ?? "";
@@ -161,7 +188,17 @@ export default function MarketOrders({ view }: { view: View }) {
     return orders.filter((o) => marketStageOf(o) === "completed" && (o.createdAt || "").slice(0, 7) === ym).reduce((n, o) => n + (o.price || 0), 0);
   }, [orders]);
   const term = q.trim();
-  const searched = useMemo(() => (term ? orders.filter((o) => matchesSearch(haystackOf(o, view), term)) : orders), [orders, term, view]);
+  const searched = useMemo(
+    () =>
+      orders.filter(
+        (o) =>
+          (!term || matchesSearch(haystackOf(o, view), term)) &&
+          (!agentDate || inRange(o.createdAt, agentDate.range)) &&
+          (!agentClient || o.clientUserId === agentClient) &&
+          (!agentPay || (o.paymentStatus || "").toLowerCase() === agentPay),
+      ),
+    [orders, term, view, agentDate, agentClient, agentPay],
+  );
   const counts = useMemo(() => {
     const c: Record<Tab, number> = { all: searched.length, pending: 0, active: 0, completed: 0, cancelled: 0 };
     for (const o of searched) c[marketStageOf(o)]++;
@@ -187,7 +224,91 @@ export default function MarketOrders({ view }: { view: View }) {
   const resetFilters = () => {
     setTab("all");
     setQ("");
+    setAgentDate(null);
+    setAgentClient("");
+    setAgentPay("");
+    if (view === "seller") dropAgentQuery(AGENT_KEYS);
   };
+
+  // An agent navigation (?status=&date=today&date_from=&date_to=&client=&q=):
+  // applied once; only what the link carries changes.
+  useAgentQuery(view === "seller" ? AGENT_KEYS : [], (sp) => {
+    const p = orderParams(sp);
+    if (p.status) setTab(p.status);
+    if (sp.has("q")) setQ(p.q.slice(0, SEARCH_MAX));
+    if (sp.has("date") || sp.has("date_from") || sp.has("date_to")) setAgentDate(p.date);
+    if (sp.has("client")) setAgentClient(p.client);
+    if (sp.has("payment_status")) setAgentPay(p.paymentStatus);
+  });
+  useAgentFilters(
+    view === "seller"
+      ? {
+          status: tab,
+          q: term,
+          date: agentDate?.label || "",
+          date_from: agentDate?.range.from,
+          date_to: agentDate?.range.to,
+          client: agentClient,
+          payment_status: agentPay,
+        }
+      : {},
+  );
+  useAiField(view === "seller" ? `${ai}.date` : "", {
+    get: () => (agentDate ? agentDate.label || `${agentDate.range.from}..${agentDate.range.to}` : ""),
+    set: (v) => setAgentDate(v.trim() ? dateFieldValue(v) : null),
+  });
+  const clearDate = () => {
+    setAgentDate(null);
+    dropAgentQuery(DATE_KEYS);
+  };
+  const clearClient = () => {
+    setAgentClient("");
+    dropAgentQuery(["client"]);
+  };
+  const clearPay = () => {
+    setAgentPay("");
+    dropAgentQuery(["payment_status"]);
+  };
+  const dateLabel = !agentDate
+    ? ""
+    : agentDate.label
+      ? ta(`filter.${agentDate.label}`)
+      : agentDate.range.from === agentDate.range.to
+        ? ta("filter.day", { date: dateOnly(agentDate.range.from, locale) })
+        : ta("filter.range", { from: dateOnly(agentDate.range.from, locale), to: dateOnly(agentDate.range.to, locale) });
+  const clientLabel = agentClient ? orders.find((o) => o.clientUserId === agentClient)?.clientName || "" : "";
+  const agentChips =
+    view === "seller" && (agentDate || agentClient || agentPay) ? (
+      <div className="agt-chips" role="group" aria-label={ta("filter.label")} data-ai-id={`${ai}.agent-filters`}>
+        {agentDate ? (
+          <span className="agt-chip" data-ai-id={`${ai}.date`} data-date-from={agentDate.range.from} data-date-to={agentDate.range.to}>
+            <IconClock aria-hidden="true" />
+            <span>{dateLabel}</span>
+            <button type="button" onClick={clearDate} aria-label={`${ta("filter.clear")}: ${dateLabel}`} title={ta("filter.clear")}>
+              <IconClose aria-hidden="true" />
+            </button>
+          </span>
+        ) : null}
+        {agentClient ? (
+          <span className="agt-chip">
+            <IconUser aria-hidden="true" />
+            <span>{clientLabel ? ta("filter.client", { name: clientLabel }) : ta("filter.clientAny")}</span>
+            <button type="button" onClick={clearClient} aria-label={ta("filter.clear")} title={ta("filter.clear")}>
+              <IconClose aria-hidden="true" />
+            </button>
+          </span>
+        ) : null}
+        {agentPay ? (
+          <span className="agt-chip">
+            <IconCoins aria-hidden="true" />
+            <span>{ta("filter.payment", { status: tas.has(agentPay) ? tas(agentPay) : agentPay })}</span>
+            <button type="button" onClick={clearPay} aria-label={ta("filter.clear")} title={ta("filter.clear")}>
+              <IconClose aria-hidden="true" />
+            </button>
+          </span>
+        ) : null}
+      </div>
+    ) : null;
 
   useAiSelection(view === "client" ? "marketplace_orders_tab" : "seller_orders_tab", tab);
   useAiField(`${ai}.tabs`, {
@@ -255,6 +376,7 @@ export default function MarketOrders({ view }: { view: View }) {
           />
         </label>
       </div>
+      {agentChips}
 
 
       {status === "loading" ? (

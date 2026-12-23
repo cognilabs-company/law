@@ -219,7 +219,8 @@
 
 @keyframes mkoBlink { 50% { opacity: 0.35; } }
 @media (max-width: 640px) {
-  .mko-search { max-width: none; margin-inline-start: 0; }
+  /* the bar is a column here: a 240px basis would be its height */
+  .mko-search { flex: 0 0 auto; max-width: none; margin-inline-start: 0; }
   .mko-card { padding: 12px 14px 12px 16px; }
   .mko-new__list { grid-template-columns: 1fr; }
   .mko-card__acts { justify-content: stretch; }

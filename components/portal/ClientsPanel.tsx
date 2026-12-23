@@ -10,10 +10,18 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/admin/Modal";
 import ClientDetailModal from "@/components/portal/ClientDetailModal";
 import { initials } from "@/lib/lawyers";
-import { IconUsers, IconAlert, IconPlus, IconShieldCheck, IconLock } from "@/components/icons";
-import { aiId } from "@/lib/ai/ids";
+import { IconUsers, IconAlert, IconPlus, IconShieldCheck, IconLock, IconSearch, IconClose } from "@/components/icons";
+import { aiId, aiSeg } from "@/lib/ai/ids";
 import { useAiModal } from "@/lib/ai/registry";
+import { useAiReveal } from "@/lib/guide/targets";
+import { matchesSearch } from "@/lib/searchText";
+import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters, useAgentSelection } from "@/lib/agent/selection";
 import "./clientPhone.css";
+
+// Query parameters an agent link may carry (?client=&q=&focus=).
+const AGENT_KEYS = ["client", "q", "focus"] as const;
+const SEARCH_MAX = 100;
 
 const phoneLocked = (c: Pick<LawyerClient, "phone" | "phoneVisible">, marketplace: boolean): boolean => c.phoneVisible === false || (marketplace && !c.phone.trim());
 
@@ -29,6 +37,32 @@ export default function ClientsPanel({ ns }: { ns: string }) {
   const [detail, setDetail] = useState<string | null>(null);
   useAiModal("advocate.clients.add-modal", () => setOpen(true));
   useAiModal("advocate.clients.conflict-check-modal", () => setCheckOpen(true));
+  const ta = useTranslations("agent");
+  // The agent's search (?q=), local only: the list has no search box of its
+  // own, so it shows as a chip the lawyer can remove.
+  const [q, setQ] = useState("");
+  const clients = q ? res.data.filter((c) => matchesSearch([c.name, c.phone].join(" "), q)) : res.data;
+  // An agent link (?client= opens that client, ?q= narrows the list), applied once.
+  useAgentQuery(AGENT_KEYS, (sp) => {
+    const client = (sp.get("client") ?? "").trim();
+    if (client) setDetail(client);
+    if (sp.has("q")) setQ((sp.get("q") ?? "").trim().slice(0, SEARCH_MAX));
+  });
+  const clearQ = () => {
+    setQ("");
+    dropAgentQuery(["q"]);
+  };
+  const closeDetail = () => {
+    setDetail(null);
+    dropAgentQuery(["client"]);
+  };
+  // The agent wants a client the search hides: drop the search.
+  useAiReveal(/^advocate\.clients\.item\./, (id) => {
+    const s = id.split(".")[3] ?? "";
+    if (q && !clients.some((c) => aiSeg(c.id) === s) && res.data.some((c) => aiSeg(c.id) === s)) clearQ();
+  });
+  useAgentSelection("client", detail);
+  useAgentFilters({ q });
 
   return (
     <>
@@ -47,6 +81,17 @@ export default function ClientsPanel({ ns }: { ns: string }) {
           </span>
         </div>
         <p className="ppanel__note">{tc("lead")}</p>
+        {q ? (
+          <div className="agt-chips" role="group" aria-label={ta("filter.label")} data-ai-id="advocate.clients.agent-filters">
+            <span className="agt-chip">
+              <IconSearch aria-hidden="true" />
+              <span>{`«${q}»`}</span>
+              <button type="button" onClick={clearQ} aria-label={`${ta("filter.clear")}: ${q}`} title={ta("filter.clear")}>
+                <IconClose aria-hidden="true" />
+              </button>
+            </span>
+          </div>
+        ) : null}
 
         {res.status === "loading" ? (
           <Skeleton rows={3} />
@@ -54,9 +99,11 @@ export default function ClientsPanel({ ns }: { ns: string }) {
           <ErrorState error={res.error} onRetry={() => res.refresh()} />
         ) : !res.data.length ? (
           <EmptyState icon={<IconUsers />} title={t("empty")} text={t("emptyText")} />
+        ) : !clients.length ? (
+          <EmptyState icon={<IconSearch />} title={ta("filter.none")} text={ta("filter.noneText")} action={{ label: ta("filter.clear"), onClick: clearQ }} />
         ) : (
           <div className="pclients" data-ai-target="seller:client-list" data-ai-label={t("title")} data-ai-id="advocate.clients" data-ai-type="list">
-            {res.data.map((c) => (
+            {clients.map((c) => (
               <div
                 className="pclient pclient--btn"
                 key={c.id}
@@ -107,7 +154,7 @@ export default function ClientsPanel({ ns }: { ns: string }) {
 
       <NewClientModal open={open} onClose={() => setOpen(false)} onSaved={() => setKey((k) => k + 1)} />
       <ConflictModal open={checkOpen} onClose={() => setCheckOpen(false)} />
-      <ClientDetailModal id={detail} onClose={() => setDetail(null)} />
+      <ClientDetailModal id={detail} onClose={closeDetail} />
     </>
   );
 }
@@ -177,10 +224,20 @@ function ConflictModal({ open, onClose }: { open: boolean; onClose: () => void }
   const [f, setF] = useState({ phone: "", pinfl: "", opponent: "", representatives: "" });
   const [busy, setBusy] = useState(false);
   const [r, setR] = useState<ConflictResult | null>(null);
-  const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const [miss, setMiss] = useState(false);
+  // The answer belongs to what was typed when it was asked for.
+  const set = (k: keyof typeof f, v: string) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setR(null);
+    setMiss(false);
+  };
   async function run(e: FormEvent) {
     e.preventDefault();
-    if (busy || !(f.phone || f.pinfl || f.opponent || f.representatives)) return;
+    if (busy) return;
+    if (![f.phone, f.pinfl, f.opponent, f.representatives].some((v) => v.trim())) {
+      setMiss(true);
+      return;
+    }
     setBusy(true);
     try {
       setR(await checkConflict({ phone: f.phone, pinfl: f.pinfl, opponent: f.opponent, representatives: split(f.representatives) }));
@@ -203,6 +260,7 @@ function ConflictModal({ open, onClose }: { open: boolean; onClose: () => void }
         <div><label>{tc("opponent")}</label><input value={f.opponent} onChange={(e) => set("opponent", e.target.value)} /></div>
         <div><label>{tc("representatives")}</label><input value={f.representatives} onChange={(e) => set("representatives", e.target.value)} placeholder={tc("listPh")} /></div>
         {r ? <ConflictView r={r} /> : null}
+        {miss ? <InlineAlert tone="warn" compact role="alert">{tc("checkMiss")}</InlineAlert> : null}
         <button className="btn btn--pri btn--full" type="submit" disabled={busy}>{busy ? tc("checking") : tc("checkCta")}</button>
       </form>
     </Modal>

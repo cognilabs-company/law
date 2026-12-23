@@ -67,6 +67,20 @@ html[data-theme="dark"] .mxr {
 .pbody__in:has(> .mx) > .giftn { display: none }
 body:has(.mx[data-open]) :is(.robot-edge-zone, .ains__launch) { display: none }
 
+/* A phone held sideways: the list of chats needs more height than the screen
+   has under the page header, so the page scrolls. */
+@media (max-width: 899px) and (max-height: 520px) {
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) { overflow-y: auto }
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) .pbody__in { height: auto }
+  .mx:not(.mx--standalone):not([data-open]) { flex: none; height: 460px }
+}
+
+@media (min-width: 900px) and (max-height: 520px) {
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) { overflow-y: auto }
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) .pbody__in { height: auto }
+  .mx:not(.mx--standalone):not([data-open]) { flex: none; height: 460px }
+}
+
 /* Full screen: the room route that notifications and boards link to. */
 body:has(.mx--standalone) { overflow: hidden; padding-bottom: 0 }
 body:has(.mx--standalone) .bar,
@@ -924,7 +938,7 @@ html[data-theme="dark"] .mxm__bub { box-shadow: none }
    the whole screen there (its header has the way back), and the field keeps
    to a few lines so the words above it stay in view. */
 @media (max-height: 520px) {
-  .mx[data-open]:not(.mx--standalone) { position: fixed; inset: 0; z-index: 70; grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0 }
+  .mx[data-open]:not(.mx--standalone) { position: fixed; inset: 0; z-index: 90; width: auto; height: auto; grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0 }
   .mx[data-open] .mx__list { display: none }
   .mx[data-open] .mxr--embedded .mxr__back { display: grid }
   .mxr__bar textarea { max-height: 84px }

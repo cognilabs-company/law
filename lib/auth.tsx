@@ -16,7 +16,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { setToken } from "./client";
 import { endLiveOfficeSession } from "./liveOfficeSession";
-import { ApiError, setForbiddenHandler, setRefreshHandler } from "./http";
+import { ApiError, setAccountClosedHandler, setForbiddenHandler, setRefreshHandler } from "./http";
 import { notify } from "./toast";
 import { normUzPhone } from "./phone";
 import { forgetMyIdBinding } from "./myid";
@@ -73,8 +73,9 @@ export type Session = {
 };
 
 // Shown on the login form: the refresh session ended (401/403 on refresh), or
-// a freshly registered account has to sign in (its role needs 2FA).
-export type AuthNotice = "sessionExpired" | "loginRequired" | null;
+// a freshly registered account has to sign in (its role needs 2FA), or the
+// account was closed for good (handoff 2026-12-06 §14.6).
+export type AuthNotice = "sessionExpired" | "loginRequired" | "accountClosed" | null;
 
 const KEY = "lexgo_session";
 // Epoch ms of the last real user interaction in ANY tab. A token refresh is
@@ -559,6 +560,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persist(null);
     void apiLogout(cur?.refreshToken, cur?.token);
   }, [persist]);
+
+  // A closed account: everything local goes (as on logout), and the login
+  // form says why instead of "wrong password".
+  useEffect(() => {
+    setAccountClosedHandler(() => {
+      if (readStoredSession()) logout();
+      setAuthNotice("accountClosed");
+    });
+    return () => setAccountClosedHandler(null);
+  }, [logout]);
 
   const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
 

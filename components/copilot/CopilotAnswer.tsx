@@ -217,13 +217,13 @@ function ActionCard({ action, outcome, related, route, base, onSave, onGo, onDra
       ) : null}
       {action.content ? (
         <>
-          <div className={`cpl-act__pv${more || !long ? " is-open" : ""}`}>{action.content}</div>
-          {long ? (
-            <button type="button" className="cpl-link" aria-expanded={more} onClick={() => setMore((v) => !v)} data-ai-id={`${base}.more`}>
-              <ChevronDownIcon {...ICON} size={14} className={more ? "cpl-rot" : undefined} />
-              {more ? t("action.less") : t("action.more")}
-            </button>
-          ) : null}
+            <div className={`cpl-act__pv${more || !long ? " is-open" : ""}`}>{action.content}</div>
+            {long ? (
+              <button type="button" className="cpl-link" aria-expanded={more} onClick={() => setMore((v) => !v)} data-ai-id={`${base}.more`}>
+                <ChevronDownIcon {...ICON} size={14} className={more ? "cpl-rot" : undefined} />
+                {more ? t("action.less") : t("action.more")}
+              </button>
+            ) : null}
         </>
       ) : null}
       <footer className="cpl-act__f">
@@ -471,7 +471,10 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
         ) : null}
         <div className={`cpl-err${turn.status === "canceled" ? " cpl-err--soft" : ""}`} role={turn.status === "failed" ? "alert" : undefined}>
           {turn.status === "failed" ? <CircleAlertIcon {...ICON} /> : <InfoIcon {...ICON} />}
-          <span>{t(`err.${turn.error ?? "other"}`)}</span>
+          <span>
+            {t(`err.${turn.error ?? "other"}`)}
+            {turn.status === "failed" && turn.failNote ? <small className="cpl-err__more">{turn.failNote}</small> : null}
+          </span>
           {turn.error !== "role" && !denied ? (
             <button type="button" onClick={() => onRetry(turn)} disabled={busy} data-ai-id={`copilot.turn.${index}.retry`}>
               <RotateCcwIcon {...ICON} size={14} />
@@ -492,7 +495,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
                 <span>{t("limited")}</span>
               </p>
             ) : null}
-            {reply.legal?.route === "direct" ? <DirectNotice /> : null}
+            {reply.legal?.route === "direct" || reply.legal?.state === "sourceless" ? <DirectNotice /> : null}
             {reply.answer.trim() ? <CopilotText text={reply.answer} /> : <p className="cpl-text cpl-text--empty">{t("emptyAnswer")}</p>}
             {reply.answer.trim() ? <AiLabel compact /> : null}
             {reply.partial ? (
@@ -564,11 +567,13 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
                       <small>{x.ok ? t("tool.ok") : x.status ? t("tool.failedCode", { code: x.status }) : t("tool.failed")}</small>
                     </li>
                   ))}
+                  {/* The app's own score, said to be no measure of accuracy;
+                      never a percentage (§12.4). */}
                   {reply.confidence !== null ? <li className="cpl-det__conf">{t("confidence", { value: Math.round(reply.confidence * 100) })}</li> : null}
                 </ul>
               </details>
             ) : null}
-            <Feedback key={reply.requestId} sent={turn.feedback} base={`${base}.feedback`} onRate={(fb) => onRate(turn, fb)} />
+            {reply.askRating ? <Feedback key={reply.requestId} sent={turn.feedback} base={`${base}.feedback`} onRate={(fb) => onRate(turn, fb)} /> : null}
           </div>
         </div>
       ) : null}

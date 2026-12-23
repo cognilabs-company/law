@@ -10,6 +10,7 @@
 //
 // Nothing here logs a question, a frame or an answer.
 import { ApiError, asArr, asDict, asStr, httpStream, type Dict } from "@/lib/http";
+import { isLegalSourceItem, legalStateOf, normCopilotLegal, normMissingFacts, uncheckedMentions, type LegalState } from "@/lib/services/aiLegal";
 import { readSse, type SseFrame } from "@/lib/sse";
 
 export const LEGAL_DEPTHS = ["normal", "deep", "extended", "auto"] as const;
@@ -21,7 +22,20 @@ export const isLegalDepth = (v: unknown): v is LegalDepth => typeof v === "strin
 export const LEGAL_STREAM_TIMEOUT_MS = 330_000;
 
 export type ResearchStatus = "started" | "completed" | "info" | "failed";
-export type LegalSource = { n: number | null; key: string; act: string; article: string; title: string; url: string; snippet: string; web: boolean };
+export type LegalSource = {
+  n: number | null;
+  key: string;
+  act: string;
+  article: string;
+  title: string;
+  url: string;
+  snippet: string;
+  web: boolean;
+  // "in_force" or e.g. repealed/amended; "" when the server did not say.
+  status: string;
+  // The edition of the norm the answer read.
+  version: string;
+};
 export type ResearchEvent = {
   id: string;
   seq: number;
@@ -69,6 +83,11 @@ export type LegalExtras = {
   sources: LegalSource[];
   missingFacts: string[];
   verification: { status: string; warnings: string[] } | null;
+  // How the answer is labelled (handoff 2026-12-06 §12.4): checked against
+  // its sources, partly checked, answered without sources, or nothing to say.
+  state: LegalState;
+  // Articles and citation numbers the check could not confirm.
+  unchecked: string[];
   unsupportedClaims: number;
 };
 
@@ -115,22 +134,29 @@ const optNum = (v: unknown): number | null => (typeof v === "number" && Number.i
 export function normLegalSource(v: unknown): LegalSource | null {
   const d = asDict(v);
   const n = posInt(d.n ?? d.number ?? d.index);
-  const act = clip(d.act ?? d.act_title ?? d.document ?? d.law, 300);
-  const article = clip(d.article ?? d.article_no ?? d.section, 120);
-  const title = clip(d.title ?? d.name ?? d.label, 300);
+  // "Source card A" (handoff 2026-12-06 §12.2) names the same things
+  // differently, and its title already is "document, article".
+  const no = clip(d.article_number, 60);
+  const whole = d.document_title !== undefined || d.article_number !== undefined ? clip(d.title, 300) : "";
+  const act = whole || clip(d.act ?? d.act_title ?? d.document_title ?? d.document ?? d.law, 300);
+  const article = whole ? "" : clip(d.article ?? d.article_no ?? d.section, 120) || (/^\d/.test(no) ? `${no}-modda` : no);
+  const title = clip(whole ? d.article_title : (d.title ?? d.name ?? d.label ?? d.article_title), 300);
   const url = safeUrl(d.url ?? d.link ?? d.href);
-  const snippet = clip(d.snippet ?? d.excerpt ?? d.quote ?? d.text, 400);
+  const snippet = clip(d.snippet ?? d.excerpt ?? d.quote ?? d.text, 2000);
   if (!act && !title && !article) return null;
   const id = clip(d.id ?? d.source_id ?? d.chunk_id, 120);
   const key = n !== null ? `n:${n}` : id ? `id:${id}` : `t:${act}|${article}|${title}`;
   const web = /^w\d+$/i.test(id) || asStr(d.type ?? d.kind).toLowerCase() === "web";
-  return { n, key, act, article, title, url, snippet, web };
+  return { n, key, act, article, title, url, snippet, web, status: clip(d.status_effective, 40).toLowerCase(), version: clip(d.version_date, 40) };
 }
+
+// A norm that may no longer apply (non-empty and not "in_force").
+export const isOutOfForce = (s: LegalSource) => !!s.status && s.status !== "in_force";
 
 // A card that is a legal source, not a system page the navigator named.
 export const looksLegal = (v: unknown): boolean => {
   const d = asDict(v);
-  return posInt(d.n) !== null || !!asStr(d.act).trim() || !!asStr(d.article).trim();
+  return isLegalSourceItem(v) || posInt(d.n) !== null || !!asStr(d.act).trim() || !!asStr(d.article).trim();
 };
 
 // Later cards add to the inventory; a card seen again fills in what the
@@ -153,6 +179,8 @@ export function mergeSources(into: LegalSource[], more: LegalSource[]): LegalSou
         title: old.title || s.title,
         url: old.url || s.url,
         snippet: old.snippet || s.snippet,
+        status: old.status || s.status,
+        version: old.version || s.version,
       };
     }
   }
@@ -226,7 +254,8 @@ export function normLegalExtras(raw: unknown, live?: LegalLive | null): LegalExt
   const d = asDict(raw);
   const legalCards = asArr(d.sources).filter(looksLegal).map(normLegalSource).filter((s): s is LegalSource => !!s);
   const refCards = asArr(d.references).map(normLegalSource).filter((s): s is LegalSource => !!s);
-  const route = asStr(d.route).trim().toLowerCase() || live?.route || "";
+  const meta = asDict(d.metadata);
+  const route = asStr(d.route ?? meta.route).trim().toLowerCase() || live?.route || "";
   const research = normResearchSummary(d.research);
   const hasCited = Array.isArray(d.cited_sources);
   const v = d.verification;
@@ -238,15 +267,21 @@ export function normLegalExtras(raw: unknown, live?: LegalLive | null): LegalExt
         ? { status: clip(vd.status ?? vd.state, 40), warnings: strList(vd.warnings ?? vd.issues ?? vd.notes) }
         : null;
   const claims = live?.claims ?? [];
+  const checked = normCopilotLegal({ ...d, route });
+  const state = legalStateOf(checked);
+  const facts = strList(d.missing_facts).length ? strList(d.missing_facts) : normMissingFacts(meta.missing_facts);
   const extras: LegalExtras = {
     route,
     model: clip(d.model, 80),
     research,
     citedSources: hasCited ? [...new Set(asArr(d.cited_sources).map(posInt).filter((n): n is number => n !== null))] : null,
     citedWeb: [...new Set(asArr(d.cited_web).map((x) => clip(x, 20)).filter((x) => /^[A-Za-z]{0,3}\d{1,4}$/.test(x)))],
-    sources: mergeSources(mergeSources(live?.sources ?? [], legalCards), refCards),
-    missingFacts: strList(d.missing_facts).length ? strList(d.missing_facts) : (live?.missingFacts ?? []),
+    // An answer given without the legal sources never shows citation cards.
+    sources: state === "sourceless" ? [] : mergeSources(mergeSources(live?.sources ?? [], legalCards), refCards),
+    missingFacts: facts.length ? facts : (live?.missingFacts ?? []),
     verification: verification && (verification.status || verification.warnings.length) ? verification : null,
+    state,
+    unchecked: state === "warning" ? uncheckedMentions(checked?.verification ?? null) : [],
     unsupportedClaims: claims.filter((c) => UNSUPPORTED.test(c)).length,
   };
   const meaningful =
@@ -329,7 +364,9 @@ export function applyLegalFrame(live: LegalLive, f: SseFrame): LegalFrameResult 
     case "meta": {
       const route = asStr(d.route).trim().toLowerCase();
       const provider = asStr(d.provider ?? asDict(d.metadata).provider).trim();
-      return { live: { ...live, route: route || live.route, provider: provider || live.provider } };
+      // The last meta counts: a switch to the direct route takes back the
+      // sources shown so far.
+      return { live: { ...live, route: route || live.route, provider: provider || live.provider, sources: route === "direct" ? [] : live.sources } };
     }
     case "research": {
       const ev = normResearchEvent(d.event ?? d);
@@ -348,6 +385,7 @@ export function applyLegalFrame(live: LegalLive, f: SseFrame): LegalFrameResult 
       const list = Array.isArray(data) ? data : asArr(d.sources ?? d.references ?? d.items);
       const cards = list.map(normLegalSource).filter((s): s is LegalSource => !!s);
       const facts = strList(d.missing_facts);
+      if (asStr(d.route).trim().toLowerCase() === "direct") return { live: { ...live, sources: [], missingFacts: facts.length ? facts : live.missingFacts } };
       return { live: { ...live, sources: mergeSources(live.sources, cards), missingFacts: facts.length ? facts : live.missingFacts } };
     }
     case "delta": {

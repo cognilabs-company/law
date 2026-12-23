@@ -1516,9 +1516,10 @@ body:has(.plogin) .fab{display:none}
 .fmgr__viewbtn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:none;border-radius:7px;background:transparent;color:var(--gray2);cursor:pointer}
 .fmgr__viewbtn svg{width:15px;height:15px}
 .fmgr__viewbtn.on{background:var(--dk-surface, #fff);color:var(--dk-acc-strong, var(--b700));box-shadow:var(--s1)}
-.fmgr__btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);font-size:.85rem;font-weight:600;white-space:nowrap;cursor:pointer;flex:none}
+.fmgr__btn{border:0;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);font-size:.85rem;font-weight:600;white-space:nowrap;cursor:pointer;flex:none}
 .fmgr__btn svg{width:15px;height:15px}
 .fmgr__btn--upload{background:var(--ok);color:#fff;box-shadow:none}
+html[data-theme="dark"] .fmgr__btn--upload{color:#06281B}
 .fmgr__btn--upload:hover{filter:brightness(1.06)}
 .fmgr__crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-bottom:14px;font-size:.82rem}
 .fmgr__crumb{border:none;background:transparent;color:var(--gray2);font-size:.82rem;font-weight:600;cursor:pointer;padding:3px 4px;border-radius:6px}
@@ -1721,6 +1722,7 @@ body:has(.rf) .fab{display:none}
 .plogin__roles--3{grid-template-columns:1fr 1fr 1fr}
 .plogin__alt{font-size:.86rem;color:var(--gray);text-align:center;margin:14px 0 0}
 .plogin__link{color:var(--dk-acc, var(--b600));font-weight:700}
+@media (max-width:900px),(pointer:coarse){.plogin__link{display:inline-flex;align-items:center;min-height:40px}}
 @media (max-width:520px){.plogin__roles--3{grid-template-columns:1fr}}
 
 /* select placeholder */
@@ -2800,7 +2802,7 @@ body:has(.auth) .fab{display:none}
 .creq__badge--off{color:var(--gray);background:var(--dk-surface-2, #F1F4F8)}
 .pclients{display:flex;flex-direction:column;gap:8px}
 .pclient{display:flex;align-items:center;gap:13px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--rl);background:var(--dk-surface, #fff)}
-.pclient__av{width:40px;height:40px;border-radius:50%;flex:none;background:var(--b100);color:var(--dk-acc, var(--b600));display:grid;place-items:center;font-weight:800;font-size:.85rem}
+.pclient__av{width:40px;height:40px;border-radius:50%;flex:none;background:var(--b100);color:var(--dk-acc, var(--b700));display:grid;place-items:center;font-weight:800;font-size:.85rem}
 .pclient__m{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .pclient__m b{font-weight:700}
 .pclient__m span{font-size:.84rem;color:var(--gray)}
@@ -3465,6 +3467,13 @@ body:has(.auth) .fab{display:none}
    (which broke sticky and let items slip above it); solid bg + high z-index so
    rows scroll cleanly behind it */
 .pbody__in > .ppanel:only-child > .ppanel__h{position:sticky;top:0;z-index:5;background:var(--dk-surface, #fff);padding-top:20px}
+/* a phone held sideways, or a small one, is too low for a list that scrolls
+   inside its panel: the page scrolls instead */
+@media (max-width:1000px) and (max-height:520px),(max-width:560px) and (max-height:700px){
+  .pbody__in:has(> .ppanel:only-child):not(:has(.pipe)){height:auto}
+  .pbody__in > .ppanel:only-child:not(:has(.pipe)){flex:none;height:auto;overflow:visible}
+  .pbody__in > .ppanel:only-child:not(:has(.pipe)) > .ppanel__h{position:static}
+}
 /* the panel is the scroller here — let inner lists grow to full height
    instead of capping at their own max-height/overflow */
 .pbody__in > .ppanel:only-child .alist,
@@ -5244,11 +5253,11 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .calgrid__nav>button svg{width:16px;height:16px}
 .calgrid__nav .calgrid__today{width:auto;padding:0 12px;font-weight:700;font-size:.8rem}
 .calgrid__wd{display:grid;grid-template-columns:repeat(7,1fr);padding:8px 8px 0;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gray2);text-align:center}
-.calgrid__wd .we{color:var(--dk-txt-err, #c0392b);opacity:.75}
+.calgrid__wd .we{color:var(--dk-txt-err, #c0392b)}
 .calgrid__cells{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:8px}
 .calgrid__d{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:86px;padding:6px;border:1px solid transparent;border-radius:12px;background:var(--dk-surface-2, #f7fafe);text-align:left;cursor:pointer;transition:.14s;font:inherit;color:var(--ink)}
 .calgrid__d:hover{border-color:var(--b300);background:var(--dk-surface, #fff)}
-.calgrid__d.other{opacity:.45}
+.calgrid__d.other{opacity:.72}
 .calgrid__d.we .calgrid__n{color:var(--dk-txt-err, #c0392b)}
 .calgrid__d.sel{border-color:var(--b600);background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--b600)}
 .calgrid__n{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;font-weight:700;font-size:.84rem}

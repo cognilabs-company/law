@@ -16,6 +16,10 @@ import { NOTIF_CATEGORIES, templateVars, notifLink, type NotifTab, type NotifCat
 import { useOrderStatusLabel } from "@/lib/orderStatus";
 import { humanizeSlug } from "@/lib/lawyers";
 import { useAiField, useAiSelection } from "@/lib/ai/registry";
+import { aiId, aiSeg } from "@/lib/ai/ids";
+import { useAiReveal } from "@/lib/guide/targets";
+import { useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters } from "@/lib/agent/selection";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
 import { notify } from "@/lib/toast";
 import { Skeleton, EmptyState, ErrorState } from "./DataState";
@@ -36,6 +40,8 @@ function announceRead() {
 const INBOX_CHANNELS = ["push", "telegram", "email"];
 // Channels listed under a folded event ("via Push, Telegram").
 const VIA_CHANNELS = ["push", "telegram", "email", "sms", "secure_chat", "meeting_invite"];
+
+const ITEM_AI = "advocate.notifications.item";
 
 type ReadFilter = "all" | "unread" | "read";
 const READ_FILTERS: ReadFilter[] = ["all", "unread", "read"];
@@ -352,6 +358,18 @@ export default function NotificationsPanel({ internal = false }: { internal?: bo
   useAiSelection("notifications_category", tab === "all" ? "" : tab);
   useAiSelection("notifications_read", filter === "all" ? "" : filter);
 
+  // The agent wants a notification (?focus= or a highlight) the open view
+  // hides: back to every notification. A fresh page already shows them all.
+  const showAll = (id: string) => {
+    if (shown.some(({ n }) => aiSeg(n.id) === aiSeg(id))) return;
+    if (tab !== "all") setTab("all");
+    if (filter !== "all") setFilter("all");
+    if (q) setQ("");
+  };
+  useAgentQuery(["focus"], (sp) => showAll(sp.get("focus") ?? ""));
+  useAiReveal(/^advocate\.notifications\.item\./, (id) => showAll(id.slice(ITEM_AI.length + 1)));
+  useAgentFilters({ category: tab === "all" ? "" : tab, read: filter === "all" ? "" : filter, q: q.trim() });
+
   // The page's title is the shell header's ("Bildirishnomalar"): the card
   // opens with what is new and the actions, as the dashboard's sections do.
   return (
@@ -407,7 +425,7 @@ export default function NotificationsPanel({ internal = false }: { internal?: bo
             const pay = role === "client" ? notifPaymentOf(n.data) : null;
             const via = n.channels.filter((c) => VIA_CHANNELS.includes(c)).map(chLabel);
             return (
-              <div key={n.id} className={`ntrow${n.read ? "" : " ntrow--unread"}${link ? " ntrow--go" : ""}`}>
+              <div key={n.id} className={`ntrow${n.read ? "" : " ntrow--unread"}${link ? " ntrow--go" : ""}`} data-ai-id={n.id ? aiId(ITEM_AI, n.id) : undefined}>
                 <button
                   type="button"
                   className={`ntitem${n.read ? "" : " ntitem--unread"}`}

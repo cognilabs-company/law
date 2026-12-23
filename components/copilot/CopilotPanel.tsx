@@ -24,6 +24,7 @@ import { useLayer } from "@/lib/layers";
 import { useSwipeDismiss } from "@/lib/useSwipeDismiss";
 import type { Role } from "@/lib/auth";
 import {
+  askCopilotFull,
   askedToOpen,
   copilotEntityType,
   copilotErrorKind,
@@ -43,7 +44,7 @@ import CopilotTurnView, { entityLabel } from "./CopilotAnswer";
 import CopilotDrafts from "./CopilotDrafts";
 import { flashTarget } from "./highlight";
 import { isPathHidden } from "@/lib/roleNav";
-import type { LegalDepth, LegalLive } from "@/lib/services/legalResearch";
+import { LegalStreamError, type LegalDepth, type LegalLive } from "@/lib/services/legalResearch";
 import DepthPicker, { readDepth, saveDepth } from "./DepthPicker";
 import "./copilot.css";
 
@@ -224,25 +225,24 @@ export default function CopilotPanel({ state, mode, role }: Props) {
     const ac = new AbortController();
     ctl.current.set(turn.id, ac);
     try {
-      const reply = await streamCopilotFull(
-        {
-          message: turn.ask,
-          sessionId: c.sessionId,
-          requestId: newCopilotId(),
-          mode,
-          entity: turn.entity,
-          locale,
-          depth: turn.depth ?? undefined,
-          page: {
-            route: pathRef.current,
-            pageId: turn.surface,
-            title: turn.title || t(`surface.${turn.surface}`),
-            context: { ...turn.context, panel: "ai_copilot", view: readDock() ? "side_panel" : "bottom_sheet" },
-          },
+      const input = {
+        message: turn.ask,
+        sessionId: c.sessionId,
+        requestId: newCopilotId(),
+        mode,
+        entity: turn.entity,
+        locale,
+        depth: turn.depth ?? undefined,
+        page: {
+          route: pathRef.current,
+          pageId: turn.surface,
+          title: turn.title || t(`surface.${turn.surface}`),
+          context: { ...turn.context, panel: "ai_copilot", view: readDock() ? "side_panel" : "bottom_sheet" },
         },
-        (live) => queueLive(c.key, turn.id, live),
-        ac.signal,
-      );
+      };
+      // After a stream failure the server called final, the retry asks for
+      // the single answer instead.
+      const reply = turn.viaFull ? await askCopilotFull({ ...input, depth: undefined }, ac.signal) : await streamCopilotFull(input, (live) => queueLive(c.key, turn.id, live), ac.signal);
       flushLive();
       copilotDispatch({ type: "answer", key: c.key, turnId: turn.id, reply });
       const now = copilotSnapshot();
@@ -254,7 +254,16 @@ export default function CopilotPanel({ state, mode, role }: Props) {
       flushLive();
       const kind = copilotErrorKind(e);
       if (kind === "role") copilotDispatch({ type: "denied" });
-      copilotDispatch({ type: "fail", key: c.key, turnId: turn.id, error: kind });
+      const cut = e instanceof LegalStreamError ? e : null;
+      copilotDispatch({
+        type: "fail",
+        key: c.key,
+        turnId: turn.id,
+        error: kind,
+        // A sentence, not a code word.
+        note: cut?.retryable && /\S\s+\S/.test(cut.publicMessage) ? cut.publicMessage : "",
+        viaFull: kind === "interrupted" && cut?.retryable === false,
+      });
       if (kind !== "role" && restore) {
         setTexts((m) => {
           const cur = m[c.key];

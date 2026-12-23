@@ -481,9 +481,11 @@ html[data-theme="dark"] .amodal .plx-review__art{box-shadow:none}
 :where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box{background:var(--lx-blue);border-color:var(--lx-blue)}
 :where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box::before,
 :where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box::after{background:#fff}
-:where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box::before{box-shadow:0 0 0 calc(var(--cbx-h) * .05) var(--lx-blue)}
-:where(html:has(.portal.lx)) .amodal .pterms .cbx__box::before{top:calc(var(--cbx-h) * .66);left:calc(var(--cbx-h) * .36)}
-:where(html:has(.portal.lx)) .amodal .pterms .cbx__box::after{top:calc(var(--cbx-h) * .34);left:calc(var(--cbx-h) * .1)}
+/* the whole tick stays inside the square: a short and a long stroke that
+   meet at the lower corner */
+:where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box::before,:where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box::after{animation:none;width:calc(var(--cbx-h) * .13);border-radius:1px;box-shadow:none}
+:where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box::before{top:calc(var(--cbx-h) * .72);left:calc(var(--cbx-h) * .36);height:calc(var(--cbx-h) * .62)}
+:where(html:has(.portal.lx)) .amodal .pterms input.cbx__in:checked + .cbx__row .cbx__box::after{top:calc(var(--cbx-h) * .41);left:calc(var(--cbx-h) * .09);height:calc(var(--cbx-h) * .34)}
 /* the bind-card form */
 .amodal .plx-bind{gap:16px}
 /* the gift form: plan or service as two picture cards */
