@@ -1,0 +1,53 @@
+/* TH AI Agent in-app call (guide 2026-12-21): the client's ring card and the
+   compact call bar that stays across cabinet pages. Shell tokens (--lx-*),
+   with fallbacks for pages outside the cabinet shell. */
+.thc-ring,.thc-bar{position:fixed;z-index:1200;box-sizing:border-box;color:var(--lx-ink,#0B1F45);background:var(--lx-card,#fff);border:1px solid var(--lx-line-2,#DCE6F5);box-shadow:0 18px 48px rgba(11,31,69,.18);font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
+.thc-ring{right:24px;bottom:24px;width:min(400px,calc(100vw - 24px));display:grid;gap:12px;padding:16px 18px;border-radius:18px}
+.thc-ring--inline{position:static;width:auto;box-shadow:none;border-color:var(--lx-blue,#1668F0)}
+.thc-ring__h{display:flex;align-items:center;gap:12px;min-width:0}
+.thc-ring__ic{width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--lx-blue,#1668F0);color:#fff}
+.thc-ring__ic svg{width:20px;height:20px}
+@media (prefers-reduced-motion:no-preference){.thc-ring__ic{animation:thc-ring 1.2s ease-in-out infinite}}
+@keyframes thc-ring{50%{box-shadow:0 0 0 8px var(--lx-blue-tint,#EEF4FF)}}
+.thc-ring__t{display:grid;gap:2px;min-width:0}
+.thc-ring__t b{font-size:.98rem;font-weight:700}
+.thc-ring__t small,.thc-note{color:var(--lx-gray,#5B6B86);font-size:.8rem}
+.thc-note{margin:0}
+.thc-ring .btn:disabled,.thc-bar .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+@media (max-width:900px),(pointer:coarse),(max-height:480px){.thc-acts .btn{min-height:40px;min-width:40px}}
+.thc-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.thc-acts .btn svg{width:15px;height:15px;flex:none}
+.thc-err{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:10px;background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00);font-size:.84rem}
+.thc-err svg{width:15px;height:15px;flex:none;margin-top:2px}
+.thc-bar{left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:10px 12px 10px 16px;border-radius:16px}
+.thc-bar__dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--lx-gray,#5B6B86)}
+.thc-bar.is-connected .thc-bar__dot{background:var(--lx-ok,#12805C);box-shadow:0 0 0 4px var(--lx-ok-bg,#E6F6EF)}
+.thc-bar.is-connecting .thc-bar__dot{background:var(--lx-blue,#1668F0)}
+.thc-bar.is-failed .thc-bar__dot{background:var(--lx-err,#B42328)}
+.thc-bar__t{display:grid;gap:4px;min-width:0;flex:1 1 180px}
+.thc-bar__t b{font-weight:700}
+.thc-bar__t small{display:flex;flex-wrap:wrap;gap:6px;color:var(--lx-gray,#5B6B86);font-size:.8rem}
+.thc-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--lx-chip,#F1F5FB);color:var(--lx-ink,#0B1F45);font-size:.76rem;font-weight:600}
+.thc-chip svg{width:13px;height:13px;flex:none}
+.thc-chip--ok{background:var(--lx-ok-bg,#E6F6EF);color:var(--lx-ok,#12805C)}
+.thc-chip--warn{background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00)}
+/* the last lines and buttons of the page can always be scrolled clear of it */
+/* (a page that is one panel scrolls inside that panel, so the room goes there) */
+body:has(.thc-bar){--thc-room:124px}
+@media (max-width:640px){body:has(.thc-bar){--thc-room:236px}}
+body:has(.thc-bar) .pbody:not(:has(> .pbody__in > .ppanel:only-child)){padding-bottom:var(--thc-room)!important}
+body:has(.thc-bar) .pbody__in > .ppanel:only-child{padding-bottom:var(--thc-room)!important}
+.thc-end{background:#B42328!important;border-color:#B42328!important;color:#fff!important;box-shadow:none!important}
+@media (max-width:640px){
+  .thc-ring{right:12px;left:12px;bottom:12px;width:auto}
+  .thc-bar{left:12px;right:12px;transform:none;width:auto;bottom:12px}
+  .thc-acts .btn{white-space:normal;text-align:center}
+  .thc-bar .thc-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .thc-bar .thc-acts > *{justify-content:center;min-width:0}
+  .thc-bar .thc-acts > :last-child:nth-child(odd){grid-column:1/-1}
+}
+/* a half-width button keeps each word whole */
+@media (max-width:380px){.thc-bar{padding-inline:12px}.thc-bar .thc-acts .btn{padding-inline:6px;gap:5px;font-size:.8rem;overflow-wrap:normal}}
+.thc-bar .tha-nb{white-space:nowrap}
+/* The robot stands where the bar's last button is: it waits until the call ends. */
+.portal:has(.thc-bar) :is(.robot-edge-zone,.ains__launch){display:none}

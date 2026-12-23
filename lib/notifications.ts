@@ -294,6 +294,8 @@ function rawNotifLink(event: string, category: NotifCategory, data: Dict, role: 
   if (event.startsWith("urgent_advokat.")) {
     return role === "client" ? "/portal/client/urgent" : `/portal/${role}/urgent`;
   }
+  // The TH AI Agent work check (2026-12-22): the overview reads current data.
+  if ((event === "agent.watch" || asStr(data.type) === "agent.watch") && (role === "advocate" || role === "lawyer")) return `/portal/${role}/agent`;
   if (event.startsWith("calendar_event") && role !== "client") return `/portal/${role}/calendar`;
   if (category === "orders") return `/portal/${role}/cases`;
   if (category === "payments") return role === "client" ? profileTabHref("payments") : `/portal/${role}/cases`;

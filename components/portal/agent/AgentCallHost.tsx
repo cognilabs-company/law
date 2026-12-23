@@ -10,6 +10,7 @@ import { logApiError } from "@/lib/http";
 import { primeMicrophone } from "@/lib/agentVoice";
 import { answerAgentCall } from "@/lib/agentBus";
 import { agentRingCancelOf, agentRingOf, declineAgentCall, type AgentRing } from "@/lib/services/lawyerAgent";
+import { REPORT_CALL_EVENT } from "@/components/thAgent/interview";
 import { IconClose, IconPhone, IconSparkle } from "@/components/icons";
 import "./agentRing.css";
 
@@ -38,7 +39,10 @@ export default function AgentCallHost() {
         return;
       }
       const next = agentRingOf(ev);
-      if (next && next.expiresAt > Date.now()) setRing(next);
+      if (!next || next.expiresAt <= Date.now()) return;
+      // The open TH AI Agent chat rings by itself: one call, one ring.
+      if (!window.dispatchEvent(new CustomEvent(REPORT_CALL_EVENT, { cancelable: true }))) return;
+      setRing(next);
     });
   }, [role]);
 

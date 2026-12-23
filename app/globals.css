@@ -20990,8 +20990,8 @@ html[data-theme="dark"] .dapp .segs{background:rgba(255,255,255,.07)}
 .dapp .seg{padding:6px 12px;border-radius:var(--dapp-c);font-size:.82rem}
 .dapp--win .segs{background:none;padding:0;gap:14px;border-bottom:1px solid var(--dapp-stroke);border-radius:0}
 .dapp--win .seg{position:relative;padding:8px 2px;border-radius:0;background:none!important;box-shadow:none!important;color:var(--gray)}
-.dapp--win .seg.on,.dapp--win .seg[aria-selected="true"],.dapp--win .seg[aria-pressed="true"]{color:var(--ink);font-weight:600}
-.dapp--win .seg.on::after,.dapp--win .seg[aria-selected="true"]::after,.dapp--win .seg[aria-pressed="true"]::after{content:"";position:absolute;left:30%;right:30%;bottom:-1px;height:3px;border-radius:2px;background:var(--dapp-acc)}
+.dapp--win .seg.on,.dapp--win .seg[aria-selected="true"],.dapp--win .seg[aria-checked="true"],.dapp--win .seg[aria-pressed="true"]{color:var(--ink);font-weight:600}
+.dapp--win .seg.on::after,.dapp--win .seg[aria-selected="true"]::after,.dapp--win .seg[aria-checked="true"]::after,.dapp--win .seg[aria-pressed="true"]::after{content:"";position:absolute;left:30%;right:30%;bottom:-1px;height:3px;border-radius:2px;background:var(--dapp-acc)}
 .dapp .chip{padding:5px 11px;font-size:.8rem}
 .dapp input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),.dapp select,.dapp textarea{border-radius:var(--dapp-c)}
 .dapp--win input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,.dapp--win textarea:focus{box-shadow:inset 0 -2px 0 var(--dapp-acc),inset 0 0 0 1px var(--dapp-stroke)!important}

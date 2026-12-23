@@ -446,6 +446,9 @@ export function updateProblemOf(e: unknown): UpdateProblem {
 export function agentNotifLink(event: string, data: Dict, role: string): string | null {
   const ev = event.trim().toLowerCase();
   if (!ev.startsWith("agent") && ev !== "missed_call") return null;
+  // The TH AI Agent's own events (the daily work check) open its page, not
+  // the assistant: lib/notifications.ts names it.
+  if (ev === "agent.watch" || asStr(data.type) === "agent.watch") return null;
   const base = `/portal/${role}/assistant`;
   if (ev === "agent.approval" || ev === "agent_approval" || ev === "agent.approval.call") {
     const id = asStr(data.approval_id) || (asStr(data.subject_type) === "approval" ? asStr(data.subject_id) : "");

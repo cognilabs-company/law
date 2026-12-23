@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { notify } from "@/lib/toast";
-import { isAborted, isStepUpRequired, logApiError } from "@/lib/http";
+import { ApiError, isAborted, isStepUpRequired, logApiError } from "@/lib/http";
 import { dateOnly, localDay, shortDateTime, timeOnly } from "@/lib/date";
 import { fmtUzs } from "@/lib/money";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -167,7 +167,12 @@ export default function AgentApprovals({ compact = false, role, agentOn = false 
       if (c) {
         notify.warning(t(`conflict.${c}`), { id: nid });
         reload();
-      } else notify.error(t("error"), { id: nid, error: e });
+      } else {
+        notify.error(t("error"), { id: nid, error: e });
+        // An expired sign-in is never replayed for a decision (lib/http.ts).
+        // Reading the list renews it, so the next press can go through.
+        if (e instanceof ApiError && e.status === 401) reload();
+      }
     } finally {
       setBusy("");
     }

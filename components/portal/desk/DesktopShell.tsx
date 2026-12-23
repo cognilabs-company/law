@@ -40,6 +40,7 @@ import {
   IconTag,
 } from "@/components/icons";
 import MarketWatcher from "@/components/marketplace/MarketWatcher";
+import ThAgentCallWatcher from "@/components/thAgent/CallWatcher";
 import ContextMenu, { type MenuItem } from "./ContextMenu";
 import DeskWindow, { MIN_H, MIN_W, boxOf, type Area, type Box, type Snap, type Win } from "./DeskWindow";
 import Wallpaper, { wallpapersOf, type WallpaperId } from "./Wallpaper";
@@ -961,6 +962,11 @@ export default function DesktopShell({ os, role, apps: navApps, name, isAdmin, o
       }}
     >
       <MarketWatcher role={role} />
+      {/* An open agent window tells its own news; one already there keeps its typed text. */}
+      <ThAgentCallWatcher
+        quiet={wins.some((w) => w.kind === "app" && w.key === "thAgent" && !w.min)}
+        openAt={(href) => openApp("thAgent", false, wins.some((w) => w.kind === "app" && w.key === "thAgent") ? "" : href)}
+      />
       <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher="none" />
       {/* The desk has no corner robot: the agent pilot gets its own button. */}
       {role === "client" ? null : <AgentHost role={role} launcher="always" onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}

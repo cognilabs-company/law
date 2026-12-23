@@ -20,6 +20,7 @@ import SupportMenu from "./SupportMenu";
 import MarketWatcher from "../marketplace/MarketWatcher";
 import SosOfferWatcher from "../sos/SosOfferWatcher";
 import { ConsentWatcher } from "../sos/ConsentCards";
+import ThAgentCallWatcher from "../thAgent/CallWatcher";
 import SellerHeaderSlot from "./SellerHeaderSlot";
 import { listenToDesk, tellDesk } from "@/lib/deskBridge";
 import { canUseDesk, setDeskMode, useDeskEmbedOs, useDeskEmbedded, useDeskMode, useDeskOs, useDesktopDevice } from "./desk/deskMode";
@@ -269,6 +270,8 @@ export default function PortalShell({
   if (embedded) {
     return (
       <div className="portal portal--embed">
+        {/* The agent's calls run in its own window, so their bar belongs there. */}
+        {active?.key === "thAgent" ? <ThAgentCallWatcher /> : null}
         <CabinetProvider value={cabinet}>
           {deskAllowed && active ? (
             <DeskApp os={embedOs} nav={nav} current={active.key} label={navLabel} locked={(k) => isLocked(role, k, limited, actions)} name={session.name}>
@@ -319,6 +322,7 @@ export default function PortalShell({
           page draws it inline). */}
       {role === "advocate" && session?.role === "advocate" ? <SosOfferWatcher /> : null}
       {role === "client" ? <ConsentWatcher skip={/\/portal\/client\/sos$/.test(pathname)} /> : null}
+      <ThAgentCallWatcher />
       {fullscreen && role !== "client" && !limited ? <SellerHeaderSlot role={role} quiet /> : null}
       {picking ? (
         <OsPicker
