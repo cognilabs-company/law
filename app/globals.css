@@ -20613,7 +20613,14 @@ html[data-theme="dark"] .wd{--wd-glass:rgba(28,32,44,.78);--wd-glass2:rgba(36,41
 .wd-icon:hover{background:rgba(255,255,255,.16)}
 .wd-icon.is-on{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.45)}
 .wd-icon:focus-visible{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-.wd-icon__l{max-width:100%;font-size:.74rem;font-weight:600;line-height:1.22;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 6px rgba(0,0,0,.25);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.wd-icon__l{max-width:100%;font-size:.74rem;font-weight:600;line-height:1.22;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 6px rgba(0,0,0,.25);overflow-wrap:break-word;text-wrap:balance}
+/* The whole name shows: it may use the cell's own padding, and a name with a
+   very long word ("Искусственный", "Bildirishnomalar") is set a step smaller. */
+.wd-icon{grid-template-columns:minmax(0,1fr)}
+.wd-icon .wd-icon__l{max-width:calc(100% + 9px)}
+.wd-icon .wd-icon__l[data-long]{font-size:.68rem;letter-spacing:-.02em}
+.wd-icons--sm .wd-icon__l[data-long]{font-size:.6rem}
+.wd--mac .wd-icons--sm .wd-icon.is-on .wd-icon__l[data-long]{padding:0}
 .wd-icons--sm .wd-icon__l{font-size:.68rem}
 .wd-icon.is-locked .wd-tile{filter:grayscale(.55) brightness(.92)}
 .wd-icon--dark{color:var(--wd-ink)}
