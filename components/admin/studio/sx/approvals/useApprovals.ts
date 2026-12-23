@@ -204,7 +204,11 @@ export function useApprovals(opts: ApprLoadOpts): ApprData {
   });
   useEffect(() => {
     if (!channelOn) return;
-    return subscribeInternalEvents("studio:queue", () => bumpRef.current(LIVE_MS));
+    return subscribeInternalEvents(
+      "studio:queue",
+      () => bumpRef.current(LIVE_MS),
+      () => bumpRef.current(LIVE_MS),
+    );
   }, [channelOn]);
 
   const current = !!queue && queue.key === key;

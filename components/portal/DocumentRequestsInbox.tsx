@@ -113,6 +113,12 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
 
   const [poolReloadKey, setPoolReloadKey] = useState(0);
   const pool = useResource<DocumentRequestPoolItem>(getDocumentRequestPool, [poolReloadKey]);
+  // The open pool lives under /call-center/…; since the backend hardening of
+  // 2026-12-02 (§2) call-center pools answer 403 to an account that may not
+  // take from them. Then there is no "new requests" tab, only this account's
+  // own work.
+  const poolDenied = pool.status === "error" && isForbidden(pool.error);
+  if (poolDenied && view === "pool") setView("mine");
   // Claimed (by us or by someone else, via 409) cards are hidden right away
   // rather than waiting on the next poolReloadKey fetch to land.
   const [gone, setGone] = useState<Set<string>>(new Set());
@@ -251,11 +257,13 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
           from 980px up — reusing it hid this whole tab strip on every
           desktop, which is the call-center advocate's actual device. */}
       <div className="docb__tabs dreq__tabs" role="tablist" aria-label={t("title")} data-ai-target="document-requests:tabs" data-ai-id={`${AI}.tabs`}>
-        <button type="button" role="tab" aria-selected={view === "pool"} className={view === "pool" ? "on" : ""} onClick={() => setView("pool")} data-ai-id={`${AI}.tab.pool`}>
-          <IconInbox aria-hidden="true" />
-          {t("tabNewRequests")}
-          <span className="docb__tabn">{poolShown.length}</span>
-        </button>
+        {poolDenied ? null : (
+          <button type="button" role="tab" aria-selected={view === "pool"} className={view === "pool" ? "on" : ""} onClick={() => setView("pool")} data-ai-id={`${AI}.tab.pool`}>
+            <IconInbox aria-hidden="true" />
+            {t("tabNewRequests")}
+            <span className="docb__tabn">{poolShown.length}</span>
+          </button>
+        )}
         <button type="button" role="tab" aria-selected={view === "mine"} className={view === "mine" ? "on" : ""} onClick={() => setView("mine")} data-ai-id={`${AI}.tab.assigned`}>
           <IconBriefcase aria-hidden="true" />
           {t("tabAssigned")}

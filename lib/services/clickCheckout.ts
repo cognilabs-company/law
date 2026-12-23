@@ -45,14 +45,26 @@ export function clickPaymentOf(raw: unknown): ClickPayment | null {
 }
 
 // ── Payment status (§11) ─────────────────────────────────────────────
-export type PayStatus = "pending" | "prepared" | "paid" | "cancelled" | "refunded" | "failed";
+// `partially_refunded` (backend hardening 2026-12-02 §1): part of a paid
+// payment went back; a full refund stays `refunded`. Final, like refunded —
+// never "pending", which kept a checkout waiting and polling for it.
+export type PayStatus = "pending" | "prepared" | "paid" | "cancelled" | "refunded" | "partially_refunded" | "failed";
 export function payStatusOf(s: string): PayStatus {
   const v = s.trim().toLowerCase();
-  if (v === "paid" || v === "prepared" || v === "refunded" || v === "failed") return v;
+  if (v === "paid" || v === "prepared" || v === "refunded" || v === "partially_refunded" || v === "failed") return v;
   if (v === "cancelled" || v === "canceled") return "cancelled";
   return "pending";
 }
-export const isTerminal = (s: PayStatus): boolean => s === "paid" || s === "cancelled" || s === "refunded" || s === "failed";
+export const isTerminal = (s: PayStatus): boolean => s === "paid" || s === "cancelled" || s === "refunded" || s === "partially_refunded" || s === "failed";
+export const isRefund = (s: string): boolean => s === "refunded" || s === "partially_refunded";
+
+// A pending payment nobody paid for 48 hours is cancelled by the backend with
+// cancel_reason "pending_expired" (backend hardening 2026-12-02 §1): the
+// client is offered a new checkout instead of a plain "cancelled".
+export const PENDING_EXPIRED = "pending_expired";
+export function isPendingExpired(p: { status: string; cancelReason?: string }): boolean {
+  return payStatusOf(p.status) === "cancelled" && (p.cancelReason ?? "").trim().toLowerCase() === PENDING_EXPIRED;
+}
 
 export type PaymentInfo = {
   id: string;
@@ -69,6 +81,8 @@ export type PaymentInfo = {
   // and the backend's own words for the client about it.
   orderClosed: boolean;
   message: string;
+  // Why a cancelled payment was cancelled ("pending_expired": unpaid 48 h).
+  cancelReason: string;
 };
 export function paymentInfoOf(raw: unknown, id = ""): PaymentInfo {
   const d = asDict(raw);
@@ -84,6 +98,7 @@ export function paymentInfoOf(raw: unknown, id = ""): PaymentInfo {
     receiptUrl: asStr(d.receipt_url),
     orderClosed: false,
     message: "",
+    cancelReason: asStr(d.cancel_reason).trim().toLowerCase(),
   };
 }
 export async function getPayment(id: string, signal?: AbortSignal): Promise<PaymentInfo> {
@@ -107,7 +122,7 @@ export function orderPaymentInfoOf(raw: unknown, orderId: string, paymentId: str
   const closed = ORDER_CLOSED.has(orderStatus);
   let status = own && asStr(p.status) ? payStatusOf(asStr(p.status)) : orderPay;
   if (orderPay === "paid") status = "paid";
-  else if (closed && status !== "paid" && status !== "refunded") status = orderStatus.startsWith("refund") ? "refunded" : "cancelled";
+  else if (closed && status !== "paid" && !isRefund(status)) status = orderStatus.startsWith("refund") ? "refunded" : "cancelled";
   return {
     id: paymentId,
     status,
@@ -120,6 +135,7 @@ export function orderPaymentInfoOf(raw: unknown, orderId: string, paymentId: str
     receiptUrl: own ? asStr(p.receipt_url) : "",
     orderClosed: closed,
     message: asStr(details.client_status_message ?? d.client_status_message).trim(),
+    cancelReason: own ? asStr(p.cancel_reason ?? d.payment_cancel_reason).trim().toLowerCase() : "",
   };
 }
 export async function getOrderPayment(orderId: string, paymentId: string, signal?: AbortSignal): Promise<PaymentInfo> {

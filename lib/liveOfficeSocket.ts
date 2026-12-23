@@ -2,8 +2,9 @@
 // /internal/live-office/ws?token=…, shared by every subscriber. Reconnects with
 // exponential backoff; after a reconnect each subscriber is told once so it can
 // re-read the board instead of trusting a state that missed events.
-import { getToken } from "./client";
+import { getToken, onTokenChange } from "./client";
 import { asDict, asStr, backoffMs, backendOrigin } from "./http";
+import { socketAuth, socketCloseKind } from "./socketClose";
 
 export type LiveEvent = { event: string; data: Record<string, unknown>; raw: Record<string, unknown> };
 type Sub = { onEvent: (e: LiveEvent) => void; onResync?: () => void };
@@ -14,6 +15,12 @@ let retry = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let ping: ReturnType<typeof setInterval> | undefined;
 let everOpened = false;
+// The token the socket was opened with, and one the server refused with
+// 1008 (backend hardening 2026-12-02 §1) — never reopened with it.
+let openedWith = "";
+let refusedToken = "";
+const auth = socketAuth();
+let offToken: (() => void) | null = null;
 
 // Frames come as {event, data} or {type, payload}; the payload may also sit
 // flat on the frame.
@@ -52,6 +59,7 @@ function open(): void {
     schedule();
     return;
   }
+  if (token === refusedToken) return;
   let s: WebSocket;
   try {
     s = new WebSocket(`${backendOrigin("ws")}/internal/live-office/ws?token=${encodeURIComponent(token)}`);
@@ -60,6 +68,7 @@ function open(): void {
     return;
   }
   socket = s;
+  openedWith = token;
   s.onopen = () => {
     if (socket !== s) return;
     retry = 0;
@@ -87,11 +96,21 @@ function open(): void {
       }
     }
   };
-  s.onclose = () => {
+  s.onclose = (e) => {
     if (socket !== s) return;
     socket = null;
     if (ping) clearInterval(ping);
     ping = undefined;
+    // 1008: refresh once and reconnect with the new token; a failed refresh
+    // leaves it closed until the token changes. 1013 reconnects as any drop,
+    // and onResync re-reads the board.
+    if (socketCloseKind(e?.code) === "auth") {
+      refusedToken = token;
+      void auth.renew(token).then((fresh) => {
+        if (fresh && subs.size && !socket) open();
+      });
+      return;
+    }
     schedule();
   };
   s.onerror = () => {
@@ -103,6 +122,22 @@ export function subscribeLiveOffice(onEvent: (e: LiveEvent) => void, onResync?: 
   if (typeof window === "undefined") return () => undefined;
   const sub: Sub = { onEvent, onResync };
   subs.add(sub);
+  // A refreshed token reopens the socket with it.
+  offToken ??= onTokenChange((token) => {
+    if (!token || !subs.size || token === openedWith) return;
+    const old = socket;
+    socket = null;
+    if (old) {
+      old.onclose = null;
+      try { old.close(); } catch { /* already closing */ }
+    }
+    if (ping) clearInterval(ping);
+    ping = undefined;
+    if (timer) clearTimeout(timer);
+    timer = undefined;
+    retry = 0;
+    open();
+  });
   open();
   return () => {
     subs.delete(sub);
@@ -110,6 +145,8 @@ export function subscribeLiveOffice(onEvent: (e: LiveEvent) => void, onResync?: 
       close();
       everOpened = false;
       retry = 0;
+      offToken?.();
+      offToken = null;
     }
   };
 }

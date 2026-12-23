@@ -3,7 +3,9 @@
 import "./profile1920.css";
 import { useState, type CSSProperties } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { getPaymentReceipt, listPayments } from "@/lib/services/backend";
+import { getPaymentReceipt, listPayments, type PaymentHistory } from "@/lib/services/backend";
+import { isPendingExpired } from "@/lib/services/clickCheckout";
+import { Link } from "@/i18n/navigation";
 import { saveBlob } from "@/lib/download";
 import { useResource } from "@/lib/useResource";
 import { aiId } from "@/lib/ai/ids";
@@ -12,7 +14,7 @@ import { fmtUzs } from "@/lib/money";
 import { humanizeSlug } from "@/lib/lawyers";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
-import { IconCalendar, IconClipboardCheck, IconDownload, IconSearch } from "@/components/icons";
+import { IconCalendar, IconClipboardCheck, IconDownload, IconRefresh, IconSearch } from "@/components/icons";
 import DatePicker from "@/components/DatePicker";
 import { dateOnly } from "@/lib/date";
 
@@ -46,6 +48,19 @@ const TONE: Record<string, "ok" | "warn" | "blue" | "err" | "mute"> = {
 const EMPTY_ART = { "--art": "url(/img/xizmatlar/Xavfsiz_tolov.webp)" } as CSSProperties;
 const STATUS_ORDER = ["pending", "payment_pending", "held", "paid", "partially_refunded", "refunded", "failed", "cancelled", "expired"];
 const statusRank = (s: string) => (STATUS_ORDER.includes(s) ? STATUS_ORDER.indexOf(s) : STATUS_ORDER.length);
+// A pending payment nobody paid for 48 hours is cancelled by the backend with
+// cancel_reason "pending_expired" (backend hardening 2026-12-02 §1): it reads
+// as expired, and the row offers a new checkout where the purchase lives.
+const statusOf = (p: PaymentHistory) => (isPendingExpired(p) ? "expired" : p.status);
+function repayHref(p: PaymentHistory): string {
+  if (!isPendingExpired(p)) return "";
+  if (p.orderId) return `/portal/client/marketplace-orders/${encodeURIComponent(p.orderId)}`;
+  const k = p.kind.toLowerCase();
+  if (k.startsWith("subscription")) return "/portal/client/subscription";
+  if (k.startsWith("document")) return "/portal/client/documents";
+  if (k.startsWith("gift")) return "/portal/client/gifts";
+  return "";
+}
 const slugOf = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, "_");
 const aiNorm = (v: string) => v.toLowerCase().replace(/[ʻʼ'‘’`]/g, "").replace(/\s*\(.*\)$/, "").replace(/\s+/g, " ").trim();
 
@@ -100,14 +115,14 @@ export default function ClientPayments() {
     const day = (p.createdAt || "").slice(0, 10);
     if (from && day && day < from) return false;
     if (to && day && day > to) return false;
-    return !needle || `${whatOf(p.description, p.kind)} ${stLabel(p.status)} ${p.description} ${p.kind} ${p.status} ${p.amount} ${p.workId}`.toLowerCase().includes(needle);
+    return !needle || `${whatOf(p.description, p.kind)} ${stLabel(statusOf(p))} ${p.description} ${p.kind} ${p.status} ${p.amount} ${p.workId}`.toLowerCase().includes(needle);
   });
-  const rows = pick ? base.filter((p) => p.status === pick) : base;
-  const statuses = [...new Set(res.data.map((p) => p.status).filter(Boolean))].sort((a, b) => statusRank(a) - statusRank(b));
+  const rows = pick ? base.filter((p) => statusOf(p) === pick) : base;
+  const statuses = [...new Set(res.data.map(statusOf).filter(Boolean))].sort((a, b) => statusRank(a) - statusRank(b));
   const statusShown = statuses.length > 1;
   const statusOpts = [
     { value: "", label: `${tc("filterAllStatuses")} (${base.length})` },
-    ...statuses.map((s) => ({ value: s, label: `${stLabel(s)} (${base.filter((p) => p.status === s).length})` })),
+    ...statuses.map((s) => ({ value: s, label: `${stLabel(s)} (${base.filter((p) => statusOf(p) === s).length})` })),
   ];
   const filterFields: FilterField[] = [
     {
@@ -227,7 +242,9 @@ export default function ClientPayments() {
               <span>{t("amount")}</span>
               <span>{t("statusCol")}</span>
             </div>
-            {rows.map((p) => (
+            {rows.map((p) => {
+              const repay = repayHref(p);
+              return (
               <div
                 className="ptable__row"
                 key={p.id}
@@ -245,8 +262,19 @@ export default function ClientPayments() {
                 </span>
                 <span data-l={t("date")}>{fmtDate(p.createdAt, locale)}</span>
                 <span data-l={t("amount")}>{som(p.amount, p.currency, te("currency"))}</span>
-                <span data-l={t("statusCol")} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span className={`cx-pill pf-pill pf-pill--${TONE[p.status] ?? "blue"}`}>{stLabel(p.status)}</span>
+                <span data-l={t("statusCol")} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span className={`cx-pill pf-pill pf-pill--${TONE[statusOf(p)] ?? "blue"}`} title={repay ? t("repayHint") : undefined}>{stLabel(statusOf(p))}</span>
+                  {repay ? (
+                    <Link
+                      href={repay}
+                      className="btn btn--line btn--sm pf-repay"
+                      title={t("repayHint")}
+                      data-ai-id={aiId("payments.item", p.id, "repay")}
+                    >
+                      <IconRefresh aria-hidden="true" style={{ width: 14, height: 14 }} />
+                      {t("repay")}
+                    </Link>
+                  ) : null}
                   {p.receiptUrl ? (
                     <button
                       type="button"
@@ -263,7 +291,8 @@ export default function ClientPayments() {
                   {failedId === p.id ? <span className="rf__err" style={{ fontSize: ".75rem" }}>{t("receiptError")}</span> : null}
                 </span>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

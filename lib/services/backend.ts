@@ -6563,6 +6563,9 @@ export type PaymentHistory = {
   orderId?: string;
   createdAt: string;
   receiptUrl?: string;
+  // Why a cancelled payment was cancelled: "pending_expired" = unpaid for
+  // 48 hours (backend hardening 2026-12-02 §1).
+  cancelReason?: string;
 };
 function normPaymentHistory(v: unknown): PaymentHistory {
   const d = asDict(v);
@@ -6578,6 +6581,7 @@ function normPaymentHistory(v: unknown): PaymentHistory {
     orderId: asStr(d.order_id) || undefined,
     createdAt: asStr(d.created_at),
     receiptUrl: asStr(d.receipt_url) || undefined,
+    cancelReason: asStr(d.cancel_reason).trim().toLowerCase() || undefined,
   };
 }
 export async function listPayments(): Promise<PaymentHistory[]> {

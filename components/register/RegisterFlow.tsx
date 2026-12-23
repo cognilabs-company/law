@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { isReferralShape, readReferral, referralFromUrl, validateReferral } from "@/lib/referral";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
-import { ApiError, errDetail, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
+import { ApiError, errDetail, errorCode, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import { consentsFor, currentConsents, listLegalConsents, type RegisterStartResult } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { clearPendingRegistration, savePendingRegistration } from "@/lib/consents";
@@ -374,6 +374,10 @@ export default function RegisterFlow() {
         setStartErr({ msg: errDetail(e) || tc("rateLimited"), wait: true });
       } else if (e instanceof ApiError && e.status === 409) {
         setStartErr({ msg: t("verify.phoneExists"), login: true });
+      } else if (errorCode(e) === "register_role_not_allowed") {
+        // Backend hardening 2026-12-02 §2: only client, yurist, advokat and
+        // advokat_tashkiloti may sign up by themselves.
+        setStartErr({ msg: t("verify.roleNotAllowed") });
       } else if (e instanceof ApiError && (e.code === "referral_code_invalid" || /referral/i.test(e.code ?? ""))) {
         // §5.2: an unknown code is refused at registration — the field says so.
         const code = (d.referralCode ?? "").trim();

@@ -473,7 +473,8 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
         done("totp");
       }
     } catch {
-      setErr(t("errVerify"));
+      // An authenticator code works once (2026-12-02 §3).
+      setErr(t(stage === "sms" ? "errVerify" : "errVerifyTotp"));
     } finally {
       setBusy(false);
     }

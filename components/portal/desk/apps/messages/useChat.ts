@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { getToken } from "@/lib/client";
-import { backoffMs, isConflict, isForbidden, refreshAccessToken } from "@/lib/http";
+import { getToken, onTokenChange } from "@/lib/client";
+import { backoffMs, isConflict, isForbidden } from "@/lib/http";
+import { socketAuth, socketCloseKind } from "@/lib/socketClose";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
 import { playRingtone, primeCallAudio } from "@/lib/callSounds";
 import { VoiceRecorder } from "@/lib/voiceRecorder";
@@ -55,7 +56,9 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
   const dismissed = useRef(new Set<string>());
   const activeRef = useRef(active);
   const errRef = useRef(opts.onError);
+  const msgsRef = useRef(msgs);
   useEffect(() => {
+    msgsRef.current = msgs;
     activeRef.current = active;
     errRef.current = opts.onError;
   });
@@ -77,6 +80,12 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
     let timer: ReturnType<typeof setTimeout> | undefined;
     let first = true;
     let refreshing = false;
+    // Backend hardening 2026-12-02 §1: a 1008 close = the token expired or
+    // the session was revoked. One refresh, one reconnect; a refused token is
+    // never reused, and every refreshed token reopens the socket.
+    let usedToken = "";
+    let refusedToken = "";
+    const sockAuth = socketAuth();
     const h0 = setTimeout(() => {
       seen.current = new Set();
       setMsgs([]);
@@ -102,7 +111,7 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
     async function expired() {
       if (refreshing) return;
       refreshing = true;
-      const ok = await refreshAccessToken().catch(() => null);
+      const ok = await sockAuth.renew(usedToken).catch(() => null);
       refreshing = false;
       if (!alive) return;
       if (!ok) {
@@ -120,12 +129,29 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
       }
       retry = 0;
       connect();
+      // Text the refused socket did not store: send it over HTTP.
+      for (const p of msgsRef.current.filter((x) => x.pending && (x.messageType || "text") === "text")) {
+        try {
+          const m = await sendSecureMessage(roomId, p.filteredContent, p.replyToId);
+          if (m.id) seen.current.add(m.id);
+          if (alive) setMsgs((prev) => prev.map((x) => (x.id === p.id ? m : x)));
+        } catch {
+          if (alive) setMsgs((prev) => prev.map((x) => (x.id === p.id ? { ...x, pending: false, failed: true } : x)));
+        }
+      }
+      if (alive) setBusy(false);
     }
     function connect() {
       if (!alive) return;
+      const token = getToken() ?? "";
+      if (token && token === refusedToken) {
+        setConn("offline");
+        return;
+      }
       setConn("connecting");
       try {
-        sock = new WebSocket(secureSocketUrl(roomId, getToken()));
+        sock = new WebSocket(secureSocketUrl(roomId, token));
+        usedToken = token;
         ws.current = sock;
       } catch {
         return again();
@@ -176,10 +202,17 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
           });
         } else push([m]);
       };
-      sock.onclose = () => {
+      sock.onclose = (e) => {
         ka.stop();
         if (!alive || ws.current !== mine) return;
         setConn("offline");
+        // 1013 (a slow reader) reconnects like any drop; onopen re-reads the
+        // history over REST.
+        if (socketCloseKind(e?.code) === "auth") {
+          refusedToken = usedToken;
+          void expired();
+          return;
+        }
         again();
       };
       sock.onerror = () => {
@@ -199,10 +232,26 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
     const offline = () => alive && setConn("offline");
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
+    const offToken = onTokenChange((tok) => {
+      // Not while a message waits for its echo — reopening could lose it.
+      if (!alive || !tok || tok === usedToken || refreshing || msgsRef.current.some((x) => x.pending)) return;
+      if (sock) {
+        sock.onclose = null;
+        try {
+          sock.close();
+        } catch {
+          /* replaced below */
+        }
+      }
+      retry = 0;
+      clearTimeout(timer);
+      connect();
+    });
     void history();
     connect();
     return () => {
       alive = false;
+      offToken();
       clearTimeout(h0);
       clearTimeout(timer);
       window.removeEventListener("online", online);

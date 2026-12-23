@@ -13,7 +13,7 @@ import type { NativeProps } from "../native";
 import type { MenuItem } from "../ContextMenu";
 import "./cases.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
-import { isForbidden } from "@/lib/http";
+import { isConflict, isForbidden } from "@/lib/http";
 
 // Cases as a desktop program, a case manager: the statuses on the side,
 // the cases in a list, the chosen one's sheet on the right — its status,
@@ -267,7 +267,9 @@ function OrderFlow({ orderId, onChanged }: { orderId: string; onChanged: () => v
       onChanged();
     } catch (e) {
       if (isForbidden(e)) setDenied(true);
-      setErr(t(isForbidden(e) ? "forbidden" : "error"));
+      setErr(t(isForbidden(e) ? "forbidden" : isConflict(e) ? "conflictSeller" : "error"));
+      // 409: moved meanwhile, or a skipped step — read the history again.
+      if (isConflict(e)) setTick((n) => n + 1);
     } finally {
       setBusy("");
     }

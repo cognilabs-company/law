@@ -3,8 +3,9 @@
 // can't set headers, so the token rides the query and the URL is never
 // logged. Pings every 25 s, reconnects with backoff, and tells the owner after
 // a reconnect so it can re-read the session and publish a higher revision.
-import { getToken } from "@/lib/client";
+import { getToken, onTokenChange } from "@/lib/client";
 import { asDict, asStr, backoffMs, backendOrigin, type Dict } from "@/lib/http";
+import { socketAuth, socketCloseKind } from "@/lib/socketClose";
 
 export type RaSocketEvent = { event: string; data: Dict; raw: Dict };
 
@@ -37,6 +38,12 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
   let opened = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ping: ReturnType<typeof setInterval> | undefined;
+  // Backend hardening 2026-12-02 §1: 1008 = the token expired or the session
+  // was revoked → one refresh and one reconnect; a token the server refused
+  // is never reused. A refreshed token reopens the socket with it.
+  let openedWith = "";
+  let refusedToken = "";
+  const auth = socketAuth();
 
   const schedule = () => {
     if (closed || timer) return;
@@ -51,6 +58,7 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
     if (closed || typeof window === "undefined") return;
     const token = getToken();
     if (!token) return schedule();
+    if (token === refusedToken) return;
     let s: WebSocket;
     try {
       s = new WebSocket(`${backendOrigin("ws")}/ws/remote-assistance/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`);
@@ -58,6 +66,7 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
       return schedule();
     }
     ws = s;
+    openedWith = token;
     s.onopen = () => {
       if (ws !== s) return;
       retry = 0;
@@ -72,16 +81,44 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
       const e = parseRaFrame(String(m.data));
       if (e) on.event(e);
     };
-    s.onclose = () => {
+    s.onclose = (e) => {
       if (ws !== s) return;
       ws = null;
       clearInterval(ping);
+      // 1013 (a slow reader) reconnects as any drop; `reconnected` re-reads
+      // the session over REST.
+      if (socketCloseKind(e?.code) === "auth") {
+        refusedToken = token;
+        void auth.renew(token).then((fresh) => {
+          if (fresh && !closed && !ws) connect();
+        });
+        return;
+      }
       schedule();
     };
     s.onerror = () => {
       /* onclose reconnects */
     };
   };
+
+  const offToken = onTokenChange((token) => {
+    if (closed || !token || token === openedWith) return;
+    const old = ws;
+    ws = null;
+    if (old) {
+      old.onclose = null;
+      try {
+        old.close();
+      } catch {
+        /* already closing */
+      }
+    }
+    clearInterval(ping);
+    clearTimeout(timer);
+    timer = undefined;
+    retry = 0;
+    connect();
+  });
 
   connect();
 
@@ -98,6 +135,7 @@ export function openRaSocket(sessionId: string, on: { event: (e: RaSocketEvent) 
     isOpen: () => Boolean(ws && ws.readyState === WebSocket.OPEN),
     close: () => {
       closed = true;
+      offToken();
       clearTimeout(timer);
       clearInterval(ping);
       const s = ws;

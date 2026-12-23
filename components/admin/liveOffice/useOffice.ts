@@ -78,13 +78,21 @@ export function useOffice(enabled = true) {
     };
   }, [load, enabled]);
 
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
   useEffect(() => {
     if (!enabled) return;
     let seq = 0;
-    return subscribeInternalEvents("studio:activity", (e) => {
-      const ev = studioEvent(e, ++seq);
-      if (ev) setLive((cur) => [...cur.slice(-200), ev]);
-    });
+    return subscribeInternalEvents(
+      "studio:activity",
+      (e) => {
+        const ev = studioEvent(e, ++seq);
+        if (ev) setLive((cur) => [...cur.slice(-200), ev]);
+      },
+      () => void loadRef.current(),
+    );
   }, [enabled]);
 
   const all = live.length ? [...rows, ...live] : rows;

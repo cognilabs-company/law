@@ -19,6 +19,8 @@ import {
   checkoutLinkUsable,
   clickErrorOf,
   holdPaymentOnScreen,
+  isPendingExpired,
+  isRefund,
   isTerminal,
   openCheckoutTab,
   renewClickCheckout,
@@ -63,7 +65,7 @@ export function ClickLogo({ className }: { className?: string }) {
 }
 
 type Tone = "wait" | "ok" | "bad" | "off";
-const TONE: Record<string, Tone> = { pending: "wait", prepared: "wait", confirming: "wait", late: "wait", paid: "ok", cancelled: "bad", failed: "bad", refunded: "off" };
+const TONE: Record<string, Tone> = { pending: "wait", prepared: "wait", confirming: "wait", late: "wait", paid: "ok", cancelled: "bad", failed: "bad", refunded: "off", partially_refunded: "off", expired: "bad" };
 // A second press this soon after opening Click is the same press (a double
 // click), not a wish for a second checkout.
 const REOPEN_GUARD_MS = 1500;
@@ -259,9 +261,14 @@ export function ClickPayPanel({
 
   const amount = watch.info?.amount || payment.amount;
   const currency = watch.info?.currency || payment.currency || "UZS";
+  // Unpaid for 48 hours, the backend cancelled it (cancel_reason
+  // "pending_expired", backend hardening 2026-12-02 §1): said so, with a new
+  // checkout offered instead of a plain "cancelled".
+  const expired = isPendingExpired({ status, cancelReason: watch.info?.cancelReason });
   // Opened and not answered yet: waiting for Click's confirmation, never
   // "paid" (§7).
-  const shown = watch.late && !settled ? "late" : opened && status === "pending" ? "confirming" : status;
+  const shown = watch.late && !settled ? "late" : opened && status === "pending" ? "confirming" : expired ? "expired" : status;
+  const refund = isRefund(status);
   const tone = TONE[shown] ?? "wait";
   const waiting = !settled;
   // The order itself closed (cancelled by the backend): nothing to pay, and
@@ -326,27 +333,27 @@ export function ClickPayPanel({
         </div>
       ) : closed ? (
         <div className="ckp__done">
-          <span className={`ckp__stamp ckp__stamp--${status === "refunded" ? "off" : "bad"}`} aria-hidden="true">
-            {status === "refunded" ? <IconRefresh /> : <IconClose />}
+          <span className={`ckp__stamp ckp__stamp--${refund ? "off" : "bad"}`} aria-hidden="true">
+            {refund ? <IconRefresh /> : <IconClose />}
           </span>
           <div className="ckp__done-t">
-            <b>{status === "refunded" ? t("refundedTitle") : t("orderClosedTitle")}</b>
-            <p>{watch.info?.message || (status === "refunded" ? t("refundedText") : t("orderClosedText"))}</p>
+            <b>{refund ? t(`${status}Title`) : t("orderClosedTitle")}</b>
+            <p>{watch.info?.message || (refund ? t(`${status}Text`) : t("orderClosedText"))}</p>
           </div>
         </div>
-      ) : status === "cancelled" || status === "failed" || status === "refunded" ? (
+      ) : status === "cancelled" || status === "failed" || refund ? (
         <div className="ckp__done">
-          <span className={`ckp__stamp ckp__stamp--${status === "refunded" ? "off" : "bad"}`} aria-hidden="true">
-            {status === "refunded" ? <IconRefresh /> : <IconClose />}
+          <span className={`ckp__stamp ckp__stamp--${refund ? "off" : "bad"}`} aria-hidden="true">
+            {refund ? <IconRefresh /> : expired ? <IconClock /> : <IconClose />}
           </span>
           <div className="ckp__done-t">
-            <b>{t(`${status}Title`)}</b>
-            <p>{t(`${status}Text`)}</p>
+            <b>{t(`${expired ? "expired" : status}Title`)}</b>
+            <p>{t(`${expired ? "expired" : status}Text`)}</p>
           </div>
-          {status === "refunded" || gone ? null : (
-            <button type="button" className="ckp__btn" onClick={() => void open(true)} disabled={!!busy || resting} data-ai-id={`${aiId}.retry`}>
+          {refund || gone ? null : (
+            <button type="button" className="ckp__btn" onClick={() => void open(true)} disabled={!!busy || resting} data-ai-id={`${aiId}.${expired ? "new-checkout" : "retry"}`}>
               <ClickMark mono className="ckp__btn-mark" />
-              {busy ? t("opening") : t("retry")}
+              {busy ? t("opening") : t(expired ? "newCheckout" : "retry")}
             </button>
           )}
         </div>

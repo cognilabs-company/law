@@ -70,9 +70,13 @@ export default function TaskDrawer({
   // (10-08 guide: WS /internal/ws/task:{task_id}) while it is open.
   useEffect(() => {
     if (!id) return;
-    return subscribeInternalEvents(`task:${id}`, (event) => {
-      if (event.event.startsWith("internal.task")) onChanged();
-    });
+    return subscribeInternalEvents(
+      `task:${id}`,
+      (event) => {
+        if (event.event.startsWith("internal.task")) onChanged();
+      },
+      onChanged,
+    );
   }, [id, onChanged]);
 
   if (!task) return null;

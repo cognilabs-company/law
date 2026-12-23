@@ -114,6 +114,9 @@ export function useOrderDetail(orderId: string, view: OrderView): OrderDetail {
   const negotiationLoaded = useRef(false);
   const negotiationId = useRef("");
   const onEventRef = useRef<(ev: Record<string, unknown> & { event: string }) => void>(() => {});
+  // Re-read the order after a realtime socket came back (events sent while it
+  // was down, or dropped for a slow reader with 1013, are gone).
+  const resyncRef = useRef<() => void>(() => {});
 
   const begin = useCallback((r: Res) => {
     ctrls.current[r]?.abort();
@@ -342,15 +345,17 @@ export function useOrderDetail(orderId: string, view: OrderView): OrderDetail {
       }
       for (const r of routeOf(sig)) schedule(r);
     };
-    const offResync = onUserSocketResync(() => {
+    resyncRef.current = () => {
       negotiationLoaded.current = false;
       schedule("order", 0);
       schedule("checklist", 0);
       schedule("opinion", 0);
-    });
+    };
+    const offResync = onUserSocketResync(() => resyncRef.current());
     return () => {
       alive.current = false;
       onEventRef.current = () => {};
+      resyncRef.current = () => {};
       offEvents();
       offResync();
       for (const r of Object.keys(tm) as Res[]) {
@@ -410,7 +415,11 @@ export function useOrderDetail(orderId: string, view: OrderView): OrderDetail {
 
   useEffect(() => {
     if (!liveChannel) return;
-    return subscribeOrderChannel(liveChannel, (ev) => onEventRef.current(ev));
+    return subscribeOrderChannel(
+      liveChannel,
+      (ev) => onEventRef.current(ev),
+      () => resyncRef.current(),
+    );
   }, [liveChannel]);
 
   return {

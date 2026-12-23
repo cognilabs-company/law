@@ -6,6 +6,7 @@ import { forgotPassword, resetPassword, OTP_TTL_MS } from "@/lib/services/backen
 import { ApiError, errDetail, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import { OTP_RESEND_SEC, fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useAuth } from "@/lib/auth";
 import { formatUzSubscriber, uzSubscriber, normUzPhone } from "@/lib/phone";
 import { OtpCountdown, OtpResendButton } from "@/components/auth/OtpStatus";
 import { IconLogo, IconLogoText, IconCheck } from "../icons";
@@ -13,11 +14,15 @@ import PasswordInput from "../PasswordInput";
 
 type Stage = "phone" | "code" | "done";
 
+const lastNine = (s: string | undefined) => (s ?? "").replace(/\D/g, "").slice(-9);
+const samePhone = (a: string | undefined, b: string | undefined) => lastNine(a).length === 9 && lastNine(a) === lastNine(b);
+
 export default function ResetPasswordForm() {
   const t = useTranslations("portal.login");
   const tc = useTranslations("common");
   const tOtp = useTranslations("register.otp");
   const router = useRouter();
+  const { session, logout } = useAuth();
 
   const [stage, setStage] = useState<Stage>("phone");
   const [phone, setPhone] = useState("");
@@ -98,6 +103,10 @@ export default function ResetPasswordForm() {
       // Sent even with an empty verification id (unknown phone) so both cases
       // take the same path and end in the same neutral error.
       await resetPassword(verificationId, code, password);
+      // A reset logs the account out everywhere (backend hardening 2026-12-02
+      // §3): a session of the same phone stored in this browser is dead too,
+      // so it is dropped here and the user signs in again with the new password.
+      if (session && samePhone(session.phone, normUzPhone(phone))) logout();
       setStage("done");
     } catch (e) {
       if (isRateLimited(e)) {

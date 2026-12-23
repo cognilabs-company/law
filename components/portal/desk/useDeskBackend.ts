@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, asDict, asStr, backendOrigin } from "@/lib/http";
-import { getToken } from "@/lib/client";
+import { getToken, onTokenChange } from "@/lib/client";
+import { socketAuth, socketCloseKind } from "@/lib/socketClose";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import {
   addItem,
@@ -130,15 +131,25 @@ export function useDeskBackend(role: string, activeApp: () => { appId: string; e
     let ping: ReturnType<typeof setInterval> | undefined;
     let opened = false;
     let stop = false;
+    // Backend hardening 2026-12-02 §1: 1008 = the token expired or the
+    // session was revoked → one refresh, one reconnect; a refused token is
+    // never reused and every refreshed token reopens the socket. 1013 (a
+    // slow reader) reconnects as any drop and onopen re-reads the feeds.
+    let usedToken = "";
+    let refusedToken = "";
+    const sockAuth = socketAuth();
     const open = () => {
       const token = getToken();
-      if (stop || !token) return;
+      if (stop || !token || token === refusedToken) return;
       const path = boot.wsPath.startsWith("/") ? boot.wsPath : `/${boot.wsPath}`;
+      let sock: WebSocket;
       try {
-        ws = new WebSocket(`${backendOrigin("ws")}${path.replace("{access_token}", encodeURIComponent(token))}`);
+        sock = new WebSocket(`${backendOrigin("ws")}${path.replace("{access_token}", encodeURIComponent(token))}`);
       } catch {
         return schedule();
       }
+      ws = sock;
+      usedToken = token;
       ws.onopen = () => {
         if (opened) {
           refreshFeeds();
@@ -160,8 +171,17 @@ export function useDeskBackend(role: string, activeApp: () => { appId: string; e
         if (name === "desktop.preferences.updated") setPrefs(normPrefs(asDict(data.preferences ?? data)));
         else if (name === "desktop.pinned.updated" || name === "desktop.recent.updated") refreshItems();
       };
-      ws.onclose = () => {
+      ws.onclose = (e) => {
+        if (ws !== sock) return;
         if (ping) clearInterval(ping);
+        if (stop) return;
+        if (socketCloseKind(e?.code) === "auth") {
+          refusedToken = token;
+          void sockAuth.renew(token).then((fresh) => {
+            if (fresh && !stop && ws === sock) open();
+          });
+          return;
+        }
         schedule();
       };
     };
@@ -169,9 +189,23 @@ export function useDeskBackend(role: string, activeApp: () => { appId: string; e
       if (stop) return;
       timer = setTimeout(open, Math.min(30_000, 1000 * 2 ** retry++));
     };
+    const offToken = onTokenChange((tok) => {
+      if (stop || !tok || tok === usedToken) return;
+      const old = ws;
+      ws = null;
+      if (old) {
+        old.onclose = null;
+        old.close();
+      }
+      if (ping) clearInterval(ping);
+      if (timer) clearTimeout(timer);
+      retry = 0;
+      open();
+    });
     open();
     return () => {
       stop = true;
+      offToken();
       if (timer) clearTimeout(timer);
       if (ping) clearInterval(ping);
       ws?.close();
