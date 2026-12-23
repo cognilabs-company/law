@@ -6,7 +6,7 @@ import { http } from "@/lib/http";
 import type { BackendOrder } from "@/lib/services/backend";
 import { IconAlert, IconCalendar, IconCircleCheck, IconCircleX, IconClock, IconClose, IconRefresh, IconSliders } from "@/components/icons";
 import { errKey, errText, useHold, write, type Decision } from "./model";
-import { Lines } from "./bits";
+import { CaseName, Lines } from "./bits";
 import { orderLabel } from "./Inbox";
 import { PLANNER, outcomeOf, pingDesk, plannerChange, tkWhen, useDeskRefresh, type Outcome, type PlannerChange } from "./plan";
 
@@ -17,7 +17,7 @@ const SETTLE = 6;
 // permission or a one-off report, previewed from the server's own payload.
 // A decision leaves only from the two buttons, once, with the current hash;
 // the outcome is then read back, and only "executed" is called applied.
-export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, onOther }: {
+export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, onOther, onRead }: {
   id: string;
   orders?: BackendOrder[];
   // Where the keyboard returns once the card is settled or closed.
@@ -26,6 +26,8 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
   onClose?: () => void;
   onDone?: (outcome: Outcome) => void;
   onOther?: () => void;
+  // The card has its content for the first time.
+  onRead?: (card: HTMLElement) => void;
 }) {
   const t = useTranslations("thAgent.change");
   const te = useTranslations("thAgent.err");
@@ -81,6 +83,11 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
     arrive.current = false;
     card.current?.focus();
   }, []);
+
+  const first = !!d || !!failure;
+  useEffect(() => {
+    if (first && card.current) onRead?.(card.current);
+  }, [first, onRead]);
 
   const expires = d?.expires_at ? Date.parse(d.expires_at) : NaN;
   useEffect(() => {
@@ -159,7 +166,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
     const change = plannerChange(d);
     inner = (
       <>
-        <Preview change={change} summary={d.summary} orders={orders} />
+        <Preview change={change} settled={outcome !== "pending"} summary={d.summary} orders={orders} />
         {outcome === "pending" ? (
           <>
             {late ? <p className="tha-warn" role="alert">{t("late")}</p> : <p className="tha-mute">{t(change.type === "event" ? "noteEvent" : "note", { at: d.expires_at ? tkWhen(d.expires_at, locale) : "—" })}</p>}
@@ -198,7 +205,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
 }
 
 // The change itself, in words: what, when, for which case, what it touches.
-function Preview({ change, summary, orders }: { change: PlannerChange; summary: string; orders?: BackendOrder[] }) {
+function Preview({ change, settled, summary, orders }: { change: PlannerChange; settled: boolean; summary: string; orders?: BackendOrder[] }) {
   const t = useTranslations("thAgent.change");
   const ts = useTranslations("thAgent.settings");
   const tc = useTranslations("thAgent.schedule");
@@ -212,9 +219,9 @@ function Preview({ change, summary, orders }: { change: PlannerChange; summary: 
         <dl className="tha-change__dl">
           <div><dt>{t("start")}</dt><dd>{tkWhen(change.start, locale)}</dd></div>
           <div><dt>{t("duration")}</dt><dd>{change.minutes ? t("minutes", { n: change.minutes }) : t("notGiven")}</dd></div>
-          <div><dt>{t("case")}</dt><dd>{order ? orderLabel(order, ta("orders.untitled")) : change.order ? t("caseUnknown") : t("noCase")}</dd></div>
+          <div><dt>{t("case")}</dt><dd>{order ? <CaseName text={orderLabel(order, ta("orders.untitled"))} /> : change.order ? t("caseUnknown") : t("noCase")}</dd></div>
         </dl>
-        {change.conflict ? (
+        {settled ? null : change.conflict ? (
           <p className="tha-warn" role="alert">
             {change.clashes.length ? t("conflictWith", { list: change.clashes.join(", ") }) : t("conflict")}
             {change.suggestion ? ` ${t("suggest", { at: tkWhen(change.suggestion, locale) })}` : ""}

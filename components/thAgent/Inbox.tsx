@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import type { BackendOrder } from "@/lib/services/backend";
 import { IconAlert, IconArrowRight, IconClose, IconHourglass, IconInbox, IconPhone, IconRefresh, IconUser } from "@/components/icons";
+import { CaseName } from "./bits";
 import { errKey, root, type ErrKey } from "./model";
 import { ALERT_EVENT, callLive, callRinging, isInterviewState, needsMe, rankInbox, type InboxItem } from "./interview";
 
@@ -63,6 +64,8 @@ export function InboxDrawer({ inbox, orders, onOpen }: { inbox: ReturnType<typeo
   useEffect(() => {
     if (!open) return;
     sheet.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -83,7 +86,10 @@ export function InboxDrawer({ inbox, orders, onOpen }: { inbox: ReturnType<typeo
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = before;
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open, close]);
 
   function pick(i: InboxItem) {
@@ -127,7 +133,6 @@ export function InboxDrawer({ inbox, orders, onOpen }: { inbox: ReturnType<typeo
               <button type="button" className="tha-ico" onClick={close} aria-label={t("close")} title={t("close")} data-autofocus><IconClose /></button>
             </div>
             {inbox.error ? <p className="tha-warn" role="alert">{t("failed")}</p> : null}
-            {missing ? <p className="tha-warn" role="alert">{t("notYours")}</p> : null}
             {!inbox.items && !inbox.error ? <p className="tha-mute" role="status">{t("loading")}</p> : null}
             {inbox.items && !items.length ? <p className="tha-mute tha-sheet__empty">{t("empty")}</p> : null}
             <ul className="tha-inbox">
@@ -142,7 +147,7 @@ export function InboxDrawer({ inbox, orders, onOpen }: { inbox: ReturnType<typeo
                         {i.state === "review" || i.state === "requested" ? <IconAlert /> : ringing ? <IconPhone /> : i.state === "human" ? <IconUser /> : <IconHourglass />}
                       </span>
                       <span className="tha-inbox__t">
-                        <b>{orderLabel(o, t("order"))}</b>
+                        <b><CaseName text={orderLabel(o, t(orders ? "orderUnknown" : "order"))} /></b>
                         <small>
                           {state}
                           {i.kind && ti.has(`kind.${i.kind}`) ? ` · ${ti(`kind.${i.kind}`)}` : ""}
@@ -151,6 +156,7 @@ export function InboxDrawer({ inbox, orders, onOpen }: { inbox: ReturnType<typeo
                       </span>
                       <IconArrowRight aria-hidden="true" />
                     </button>
+                    {missing === i.order_id ? <p className="tha-warn tha-inbox__no" role="alert">{t(orders ? "notYours" : "ordersWait")}</p> : null}
                   </li>
                 );
               })}

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { notify } from "@/lib/toast";
-import { fmtDateTime } from "@/lib/date";
 import CheckBox from "@/components/CheckBox";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
@@ -11,7 +10,7 @@ import { EmptyState } from "@/components/portal/DataState";
 import { IconBell, IconCheck, IconClipboardList, IconPlus } from "@/components/icons";
 import { dueIso, errKey, useData, write, type AgentTask } from "./model";
 import { Head, Wait, useAim, type Aim } from "./bits";
-import { pingDesk } from "./plan";
+import { pingDesk, tkToday, tkWhen } from "./plan";
 
 // The agent's tasks (scoped to the selected order when there is one) and,
 // in the general view, the reminders still scheduled.
@@ -91,7 +90,7 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
           <div className="tha-times">
             <div className="tha-field">
               <span>{t("date")}</span>
-              <DatePicker value={date} onChange={(v) => (setDate(v), touch())} placeholder={t("datePh")} ariaLabel={t("date")} />
+              <DatePicker value={date} min={tkToday()} onChange={(v) => (setDate(v), touch())} placeholder={t("datePh")} ariaLabel={t("date")} />
             </div>
             <div className="tha-field">
               <span>{t("time")}</span>
@@ -124,7 +123,7 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
                 <li key={x.id} data-aim={`task:${x.id}`} tabIndex={-1} className={`tha-item${open ? "" : " is-done"}`}>
                   <div className="tha-item__t">
                     <b>{x.title}</b>
-                    <small>{x.due_at ? t("due", { at: fmtDateTime(x.due_at, locale) }) : t("noDue")}</small>
+                    <small>{x.due_at ? t("due", { at: tkWhen(x.due_at, locale) }) : t("noDue")}</small>
                   </div>
                   {open ? (
                     <button type="button" className="btn btn--line btn--sm" disabled={busy === x.id} onClick={() => void done(x.id)}>
@@ -153,7 +152,7 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
                 <li key={r.id} className="tha-item">
                   <div className="tha-item__t">
                     <b>{r.title}</b>
-                    {r.remind_at ? <small>{fmtDateTime(r.remind_at, locale)}</small> : null}
+                    {r.remind_at ? <small>{tkWhen(r.remind_at, locale)}</small> : null}
                   </div>
                   <button type="button" className="btn btn--line btn--sm" disabled={busy === r.id} onClick={() => void cancel(r.id)}>{t("cancelReminder")}</button>
                 </li>

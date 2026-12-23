@@ -214,3 +214,117 @@ test("admin: without analytics rights nothing is requested", async ({ page }) =>
   await expect(page.getByText("Hisobot sizga ochiq emas")).toBeVisible({ timeout: 30000 });
   expect(mock.count("GET", /\/agent\/assistant\/usage/)).toBe(0);
 });
+
+test("professional: a package shows every document before it is approved, and no server code", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro(), "/uz/portal/advocate/agent");
+  await page.getByRole("tab", { name: "Tasdiqlar" }).click();
+  await page.locator(".tha-appr__open").nth(1).click();
+  const review = page.locator(".tha-review");
+  await expect(review).toContainText("Ishonchnoma");
+  await expect(review).toContainText("Hujjatlar to'plami");
+  await expect(review).not.toContainText(/\border\b|package/i);
+  await pickOrder(page, "MP-10427");
+  await page.getByRole("tab", { name: "Ish kartasi" }).click();
+  await expect(page.locator(".tha-brief__s--tasks")).toContainText("Ochiq");
+  await expect(page.locator(".tha-brief__s--tasks")).not.toContainText("open");
+});
+
+test("professional: a notice opens its case while the page is already open; a case of someone else's never", async ({ page }) => {
+  const mock = await open(page, ADVOCATE_S, pro(), "/uz/portal/advocate/agent");
+  await expect(page.locator(".tha-bar")).toBeVisible({ timeout: 30000 });
+  await expect.poll(() => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).length).toBeGreaterThan(0);
+  const say = (order_id: string) => mock.push({ event: "agent.interview_alert", order_id, approval_kind: "contact", revision: 1 });
+  await say(AGENT_ORDER);
+  await page.locator(".ntf").getByRole("link", { name: "Ishni ochish" }).click();
+  await expect(page.getByRole("tab", { name: "Ish kartasi" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".tha-bar__scope")).toContainText("Mehnat nizosi");
+  await expect.poll(() => new URL(page.url()).search).toBe("");
+  // The same notice works again.
+  await page.getByRole("tab", { name: "Vazifalar" }).click();
+  await say(AGENT_ORDER);
+  await page.locator(".ntf").getByRole("link", { name: "Ishni ochish" }).click();
+  await expect(page.getByRole("tab", { name: "Ish kartasi" })).toHaveAttribute("aria-selected", "true");
+  await page.goto("/uz/portal/advocate/agent?order=nope&tab=case");
+  await expect(page.locator(".tha-bar")).toContainText("Bildirishnomadagi ish sizning ro'yxatingizda yo'q");
+  await expect(page.locator(".tha-bar__scope")).toHaveCount(0);
+});
+
+test("professional: an agent call is announced on other pages and answered only in the chat", async ({ page }) => {
+  let ringing = false;
+  const mock = await open(page, ADVOCATE_S, pro({ "/agent/outreach/calls": () => ({ items: ringing ? [{ id: "c-1", state: "ringing", ring_expires_at: new Date(Date.now() + 60_000).toISOString() }] : [] }) }), "/uz/portal/advocate");
+  await expect.poll(() => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).length, { timeout: 30000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  ringing = true;
+  await mock.push({ event: "agent.call.incoming" });
+  await page.locator(".ntf").getByRole("link", { name: "Qo'ng'iroqni ochish" }).click();
+  await expect(page.locator(".tha-ring")).toContainText("TH AI Agent qo'ng'iroq qilmoqda", { timeout: 30000 });
+  // On the open chat the ring itself is the notice.
+  await mock.push({ event: "agent.call.incoming" });
+  await page.waitForTimeout(800);
+  await expect(page.locator(".ntf").getByText("TH AI Agent sizga qo'ng'iroq qilmoqda")).toHaveCount(0);
+  expect(mock.count("POST", /calls/)).toBe(0);
+});
+
+test("professional: a failed case list is said, retried and never called someone else's case", async ({ page }) => {
+  let down = true;
+  await open(page, ADVOCATE_S, pro({ "/orders": () => (down ? { status: 500, json: { detail: "x" } } : agentRoutes()["/orders"]) }), "/uz/portal/advocate/agent");
+  const bar = page.locator(".tha-bar");
+  await expect(bar).toContainText("Ishlar ro'yxatini yuklab bo'lmadi", { timeout: 30000 });
+  await expect(bar.locator(".dsel__btn")).toContainText("Umumiy");
+  down = false;
+  await bar.getByRole("button", { name: "Qayta urinish" }).click();
+  await expect(bar).not.toContainText("yuklab bo'lmadi");
+  await pickOrder(page, "MP-10427");
+});
+
+test("professional: a half-set report is explained and not saved", async ({ page }) => {
+  const mock = await open(page, ADVOCATE_S, pro(), "/uz/portal/advocate/agent");
+  await page.getByRole("tab", { name: "Hisobot va vaqt" }).click();
+  const evening = page.locator(".tha-slot").nth(1);
+  await evening.getByText("Hisobot olish").click();
+  await evening.getByText("Kabinet", { exact: true }).click();
+  await expect(evening).toContainText("Kamida bitta kanal tanlang");
+  const save = page.getByRole("button", { name: "Jadvalni saqlash" });
+  await expect(save).toBeDisabled();
+  await evening.getByText("Push", { exact: true }).click();
+  await expect(save).toBeEnabled();
+  expect(mock.count("PUT", /outreach/)).toBe(0);
+});
+
+test("client: a failed send or read keeps the question and the typed answer on screen", async ({ page }) => {
+  let fail = true;
+  let reads = 0;
+  const mock = await open(page, CLIENT_M, {
+    ...mocksFor("client"),
+    "/orders": { orders: CLIENT_ORDERS },
+    "/agent/assistant/intake/o-1": () => (reads++, agentIntake("o-1")),
+    "POST /agent/assistant/intake/o-1": () => (fail ? { status: 502, json: { detail: "x" } } : agentIntake("o-1", { revision: 3, state: "processing", question: "" })),
+  }, "/uz/portal/client/cases");
+  const panel = page.locator(".thai-intake");
+  await panel.getByRole("textbox").fill("Yozma, 5-dekabrda.");
+  const before = reads;
+  await panel.getByRole("button", { name: "Javobni yuborish" }).click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(panel.getByRole("textbox")).toHaveValue("Yozma, 5-dekabrda.");
+  // The state was read before the button came back; nothing went twice.
+  await expect(panel.getByRole("button", { name: "Javobni yuborish" })).toBeEnabled();
+  expect(reads).toBeGreaterThan(before);
+  expect(mock.count("POST", /intake\/o-1$/)).toBe(1);
+  fail = false;
+  await panel.getByRole("button", { name: "Javobni yuborish" }).click();
+  await expect(panel).toContainText("Keyingi savol tayyorlanmoqda");
+});
+
+test("professional: on the cabinet desktop a notice opens the agent's window, styled and at its case", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem("lexgo_desk_mode", "desktop"); localStorage.setItem("lexgo_desk_os", "win"); });
+  const mock = await open(page, ADVOCATE_S, pro(), "/uz/portal/advocate");
+  await expect.poll(() => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).length, { timeout: 60000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  await mock.push({ event: "agent.interview_alert", order_id: AGENT_ORDER, approval_kind: "contact", revision: 1 });
+  await page.locator(".ntf").getByRole("button", { name: "Ishni ochish" }).click();
+  const win = page.frameLocator('iframe[title="TH AI Agent"]');
+  await expect(win.locator(".tha-bar__scope")).toContainText("Mehnat nizosi", { timeout: 60000 });
+  await expect(win.getByRole("tab", { name: "Ish kartasi" })).toHaveAttribute("aria-selected", "true");
+  // The window gives the cards a surface of their own.
+  expect(await win.locator(".tha-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+});

@@ -127,7 +127,7 @@ function Body({ enabled }: { enabled: boolean }) {
         <Section id="daily" title={t("dailyTitle")} lead={t("dailyLead")}>
           {r.daily?.length ? (
             <div className="ceo-tablewrap">
-              <table className="ceo-table">
+              <table className="ceo-table thu-table">
                 <caption className="sr-only">{t("dailyTitle")}</caption>
                 <thead>
                   <tr>
@@ -165,7 +165,7 @@ function Body({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <div className="ceo ex-ceo">
+    <div className="ceo ex-ceo thu">
       <CeoTabs current="agent" />
       <article className="ceo-sheet is-ready" aria-busy={!r && !q.error}>
         <header className="ceo-head ex-head">

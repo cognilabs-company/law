@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
-import { fmtDateTime } from "@/lib/date";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
@@ -27,16 +26,19 @@ import {
 } from "./interview";
 import { callErr, enterCall, hangUp, useLive } from "./liveCall";
 import { Lines } from "./bits";
-import { pingDesk, strategySteps } from "./plan";
+import { addDays, pingDesk, strategySteps, tkToday, tkWhen } from "./plan";
 import "./intake.css";
 
 const enc = encodeURIComponent;
 
 type Load = { data?: Interview; error?: ErrKey };
+const RETRY_DAYS = 7;
 
 // The professional's read of one order's interview: the review-only fields
 // (draft, kind, summary, room). Re-read after an alert for this order, on
-// focus, and after every action. Never cached across orders or accounts.
+// focus, and after every action. A passing failure keeps the last answer (and
+// a half-edited draft) on screen beside the error; losing access removes it.
+// Never cached across orders or accounts.
 export function useInterview(order: string) {
   const [load, setLoad] = useState<Load>({});
   const [count, tick] = useState(0);
@@ -45,7 +47,12 @@ export function useInterview(order: string) {
     const ctrl = new AbortController();
     http<Interview>(`${root}/intake/${enc(order)}`, { signal: ctrl.signal })
       .then((data) => !ctrl.signal.aborted && setLoad({ data }))
-      .catch((e) => !ctrl.signal.aborted && setLoad({ error: errKey(e) }));
+      .catch((e) => {
+        if (ctrl.signal.aborted) return;
+        const error = errKey(e);
+        const gone = error === "auth" || error === "denied" || error === "missing";
+        setLoad((old) => ({ error, data: gone || old.data?.order_id !== order ? undefined : old.data }));
+      });
     return () => ctrl.abort();
   }, [order, count]);
   useEffect(() => {
@@ -84,6 +91,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrKey | "">("");
   const [locked, setLocked] = useState(false);
+  const [refused, setRefused] = useState<readonly ProAction[]>([]);
   const [timed, setTimed] = useState(false);
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
@@ -102,8 +110,10 @@ export function ProInterview({ order, label, status }: { order: string; label: s
     } catch (e) {
       const k = errKey(e);
       setError(k);
-      // 403/404 take the actions away; 409 and unknown outcomes re-read.
-      if (k === "denied" || k === "missing") setLocked(true);
+      // A 403 takes away the action it refused, a 404 all of them; 409 and
+      // unknown outcomes re-read.
+      if (k === "denied") setRefused((old) => [...old, action]);
+      if (k === "missing") setLocked(true);
       if (k !== "auth" && k !== "invalid") q.reload();
       return false;
     } finally {
@@ -144,7 +154,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
       retry = r.iso;
     }
     setAtError(false);
-    const ok = await confirmDialog({ title: t("callTitle"), text: retry ? t("callTextAt", { at: fmtDateTime(retry, locale) }) : t("callText"), confirmLabel: t("a.call"), cancelLabel: t("cancel"), tone: "primary" });
+    const ok = await confirmDialog({ title: t("callTitle"), text: retry ? t("callTextAt", { at: tkWhen(retry, locale) }) : t("callText"), confirmLabel: t("a.call"), cancelLabel: t("cancel"), tone: "primary" });
     if (ok && (await act("call", retry ? { retry_at: retry } : {}))) {
       setTimed(false);
       setDay("");
@@ -175,14 +185,14 @@ export function ProInterview({ order, label, status }: { order: string; label: s
     return (
       <section className="thai-intake" aria-label={t("title")}>
         <b className="thai-intake__t"><IconSparkle aria-hidden="true" />{t("title")}</b>
-        <p role="alert">{te(q.error)}</p>
+        <p role="alert">{te(q.error === "generic" ? "load" : q.error)}</p>
         <div className="thai-intake__acts"><button type="button" className="btn btn--line btn--sm" onClick={q.reload}><IconRefresh aria-hidden="true" />{t("refresh")}</button></div>
       </section>
     );
   }
   const iv = q.data;
   const known = isInterviewState(iv.state);
-  const actions = locked ? [] : proActions(iv);
+  const actions = locked ? [] : proActions(iv).filter((a) => !refused.includes(a));
   const inRoom = live.order === order && live.callId === iv.app_call?.id && (live.phase === "connected" || live.phase === "connecting");
   const roomActs = locked ? [] : proCallActions(iv.app_call, inRoom);
   const c = iv.app_call;
@@ -204,7 +214,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
         <p className="thai-intake__call" role="status">
           <IconPhone aria-hidden="true" />
           {t.has(`call.${c.state}`) ? t(`call.${c.state}`) : t("call.other")}
-          {retryPending(c) ? ` · ${t("retryAt", { at: fmtDateTime(new Date(toMs(c.retry_at)).toISOString(), locale) })}` : ""}
+          {retryPending(c) ? ` · ${t("retryAt", { at: tkWhen(new Date(toMs(c.retry_at)).toISOString(), locale) })}` : ""}
           {c.joined ? ` · ${t("youJoined")}` : ""}
         </p>
       ) : null}
@@ -262,8 +272,8 @@ export function ProInterview({ order, label, status }: { order: string; label: s
         <fieldset className="thai-pro__at">
           <legend>{t("retryLabel")}</legend>
           <div className="tha-times">
-            <DatePicker value={day} onChange={setDay} placeholder={t("datePh")} ariaLabel={t("date")} disabled={busy} />
-            <TimePicker value={time} onChange={setTime} placeholder="09:00" ariaLabel={t("time")} disabled={busy || !day} />
+            <DatePicker value={day} onChange={(v) => (setDay(v), setAtError(false))} min={tkToday()} max={addDays(tkToday(), RETRY_DAYS)} placeholder={t("datePh")} ariaLabel={t("date")} disabled={busy} />
+            <TimePicker value={time} onChange={(v) => (setTime(v), setAtError(false))} placeholder="09:00" ariaLabel={t("time")} disabled={busy || !day} />
           </div>
           {atError ? <small className="tha-danger" role="alert">{t("retryRange")}</small> : <small className="tha-mute">{t("retryHint")}</small>}
         </fieldset>
@@ -279,7 +289,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
               <IconPhone aria-hidden="true" />
               {timed ? t("a.callAt") : t("a.call")}
             </button>
-            <button type="button" className="btn btn--line btn--sm" aria-pressed={timed} disabled={busy} onClick={() => setTimed((v) => !v)}>
+            <button type="button" className="btn btn--line btn--sm" aria-pressed={timed} disabled={busy} onClick={() => (setTimed((v) => !v), setAtError(false))}>
               <IconClock aria-hidden="true" />
               {timed ? t("now") : t("pickTime")}
             </button>
@@ -293,7 +303,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
         {has("takeover") && iv.state !== "review" ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void confirmThen("takeover", "takeover")}><IconUser aria-hidden="true" />{t("a.takeover")}</button> : null}
         <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={q.reload}><IconRefresh aria-hidden="true" />{t("refresh")}</button>
       </div>
-      {error ? <p className="tha-warn" role="alert">{te(error)}</p> : null}
+      {error ? <p className="tha-warn" role="alert">{te(error)}</p> : q.error ? <p className="tha-warn" role="alert">{t("old")}</p> : null}
       {live.error === "mic" && live.order === order ? <p className="tha-warn" role="alert">{t("micDenied")}</p> : null}
     </section>
   );
@@ -316,6 +326,15 @@ export function ReviewBox({ iv, busy, act }: { iv: Interview; busy: boolean; act
   const [text, setText] = useState(iv.draft ?? "");
   const original = originalQuestion(iv);
   const draft = iv.draft ?? "";
+  // A newer draft replaces the shown one; text already being edited stays and
+  // says that the draft behind it has moved on.
+  const [base, setBase] = useState(draft);
+  const [moved, setMoved] = useState(false);
+  if (base !== draft) {
+    setBase(draft);
+    if (editing && text.trim() !== base.trim()) setMoved(true);
+    else setText(draft);
+  }
   const changed = editing && text.trim() !== draft.trim();
 
   async function delegate() {
@@ -353,15 +372,21 @@ export function ReviewBox({ iv, busy, act }: { iv: Interview; busy: boolean; act
           )}
         </div>
       </div>
+      {moved ? (
+        <figure className="thai-rev__c thai-rev__c--plain">
+          <figcaption role="alert">{t("draftMoved")}</figcaption>
+          <p>{draft || t("noDraft")}</p>
+        </figure>
+      ) : null}
       <p className="thai-rev__exact"><IconEdit aria-hidden="true" />{editing ? t("exactEdit") : t("exactDraft")}</p>
       <div className="thai-intake__acts">
         {editing ? (
           <>
-            <button type="button" className="btn btn--pri btn--sm" disabled={busy || !text.trim()} onClick={async () => (await act("edit_send", { text: text.trim() })) && setEditing(false)}>
+            <button type="button" className="btn btn--pri btn--sm" disabled={busy || !text.trim()} onClick={async () => { if (await act("edit_send", { text: text.trim() })) { setEditing(false); setMoved(false); } }}>
               <IconCircleCheck aria-hidden="true" />
               {t("a.edit_send")}
             </button>
-            <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => { setEditing(false); setText(draft); }}>{t("cancel")}</button>
+            <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => { setEditing(false); setText(draft); setMoved(false); }}>{t("cancel")}</button>
           </>
         ) : (
           <>

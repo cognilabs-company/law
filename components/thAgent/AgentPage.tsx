@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { listOrders, type BackendOrder } from "@/lib/services/backend";
@@ -8,7 +9,7 @@ import Select from "@/components/Select";
 import Tabs, { tabDomId } from "@/components/ui/Tabs";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/portal/DataState";
-import { IconBriefcase, IconCheck, IconLock, IconSparkle } from "@/components/icons";
+import { IconBriefcase, IconCheck, IconLayers, IconLock, IconRefresh, IconSparkle } from "@/components/icons";
 import { root, type Profile } from "./model";
 import { Wait, type Aim } from "./bits";
 import { Planner } from "./Planner";
@@ -32,13 +33,15 @@ import "./thAgent.css";
 // so their drafts and a live microphone are never lost by moving around.
 const TABS = ["chat", "case", "memory", "approvals", "schedule", "settings", "tasks"] as const;
 type Tab = (typeof TABS)[number];
+// These cover every case, whichever one is picked above.
+const WIDE: readonly Tab[] = ["approvals", "schedule", "settings"];
 
 const UNSAVED = ".tha-work [data-unsaved='true']";
 
 export default function AgentPage() {
   const { ready, session } = useAuth();
   const t = useTranslations("thAgent");
-  if (!ready) return <Wait reload={() => undefined} />;
+  if (!ready) return <div className="tha"><Wait reload={() => undefined} /></div>;
   if (!session?.token || !["advocate", "lawyer"].includes(session.role)) {
     return <EmptyState icon={<IconLock />} title={t("gate.roleTitle")} text={t("gate.roleText")} />;
   }
@@ -55,28 +58,54 @@ function Workspace({ token, role }: { token: string; role: string }) {
   const [chats, setChats] = useState<string[]>([]);
   const [aim, setAim] = useState<Aim>();
   const work = useRef<HTMLDivElement>(null);
+  const params = useSearchParams();
+  const link = params.toString();
+  const [note, setNote] = useState("");
   const inbox = useInbox();
   if (tab === "chat" && !chats.includes(order)) setChats([...chats, order]);
 
+  const [ordersTry, retryOrders] = useState(0);
   useEffect(() => {
     let alive = true;
     listOrders()
       .then((rows) => {
         if (!alive) return;
         setOrders(rows);
-        // A notification opens ?order=…&tab=…: the order is selected only
-        // when it is among this professional's own orders. Never a decision.
-        const sp = new URLSearchParams(window.location.search);
-        const want = sp.get("order") || "";
-        const wantTab = sp.get("tab") || "";
-        if (want && rows.some((o) => o.id === want)) setOrder(want);
-        if ((TABS as readonly string[]).includes(wantTab)) setTab(wantTab as Tab);
+        setOrdersFailed(false);
       })
       .catch(() => alive && setOrdersFailed(true));
     return () => {
       alive = false;
     };
+  }, [ordersTry]);
+  const loadOrders = useCallback(() => {
+    setOrdersFailed(false);
+    retryOrders((n) => n + 1);
   }, []);
+
+  // A notification opens ?order=…&tab=…, also while this page is already on
+  // screen. The order is selected only when it is among this professional's
+  // own orders, unsaved text is asked about first, and the address is cleaned
+  // so the same notice works again. Never a decision.
+  const loaded = !!orders;
+  useEffect(() => {
+    const sp = new URLSearchParams(link);
+    if (!loaded || (!sp.has("order") && !sp.has("tab"))) return;
+    const timer = setTimeout(() => {
+      window.history.replaceState(null, "", window.location.pathname);
+      void openLink(sp.get("order"), sp.get("tab") || "");
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per address
+  }, [link, loaded]);
+  async function openLink(want: string | null, wantTab: string) {
+    const known = !want || !!orders?.some((o) => o.id === want);
+    const next = (TABS as readonly string[]).includes(wantTab) ? (wantTab as Tab) : tab;
+    const id = want === null || !known ? order : want;
+    if (!(await go(id, next))) return;
+    if (known) work.current?.scrollIntoView({ block: "start" });
+    else setNote(t("orders.notYours"));
+  }
 
   async function openFromInbox(id: string, next: "case" | "approvals") {
     await go(id, next);
@@ -87,6 +116,7 @@ function Workspace({ token, role }: { token: string; role: string }) {
   async function go(id: string, next: Tab, to?: Omit<Aim, "n">): Promise<boolean> {
     if (id !== order || next !== tab) {
       if (!(await leave())) return false;
+      setNote("");
       setOrder(id);
       setTab(next);
     }
@@ -114,13 +144,13 @@ function Workspace({ token, role }: { token: string; role: string }) {
   // 403/404 on the profile: the pilot gate. Ordinary order features stay
   // where they are; only the agent is closed.
   if (q.status === 403 || q.status === 404) {
-    return <EmptyState icon={<IconLock />} title={t("gate.pilotTitle")} text={t("gate.pilotText")} />;
+    return <EmptyState icon={<IconLock />} title={t("gate.pilotTitle")} text={t("gate.pilotText")} action={{ label: t("gate.toOrders"), href: `/portal/${role}/marketplace-orders` }} />;
   }
-  if (!q.data) return <Wait {...q} />;
+  if (!q.data) return <div className="tha"><Wait {...q} /></div>;
   const p = q.data;
   const picked = orders?.find((o) => o.id === order);
   const options = [
-    { value: "", label: ordersFailed ? t("orders.failed") : t("orders.general") },
+    { value: "", label: t("orders.general") },
     ...(orders ?? []).map((o) => ({ value: o.id, label: `${o.serviceName || o.title || t("orders.untitled")} · ${o.workId || o.id.slice(0, 8)}` })),
   ];
 
@@ -160,6 +190,16 @@ function Workspace({ token, role }: { token: string; role: string }) {
             />
           </div>
         </div>
+        {ordersFailed ? (
+          <div className="tha-warn tha-row" role="alert">
+            <span className="tha-row__grow">{t("orders.failed")}</span>
+            <button type="button" className="btn btn--line btn--sm" onClick={loadOrders}>
+              <IconRefresh aria-hidden="true" />
+              {t("retry")}
+            </button>
+          </div>
+        ) : null}
+        {note ? <p className="tha-warn" role="alert">{note}</p> : null}
         <Tabs<Tab>
           items={TABS.map((k) => ({ key: k, label: t(`tabs.${k}`) }))}
           value={tab}
@@ -171,7 +211,12 @@ function Workspace({ token, role }: { token: string; role: string }) {
           controls="tha-work"
           className="tha-tabs"
         />
-        {picked ? (
+        {picked && WIDE.includes(tab) ? (
+          <p className="tha-bar__scope tha-bar__scope--all" role="status">
+            <IconLayers aria-hidden="true" />
+            {t("orders.scopeAll")}
+          </p>
+        ) : picked ? (
           <p className="tha-bar__scope" role="status">
             <IconCheck aria-hidden="true" />
             {t("orders.scope", { title: picked.serviceName || picked.title || picked.workId || picked.id.slice(0, 8) })}

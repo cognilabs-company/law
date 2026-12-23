@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { notify } from "@/lib/toast";
-import { fmtDateTime } from "@/lib/date";
 import type { BackendOrder } from "@/lib/services/backend";
 import CheckBox from "@/components/CheckBox";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
@@ -13,6 +12,7 @@ import { IconBriefcase, IconEdit, IconLayers, IconLightbulb, IconPlus, IconSpark
 import { errKey, errText, root, useData, useHold, write, type CaseCard, type Note } from "./model";
 import { Head, Wait, useAim, type Aim } from "./bits";
 import { orderLabel } from "./Inbox";
+import { tkWhen } from "./plan";
 
 const MAX = 800;
 const enc = encodeURIComponent;
@@ -69,7 +69,7 @@ function Item({ item, order, reload }: { item: Note; order: string; reload: () =
   const source = isStyle(item) ? (t.has(`source.${item.source}`) ? t(`source.${item.source}`) : t("source.style")) : t(`source.${item.source === "auto" ? "auto" : "manual"}`);
   return (
     <li className="tha-note" data-aim={`note:${item.id}`} tabIndex={-1}>
-      <small>{[source, fmtDateTime(item.updated_at, locale)].filter(Boolean).join(" · ")}</small>
+      <small>{[source, tkWhen(item.updated_at, locale)].filter(Boolean).join(" · ")}</small>
       <textarea data-unsaved={dirty} maxLength={MAX} rows={2} aria-label={t("noteLabel")} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} />
       {order ? (
         <CheckBox checked={share} disabled={busy} hint={share ? t("shareHintOn") : t("shareHint")} onChange={async (v) => (!v || wasShared || (await consent())) && setShare(v)}>
@@ -185,7 +185,7 @@ function Related({ order, orders, onSource }: { order: string; orders?: BackendO
             const from = n.order_id ? orders?.find((o) => o.id === n.order_id) : undefined;
             return (
               <li key={n.id} className="tha-note">
-                <small>{t("from", { order: from ? orderLabel(from, ta("orders.untitled")) : n.order_title || t("otherCase") })}{n.updated_at ? ` · ${fmtDateTime(n.updated_at, locale)}` : ""}</small>
+                <small>{t("from", { order: from ? orderLabel(from, ta("orders.untitled")) : n.order_title || t("otherCase") })}{n.updated_at ? ` · ${tkWhen(n.updated_at, locale)}` : ""}</small>
                 <p className="tha-note__t">{n.text}</p>
                 {from ? (
                   <div className="tha-row">

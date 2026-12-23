@@ -7,11 +7,20 @@ import Segmented from "@/components/ui/Segmented";
 import type { BackendOrder } from "@/lib/services/backend";
 import { IconAlert, IconArrowRight, IconBriefcase, IconCalendar, IconChevronDown, IconClipboardCheck, IconClipboardList, IconClock, IconGavel, IconHourglass, IconUser } from "@/components/icons";
 import { root } from "./model";
-import { Head, Wait, useAim, type Aim } from "./bits";
+import { CaseName, Head, Wait, useAim, type Aim } from "./bits";
 import { orderLabel } from "./Inbox";
 import { HORIZON, WATCH_KINDS, addDays, conflictCount, dayOffset, groupWatch, tk, tkToday, tkWhen, useDesk, watchTarget, type Agenda, type WatchItem, type WatchTarget } from "./plan";
 
 const MORE = 3;
+// Only whether the overview is folded is remembered, never what is in it.
+const FOLD = "lexgo_th_plan_fold";
+const folded = () => {
+  try {
+    return localStorage.getItem(FOLD) === "1";
+  } catch {
+    return false;
+  }
+};
 
 function KindIcon({ kind }: { kind: string }) {
   if (kind === "overlap") return <IconCalendar />;
@@ -31,7 +40,7 @@ export function Planner({ orders, onOpen }: { orders?: BackendOrder[]; onOpen: (
   const ta = useTranslations("thAgent");
   const locale = useLocale();
   const [offset, setOffset] = useState(0);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => !folded());
   const [all, setAll] = useState(false);
   const [aim, setAim] = useState<Aim>();
   const [note, setNote] = useState("");
@@ -44,6 +53,13 @@ export function Planner({ orders, onOpen }: { orders?: BackendOrder[]; onOpen: (
   const groups = groupWatch(items);
   const shown = new Set((all ? groups : cut(groups, MORE)).flatMap((g) => g.items));
   const mine = (id: string) => orders?.find((o) => o.id === id);
+
+  function fold() {
+    setOpen(!open);
+    try {
+      localStorage.setItem(FOLD, open ? "1" : "0");
+    } catch {}
+  }
 
   // A day picked by hand forgets the event an alert pointed at.
   function goDay(n: number) {
@@ -60,7 +76,7 @@ export function Planner({ orders, onOpen }: { orders?: BackendOrder[]; onOpen: (
     if (to.type === "task") return onOpen({ ...to, order: mine(to.order) ? to.order : "" });
     if (to.type !== "event") {
       // Only an order found among this professional's own is opened.
-      if (!mine(to.order)) return setNote(t("notYours"));
+      if (!mine(to.order)) return setNote(t(orders ? "notYours" : "ordersWait"));
       return onOpen(to);
     }
     const day = tk(to.at)?.day;
@@ -73,7 +89,8 @@ export function Planner({ orders, onOpen }: { orders?: BackendOrder[]; onOpen: (
   return (
     <section className="lx-card lxp-main tha-plan" aria-labelledby="tha-plan-h">
       <Head id="tha-plan-h" icon={<IconCalendar />} title={t("title")} lead={t("lead")}>
-        <button type="button" className="btn btn--line btn--sm tha-plan__fold" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className="btn btn--line btn--sm tha-plan__fold" aria-expanded={open} aria-controls={bodyId} onClick={fold}>
+          {!open && items.length ? <span className="tha-badge" aria-label={t("queueN", { n: items.length })}>{items.length}</span> : null}
           {open ? t("hide") : t("show")}
           <IconChevronDown aria-hidden="true" />
         </button>
@@ -101,7 +118,7 @@ export function Planner({ orders, onOpen }: { orders?: BackendOrder[]; onOpen: (
                     <ul>
                       {rows.map((i) => (
                         <li key={i.kind + ":" + i.id}>
-                          <Alert item={i} order={mine(i.order_id || (watchTarget(i)?.order ?? ""))} onPick={() => pick(i)} />
+                          <Alert item={i} order={mine(i.order_id || (watchTarget(i)?.order ?? ""))} untitled={ta("orders.untitled")} onPick={() => pick(i)} />
                         </li>
                       ))}
                     </ul>
@@ -150,7 +167,7 @@ function cut(groups: ReturnType<typeof groupWatch>, n: number) {
   });
 }
 
-function Alert({ item, order, onPick }: { item: WatchItem; order?: BackendOrder; onPick: () => void }) {
+function Alert({ item, order, untitled, onPick }: { item: WatchItem; order?: BackendOrder; untitled: string; onPick: () => void }) {
   const t = useTranslations("thAgent.planner");
   const locale = useLocale();
   const known = (WATCH_KINDS as readonly string[]).includes(item.kind);
@@ -161,7 +178,12 @@ function Alert({ item, order, onPick }: { item: WatchItem; order?: BackendOrder;
       <span className="tha-alert__t">
         <b>{t(`kind.${known ? item.kind : "unknown"}`)}</b>
         {item.advice ? <span>{item.advice}</span> : null}
-        <small>{[order ? orderLabel(order, "") : "", at ? t(item.kind === "idle" ? "updated" : "at", { at }) : ""].filter(Boolean).join(" · ")}</small>
+        {order || at ? (
+          <small>
+            {order ? <span><CaseName text={orderLabel(order, untitled)} /></span> : null}
+            {at ? <span>{t(item.kind === "idle" ? "updated" : "at", { at })}</span> : null}
+          </small>
+        ) : null}
       </span>
     </>
   );
@@ -211,7 +233,7 @@ function Day({ data, aim, mine, untitled, onOpen }: { data: Agenda; aim?: Aim; m
                 </span>
                 <div className="tha-line__b">
                   <b>{e.title || t("untitledEvent")}</b>
-                  {o ? <small>{orderLabel(o, untitled)}</small> : null}
+                  {o ? <small><CaseName text={orderLabel(o, untitled)} /></small> : null}
                   {e.conflict || e.estimated ? (
                     <span className="tha-line__tags">
                       {e.conflict ? <span className="tha-tag tha-tag--high">{t("clash")}</span> : null}
@@ -239,8 +261,10 @@ function Day({ data, aim, mine, untitled, onOpen }: { data: Agenda; aim?: Aim; m
           {tasks.map((x) => (
             <li key={x.id}>
               <button type="button" className="tha-due" onClick={() => onOpen({ type: "task", id: x.id, order: x.order_id && mine(x.order_id) ? x.order_id : "" })}>
-                <span>{x.title}</span>
-                <small>{x.due_at ? t("due", { at: tkWhen(x.due_at, locale) }) : t("noDue")}</small>
+                <span className="tha-due__t">
+                  <b>{x.title}</b>
+                  <small>{x.due_at ? t("due", { at: tkWhen(x.due_at, locale) }) : t("noDue")}</small>
+                </span>
                 {x.overdue ? <span className="tha-tag tha-tag--high">{t("overdue")}</span> : null}
                 <IconArrowRight aria-hidden="true" />
               </button>

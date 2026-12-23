@@ -90,7 +90,15 @@ describe("agent profile and case card", () => {
   it("reads case sections as lines and hides secret-looking fields", () => {
     expect(linesOf("Bitta gap")).toEqual([{ text: "Bitta gap" }]);
     expect(linesOf(["a", { title: "b", detail: "c", due_at: "2026-12-24" }])).toEqual([{ text: "a" }, { text: "b", note: "c", at: "2026-12-24" }]);
-    expect(linesOf({ court: "Yunusobod", access_token: "x" })).toEqual([{ text: "Yunusobod", note: "court" }]);
+    expect(linesOf({ court: "Yunusobod", access_token: "x" })).toEqual([{ text: "Yunusobod", field: "court" }]);
+    // Codes stay apart from prose, a list inside is read too, ids are not.
+    expect(linesOf({ title: "b", status: "open" })).toEqual([{ text: "b", word: "open" }]);
+    expect(linesOf({ documents: ["Da'vo arizasi", { title: "Ishonchnoma", id: "d-2" }], client_id: "u-1", order: "MP-1" })).toEqual([
+      { text: "Da'vo arizasi", field: "documents" },
+      { text: "Ishonchnoma", id: "d-2", field: "documents" },
+      { text: "MP-1", field: "order" },
+    ]);
+    expect(linesOf({ title: "Paket", files: ["a.pdf"] })).toEqual([{ text: "Paket" }, { text: "a.pdf", field: "files" }]);
     expect(linesOf(null)).toEqual([]);
   });
   it("maps the contract's error table", () => {
@@ -103,7 +111,8 @@ describe("agent profile and case card", () => {
   });
   it("builds a task due time from the picked date and time", () => {
     expect(dueIso("", "10:00")).toBe("");
-    expect(new Date(dueIso("2026-12-24", "10:30")).getHours()).toBe(10);
-    expect(new Date(dueIso("2026-12-24", "")).getHours()).toBe(9);
+    // Tashkent time, whatever zone the browser is in.
+    expect(dueIso("2026-12-24", "10:30")).toBe("2026-12-24T05:30:00.000Z");
+    expect(dueIso("2026-12-24", "")).toBe("2026-12-24T04:00:00.000Z");
   });
 });

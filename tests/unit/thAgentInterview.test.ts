@@ -65,13 +65,10 @@ describe("client interview actions", () => {
 
 describe("scheduled retry", () => {
   it("accepts one minute to seven days ahead as ISO with a zone", () => {
-    const local = (ms: number) => {
-      const d = new Date(NOW + ms);
-      const p = (n: number) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-    };
+    // The clock on the page is Tashkent's.
+    const local = (ms: number) => new Date(NOW + ms + 5 * 3600_000).toISOString().slice(0, 16);
     const ok = retryAtIso(local(2 * 3600_000), NOW);
-    expect("iso" in ok && ok.iso.endsWith("Z")).toBe(true);
+    expect("iso" in ok && Math.abs(Date.parse(ok.iso) - NOW - 2 * 3600_000)).toBeLessThan(60_000);
     expect(retryAtIso(local(0), NOW)).toEqual({ error: "range" });
     expect(retryAtIso(local(8 * 86_400_000), NOW)).toEqual({ error: "range" });
     expect(retryAtIso("", NOW)).toEqual({ error: "empty" });

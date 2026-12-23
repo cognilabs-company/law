@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Select from "@/components/Select";
 import { Link } from "@/i18n/navigation";
-import { IconBriefcase, IconExternal } from "@/components/icons";
-import { errKey, linesOf, root, useData, write, type CaseCard, type ErrKey } from "./model";
+import { IconBriefcase, IconExternal, IconInfo } from "@/components/icons";
+import { errKey, intakeEligible, linesOf, root, useData, write, type CaseCard, type ErrKey } from "./model";
 import { Head, Lines, Wait, useAim, type Aim } from "./bits";
 import { pingDesk } from "./plan";
 import { ProInterview } from "./ProInterview";
@@ -70,6 +70,12 @@ export function CasePanel({ order, intake, role, label, aim }: { order: string; 
       </div>
       {failure ? <p className="tha-warn" role="alert">{te(failure)}</p> : null}
       {intake && data.enabled ? <ProInterview order={order} status={data.status} label={label} /> : null}
+      {!data.enabled || !intake || !intakeEligible(order, data.status) ? (
+        <p className="tha-info">
+          <IconInfo aria-hidden="true" />
+          {!data.enabled ? t("ivOffCase") : !intake ? t("ivOffRight") : t("ivClosed")}
+        </p>
+      ) : null}
       {missed ? <p className="tha-warn" role="alert">{t("deadlineGone")}</p> : null}
       {empty ? <p className="tha-mute">{t("noBrief")}</p> : null}
       <div className="tha-brief">

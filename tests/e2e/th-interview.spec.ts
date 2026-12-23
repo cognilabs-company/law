@@ -175,9 +175,8 @@ test("professional: call now omits retry_at; a picked time sends it", async ({ p
   await expect(page.locator(".dpick__d:focus")).toHaveCount(1);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
-  const at = new Date();
-  at.setDate(at.getDate() + 1);
-  at.setHours(9, 0, 0, 0);
+  const day = new Date(Date.now() + 5 * 3600_000 + 86_400_000).toISOString().slice(0, 10);
+  const at = new Date(`${day}T09:00:00+05:00`);
   await panel.getByRole("button", { name: "Shu vaqtga belgilash" }).click();
   await page.locator(".amodal__c").getByRole("button", { name: "Mijozga qo'ng'iroq" }).click();
   await expect.poll(() => posted(mock, /\/interview$/).length).toBe(2);
@@ -268,4 +267,24 @@ test("client: a ring event outside the case is verified against the order first"
   sock().send(JSON.stringify({ event: "agent.interview.ring", order_id: "o-1", call_id: "call-1", expires_at: exp, revision: 9 }));
   await page.waitForTimeout(800);
   await expect(page.locator(".thc-ring")).toHaveCount(1);
+});
+
+test("professional: text being edited survives a newer draft and a failed refresh", async ({ page }) => {
+  let state: unknown = proReview();
+  await open(page, ADVOCATE_S, pro({ [`/agent/assistant/intake/${AGENT_ORDER}`]: () => state }), "/uz/portal/advocate/agent");
+  await page.getByRole("tab", { name: "Tasdiqlar" }).click();
+  const box = page.locator(".thai-rev");
+  await expect(box).toContainText("yozma talabnoma", { timeout: 15000 });
+  await box.getByRole("button", { name: "Tahrirlash" }).click();
+  await box.getByRole("textbox").fill("Mening matnim.");
+  const again = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  state = proReview(AGENT_ORDER, { revision: 9, draft: "Yangi qoralama." });
+  await again();
+  await expect(box).toContainText("Agent qoralamasi yangilandi");
+  await expect(box).toContainText("Yangi qoralama.");
+  await expect(box.getByRole("textbox")).toHaveValue("Mening matnim.");
+  state = { status: 502, json: { detail: "x" } };
+  await again();
+  await expect(page.locator(".tha-ivr")).toContainText("Oxirgi ma'lumot ko'rsatilmoqda");
+  await expect(box.getByRole("textbox")).toHaveValue("Mening matnim.");
 });

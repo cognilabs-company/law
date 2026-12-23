@@ -125,10 +125,11 @@ export function proCallActions(call: AppCall | null | undefined, connected: bool
   return call!.state === "ringing" ? [] : ["join", "takeover"];
 }
 
-// The optional scheduled retry: one minute to seven days ahead, with a zone.
+// The optional scheduled retry, in Tashkent time: one minute to seven days
+// ahead.
 export function retryAtIso(local: string, now = Date.now()): { iso: string } | { error: "empty" | "range" } {
   if (!local) return { error: "empty" };
-  const at = new Date(local.length === 16 ? `${local}:00` : local);
+  const at = new Date(`${local.length === 16 ? `${local}:00` : local}+05:00`);
   const ms = at.getTime();
   if (Number.isNaN(ms)) return { error: "empty" };
   if (ms < now + 60_000 || ms > now + 7 * 86_400_000) return { error: "range" };

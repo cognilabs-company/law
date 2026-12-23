@@ -255,6 +255,8 @@ export default function PortalShell({
   if (embedded) {
     return (
       <div className="portal portal--embed">
+        {/* The agent's calls run in its own window, so their bar belongs there. */}
+        {active?.key === "thAgent" ? <ThAgentCallWatcher /> : null}
         <CabinetProvider value={cabinet}>
           {deskAllowed && active ? (
             <DeskApp os={embedOs} nav={nav} current={active.key} label={navLabel} locked={(k) => isLocked(role, k, limited, actions)} name={session.name}>

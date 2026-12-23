@@ -17,7 +17,9 @@ import "./intake.css";
 // option always open. No telephone button: an incoming in-app call from the
 // professional rings here and on every cabinet page. While a reply is
 // processed, under review or a call is live, the state is re-read every 6 s
-// on a visible tab; any error stops that until the user refreshes.
+// on a visible tab. A failed read stops that until a good one (a refresh, the
+// tab or the network coming back), but what is on screen and the typed answer
+// stay. After a failed send the state is read first: nothing goes twice.
 export function IntakePanel({ order, status }: { order: string; status: string }) {
   if (!intakeEligible(order, status)) return null;
   return <ClientInterview key={order} order={order} />;
@@ -30,6 +32,7 @@ function ClientInterview({ order }: { order: string }) {
   const [item, setItem] = useState<Interview>();
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState<ErrKey | "">("");
+  const [failure, setFailure] = useState<ErrKey | "">("");
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState("");
   const [tick, setTick] = useState(0);
@@ -43,6 +46,7 @@ function ClientInterview({ order }: { order: string }) {
       const data = await http<Interview>(path, { signal });
       if (signal?.aborted) return;
       setItem(clientView(data));
+      setWarning("");
       reconcileCall(data);
       const ring = ringFromInterview(data);
       if (ring) showRing(ring, "");
@@ -52,6 +56,7 @@ function ClientInterview({ order }: { order: string }) {
       // The client sees nothing where there is no interview for them.
       if (k === "missing" || k === "denied") setHidden(true);
       else setWarning(k);
+      if (k === "auth") setItem(undefined);
     }
   }, [path]);
 
@@ -86,8 +91,10 @@ function ClientInterview({ order }: { order: string }) {
   }, [order, load]);
 
   function refresh() {
+    setFailure("");
     setWarning("");
-    setItem(undefined);
+    // With nothing on screen the read above starts again by itself.
+    if (item) void load();
   }
 
   async function act(action: ClientAction) {
@@ -98,31 +105,35 @@ function ClientInterview({ order }: { order: string }) {
     }
     if (action === "reply" && !text.trim()) return;
     setBusy(true);
+    setFailure("");
     try {
       const next = await serial(order, () => http<Interview>(path, { method: "POST", body: JSON.stringify({ action, revision: item.revision, ...(action === "reply" ? { text: text.trim() } : {}) }) }));
       setItem(next && next.order_id === order ? clientView(next) : undefined);
-      setText("");
+      if (action === "reply") setText("");
     } catch (err) {
-      // Unsent text stays in the box; a 409 needs a fresh read first.
+      // Unsent text stays in the box; the state is read before a new try.
       const k = errKey(err);
-      setWarning(k);
+      setFailure(k);
+      if (k !== "invalid" && k !== "busy") await load();
     } finally {
       setBusy(false);
     }
   }
 
   if (hidden) return null;
-  if (warning) {
+  if (warning && !item) {
     return (
       <section className="thai-intake" aria-label={t("title")}>
         <b className="thai-intake__t"><IconSparkle aria-hidden="true" />{t("title")}</b>
-        <p role="alert">{te(warning)}</p>
+        <p role="alert">{te(warning === "generic" ? "load" : warning)}</p>
         <div className="thai-intake__acts">
           <button type="button" className="btn btn--line btn--sm" onClick={refresh}><IconRefresh aria-hidden="true" />{t("refresh")}</button>
         </div>
       </section>
     );
   }
+  // Without a good read the answer to the last action is unknown.
+  const off = busy || !!warning;
   if (!item || item.order_id !== order || item.state === "unavailable" || item.state === "requested" || item.state === "refused") return null;
   const state = item.state;
   const can = clientActions(item);
@@ -173,15 +184,17 @@ function ClientInterview({ order }: { order: string }) {
       {state === "active" && item.question ? (
         <label className="thai-intake__q">
           <span>{item.question}</span>
-          <textarea value={text} rows={3} maxLength={ANSWER_MAX} disabled={busy || inRoom} onChange={(e) => setText(e.target.value)} placeholder={t("answerPh")} />
+          <textarea value={text} rows={3} maxLength={ANSWER_MAX} disabled={busy || inRoom} onChange={(e) => (setText(e.target.value), setFailure(""))} placeholder={t("answerPh")} />
           <small className="thai-intake__count">{t("count", { n: text.length, max: ANSWER_MAX })}</small>
         </label>
       ) : null}
+      {warning || failure ? <p className="thai-intake__warn" role="alert">{te(failure || (warning === "generic" ? "load" : warning || "load"))}</p> : null}
       <div className="thai-intake__acts">
-        {can.includes("consent") ? <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => void act("consent")}>{t("consent")}</button> : null}
-        {can.includes("reply") && item.question ? <button type="button" className="btn btn--pri btn--sm" disabled={busy || inRoom || !text.trim()} onClick={() => void act("reply")}>{t("send")}</button> : null}
-        {can.includes("human") ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void act("human")}>{t("human")}</button> : null}
-        {can.includes("decline") ? <button type="button" className="btn btn--line btn--sm thai-intake__no" disabled={busy} onClick={() => void act("decline")}>{t("decline")}</button> : null}
+        {warning ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={refresh}><IconRefresh aria-hidden="true" />{t("refresh")}</button> : null}
+        {can.includes("consent") ? <button type="button" className="btn btn--pri btn--sm" disabled={off} onClick={() => void act("consent")}>{t("consent")}</button> : null}
+        {can.includes("reply") && item.question ? <button type="button" className="btn btn--pri btn--sm" disabled={off || inRoom || !text.trim()} onClick={() => void act("reply")}>{t("send")}</button> : null}
+        {can.includes("human") ? <button type="button" className="btn btn--line btn--sm" disabled={off} onClick={() => void act("human")}>{t("human")}</button> : null}
+        {can.includes("decline") ? <button type="button" className="btn btn--line btn--sm thai-intake__no" disabled={off} onClick={() => void act("decline")}>{t("decline")}</button> : null}
       </div>
     </section>
   );

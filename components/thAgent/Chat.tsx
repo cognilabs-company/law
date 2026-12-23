@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { Link } from "@/i18n/navigation";
@@ -123,7 +123,9 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
   useEffect(() => {
     if (voiceOn || order || !active) return;
     let alive = true;
-    const load = async () => {
+    const load = async (e?: Event) => {
+      // Shown right here, so the app-level notice is not needed.
+      if (!document.hidden) e?.preventDefault();
       if (document.hidden) return;
       try {
         const data = await http<{ items: { id: string; state: string; ring_expires_at: string }[] }>("/agent/outreach/calls?state=ringing&limit=1");
@@ -134,7 +136,7 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
       }
     };
     void load();
-    const timer = setInterval(load, 10000);
+    const timer = setInterval(() => void load(), 10000);
     // agent.call.incoming (e.g. an interview_report call): check at once.
     window.addEventListener(REPORT_CALL_EVENT, load);
     return () => {
@@ -149,6 +151,14 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines, active]);
+  // A card grows once it is read: from its top when it is taller than the
+  // conversation box, otherwise all of it.
+  const cardRead = useCallback((card: HTMLElement) => {
+    const el = log.current;
+    if (!el) return;
+    const top = card.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    el.scrollTop = card.offsetHeight > el.clientHeight ? top - 4 : Math.min(top - 4, el.scrollHeight);
+  }, []);
 
   const showGuide = guide && guidance;
   const ui =
@@ -284,7 +294,7 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
               shown.current.clear();
               thread.current = undefined;
               setTour(undefined);
-              setMessage("");
+              box.current?.focus();
             }}
           >
             {t("newChat")}
@@ -320,6 +330,7 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
                 orders={orders}
                 back={back}
                 focus={active && !voiceOn}
+                onRead={cardRead}
                 onOther={onApprovals}
                 onClose={() => setLines((old) => old.filter((x) => x.approval !== l.approval))}
               />
@@ -357,7 +368,8 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
           >
             <textarea
               ref={box}
-              disabled={busy}
+              readOnly={busy}
+              aria-busy={busy}
               value={message}
               aria-label={t("inputLabel")}
               placeholder={t("placeholder")}

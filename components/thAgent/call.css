@@ -13,6 +13,8 @@
 .thc-ring__t b{font-size:.98rem;font-weight:700}
 .thc-ring__t small,.thc-note{color:var(--lx-gray,#5B6B86);font-size:.8rem}
 .thc-note{margin:0}
+.thc-ring .btn:disabled,.thc-bar .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+@media (max-width:900px),(pointer:coarse){.thc-acts .btn{min-height:40px;min-width:40px}}
 .thc-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .thc-acts .btn svg{width:15px;height:15px;flex:none}
 .thc-err{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:10px;background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00);font-size:.84rem}
@@ -29,7 +31,13 @@
 .thc-chip svg{width:13px;height:13px;flex:none}
 .thc-chip--ok{background:var(--lx-ok-bg,#E6F6EF);color:var(--lx-ok,#12805C)}
 .thc-chip--warn{background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00)}
-.thc-end{background:var(--lx-err,#B42328)!important;border-color:var(--lx-err,#B42328)!important;box-shadow:none!important}
+/* the last lines and buttons of the page can always be scrolled clear of it */
+/* (a page that is one panel scrolls inside that panel, so the room goes there) */
+body:has(.thc-bar){--thc-room:124px}
+@media (max-width:640px){body:has(.thc-bar){--thc-room:200px}}
+body:has(.thc-bar) .pbody:not(:has(> .pbody__in > .ppanel:only-child)){padding-bottom:var(--thc-room)!important}
+body:has(.thc-bar) .pbody__in > .ppanel:only-child{padding-bottom:var(--thc-room)!important}
+.thc-end{background:#B42328!important;border-color:#B42328!important;color:#fff!important;box-shadow:none!important}
 @media (max-width:640px){
   .thc-ring{right:12px;left:12px;bottom:12px;width:auto}
   .thc-bar{left:12px;right:12px;transform:none;width:auto;bottom:12px}

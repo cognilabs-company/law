@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
@@ -21,13 +21,24 @@ import "./call.css";
 
 const intakePath = (order: string) => `/agent/assistant/intake/${encodeURIComponent(order)}`;
 
-export default function CallWatcher() {
+// `quiet`: another document shows the notices (the agent's own window on the
+// cabinet's desktop). `openAt`: how that desktop opens the agent.
+export default function CallWatcher({ quiet = false, openAt }: { quiet?: boolean; openAt?: (href: string) => void } = {}) {
   const { session } = useAuth();
   const account = session?.token ? `${session.id}:${session.role}` : "";
   const role = session?.role ?? "";
   const pro = role === "advocate" || role === "lawyer";
   const t = useTranslations("thAgent.call");
   const live = useLive();
+  const how = useRef({ quiet, openAt });
+  useEffect(() => {
+    how.current = { quiet, openAt };
+  }, [quiet, openAt]);
+  const tell = useCallback((title: string, id: string, label: string, href: string, duration?: number) => {
+    const at = how.current;
+    if (at.quiet) return;
+    notify.info(title, { id, duration, action: at.openAt ? { label, onClick: () => how.current.openAt?.(href) } : { label, href } });
+  }, []);
 
   // Another account or a logout drops the room, the ring and every cached id.
   useEffect(() => {
@@ -52,16 +63,21 @@ export default function CallWatcher() {
       const alert = alertOf(ev);
       if (alert && pro) {
         window.dispatchEvent(new CustomEvent(ALERT_EVENT, { detail: alert }));
-        notify.info(t("alertTitle"), { id: "th-interview-alert", action: { label: t("alertOpen"), href: `/portal/${role}/agent?order=${encodeURIComponent(alert.order_id)}&tab=case` } });
+        tell(t("alertTitle"), "th-interview-alert", t("alertOpen"), `/portal/${role}/agent?order=${encodeURIComponent(alert.order_id)}&tab=case`);
         return;
       }
       // The daily work check: open the overview, never a case title here.
       if (pro && isWatchEvent(ev)) {
         window.dispatchEvent(new CustomEvent(ALERT_EVENT, { detail: {} }));
-        notify.info(t("watchTitle"), { id: "th-watch", action: { label: t("watchOpen"), href: `/portal/${role}/agent` } });
+        tell(t("watchTitle"), "th-watch", t("watchOpen"), `/portal/${role}/agent`);
         return;
       }
-      if (pro && (ev.event === "agent.call.incoming" || ev.event === "agent_call_ring")) window.dispatchEvent(new CustomEvent(REPORT_CALL_EVENT));
+      if (pro && (ev.event === "agent.call.incoming" || ev.event === "agent_call_ring")) {
+        // The open general chat rings by itself; anywhere else a notice leads
+        // to it. Nothing is answered from the notice.
+        const here = !window.dispatchEvent(new CustomEvent(REPORT_CALL_EVENT, { cancelable: true }));
+        if (!here) tell(t("reportTitle"), "th-report-call", t("reportOpen"), `/portal/${role}/agent?order=&tab=chat`, 20000);
+      }
     });
     const offSync = onUserSocketResync(() => {
       window.dispatchEvent(new CustomEvent(ALERT_EVENT, { detail: {} }));
@@ -71,7 +87,7 @@ export default function CallWatcher() {
       off();
       offSync();
     };
-  }, [account, pro, role, t]);
+  }, [account, pro, role, t, tell]);
 
   // Focus, network recovery and a visible tab: re-read what is on screen.
   useEffect(() => {
@@ -219,6 +235,7 @@ export function RingCard({ ring, inline = false }: { ring: Ring & { label?: stri
 
 // The compact call bar: stays across navigation, text and icon for every state.
 function CallBar() {
+  const { session } = useAuth();
   const t = useTranslations("thAgent.call");
   const live = useLive();
   const on = live.phase === "connecting" || live.phase === "connected";
@@ -251,8 +268,8 @@ function CallBar() {
             {live.muted ? t("unmute") : t("mute")}
           </button>
         ) : null}
-        {role === "client" && on ? (
-          <Link className="btn btn--line btn--sm" href="/portal/client/cases">{t("openCase")}</Link>
+        {on ? (
+          <Link className="btn btn--line btn--sm" href={role === "client" ? "/portal/client/cases" : `/portal/${session?.role}/agent?order=${encodeURIComponent(live.order)}&tab=case`}>{t("openCase")}</Link>
         ) : null}
         {on ? (
           <button type="button" className="btn btn--pri btn--sm thc-end" onClick={() => void hangUp()}>

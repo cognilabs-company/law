@@ -227,12 +227,16 @@ export function unchangedShare(r: Pick<Report, "edited" | "unchanged">): number 
 }
 
 // The case card's sections arrive as free JSON (a string, a list of strings
-// or of objects). Pull out readable lines; hide anything secret-looking.
-export type Line = { text: string; note?: string; at?: string; id?: string };
+// or of objects). Pull out readable lines; hide anything secret-looking and
+// bare record ids. `word` is a server code (a status, a severity) and `field`
+// the key a value came under: the page puts both into words, never raw.
+export type Line = { text: string; note?: string; word?: string; field?: string; at?: string; id?: string };
 const TEXT_KEYS = ["title", "text", "label", "name", "summary", "description", "question", "value"];
-const NOTE_KEYS = ["detail", "details", "reason", "note", "status", "severity", "answer"];
+const NOTE_KEYS = ["detail", "details", "reason", "note", "answer"];
+const WORD_KEYS = ["status", "severity", "risk", "priority"];
 const AT_KEYS = ["due_at", "deadline_at", "date", "at", "due", "deadline"];
 const SECRET = /(secret|token|hash|password)/i;
+const OPAQUE = /(^id$|_ids?$|^revision$)/i;
 export function linesOf(data: unknown): Line[] {
   if (data == null || data === "") return [];
   if (typeof data === "string" || typeof data === "number") return [{ text: String(data) }];
@@ -241,17 +245,28 @@ export function linesOf(data: unknown): Line[] {
     const o = data as Record<string, unknown>;
     const pick = (keys: string[]) => keys.map((k) => o[k]).find((v) => typeof v === "string" && v.trim()) as string | undefined;
     const text = pick(TEXT_KEYS);
-    if (text) return [{ text, note: pick(NOTE_KEYS), at: pick(AT_KEYS), id: typeof o.id === "string" ? o.id : undefined }];
-    return Object.entries(o)
-      .filter(([k, v]) => !SECRET.test(k) && v != null && v !== "" && typeof v !== "object")
-      .map(([k, v]) => ({ text: String(v), note: k.replaceAll("_", " ") }));
+    if (text) {
+      const line: Line = { text, note: pick(NOTE_KEYS), at: pick(AT_KEYS), id: typeof o.id === "string" ? o.id : undefined };
+      const word = pick(WORD_KEYS);
+      if (word) line.word = word;
+      // A list inside (the documents of a package) is part of what is read.
+      const inside = Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? under(k, v) : []));
+      return [line, ...inside];
+    }
+    return Object.entries(o).flatMap(([k, v]) => under(k, v));
   }
   return [];
 }
+function under(key: string, v: unknown): Line[] {
+  if (v == null || v === "" || SECRET.test(key) || OPAQUE.test(key)) return [];
+  if (typeof v !== "object") return [{ text: String(v), field: key }];
+  return linesOf(v).map((l) => (l.field ? l : { ...l, field: key }));
+}
 
-// Local date + time → ISO; empty when no date was picked.
+// A Tashkent date + time → ISO, whatever zone the browser is in; empty when
+// no date was picked.
 export function dueIso(date: string, time: string): string {
   if (!date) return "";
-  const at = new Date(`${date}T${time || "09:00"}:00`);
+  const at = new Date(`${date}T${time || "09:00"}:00+05:00`);
   return Number.isNaN(at.getTime()) ? "" : at.toISOString();
 }

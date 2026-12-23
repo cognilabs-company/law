@@ -16,12 +16,12 @@ import { HORIZON, addDays, nextDelivery, oneOffs, slotOn, tkToday, tkWhen, useDe
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 const SLOTS = ["briefing", "evening"] as const;
 
-function Channels({ value, set, label }: { value: string[]; set: (v: string[]) => void; label: string }) {
+function Channels({ value, set, label, invalid }: { value: string[]; set: (v: string[]) => void; label: string; invalid?: boolean }) {
   const t = useTranslations("thAgent.schedule");
   return (
     <div className="tha-checks" role="group" aria-label={label}>
       {CHANNELS.map((key) => (
-        <CheckBox key={key} checked={value.includes(key)} onChange={(v) => set(v ? [...value, key] : value.filter((c) => c !== key))}>
+        <CheckBox key={key} invalid={invalid} checked={value.includes(key)} onChange={(v) => set(v ? [...value, key] : value.filter((c) => c !== key))}>
           {t(`ch.${key}`)}
         </CheckBox>
       ))}
@@ -40,7 +40,12 @@ function Hours({ value, reload }: { value: Schedule; reload: () => void }) {
   const te = useTranslations("thAgent.err");
   const [s, set] = useState<Schedule>({ ...value, work_days: value.work_days ?? [], briefing_channels: value.briefing_channels ?? [], evening_channels: value.evening_channels ?? [] });
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState<{ slot: string; text: string }>();
+  const [preview, setPreview] = useState<{ slot: string; text: string; failed?: boolean }>();
+  const [reading, setReading] = useState("");
+  // Said on the field itself, and nothing half-set is saved.
+  const lacks = (which: (typeof SLOTS)[number]) => (!s[`${which}_opt_in`] ? "" : !s[`${which}_time`] ? "needTime" : !s[`${which}_channels`].length ? "needChannel" : "");
+  const hoursBad = !!s.work_start && !!s.work_end && s.work_end <= s.work_start;
+  const bad = hoursBad || SLOTS.some((w) => !!lacks(w));
   const dirty = JSON.stringify(body(s)) !== JSON.stringify(body({ ...value, work_days: value.work_days ?? [], briefing_channels: value.briefing_channels ?? [], evening_channels: value.evening_channels ?? [] }));
 
   async function save() {
@@ -57,11 +62,17 @@ function Hours({ value, reload }: { value: Schedule; reload: () => void }) {
     }
   }
   async function today(which: "morning" | "evening") {
+    if (reading) return;
+    setReading(which);
+    setPreview(undefined);
     try {
       const r = await http<{ text?: string }>(`${outreach}/briefing/today?slot=${which}`);
       setPreview({ slot: which, text: r.text || t("previewEmpty") });
     } catch (e) {
-      setPreview({ slot: which, text: te(errKey(e)) });
+      const k = errKey(e);
+      setPreview({ slot: which, text: te(k === "generic" ? "load" : k), failed: true });
+    } finally {
+      setReading("");
     }
   }
 
@@ -85,12 +96,13 @@ function Hours({ value, reload }: { value: Schedule; reload: () => void }) {
                     <TimePicker value={s[time] || ""} onChange={(v) => set({ ...s, [time]: v })} placeholder="--:--" ariaLabel={t("timeOf", { slot: t(`slot.${which}`) })} />
                   </div>
                 </div>
-                <Channels value={s[list]} set={(v) => set({ ...s, [list]: v })} label={t("channelsOf", { slot: t(`slot.${which}`) })} />
-                <button type="button" className="btn btn--line btn--sm tha-today" onClick={() => void today(api)}>
+                <Channels value={s[list]} set={(v) => set({ ...s, [list]: v })} label={t("channelsOf", { slot: t(`slot.${which}`) })} invalid={lacks(which) === "needChannel"} />
+                {lacks(which) ? <small className="tha-danger" role="alert">{t(lacks(which))}</small> : null}
+                <button type="button" className="btn btn--line btn--sm tha-today" disabled={!!reading} aria-busy={reading === api} onClick={() => void today(api)}>
                   <IconEye aria-hidden="true" />
-                  {t("today")}
+                  {reading === api ? t("todayBusy") : t("today")}
                 </button>
-                {preview?.slot === api ? <blockquote className="tha-quote">{preview.text}</blockquote> : null}
+                {preview?.slot === api && preview.failed ? <p className="tha-warn" role="alert">{preview.text}</p> : preview?.slot === api ? <blockquote className="tha-quote">{preview.text}</blockquote> : null}
               </fieldset>
             );
           })}
@@ -112,14 +124,15 @@ function Hours({ value, reload }: { value: Schedule; reload: () => void }) {
             </div>
           ))}
         </div>
+        {hoursBad ? <small className="tha-danger" role="alert">{t("hoursOrder")}</small> : null}
         <h3 className="tha-sub">{t("calls")}</h3>
         <div className="tha-checks tha-checks--col">
           <CheckBox checked={!!s.calls_enabled} onChange={(calls_enabled) => set({ ...s, calls_enabled })} hint={t("callsHint")}>{t("callsEnabled")}</CheckBox>
           <CheckBox checked={!!s.phone_consent} onChange={(phone_consent) => set({ ...s, phone_consent })} hint={t("phoneHint")}>{t("phoneConsent")}</CheckBox>
         </div>
         <div className="tha-row tha-save">
-          {dirty ? <small className="tha-row__grow tha-mute">{t("unsaved")}</small> : <span className="tha-row__grow" />}
-          <button type="button" className="btn btn--pri btn--sm" disabled={busy || !dirty} onClick={() => void save()}>{t("save")}</button>
+          {dirty ? <small className="tha-row__grow tha-mute">{t(bad ? "fixFirst" : "unsaved")}</small> : <span className="tha-row__grow" />}
+          <button type="button" className="btn btn--pri btn--sm" disabled={busy || !dirty || bad} onClick={() => void save()}>{t("save")}</button>
         </div>
       </section>
     </>

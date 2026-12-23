@@ -1,12 +1,19 @@
 /* The TH AI Agent interview inside an order (client cases, the desktop
    RequestsApp inspector and the professional's case card). */
 .thai-intake{display:grid;gap:10px;margin-block:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--lx-line-2, #DCE6F5);background:var(--lx-blue-tint, #EEF4FF);color:var(--lx-ink, #0B1F45);font-size:.9rem;line-height:1.55;overflow-wrap:anywhere;min-width:0}
+/* the client's own card stands out from the order card it sits in */
+.thai-intake:not(.thai-pro){background:var(--lx-card, #fff);border-color:var(--lx-blue, #1668F0)}
+.thai-intake:not(.thai-pro) :is(.thai-intake__reply,.thai-log li:not(.is-client)){background:var(--lx-blue-tint, #EEF4FF)}
 .thai-intake p{margin:0;white-space:pre-wrap}
 .thai-intake__t{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--lx-blue-ink, #0F4FC7)}
 .thai-intake__t svg{width:16px;height:16px;flex:none}
 .thai-intake__call{display:flex;align-items:center;gap:8px;font-weight:600}
 .thai-intake__call svg{width:15px;height:15px;flex:none}
-.thai-intake__ans summary{cursor:pointer;font-weight:600}
+.thai-intake__ans summary{display:flex;align-items:center;gap:8px;width:fit-content;min-height:32px;cursor:pointer;font-weight:600;list-style:none}
+.thai-intake__ans summary::-webkit-details-marker{display:none}
+.thai-intake__ans summary::before{content:"";width:7px;height:7px;flex:none;margin:0 3px 3px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.thai-intake__ans[open] summary::before{margin:3px 3px 0 2px;transform:rotate(-135deg)}
+.thai-intake__ans summary:focus-visible{outline:2px solid var(--lx-blue,#1668F0);outline-offset:3px;border-radius:6px}
 .thai-intake__ans div{margin-top:8px}
 .thai-intake__ans b{font-weight:600}
 .thai-intake__q{display:grid;gap:8px;font-weight:600}
@@ -14,18 +21,24 @@
 .thai-intake__q textarea:focus{box-shadow:inset 0 0 0 1.5px var(--lx-blue, #1668F0)}
 .thai-intake__acts{display:flex;flex-wrap:wrap;gap:8px}
 .thai-intake__acts .btn svg{width:15px;height:15px;flex:none}
+.thai-intake .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.thai-intake__warn{padding:10px 12px;border-radius:12px;background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00);font-weight:500}
+.thai-intake__q textarea{field-sizing:content;min-height:84px;max-height:min(50vh,320px)}
+.thai-intake .tha-tag{background:var(--lx-card,#fff)}
 .thai-intake__no{color:var(--lx-err, #B42328)!important}
-@media (max-width:640px){.thai-intake__acts .btn{white-space:normal;text-align:center}}
+@media (max-width:640px){.thai-intake__acts .btn{white-space:normal;text-align:center}.thai-intake textarea{font-size:16px!important}}
+@media (max-width:900px),(pointer:coarse){.thai-intake__acts .btn{min-height:40px}.thai-intake__ans summary{min-height:40px}}
 /* follow-up 2026-12-21: the professional's interview and the review side by side */
 .thai-intake__hint,.thai-intake__count{color:var(--lx-gray, #5B6B86);font-size:.82rem;font-weight:400}
-.thai-intake__reply{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--lx-card, #fff)}
+.thai-intake__reply{display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--lx-card, #fff);max-width:min(100%,640px);justify-self:start;min-width:0}
 .thai-intake__reply small,.thai-log small{font-size:.74rem;font-weight:600;color:var(--lx-gray, #5B6B86)}
 .thai-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .thai-log li{display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--lx-card, #fff);max-width:min(100%,640px);justify-self:start;min-width:0}
-.thai-log li.is-client{justify-self:end;background:var(--lx-chip, #F1F5FB)}
+.thai-log li.is-client{justify-self:end;background:var(--lx-blue, #1668F0);color:#fff}
+.thai-log li.is-client small{color:#E3EDFF}
 .thai-log span{white-space:pre-wrap;overflow-wrap:anywhere}
-.thai-pro__state{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.thai-pro__state svg{width:16px;height:16px;flex:none;color:var(--lx-blue-ink, #0F4FC7)}
+.thai-pro__state{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.thai-pro__state svg{width:16px;height:16px;flex:none;margin-top:4px;color:var(--lx-blue-ink, #0F4FC7)}
 .thai-pro__state > span:not(.tha-tag){flex:1 1 220px;min-width:0}
 .thai-pro__sum{display:grid;gap:6px}
 .thai-pro__q{margin:0}
@@ -35,9 +48,9 @@
 .thai-rev__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;min-width:0}
 .thai-rev__c{margin:0;display:grid;gap:6px;align-content:start;min-width:0}
 .thai-rev__c figcaption,.thai-rev__c .tha-field > span{font-size:.8rem;font-weight:700;color:var(--lx-gray, #5B6B86)}
-.thai-rev__c blockquote{margin:0;padding:12px 14px;border-left:3px solid var(--lx-line-2, #DCE6F5);border-radius:0 12px 12px 0;background:var(--lx-chip, #F1F5FB);white-space:pre-wrap;overflow-wrap:anywhere}
+.thai-rev__c blockquote{margin:0;padding:12px 14px;border-left:3px solid var(--lx-line-2, #DCE6F5);border-radius:0 12px 12px 0;background:var(--lx-card, #fff);white-space:pre-wrap;overflow-wrap:anywhere}
 .thai-rev__c--plain p{margin:0;padding:12px 14px;border:1px solid var(--lx-blue, #1668F0);border-radius:12px;background:var(--lx-card, #fff);white-space:pre-wrap;overflow-wrap:anywhere}
-.thai-rev__c textarea{background:var(--lx-card, #fff)!important}
+.thai-rev__c textarea{background:var(--lx-card, #fff)!important;box-shadow:inset 0 0 0 1px var(--lx-blue, #1668F0);min-height:150px}
 .thai-rev__exact{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.84rem;color:var(--lx-blue-ink, #0F4FC7)}
 .thai-rev__exact svg{width:15px;height:15px;flex:none;margin-top:3px}
 /* strategy beside the interview (contract 2026-12-22): the client's words, the
