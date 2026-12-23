@@ -55,6 +55,7 @@ import {
 } from "../icons";
 import { can } from "@/lib/permissions";
 import RobotButton from "./shell/RobotButton";
+import { noteHref } from "@/lib/agent/navs";
 import { openAgent, useAgentOn, whenAgentKnown } from "@/lib/agent/store";
 
 
@@ -95,6 +96,8 @@ export default function PortalShell({
   // their URLs.
   const { hides } = useRoleNav();
   const pathname = usePathname();
+  // Counted here, before the agent's own code has arrived: its "back" needs it.
+  useEffect(() => noteHref(`${pathname}${window.location.search}`), [pathname]);
   const router = useRouter();
   // The mobile sidebar is open only on the path it was opened on, so navigating closes it.
   const [openPath, setOpenPath] = useState<string | null>(null);

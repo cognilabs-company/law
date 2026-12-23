@@ -14,7 +14,8 @@
 
 /* voice */
 .agv{position:relative}
-.agv > .lxs-h{margin:0}
+.agv > .lxs-h{margin:0;flex-wrap:wrap}
+.agv > .lxs-h > .lxs-h__t{flex:1 1 170px}
 .agv__stage{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px;border-radius:16px;background:var(--lx-chip);min-width:0}
 .agv__orb{--lvl:0;flex:none;width:64px;height:64px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:var(--lx-blue);color:#fff;box-shadow:0 0 0 calc(var(--lvl) * 14px) rgba(22,104,240,.18);transition:box-shadow .12s linear,background .15s}
 .agv__orb svg{width:26px;height:26px}
@@ -114,4 +115,9 @@
   .agv__acts{width:100%}
   .agv__acts .btn{flex:1 1 auto;justify-content:center}
   .agv__line{max-width:94%}
+}
+/* "Mijoz to'lovi kutilmoqda" keeps to one line on a 360-389px phone */
+@media (min-width:340px) and (max-width:389px){
+  .agh .lxs-kpi{padding-inline:10px}
+  .agh .lxs-kpi__l{font-size:.75rem;letter-spacing:-.01em}
 }

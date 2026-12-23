@@ -104,6 +104,14 @@ test("the AI agent tab: money awaiting payment, rating, advice, briefing setting
   await expect(box).toContainText("Ruxsat berilgan");
 });
 
+test("on a 1280px laptop the agent page keeps two readable columns", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, "/uz/portal/advocate/assistant?tab=agent");
+  const voice = page.locator('[data-ai-id="agent.voice"]');
+  await expect(voice).toBeVisible();
+  expect((await voice.boundingBox())!.width).toBeGreaterThan(400);
+});
+
 test("each agent card hides itself when only its own flag is off", async ({ page }) => {
   await open(page, "/uz/portal/advocate/assistant?tab=agent", {
     "/agent/voice/info": { enabled: false, languages: ["uz", "ru"] },

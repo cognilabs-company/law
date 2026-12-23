@@ -226,6 +226,28 @@ test("8. back returns to the previous page", async ({ page }) => {
   expect(sent[0].ui_context).toMatchObject({ current_screen: "files", can_go_back: true });
 });
 
+test("8b. back also works for a page move made before the agent's code arrived", async ({ page }) => {
+  const back = { run_id: "run-back", status: "completed", reply: "Oldingi sahifaga qaytdim.", ui_mode: "screen", ui_status: "ok", ui_actions: [{ id: "a1", type: "back" }], ui_render: { web: [{ id: "a1", action_id: "a1", type: "navigate", action: "history_back" }], mobile: [] }, cards: [], suggestions: [] };
+  // The script with the agent's code is held back until the page has moved.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    const res = await route.fetch();
+    const body = await res.text();
+    if (body.includes("agt-tour__miss")) await held;
+    await route.fulfill({ response: res, body });
+  });
+  const opening = open(page, "/uz/portal/advocate/tasks", () => back);
+  await page.locator('a[href$="/portal/advocate/files"]').first().click();
+  await expect(page).toHaveURL(/\/portal\/advocate\/files$/);
+  release();
+  const { sent } = await opening;
+  await ask(page, "Orqaga qayt");
+  await expect(page).toHaveURL(/\/portal\/advocate\/tasks$/);
+  expect(sent[0].ui_context).toMatchObject({ can_go_back: true });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("9. the window stays open with the conversation on every sidebar page", async ({ page }) => {
   await open(page, "/uz/portal/advocate", () => ordersToday("chat"));
   await ask(page, "Salom");
@@ -347,4 +369,12 @@ test("16. turning the phone keeps the place a tour points at on the screen", asy
   await expect(add).toBeInViewport({ ratio: 0.9 });
   await page.waitForTimeout(600);
   await expect(add).toBeInViewport({ ratio: 0.9 });
+  // The caption never lies on the place it talks about.
+  const clear = async () => {
+    const [t, c] = [await add.boundingBox(), await page.locator(".agt-tour").boundingBox()];
+    return !!t && !!c && (t.y + t.height <= c.y || c.y + c.height <= t.y);
+  };
+  await expect.poll(clear).toBe(true);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect.poll(clear).toBe(true);
 });

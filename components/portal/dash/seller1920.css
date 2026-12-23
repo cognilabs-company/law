@@ -253,6 +253,8 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
   .lxs-kpi__v small{font-size:.72rem}
   .lxs-kpi__chip{font-size:.72rem;padding:4px 8px}
   .lxs-order__h{flex-wrap:wrap}
+  /* a word of the title is never under the time left: the badge drops instead */
+  .lxs-order__t{flex:1 1 104px}
   .lxs-left{order:3}
   .lxs-order__acts{margin-left:0;width:100%}
   .lxs-order__acts > :not(.pcase__act){order:1;margin-inline:auto}

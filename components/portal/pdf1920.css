@@ -143,6 +143,8 @@
 .promop .promo__active{margin:0}
 /* phones: one column that never grows past the screen */
 @media (max-width:1100px){.lxp .lxs-grid,.lxp-grid,.lxp-aiw{grid-template-columns:minmax(0,1fr)}}
+/* two columns side by side: neither splits in two again (1280px laptops) */
+@media (min-width:1101px) and (max-width:1280px){.lxp-grid > .lxs-col{grid-template-columns:minmax(0,1fr)}}
 .lxp-main,.lxp-rail{min-width:0}
 .lxp-main > .lxs-h > *{min-width:0}
 @media (max-width:640px){

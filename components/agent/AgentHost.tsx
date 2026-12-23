@@ -19,6 +19,7 @@ import { buildUiContext } from "@/lib/agent/context";
 import { agentFilters, agentSelection } from "@/lib/agent/selection";
 import { executeRender, isHere, type ExecDeps } from "@/lib/agent/executor";
 import { announceAgentUrl } from "@/lib/agent/useAgentQuery";
+import { canGoBack, noteHref } from "@/lib/agent/navs";
 import { cardHref, screenHref, screenOfPath, stripLocale } from "@/lib/agent/registry";
 import { agentMsgId, agentState, closeAgent, openAgent, patchAgent, pushAgentMsg, resetAgent, useAgent, type AgentMsg } from "@/lib/agent/store";
 import type { AgentCard, AgentReply, AgentRoleTree, AgentUiContract, TourStep, UiResultCode } from "@/lib/agent/types";
@@ -29,9 +30,6 @@ import "./agent.css";
 const ROUTE_WAIT_MS = 3000;
 const LIVE = new Set(["connecting", "listening", "thinking", "speaking", "reconnecting"]);
 
-// In-app navigations since the page loaded: "back" has somewhere to go.
-let navs = 0;
-let lastHref = "";
 // One probe per signed-in account and page load.
 let probed: { user: string; p: Promise<void> } | null = null;
 
@@ -131,16 +129,14 @@ export default function AgentHost({ role, launcher = "none", onOpen, onGuide }: 
 
   // ── Where the lawyer is ──
   useEffect(() => {
-    const h = `${pathname}${window.location.search}`;
-    if (lastHref && lastHref !== h && stripLocale(lastHref) !== stripLocale(h)) navs += 1;
-    lastHref = h;
+    noteHref(`${pathname}${window.location.search}`);
   }, [pathname]);
 
   const canOpen = useCallback((path: string) => Boolean(tree && guideHref(path, tree)), [tree]);
   const uiPayload = useCallback(() => {
     if (!tree) return null;
     const ui = buildUi({ role: tree, locale, canOpen, contract: contract.current });
-    const ui_context = buildUiContext({ role: tree, pathname: window.location.pathname, search: window.location.search, selected: agentSelection(), filters: agentFilters(), canGoBack: navs > 0, maxFilters: contract.current?.maxFilters });
+    const ui_context = buildUiContext({ role: tree, pathname: window.location.pathname, search: window.location.search, selected: agentSelection(), filters: agentFilters(), canGoBack: canGoBack(), maxFilters: contract.current?.maxFilters });
     return { ui, ui_context };
   }, [tree, locale, canOpen]);
 
@@ -185,7 +181,7 @@ export default function AgentHost({ role, launcher = "none", onOpen, onGuide }: 
           }
           return false;
         },
-        canGoBack: () => navs > 0,
+        canGoBack,
         reveal: async (id) => {
           if (!findTarget(id, true, false)) await revealTarget(id);
         },

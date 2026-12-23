@@ -57,6 +57,7 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
   const target = step?.target ?? "";
   useEffect(() => {
     if (found !== "yes" || !target) return;
+    let raised = false;
     const place = () => {
       const cap = capRef.current?.getBoundingClientRect();
       const r = findTarget(target, true, false)?.getBoundingClientRect();
@@ -65,13 +66,29 @@ export default function TourOverlay({ goTo }: { goTo: (step: TourStep) => Promis
       const over = (from: number, to: number) => Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from));
       const atBottom = over(window.innerHeight - cap.height - gap, window.innerHeight);
       const atTop = over(0, cap.height + gap);
+      // A phone held sideways: the caption takes half the screen, so a place
+      // in the middle is under it either way. Bring it to the top, once.
+      if (atBottom && atTop && !raised) {
+        raised = true;
+        const el = findTarget(target, true, false) as HTMLElement | null;
+        if (el) {
+          const was = el.style.scrollMarginTop;
+          el.style.scrollMarginTop = "14px";
+          el.scrollIntoView({ block: "start" });
+          el.style.scrollMarginTop = was;
+        }
+        return;
+      }
       if (r.right < cap.left || r.left > cap.right) setTop(false);
       else setTop((now) => (atBottom === atTop ? now : atTop < atBottom));
     };
     place();
     const iv = window.setInterval(place, 250);
     // Turning the phone moves the place off the screen: bring it back.
-    const turned = () => findTarget(target, true, false)?.scrollIntoView({ block: "center" });
+    const turned = () => {
+      raised = false;
+      findTarget(target, true, false)?.scrollIntoView({ block: "center" });
+    };
     window.addEventListener("resize", turned);
     return () => {
       window.clearInterval(iv);
