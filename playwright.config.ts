@@ -25,6 +25,14 @@ export default defineConfig({
   webServer: {
     command: `npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}/ru`,
+    // A closed port instead of the real API: requests the mock cannot catch
+    // (usage statistics sent while a page closes, direct sockets) fail here
+    // instead of reaching production.
+    env: {
+      BACKEND_ORIGIN: "http://127.0.0.1:9",
+      NEXT_PUBLIC_WS_ORIGIN: "ws://127.0.0.1:9",
+      NEXT_PUBLIC_LIVEKIT_URL: "ws://127.0.0.1:9",
+    },
     reuseExistingServer: true,
     timeout: 180_000,
   },
