@@ -10,6 +10,7 @@ import { subscribeUserEvents } from "@/lib/userSocket";
 import { hasInternalAccess, canInternal, getMyMessages, getMyToday, internalRoles } from "@/lib/services/internalHrm";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import FeedbackButton from "@/components/internal/feedback/FeedbackButton";
+import PhoneDock from "@/components/crm/PhoneDock";
 import CommandPalette from "@/components/internal/CommandPalette";
 import { IconChevronDown, IconChevronLeft, IconClose, IconLogo, IconLogoText, IconMenu, IconMoreHorizontal } from "@/components/icons";
 import { NAV_GROUPS, activeNav, navAllowed, navHref, navId, navMatches, type NavBadge, type NavItem } from "./nav";
@@ -233,6 +234,9 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
           <CommandPalette groups={groups} />
           <div className="ptop__sp">
+            {/* The call-center phone, where it is on; on a phone the bar has
+                no room for it: it floats above the tab bar there. */}
+            <PhoneDock media="(min-width: 721px)" />
             <FeedbackButton />
             <LanguageSwitcher />
             <NotificationsBell />

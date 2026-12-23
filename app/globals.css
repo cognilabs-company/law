@@ -1591,6 +1591,9 @@ body:has(.plogin) .fab{display:none}
   .ptop .lang .btn--glass{font-size:0;padding-inline:9px;gap:0}
   .pbody__in{gap:16px}
 }
+/* 561-640px: a superadmin's bar (HRM, feedback, theme, language) has no
+   room for the name either; without it the bar wrapped and squeezed its buttons */
+@media (min-width:561px) and (max-width:640px){.ptop__user span:not(.ptop__av){display:none}.ptop__user{padding:0}}
 
 /* reused marketing sections inside the portal: drop the big section padding */
 .pbody .sec{padding-block:0}

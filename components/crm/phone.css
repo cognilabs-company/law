@@ -1,0 +1,447 @@
+/* The call-center phone (PhonePanel). Its launcher sits in the operator
+   workspace's top bar (.thp-launch.is-dock, through PhoneDock) or floats at
+   the bottom-right above the assistant's robot; the panel opens under the
+   top bar or above the launcher's place, and as a sheet on small or short
+   screens. Colours come from the page under it: the call-center workspace
+   (--opx-*), the dark theme (--dk-*) or the light one. */
+/* The docked launcher lives in the top bar, outside .thp: it takes the
+   same colours. */
+.thp,
+.thp-launch.is-dock {
+  --thp-bg: var(--dk-surface, #fff);
+  --thp-soft: var(--dk-surface-2, #f2f6fc);
+  --thp-acc: var(--dk-acc, var(--b600));
+  /* The accent as text on its own light tint: a shade deeper, so it reads. */
+  --thp-acc-ink: var(--dk-acc, color-mix(in srgb, var(--b600) 86%, #000));
+  --thp-line: var(--dk-bd-neutral, var(--line));
+  --thp-ok: #087a55;
+  --thp-ok-soft: var(--dk-tint-ok, #e3f6ee);
+  --thp-ok-ink: var(--dk-txt-ok, #066446);
+  --thp-warn: #a35f00;
+  --thp-warn-soft: var(--dk-tint-warn, #fff4d9);
+  --thp-warn-ink: var(--dk-txt-warn, #7a4700);
+  --thp-end: #c62f3f;
+  --thp-bad-soft: var(--dk-tint-err, #fdecee);
+  --thp-bad-ink: var(--dk-txt-err, #b3261e);
+  --thp-blue-soft: var(--dk-tint-blue, #e9f1ff);
+  --thp-b: max(var(--thp-bottom, 84px), calc(16px + env(safe-area-inset-bottom, 0px)));
+}
+/* The call-center workspace's surfaces are glass: the phone takes its solid
+   ground (dark) or white (light), so the page never shows through. */
+html[data-opx] :is(.thp, .thp-launch.is-dock) { --thp-bg: var(--opx-base) }
+html[data-opx][data-opx-theme="light"] :is(.thp, .thp-launch.is-dock) { --thp-bg: #fff }
+.thp {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  /* Above the page and its dialogs, so a call can be answered from
+     anywhere; under the open lists of components/Select (260). */
+  z-index: 255;
+  width: 0;
+  height: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.thp svg { flex: none }
+.thp small { color: var(--gray); font-size: 12.5px; line-height: 1.4 }
+.thp b { font-weight: 750 }
+.thp-num { font-variant-numeric: tabular-nums }
+.thp :is(button, a, input, textarea):focus-visible, .thp-launch:focus-visible { outline: 2px solid var(--thp-acc); outline-offset: 2px }
+
+/* ── Launcher ─────────────────────────────────────────────────────────── */
+/* Between calls a round button whose dot tells the duty (green: on duty,
+   amber: a break, grey: the phone is in another tab); in a call a pill with
+   the call's state and time. */
+.thp-launch {
+  --thp-tone: #d99412;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 16px 0 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--thp-ok);
+  color: #fff;
+  box-shadow: 0 14px 30px -14px rgba(8, 82, 58, .75);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, box-shadow .2s, transform .2s, filter .2s;
+}
+.thp-launch:not(.is-dock) {
+  position: fixed;
+  right: var(--thp-right, 16px);
+  bottom: var(--thp-b);
+}
+.thp-launch:hover { filter: brightness(1.06) }
+.thp-launch:active { transform: scale(.96) }
+.thp-launch__ic { position: relative; display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .2) }
+.thp-launch__dot { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border: 2px solid var(--thp-bg); border-radius: 50%; background: var(--thp-tone) }
+.thp-launch[data-st="ready"] { --thp-tone: #12a273 }
+.thp-launch[data-st="away"] { --thp-tone: #8494ab }
+.thp-launch[data-st="hold"] { background: #8f5300; box-shadow: 0 14px 30px -14px rgba(110, 64, 0, .7) }
+.thp-launch[data-st="ring"] { animation: thpRing 1.4s infinite }
+.thp-launch[data-st="ended"] { border-color: color-mix(in srgb, #d99412 55%, transparent); background: var(--thp-bg); color: var(--ink); box-shadow: 0 14px 30px -16px rgba(11, 31, 69, .5) }
+.thp-launch[data-st="ended"] .thp-launch__ic { background: var(--thp-warn-soft); color: var(--thp-warn-ink) }
+.thp-launch.is-idle { justify-content: center; width: 52px; height: 52px; padding: 0; border-color: var(--thp-line); background: var(--thp-bg); color: var(--thp-acc); box-shadow: 0 14px 30px -14px rgba(11, 31, 69, .55) }
+.thp-launch.is-idle .thp-launch__ic { width: 40px; height: 40px; background: var(--thp-blue-soft) }
+.thp-launch.is-idle:hover { border-color: var(--thp-acc); filter: none }
+.thp-launch :is(.thp-clock, .thp-launch__mute) { opacity: .92 }
+.thp-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: #06402d;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+}
+@keyframes thpRing {
+  0% { box-shadow: 0 0 0 0 rgba(8, 122, 85, .55) }
+  70% { box-shadow: 0 0 0 14px rgba(8, 122, 85, 0) }
+  100% { box-shadow: 0 0 0 0 rgba(8, 122, 85, 0) }
+}
+/* A portal page's last row can be scrolled up from under a floating
+   launcher and the assistant's robot (PhonePanel sets --thp-clear). */
+html[data-thp-clear] .portal:not(.portal--full) .pbody { padding-bottom: max(var(--pb-pad, 0px), var(--thp-clear, 0px)) }
+/* While its panel is open the floating launcher steps aside: the panel
+   takes its place and folds from its own header. */
+.thp[data-open][data-mode="float"] .thp-launch:not(.is-dock) { display: none }
+
+/* In the workspace's top bar, beside the duty status and the search. */
+.thp-launch.is-dock { height: 42px; padding: 0 14px 0 4px; gap: 8px; box-shadow: 0 10px 22px -14px rgba(8, 82, 58, .9); font-size: 13.5px; font-weight: 800 }
+.thp-launch.is-dock .thp-launch__ic { width: 34px; height: 34px }
+.thp-launch.is-dock.is-idle { width: 42px; height: 42px; padding: 0; border-color: var(--opx-line, var(--thp-line)); border-radius: 13px; background: var(--opx-glass-2, var(--thp-bg)); color: var(--opx-ink-2, var(--thp-acc)); box-shadow: none }
+.thp-launch.is-dock.is-idle:hover { border-color: var(--opx-line-2, var(--thp-acc)); background: var(--opx-glass-3, var(--thp-bg)); color: var(--opx-ink, var(--thp-acc)) }
+.thp-launch.is-dock.is-idle .thp-launch__ic { width: 30px; height: 30px; background: transparent }
+.thp-launch.is-dock .thp-launch__dot { border-color: var(--opx-base, var(--thp-bg)) }
+/* In the sales supervisor's and the staff portal's top bar: the size and
+   look of its pills. */
+.lx-top .thp-launch.is-dock { height: 44px; padding-left: 5px }
+.lx-top .thp-launch.is-dock.is-idle { width: 44px; height: 44px; padding: 0; border-color: var(--lx-line, var(--thp-line)); border-radius: 999px; background: var(--lx-card, var(--thp-bg)); color: var(--lx-ink, var(--thp-acc)); box-shadow: var(--lx-shadow, none) }
+.lx-top .thp-launch.is-dock.is-idle:hover { border-color: color-mix(in srgb, var(--thp-acc) 40%, var(--lx-line, var(--thp-line))); background: var(--lx-card, var(--thp-bg)) }
+.lx-top .thp-launch.is-dock .thp-launch__dot { border-color: var(--lx-card, var(--thp-bg)) }
+/* In the admin and HRM top bars: the size and look of their square tools
+   (the theme, the feedback and the bell buttons). */
+.ptop:not(.lx-top) .thp-launch.is-dock { height: 40px; padding-left: 3px; border-radius: 12px }
+.ptop:not(.lx-top) .thp-launch.is-dock .thp-launch__ic { width: 32px; height: 32px; border-radius: 9px }
+.ptop:not(.lx-top) .thp-launch.is-dock.is-idle { width: 40px; height: 40px; padding: 0; border-color: var(--line); background: var(--dk-surface, #fff); color: var(--gray) }
+.ptop:not(.lx-top) .thp-launch.is-dock.is-idle:hover { border-color: var(--b300); background: var(--dk-surface, #fff); color: var(--dk-acc, var(--b600)) }
+.ptop:not(.lx-top) .thp-launch.is-dock .thp-launch__dot { border-color: var(--dk-surface, #fff) }
+.thp-launch.is-dock[aria-expanded="true"].is-idle, .ptop:not(.lx-top) .thp-launch.is-dock[aria-expanded="true"].is-idle { border-color: var(--thp-acc); color: var(--thp-acc) }
+/* The admin and HRM bars with the phone in them: up to a small laptop the
+   avatar alone stands for the account and the arrow for the way back, and up
+   to a wide screen HRM's search is its round button (as on a tablet), so the
+   page's title keeps its room. */
+@media (max-width: 1100px) {
+  .ptop:not(.lx-top):has(.thp-dock .thp-launch) :is(.ptop__user span:not(.ptop__av), .hn-user__n) { display: none }
+  .ptop:not(.lx-top):has(.thp-dock .thp-launch) .ptop__user { padding: 0 }
+  .ptop:not(.lx-top):has(.thp-dock .thp-launch) .hn-user { padding: 0 3px }
+  .hn-top:has(.thp-dock .thp-launch) .hn-back { width: 40px; padding: 0; justify-content: center }
+  .hn-top:has(.thp-dock .thp-launch) .hn-back span { display: none }
+}
+@media (max-width: 1366px) {
+  .hn-top:has(.thp-dock .thp-launch) .hn-search { flex: none; width: 42px; padding: 0; justify-content: center }
+  .hn-top:has(.thp-dock .thp-launch) .hn-search :is(span, kbd) { display: none }
+}
+/* Up to wide screens the bar is full: the call's pill keeps its time and
+   drops the word (the panel and the pill's name tell it). With nothing but
+   its icon left (a call still dialing, a call just ended) it is round. */
+@media (max-width: 1599px) {
+  .thp-launch.is-dock { padding-right: 12px }
+  .thp-launch.is-dock .thp-launch__t { display: none }
+  .thp-launch.is-dock.is-bare { justify-content: center; width: 42px; padding: 0 }
+  .lx-top .thp-launch.is-dock.is-bare { width: 44px }
+  .ptop:not(.lx-top) .thp-launch.is-dock.is-bare { width: 40px; padding: 0 }
+}
+/* In a call, between 1441 and 1599px, the logo of the bar gives its
+   wordmark's room to the search (narrower bars show the logo alone). */
+@media (min-width: 1441px) and (max-width: 1599px) {
+  .opx-top:has(.thp-launch.is-dock:not(.is-idle)) .opx-top__brand b { display: none }
+}
+/* The staff portal's and the supervisor's pills are 40px on a phone. */
+@media (max-width: 560px) {
+  .lx-top .thp-launch.is-dock { height: 40px; padding-left: 3px }
+  .lx-top .thp-launch.is-dock .thp-launch__ic { width: 32px; height: 32px }
+  .lx-top .thp-launch.is-dock:is(.is-idle, .is-bare) { width: 40px; height: 40px }
+}
+/* A phone: the time alone. */
+@media (max-width: 520px) {
+  .thp-launch.is-dock { padding-right: 10px }
+  .thp-launch.is-dock .thp-launch__t, .thp-launch.is-dock.is-timed .thp-launch__mute { display: none }
+  .thp-launch.is-dock .thp-clock { font-size: 13px }
+}
+/* The narrowest phones: the call's time goes to the panel too, and a ring
+   is the round button with its count on the corner, so the bar never
+   breaks onto a second line. */
+@media (max-width: 374px) {
+  .thp-launch.is-dock .thp-clock { display: none }
+  .thp-launch.is-dock:is(.is-timed, [data-st="ring"]) { position: relative; justify-content: center; width: 42px; padding: 0 }
+  .lx-top .thp-launch.is-dock:is(.is-timed, [data-st="ring"]) { width: 40px }
+  .thp-launch.is-dock[data-st="ring"] .thp-count { position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; padding: 0 4px; background: var(--thp-end); color: #fff; font-size: 10.5px; line-height: 1; box-shadow: 0 0 0 2px var(--opx-base, var(--thp-bg)) }
+  .lx-top .thp-launch.is-dock[data-st="ring"] .thp-count { box-shadow: 0 0 0 2px var(--lx-bg, var(--thp-bg)) }
+}
+
+/* ── Panel ────────────────────────────────────────────────────────────── */
+.thp-scrim { position: fixed; inset: 0; background: rgba(6, 14, 30, .44); animation: thpFade .2s ease-out both }
+.thp-panel {
+  position: fixed;
+  right: var(--thp-right, 16px);
+  bottom: var(--thp-b);
+  display: flex;
+  flex-direction: column;
+  width: min(384px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--thp-b) - 12px);
+  overflow: hidden;
+  border: 1px solid var(--thp-line);
+  border-radius: 22px;
+  background: var(--thp-bg);
+  box-shadow: 0 30px 70px -26px rgba(11, 31, 69, .55), 0 2px 8px -4px rgba(11, 31, 69, .18);
+  animation: thpRise .22s cubic-bezier(.2, .8, .2, 1) both;
+}
+.thp[data-mode="dock"] .thp-panel {
+  top: var(--thp-top, 86px);
+  bottom: auto;
+  max-height: calc(100dvh - var(--thp-top, 86px) - var(--thp-bottom, 16px));
+  animation-name: thpDrop;
+}
+@keyframes thpRise { from { opacity: 0; transform: translateY(10px) } }
+@keyframes thpDrop { from { opacity: 0; transform: translateY(-8px) } }
+@keyframes thpFade { from { opacity: 0 } }
+
+.thp-head { display: flex; flex: none; align-items: center; gap: 11px; padding: 13px 12px 12px 14px; border-bottom: 1px solid var(--thp-line) }
+.thp-head__ic { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--thp-blue-soft); color: var(--thp-acc) }
+.thp-head__t { display: grid; flex: 1; min-width: 0 }
+.thp-head h2 { margin: 0; color: var(--ink); font-family: inherit; font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25 }
+.thp-head h2:focus { outline: none }
+.thp-x { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--gray); cursor: pointer }
+.thp-x:hover { background: var(--thp-soft); color: var(--ink) }
+
+.thp-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.thp-body > * { min-width: 0 }
+.thp-foot { display: grid; flex: none; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--thp-line); background: var(--thp-bg) }
+.thp-live:empty { display: none }
+.thp-form { display: contents }
+
+/* ── Pieces ───────────────────────────────────────────────────────────── */
+.thp-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--thp-soft); color: var(--ink); font-size: 13.5px; overflow-wrap: anywhere }
+.thp-note > svg { margin-top: 1px; color: var(--thp-acc) }
+.thp-note[data-tone="warn"] { background: var(--thp-warn-soft) }
+.thp-note[data-tone="warn"] > svg { color: var(--thp-warn-ink) }
+.thp-note[data-tone="ok"] { background: var(--thp-ok-soft) }
+.thp-note[data-tone="ok"] > svg { color: var(--thp-ok-ink) }
+.thp-note--wait { align-items: center }
+.thp-hint { text-align: center }
+.thp-spin { display: inline-block; flex: none; width: 16px; height: 16px; border: 2px solid var(--thp-acc); border-right-color: transparent; border-radius: 50%; animation: thpSpin .8s linear infinite }
+@keyframes thpSpin { to { transform: rotate(360deg) } }
+.thp-none { display: grid; justify-items: center; gap: 8px; padding: 16px 8px 10px; color: var(--gray); text-align: center }
+.thp-none > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--thp-soft) }
+.thp-none p { margin: 0; font-size: 13.5px }
+.thp-cap { margin: 2px 0 -4px; color: var(--gray); font-family: inherit; font-size: 12.5px; font-weight: 750; letter-spacing: 0; line-height: 1.4 }
+
+.thp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--thp-line);
+  border-radius: 14px;
+  background: var(--thp-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, color .18s, filter .18s;
+}
+.thp-btn:hover:not(:disabled) { border-color: var(--thp-acc); color: var(--thp-acc) }
+.thp-btn:disabled, .thp-acts button:disabled { opacity: .5; cursor: not-allowed }
+.thp-btn[aria-busy="true"] { cursor: progress }
+.thp-btn--main, .thp-btn--ok, .thp-btn--end { border-color: transparent; color: #fff }
+.thp-btn--main { background: var(--b600) }
+.thp-btn--ok { background: var(--thp-ok) }
+.thp-btn--end { background: var(--thp-end) }
+.thp-btn:is(.thp-btn--main, .thp-btn--ok, .thp-btn--end):hover:not(:disabled) { border-color: transparent; color: #fff; filter: brightness(1.08) }
+.thp-btn--sm { min-height: 40px; padding: 7px 12px; border-radius: 12px; font-size: 13.5px }
+.thp-btn--sq { flex: none; width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 13px }
+.thp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.thp-two .thp-btn { padding-inline: 8px }
+
+.thp-ask { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, var(--thp-ok) 22%, transparent); border-radius: 18px; background: var(--thp-ok-soft) }
+.thp-ask__ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--thp-ok); color: #fff; animation: thpRing 1.4s infinite }
+.thp-ask__t { display: grid; min-width: 0 }
+.thp-ask__t b { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere }
+.thp-ask .thp-two { grid-column: 1 / -1 }
+
+.thp-duty { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: var(--thp-soft) }
+.thp-duty__st { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 2px; margin: 0 }
+.thp-duty__st .thp-dot { margin: 0 }
+.thp-duty__st small { grid-column: 2 }
+
+.thp-tabs { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 15px; background: var(--thp-soft) }
+.thp-tabs button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 52px; padding: 7px 2px; border: 0; border-radius: 11px; background: transparent; color: var(--gray); font: inherit; font-size: 12px; font-weight: 750; line-height: 1.2; overflow-wrap: anywhere; cursor: pointer }
+.thp-tabs button > span { display: grid }
+.thp-tabs button:hover { color: var(--ink) }
+.thp-tabs button[aria-selected="true"] { background: var(--thp-bg); color: var(--thp-acc); box-shadow: 0 2px 8px -4px rgba(11, 31, 69, .35) }
+.thp-tabs .thp-count { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; background: var(--thp-end); color: #fff; font-size: 11px }
+.thp-pane, .thp-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px }
+
+.thp-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px }
+.thp-field > :is(label, span) { color: var(--gray); font-size: 12.5px; font-weight: 750 }
+.thp-field > label i { color: var(--thp-bad-ink); font-style: normal }
+.thp-field :is(input, textarea) { width: 100%; min-height: 46px; padding: 11px 14px; border: 1px solid var(--thp-line); border-radius: 14px; background: var(--thp-soft); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.35 }
+.thp-field input[type="tel"] { font-size: 18px; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .02em }
+.thp-field textarea { resize: vertical }
+.thp-field :is(input, textarea)::placeholder { color: var(--gray2); font-weight: 500 }
+.thp-field :is(input, textarea):focus-visible { border-color: var(--thp-acc); outline: 2px solid color-mix(in srgb, var(--thp-acc) 35%, transparent); outline-offset: 0 }
+.thp-field :is(input, textarea)[aria-invalid="true"] { border-color: var(--thp-bad-ink) }
+.thp-field em { color: var(--thp-bad-ink); font-size: 12.5px; font-style: normal; font-weight: 650 }
+/* A headset's name is told apart by its end: shown whole, on two lines. */
+.thp-field .dsel__val { white-space: normal; overflow-wrap: anywhere }
+
+.thp-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none }
+.thp-list li { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 10px 10px 10px 11px; border: 1px solid var(--thp-line); border-radius: 16px; background: var(--thp-bg) }
+.thp-list li.is-tall { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 10px }
+.thp-list li.is-tall .thp-two { grid-column: 1 / -1 }
+.thp-row__ic, .thp-row__av { position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--thp-blue-soft); color: var(--thp-acc-ink); font-size: 13px; font-weight: 800 }
+.thp-row__ic[data-tone="miss"] { background: var(--thp-bad-soft); color: var(--thp-bad-ink) }
+.thp-row__av .thp-dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; margin: 0; border: 2px solid var(--thp-bg) }
+.thp-row__t { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere }
+.thp-row__t b { line-height: 1.3 }
+.thp-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #8494ab }
+.thp-dot[data-st="ready"] { background: #12a273 }
+.thp-dot[data-st="busy"] { background: #d64550 }
+.thp-dot[data-st="break"] { background: #d99412 }
+
+.thp-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 }
+.thp-sum > div { display: grid; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--thp-soft) }
+.thp-sum dt { color: var(--gray); font-size: 12px; font-weight: 650; overflow-wrap: anywhere }
+.thp-sum dd { margin: 0; color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1.2 }
+.thp-sum > [data-st="completed"] dd { color: var(--thp-ok-ink) }
+.thp-sum > :is([data-st="failed"], [data-st="no_answer"]) dd { color: var(--thp-bad-ink) }
+
+.thp-who { display: grid; justify-items: center; gap: 4px; padding: 2px 0; text-align: center }
+.thp-who__av { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; background: var(--thp-blue-soft); color: var(--thp-acc-ink); font-size: 18px; font-weight: 800 }
+.thp-who > b { max-width: 100%; color: var(--ink); font-size: 21px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere }
+.thp-who__st { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; color: var(--gray); font-weight: 650 }
+.thp-who__st[data-on] { color: var(--thp-ok-ink) }
+.thp-who__st[data-end="completed"] { color: var(--thp-ok-ink) }
+.thp-who__st:is([data-end="failed"], [data-end="no_answer"]) { color: var(--thp-bad-ink) }
+.thp-clock { font-weight: 800 }
+.thp-flags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px }
+.thp-flags em { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--thp-soft); color: var(--ink); font-size: 12px; font-style: normal; font-weight: 750 }
+.thp-flags em[data-tone="rec"] { background: var(--thp-bad-soft); color: var(--thp-bad-ink) }
+.thp-flags em[data-tone="rec"] i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: thpBlink 1.2s infinite }
+.thp-flags em[data-tone="hold"] { background: var(--thp-warn-soft); color: var(--thp-warn-ink) }
+@keyframes thpBlink { 50% { opacity: .25 } }
+.thp-link { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: 12px; color: var(--thp-acc); font-weight: 750; text-decoration: none }
+.thp-link:hover { background: var(--thp-blue-soft); color: var(--thp-acc-ink) }
+.thp-advice { display: grid; gap: 2px; margin: 0; padding: 10px 12px; border-left: 3px solid var(--thp-acc); border-radius: 12px; background: var(--thp-blue-soft); color: var(--ink); overflow-wrap: anywhere }
+
+.thp-sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; scroll-margin-block: 12px }
+.thp-sub:empty { display: none }
+.thp-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.thp-acts button { display: grid; justify-items: center; align-content: center; gap: 6px; min-width: 0; min-height: 68px; padding: 8px 4px; border: 1px solid transparent; border-radius: 16px; background: var(--thp-soft); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: background .18s, border-color .18s, color .18s }
+.thp-acts button:hover:not(:disabled) { border-color: var(--thp-acc) }
+.thp-acts button[aria-expanded="true"] { border-color: var(--thp-acc); background: var(--thp-blue-soft); color: var(--thp-acc-ink) }
+.thp-acts button[aria-pressed="true"] { border-color: transparent; background: var(--b600); color: #fff }
+/* One action alone (listening in: the devices): a full row, not a third of one. */
+.thp-acts > button:only-child { grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; min-height: 52px }
+.thp-acts button[data-rec] { color: var(--thp-bad-ink) }
+.thp-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; border-radius: 18px; background: var(--thp-soft) }
+.thp-keys__out { grid-column: 1 / -1; min-height: 28px; color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: .12em; line-height: 1.4; text-align: center; overflow-wrap: anywhere }
+.thp-keys button { min-height: 48px; border: 1px solid var(--thp-line); border-radius: 14px; background: var(--thp-bg); color: var(--ink); font: inherit; font-size: 19px; font-weight: 750; cursor: pointer }
+.thp-keys button:hover { border-color: var(--thp-acc) }
+.thp-keys button:active { background: var(--b600); color: #fff }
+.thp-box { display: grid; gap: 10px; padding: 14px; border: 1px solid transparent; border-radius: 18px; background: var(--thp-soft) }
+.thp-box > b { display: flex; align-items: center; gap: 8px; line-height: 1.35 }
+.thp-box q { font-size: 15px; font-style: italic }
+.thp-box[data-tone="warn"] { border-color: color-mix(in srgb, #d99412 35%, transparent); background: var(--thp-warn-soft) }
+.thp-box[data-tone="warn"] > b > svg { color: var(--thp-warn-ink) }
+.thp-box[data-tone="ok"] { background: var(--thp-ok-soft) }
+.thp-box[data-tone="ok"] > b > svg { color: var(--thp-ok-ink) }
+
+.thp-away { display: grid; justify-items: center; gap: 6px; padding: 6px 4px; text-align: center }
+.thp-away__ic { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; border-radius: 50%; background: var(--thp-blue-soft); color: var(--thp-acc) }
+
+/* ── Sheets: a phone's screen, or one held sideways ───────────────────── */
+@media (max-width: 639px) {
+  .thp[data-mode] .thp-panel {
+    top: auto;
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    left: max(8px, env(safe-area-inset-left, 0px));
+    width: auto;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
+    border-radius: 24px;
+    animation-name: thpRise;
+  }
+  .thp-head { padding-inline: 14px 10px }
+}
+@media (max-height: 559px) and (min-width: 480px) {
+  .thp[data-mode] .thp-panel {
+    top: max(8px, env(safe-area-inset-top, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    left: auto;
+    width: min(400px, calc(100vw - 16px));
+    max-height: none;
+    border-radius: 22px;
+  }
+  .thp-head { padding-block: 9px 8px }
+  .thp-who__av { display: none }
+  .thp-acts button { min-height: 58px }
+}
+/* A short screen: the call's number without its picture. */
+@media (max-height: 700px) {
+  .thp-who__av { display: none }
+  .thp-who > b { font-size: 19px }
+}
+@media (max-width: 360px) {
+  .thp-body { padding-inline: 12px }
+  .thp-ask .thp-two { grid-template-columns: minmax(0, 1fr) }
+  .thp-ask .thp-btn--ok { order: -1 }
+  .thp-tabs { gap: 2px; padding: 3px }
+  .thp-tabs button { padding-inline: 0; font-size: 11.5px }
+}
+
+/* ── A call's recording in the lead's history (PhoneRecording) ───────── */
+.thp-rec { display: inline-grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: 6px; max-width: 100% }
+.thp-rec audio { width: 260px; max-width: 100%; height: 40px }
+.thp-rec__err { max-width: 260px; color: var(--gray); font-size: 12.5px; line-height: 1.35; text-align: right }
+@media (max-width: 720px) {
+  .thp-rec { grid-column: 2; justify-self: start; justify-items: start }
+  .thp-rec__err { text-align: left }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thp-launch, .thp-btn, .thp-acts button { transition: none }
+  .thp-launch[data-st="ring"], .thp-ask__ic { animation: none; outline: 3px solid rgba(8, 122, 85, .4) }
+  .thp-panel, .thp-scrim { animation: none }
+  .thp-flags em[data-tone="rec"] i, .thp-spin { animation-duration: 2.4s }
+}

@@ -15,6 +15,7 @@ import { listApprovalDrafts } from "@/lib/services/crmAutomation";
 import { useCrmEvents, useCrmMeta } from "@/lib/crm/useCrm";
 import { AccountMenu, LangSelect } from "@/components/portal/shell/LxHeaderTools";
 import { LiveDot } from "../bits";
+import PhoneDock from "../PhoneDock";
 import { ROP_NAV, ropActive, ropVisible, type RopItem } from "./ropNav";
 import { RopCtx } from "./ropCtx";
 import { useAuth } from "@/lib/auth";
@@ -173,6 +174,7 @@ export default function RopShell({
                   <Search aria-hidden="true" />
                   <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPh")} aria-label={t("searchPh")} />
                 </form>
+                <PhoneDock />
                 <span className="rop-live"><LiveDot /></span>
                 {hrm ? (
                   <Link className="lx-pill rop-hrm" href="/internal" title="HRM">

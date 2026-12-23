@@ -10,6 +10,7 @@ import { routing } from "@/i18n/routing";
 import "../globals.css";
 
 import { AuthProvider } from "@/lib/auth";
+import PhoneDesk from "@/components/crm/PhoneDesk";
 import SessionExpiryWatcher from "@/components/auth/SessionExpiryWatcher";
 import IncomingCallWatcher from "@/components/portal/IncomingCallWatcher";
 import PaymentReturnWatcher from "@/components/portal/PaymentReturnWatcher";
@@ -123,6 +124,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <ChromeGate>
               <SessionExpiryWatcher />
               <IncomingCallWatcher />
+              <PhoneDesk />
               <RemoteAssistHost />
               <LiveOfficeHeartbeat />
               <PaymentReturnWatcher />

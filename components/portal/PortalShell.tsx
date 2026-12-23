@@ -40,6 +40,7 @@ const AiSystemAssistant = dynamic(() => import("./AiSystemAssistant"), { ssr: fa
 import { CabinetProvider, useCabinetLoader } from "./SellerCabinet";
 import { ADVOCATE_NAV, CLIENT_NAV, LAWYER_NAV, TITLE_ONLY, groupsFor, type NavItem } from "./portalNav";
 import { AccountMenu, HeaderSearch, LangSelect } from "./shell/LxHeaderTools";
+import PhoneDock from "@/components/crm/PhoneDock";
 import { LxHeaderProvider, type LxHeader } from "./shell/lxHeader";
 import { useNavBadges } from "./shell/useNavBadges";
 import { useScrollEdges } from "@/lib/useScrollEdges";
@@ -454,6 +455,7 @@ export default function PortalShell({
               </div>
               <div className="ptop__sp lx-top__tools">
                 <HeaderSearch role={role} pages={nav.concat(titleOnly).filter((n) => !isLocked(role, n.key, limited, actions))} label={navLabel} />
+                <PhoneDock />
                 <SupportMenu role={role} text={tx("help")} />
                 <NotificationBell role={role} />
                 <LangSelect />

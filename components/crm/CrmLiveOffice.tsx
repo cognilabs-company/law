@@ -13,6 +13,7 @@ import CrmFrame from "./CrmFrame";
 import { Avatar, Empty, StatusPill, useCrmError } from "./bits";
 import { pathKey, textOf } from "./CopilotPanel";
 import { Transcript } from "./LeadCalls";
+import PhoneRecording, { isPhoneRecording } from "./PhoneRecording";
 
 // Live Office (contract 13cb257 §14, crm.live_calls.view): the calls in
 // progress right now, read-only — transcript, lead and customer context,
@@ -185,10 +186,16 @@ function LiveDetail({ call, recordings, canLeads }: { call: LiveCall; recordings
         {call.transcript.length ? <Transcript segments={call.transcript} /> : <p className="crm-sub">{t("noTranscript")}</p>}
         {recordings && call.recordingUrl ? (
           <div className="crm-lo__rec">
-            <small>{tr("recording")}</small>
-            <audio controls preload="none" src={call.recordingUrl}>
-              <track kind="captions" />
-            </audio>
+            {isPhoneRecording(call.recordingUrl) ? (
+              <PhoneRecording path={call.recordingUrl} className="crm-btn crm-btn--sm" />
+            ) : (
+              <>
+                <small>{tr("recording")}</small>
+                <audio controls preload="none" src={call.recordingUrl}>
+                  <track kind="captions" />
+                </audio>
+              </>
+            )}
           </div>
         ) : null}
       </div>
