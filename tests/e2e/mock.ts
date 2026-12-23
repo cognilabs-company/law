@@ -119,6 +119,9 @@ export async function signIn(page: Page, who: Who, routes: Routes): Promise<Rout
   await page.addInitScript((s) => {
     localStorage.setItem("lexgo_session", JSON.stringify(s));
     localStorage.setItem("lexgo_token", "test-token");
+    // A returning user: the first-run tour (lib/onboarding/tour.ts) opens 0.9 s
+    // after the first visit to the dashboard and covers whatever a test clicks.
+    localStorage.setItem(`lexgo_onboarding_v1:${s.id}`, "1");
   }, session);
   return {
     "/auth/me": { id: who.id, name: who.name, phone: who.phone, role: who.backendRole, roles: who.roles ?? [who.backendRole], permissions, is_primary_superadmin: primary, can_set_superadvokat: primary },

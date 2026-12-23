@@ -16,8 +16,8 @@ async function probe(page: Page, field: Locator, label: string) {
   const focused = await field.evaluate((el) => el === document.activeElement);
   await field.pressSequentially(" davomi", { delay: 0 });
   // A handle typed in the middle: the caret must stay where the user is.
-  await field.press("Home");
-  for (let i = 0; i < 6; i++) await field.press("ArrowRight");
+  // (Set directly: the Home key does not move the caret on a Mac.)
+  await field.evaluate((el) => (el as HTMLTextAreaElement).setSelectionRange(6, 6));
   await field.pressSequentially("@akmal_law ok ", { delay: 0 });
   await page.waitForTimeout(300);
   const focused2 = await field.evaluate((el) => el === document.activeElement);
