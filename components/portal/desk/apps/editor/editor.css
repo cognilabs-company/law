@@ -83,6 +83,7 @@
 .dxe-insp__b{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
 .dxe-insp__b.is-chat{overflow:hidden}
 .dxe-insp__b.is-chat .dxm-conv{flex:1;min-height:0;border:0}
+.dx .dxe-insp__b.is-chat .mxdp{max-height:min(460px,calc(100dvh - 420px))}
 .dxe-insp__b>.dx-empty{margin:auto}
 .dxe-pane{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px}
 .dxe-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--x-r2);background:var(--x-fill)}
