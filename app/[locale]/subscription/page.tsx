@@ -16,7 +16,7 @@ export default async function Page({ params }: Props) {
   setRequestLocale(locale);
   return (
     <>
-      <SubscriptionSection />
+      <SubscriptionSection heading="h1" />
       <SubscriptionExtras />
     </>
   );

@@ -4,10 +4,12 @@ import {
   asDict,
   asStr,
   http,
+  httpWithHeaders,
   backendOrigin,
   type Dict,
 } from "./http";
 import { mimeFromName } from "./download";
+import { getGuestToken, getToken, setGuestToken } from "./client";
 
 export { API_BASE, ApiError, isLimitError } from "./http";
 
@@ -81,6 +83,15 @@ export type ApiChat = {
 
 const req = http;
 
+// Guest chat calls carry the X-Guest-Token the backend issued (as the mobile
+// app does); without it every call after the first answers 404.
+function guestInit(clientId: string, init: RequestInit = {}): RequestInit {
+  if (getToken()) return init;
+  const tok = getGuestToken(clientId);
+  if (!tok) return init;
+  return { ...init, headers: { ...((init.headers as Record<string, string>) || {}), "X-Guest-Token": tok } };
+}
+
 function normSources(v: unknown): Source[] {
   if (!Array.isArray(v)) return [];
   return v.map((s) => {
@@ -150,7 +161,10 @@ function listFrom(data: unknown, ...keys: string[]): unknown[] {
 }
 
 export async function listChats(clientId: string): Promise<ApiChat[]> {
-  const data = await req(`/clients/${clientId}/chats`);
+  // A guest who has never asked has no token and therefore no chats: asking
+  // would only earn a 404 in the console.
+  if (!getToken() && !getGuestToken(clientId)) return [];
+  const data = await req(`/clients/${clientId}/chats`, guestInit(clientId));
   return listFrom(data, "chats", "items", "data").map(normChat);
 }
 
@@ -158,10 +172,12 @@ export async function createChat(
   clientId: string,
   title: string,
 ): Promise<ApiChat> {
-  const data = await req(`/clients/${clientId}/chats`, {
-    method: "POST",
-    body: JSON.stringify({ title }),
-  });
+  const { data, headers } = await httpWithHeaders(
+    `/clients/${clientId}/chats`,
+    guestInit(clientId, { method: "POST", body: JSON.stringify({ title }) }),
+  );
+  const tok = headers.get("x-guest-token")?.trim();
+  if (tok && !getToken()) setGuestToken(clientId, tok);
   return normChat(data);
 }
 
@@ -169,7 +185,7 @@ export async function getChatMessages(
   clientId: string,
   chatId: string,
 ): Promise<ApiMessage[]> {
-  const data = await req(`/clients/${clientId}/chats/${chatId}`);
+  const data = await req(`/clients/${clientId}/chats/${chatId}`, guestInit(clientId));
   const messages = listFrom(data, "messages", "items", "data").map(normMessage);
   // Some backends attach contracts at the top level rather than per-message.
   const topContracts = normContracts(asDict(data).contracts);
@@ -189,10 +205,10 @@ export async function postMessage(
   chatId: string,
   content: string,
 ): Promise<{ assistant: ApiMessage; sources: Source[]; contracts: Contract[]; limitStatus?: GuestLimitStatus }> {
-  const data = await req(`/clients/${clientId}/chats/${chatId}/messages`, {
-    method: "POST",
-    body: JSON.stringify({ content }),
-  });
+  const data = await req(
+    `/clients/${clientId}/chats/${chatId}/messages`,
+    guestInit(clientId, { method: "POST", body: JSON.stringify({ content }) }),
+  );
   const d = asDict(data);
   const assistant = normMessage(
     d.assistant_message ?? { role: "assistant", content: d.content },

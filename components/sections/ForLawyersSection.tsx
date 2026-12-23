@@ -31,9 +31,9 @@ export default function ForLawyersSection() {
         <div className="split">
           <div>
             <span className="kick">{t("kicker")}</span>
-            <h2 className="h2" style={{ color: "#fff" }}>
+            <h1 className="h2" style={{ color: "#fff" }}>
               {t("title")}
-            </h2>
+            </h1>
             <p className="lead">{t("lead")}</p>
             <ul className="checks">
               {features.map((f, i) => (

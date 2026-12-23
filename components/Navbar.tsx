@@ -6,6 +6,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import { IconLogo, IconLogoText } from "./icons";
+import { useAuth } from "@/lib/auth";
 
 const MAIN = [
   { href: "/chat", key: "chat" },
@@ -38,6 +39,12 @@ export default function Navbar() {
   // The sheet is open only on the path it was opened on, so navigating closes it.
   const [sheetPath, setSheetPath] = useState<string | null>(null);
   const sheet = sheetPath === pathname;
+  // A signed-in visitor gets one way back to their cabinet instead of "Log in"
+  // and "Start". /login sends a signed-in account to its own home (role and
+  // navigation policy included), so it is the one entry point for every role.
+  // `ready` is false while hydrating, so the server HTML always matches.
+  const { session, ready } = useAuth();
+  const signedIn = ready && !!session;
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 40);
@@ -81,12 +88,20 @@ export default function Navbar() {
             <div className="bar__act">
               <ThemeToggle />
               <LanguageSwitcher />
-              <Link href="/login" className="btn btn--glass btn--sm">
-                {t("login")}
-              </Link>
-              <Link href="/chat" className="btn btn--pri btn--sm">
-                {t("start")}
-              </Link>
+              {signedIn ? (
+                <Link href="/login" className="btn btn--pri btn--sm">
+                  {t("cabinet")}
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" className="btn btn--glass btn--sm">
+                    {t("login")}
+                  </Link>
+                  <Link href="/chat" className="btn btn--pri btn--sm">
+                    {t("start")}
+                  </Link>
+                </>
+              )}
               <button
                 className="burg"
                 aria-expanded={sheet}
@@ -116,12 +131,20 @@ export default function Navbar() {
             </Link>
           ))}
           <div className="sheet__b">
-            <Link href="/login" className="btn btn--line btn--full">
-              {t("login")}
-            </Link>
-            <Link href="/chat" className="btn btn--grad btn--full">
-              {t("register")}
-            </Link>
+            {signedIn ? (
+              <Link href="/login" className="btn btn--grad btn--full" onClick={() => setSheetPath(null)}>
+                {t("cabinet")}
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="btn btn--line btn--full" onClick={() => setSheetPath(null)}>
+                  {t("login")}
+                </Link>
+                <Link href="/register" className="btn btn--grad btn--full" onClick={() => setSheetPath(null)}>
+                  {t("register")}
+                </Link>
+              </>
+            )}
             <ThemeToggle variant="segmented" />
             <div style={{ marginTop: 6 }}>
               <LanguageSwitcher />

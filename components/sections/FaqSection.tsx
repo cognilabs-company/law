@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-export default function FaqSection() {
+export default function FaqSection({ heading = "h2" }: { heading?: "h1" | "h2" } = {}) {
+  const Heading = heading;
   const t = useTranslations("faq");
   const items = t.raw("items") as { q: string; a: string }[];
   const [open, setOpen] = useState(0);
@@ -41,7 +42,7 @@ export default function FaqSection() {
       <div className="wrap">
         <div className="head">
           <span className="kick">{t("kicker")}</span>
-          <h2 className="h2">{t("title")}</h2>
+          <Heading className="h2">{t("title")}</Heading>
         </div>
         <div className="faq rvseq" ref={list}>
           {items.map((it, i) => {

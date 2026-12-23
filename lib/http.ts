@@ -538,6 +538,22 @@ export async function httpStream(path: string, init?: RequestInit): Promise<Resp
   return authedFetch(path, init, "text/event-stream");
 }
 
+// The same JSON call, plus the response headers (e.g. X-Guest-Token).
+export async function httpWithHeaders<T = unknown>(
+  path: string,
+  init?: RequestInit,
+): Promise<{ data: T; headers: Headers }> {
+  const res = await authedFetch(path, init, "application/json");
+  let text: string;
+  try {
+    text = await res.text();
+  } catch (err) {
+    if (init?.signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) throw new ApiError(0, "aborted");
+    throw new ApiError(0, "network_error");
+  }
+  return { data: (text ? JSON.parse(text) : null) as T, headers: res.headers };
+}
+
 // Binary download (PDF etc.) with the same bearer token and one-time refresh.
 export async function httpBlob(path: string, init?: RequestInit): Promise<Blob> {
   const res = await authedFetch(path, init, "*/*");

@@ -314,11 +314,11 @@ html[data-theme="dark"] .aichat__lastfree.lxai__offer{background:#0B1830;box-sha
   .aichat__lastfree.lxai__offer{grid-template-columns:auto minmax(0,1fr)}
   .lxai__offer .lxai__offer-cta{grid-column:1 / -1;justify-self:start}
 }
-/* 320-360px: the banner's button takes the full width, its label one line */
+/* 320-360px: the banner's button takes the full width, a long label takes two lines */
 @container lxac (max-width:359px){
   .lxai__offer-art{width:48px;height:48px}
   .aichat__lastfree.lxai__offer{padding:14px 12px}
-  .lxai__offer .lxai__offer-cta,.portal.lx .lxai__offer .lxai__offer-cta{justify-self:stretch;padding:0 12px;font-size:.84rem}
+  .lxai__offer .lxai__offer-cta,.portal.lx .lxai__offer .lxai__offer-cta{justify-self:stretch;height:auto;min-height:44px;padding:8px 12px;font-size:.84rem;line-height:1.25;white-space:normal;text-align:center}
   .lxai__offer-cta svg{display:none}
 }
 
@@ -505,4 +505,90 @@ html[data-theme="dark"] .portal.lx .doca .docup{background:#0B1830;box-shadow:in
   .portal.lx .doca .docup__act .btn svg{display:none}
   /* "Загрузить файл (PDF, DOCX, TXT)" on one line */
   .portal.lx .doca .docf__pick{padding-inline:10px;font-size:.84rem}
+}
+
+/* ── sand (components/sand/SandLayer.tsx, sandLayer.css) ─────────────
+   The scroll area sits in a stage that holds the sand canvas behind it.
+   The canvas blends into .lxai__main's own background, so nothing between
+   them may start a stacking context; the scroll area is positioned so its
+   content paints over the sand. */
+.lxai__stage{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+.lxai__stage > .lxai__scroll{position:relative}
+/* the way back to the newest answer sits on the conversation's own edge,
+   whatever the height of the box under it */
+.lxai__stage > .lxai__down{bottom:12px}
+.lxai__spot{display:block;pointer-events:none}
+/* The welcome: the ring forms here, where the AI drawing was. */
+.lxai__spot--ring{width:148px;height:148px;margin:-8px auto 8px}
+/* No sand at all (its script failed): the drawing comes back. */
+.lxai__stage[data-sand="off"] .lxai__spot--ring{
+  width:92px;height:92px;margin:0 auto 18px;border-radius:50%;
+  background:var(--art) center/62% no-repeat,#fff;box-shadow:inset 0 0 0 1px var(--lx-line,#E4EBF5);
+}
+/* Thinking: the card, and the vortex's place beside it on a wide column.
+   On a narrow one its place is below the card but outside the card's box and
+   clipped away, so the conversation does not grow by it: the chat, which
+   keeps to the bottom, keeps the whole card in view, and the vortex shows
+   only when there is room below the card (the sand fades while its place is
+   out of view). */
+.portal.lx .lxai__ac:has(> .lxai__think){padding:0;border:0;border-radius:0;background:none}
+.lxai__think{position:relative;display:flex;flex-direction:column;align-items:flex-start;overflow:clip}
+.lxai__think > .agt{width:100%}
+.lxai__spot--think{position:absolute;top:calc(100% + 14px);left:50%;width:min(100%,168px);aspect-ratio:1;translate:-50% 0}
+@container lxac (min-width:700px){
+  .lxai__think{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:center;column-gap:20px;overflow:visible}
+  .lxai__spot--think{position:static;width:min(100%,236px);translate:none;justify-self:center}
+}
+@media (max-width:640px){
+  .lxai__spot--ring{width:120px;height:120px;margin:-6px auto 8px}
+}
+@media (max-width:480px){
+  .lxai__spot--ring{width:92px;height:92px;margin:-4px auto 6px}
+}
+/* a laptop with little height (a 13-inch Mac with its dock): a smaller ring,
+   so the first questions show above the box */
+@media (min-width:641px) and (max-height:820px){
+  .lxai__spot--ring{width:96px;height:96px;margin:-10px auto 4px}
+  .portal.lx .lxai__scroll > .lxai__empty{padding-block:18px 16px}
+  .portal.lx .lxai__caps{margin-top:12px}
+  .portal.lx .lxai__sugg{margin-top:16px}
+}
+
+/* ── the public /chat page: nothing cut there either ───────────────
+   History rows and the chat's title wrap instead of ending in "…", the
+   three promises wrap instead of running off a phone's edge. */
+.lxai--full .lxai__item b,.lxai--full .lxai__item-t > span,.lxai--full .lxai__htitle b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.lxai--full .lxai__item{align-items:flex-start}
+@media (max-width:640px){
+  .lxai--full .lxai__caps{flex-wrap:wrap;justify-content:center;gap:6px;overflow:visible;margin-inline:0;padding:0;-webkit-mask-image:none;mask-image:none}
+}
+/* "Copy" was drawn at half strength, 2.4:1 on white */
+.lxai--full .lxai__tools{opacity:1}
+/* fingers: every control of the chat is at least 40px */
+@media (max-width:860px),(max-height:500px){
+  .lxai .lxai__ib{width:40px;height:40px}
+  .lxai .lxai__tools button,.portal.lx .lxai__tools button{height:40px}
+  .lxai .lxai__search button{width:36px;height:40px}
+  .lxai a.ag-card__hd{min-height:40px}
+}
+
+/* ── a phone on its side ───────────────────────────────────────────
+   The page header and the box left the conversation no height at all. The
+   page scrolls again, the chat card is as tall as the window, and its own
+   head and box shrink, so the answer has room to be read. */
+@media (max-height:500px){
+  .portal.lx .pbody:has(.lxai--embed){overflow-y:auto}
+  .portal.lx .pbody:has(.lxai--embed) .pbody__in{flex:none}
+  .portal.lx .lxai--embed{flex:none;height:max(300px,calc(100dvh - 12px))}
+  .lxai .lxai__head,.portal.lx .lxai__head{min-height:0;padding:4px 10px}
+  .lxai .lxai__composer,.portal.lx .lxai__composer{padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+  .portal.lx .lxai__box{padding:3px 3px 3px 14px;border-radius:15px}
+  .portal.lx .lxai__box textarea{min-height:42px;padding:9px 0}
+  .portal.lx .lxai__send{height:42px;border-radius:12px}
+  .lxai--full .lxai__box{padding:3px 3px 3px 16px}
+  .lxai .lxai__box textarea{max-height:90px}
+  .lxai .lxai__disc{margin-top:5px;font-size:.7rem}
+  .lxai .lxai__keys,.lxai--full .lxai__art{display:none}
+  .lxai--full .lxai__empty{padding-block:12px}
+  .lxai .lxai__msgs,.portal.lx .lxai__msgs{padding-block:14px 18px}
 }

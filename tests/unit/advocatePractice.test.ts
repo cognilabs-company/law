@@ -203,7 +203,11 @@ describe("advocate certificate and practice (§9–12)", () => {
     expect(suspensionBody({ startedOn: "2025-01-01", endedOn: "", reason: " Sabab ", evidenceIds: ["d1"] })).toEqual({ started_at: "2025-01-01", ended_at: null, reason: "Sabab", evidence_ids: ["d1"] });
   });
   it("public tenure is read, never counted (§14)", () => {
-    expect(verifiedAdvocateYears({ advocate_active_experience_years: 6.3, experience_years: 9 })).toBe(6.3);
+    expect(verifiedAdvocateYears({ advocate_active_experience_years: 6.3, experience_years: 9 })).toBe(6);
+    // Whole completed years; 5475 days is 15 years even though 5475/365.25 = 14.99.
+    expect(verifiedAdvocateYears({ advocate_active_experience_years: 14.99, advocate_active_experience_days: 5475 })).toBe(15);
+    expect(verifiedAdvocateYears({ advocate_active_experience_years: 14.99 })).toBe(15);
+    expect(verifiedAdvocateYears({ advocate_active_experience_years: 6.84, advocate_active_experience_days: 2500 })).toBe(6);
     expect(verifiedAdvocateYears({ experience_years: 9 })).toBeNull();
   });
 });

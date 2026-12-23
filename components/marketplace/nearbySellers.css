@@ -15,10 +15,10 @@
    name and the name free to take two lines — cut to "Mutaxassi…" and
    "Xizmatlar …" they no longer said which view was which. */
 @media (max-width:560px){
-  .mknb-mode{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px}
+  .mknb-mode{max-width:none;grid-template-columns:repeat(3,minmax(min-content,1fr));border-radius:18px}
   .mknb-mode__b{flex-direction:column;gap:3px;padding:7px 6px;border-radius:14px;font-size:.78rem;line-height:1.2;white-space:normal;text-align:center}
   .mknb-mode__b svg{width:17px;height:17px}
-  .mknb-mode__b span{min-width:0;overflow-wrap:anywhere}
+  .mknb-mode__b span{min-width:0;overflow-wrap:break-word}
 }
 
 @media (prefers-reduced-motion:reduce){

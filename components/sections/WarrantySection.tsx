@@ -13,9 +13,9 @@ export default function WarrantySection() {
       <div className="wrap">
         <div className="head">
           <span className="kick">{t("kicker")}</span>
-          <h2 className="h2" style={{ color: "#fff" }}>
+          <h1 className="h2" style={{ color: "#fff" }}>
             {t("title")}
-          </h2>
+          </h1>
           <p className="lead">{t("lead")}</p>
         </div>
         {/* rvseq: reveal these four in child order. Without it RevealOnScroll's

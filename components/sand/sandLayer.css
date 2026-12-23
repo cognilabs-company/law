@@ -1,0 +1,22 @@
+/* ═══════════════ SAND INSIDE A CABINET PAGE (components/sand/SandLayer.tsx) ═══════════════
+   The canvas is black with light grains. Blended into the card it sits on,
+   the black drops away: "screen" on the dark theme keeps light grains on the
+   navy card; on the light theme the canvas is inverted (dark grains on white)
+   and multiplied, so the white drops away instead. Neither .sandl nor
+   anything between it and the card may start a stacking context (no
+   z-index, opacity, transform or filter there), or the canvas would blend
+   with nothing and show as a black or white box. The content that sits over
+   the sand must be positioned (position:relative) and come after it. */
+
+.sandl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sandl__cv{
+  display:block;width:100%;height:100%;
+  opacity:0;transition:opacity .75s ease;
+  filter:invert(1);mix-blend-mode:multiply;
+}
+.sandl.on .sandl__cv{opacity:1}
+html[data-theme="dark"] .sandl__cv{filter:none;mix-blend-mode:screen}
+
+@media (prefers-reduced-motion: reduce){
+  .sandl__cv{transition:none}
+}

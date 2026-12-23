@@ -32,6 +32,12 @@ async function proxy(
   if (ua) headers["user-agent"] = ua;
   const idem = req.headers.get("idempotency-key");
   if (idem && /^[\w:.-]{1,200}$/.test(idem)) headers["idempotency-key"] = idem;
+  // Guest AI chats (2026-11-23): the token from POST /clients/{id}/chats
+  // must come back on every later call of that guest, or the backend answers
+  // 404 "Chat topilmadi".
+  const guest = req.headers.get("x-guest-token");
+  // Any visible ASCII: the token is the backend's own, whatever its alphabet.
+  if (guest && /^[\x21-\x7e]{1,1024}$/.test(guest)) headers["x-guest-token"] = guest;
   // 2026-11-21 contract §7.5: the web client names itself when it joins a call.
   const platform = req.headers.get("x-client-platform");
   if (platform && /^(web|ios|android)$/.test(platform)) headers["x-client-platform"] = platform;
@@ -118,6 +124,8 @@ async function proxy(
   // 429 cooldown / OTP lock hint for the UI countdown.
   const retry = res.headers.get("retry-after");
   if (retry) out.set("retry-after", retry);
+  const guestOut = res.headers.get("x-guest-token");
+  if (guestOut) out.set("x-guest-token", guestOut);
   return new Response(buf, { status: res.status, headers: out });
 }
 

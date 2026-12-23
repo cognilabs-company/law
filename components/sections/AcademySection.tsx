@@ -21,7 +21,7 @@ export default function AcademySection() {
             <IconGraduation />
             {t("kicker")}
           </span>
-          <h2 className="h2">{t("title")}</h2>
+          <h1 className="h2">{t("title")}</h1>
           <p className="lead">{t("lead")}</p>
         </div>
 
@@ -37,7 +37,7 @@ export default function AcademySection() {
                 <h3 className="h4">{c.title}</h3>
                 {c.payload?.description ? <p>{String(c.payload.description)}</p> : null}
                 <div className="oprice" style={{ marginTop: 14 }}>
-                  <span>{c.status || t("course")}</span>
+                  <span>{t("course")}</span>
                   <b>{c.price ? `${som(c.price)} ${t("som")}` : t("free")}</b>
                 </div>
               </article>

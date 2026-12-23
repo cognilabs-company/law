@@ -34,7 +34,8 @@ function pricing(plan: BackendPlan | undefined, fallbackMonthly: number, term: T
   return { monthly, total, perMonth, save, savePct: baseline ? Math.round((save / baseline) * 100) : 0 };
 }
 
-export default function SubscriptionSection() {
+export default function SubscriptionSection({ heading = "h2" }: { heading?: "h1" | "h2" } = {}) {
+  const Heading = heading;
   const t = useTranslations("subscription");
   const { session } = useAuth();
   const plansRes = useResource<BackendPlan>(getSubscriptionPlans, []);
@@ -82,7 +83,7 @@ export default function SubscriptionSection() {
       <div className="wrap">
         <div className="head">
           <span className="kick">{t("kicker")}</span>
-          <h2 className="h2">{t("title")}</h2>
+          <Heading className="h2">{t("title")}</Heading>
           <p className="lead">{t("lead")}</p>
         </div>
 
