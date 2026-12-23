@@ -328,3 +328,28 @@ test("professional: on the cabinet desktop a notice opens the agent's window, st
   // The window gives the cards a surface of their own.
   expect(await win.locator(".tha-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
 });
+
+test("professional: on a phone every section tab is on screen without scrolling sideways", async ({ page }) => {
+  for (const lang of ["uz", "ru", "en"]) {
+    await open(page, ADVOCATE_S, pro(), `/${lang}/portal/advocate/agent`);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const tabs = page.locator(".tha-bar [role=tab]");
+    await expect(tabs).toHaveCount(7);
+    const hidden = await tabs.evaluateAll((els) =>
+      els.filter((el) => {
+        const r = el.getBoundingClientRect(), box = el.parentElement!.getBoundingClientRect();
+        return r.left < box.left || r.right > box.right + 1 || el.scrollWidth > el.clientWidth + 1;
+      }).map((el) => el.textContent));
+    expect(hidden, lang).toEqual([]);
+  }
+});
+
+test("cabinet desktop: the taskbar search text is shown whole", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem("lexgo_desk_mode", "desktop"); localStorage.setItem("lexgo_desk_os", "win"); });
+  for (const lang of ["uz", "ru", "en"]) {
+    await open(page, ADVOCATE_S, pro(), `/${lang}/portal/advocate`);
+    const text = page.locator(".wd-bar__search span");
+    await expect(text).toBeVisible({ timeout: 60000 });
+    expect(await text.evaluate((el) => el.scrollWidth - el.clientWidth), lang).toBeLessThanOrEqual(0);
+  }
+});
