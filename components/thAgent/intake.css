@@ -27,7 +27,7 @@
 .thai-intake .tha-tag{background:var(--lx-card,#fff)}
 .thai-intake__no{color:var(--lx-err, #B42328)!important}
 @media (max-width:640px){.thai-intake__acts .btn{white-space:normal;text-align:center}.thai-intake textarea{font-size:16px!important}}
-@media (max-width:900px),(pointer:coarse){.thai-intake__acts .btn{min-height:40px}.thai-intake__ans summary{min-height:40px}}
+@media (max-width:900px),(pointer:coarse),(max-height:480px){.thai-intake__acts .btn{min-height:40px}.thai-intake__ans summary{min-height:40px}}
 /* follow-up 2026-12-21: the professional's interview and the review side by side */
 .thai-intake__hint,.thai-intake__count{color:var(--lx-gray, #5B6B86);font-size:.82rem;font-weight:400}
 .thai-intake__reply{display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--lx-card, #fff);max-width:min(100%,640px);justify-self:start;min-width:0}
@@ -35,7 +35,7 @@
 .thai-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .thai-log li{display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--lx-card, #fff);max-width:min(100%,640px);justify-self:start;min-width:0}
 .thai-log li.is-client{justify-self:end;background:var(--lx-blue, #1668F0);color:#fff}
-.thai-log li.is-client small{color:#E3EDFF}
+.thai-log li.is-client small{color:#fff}
 .thai-log span{white-space:pre-wrap;overflow-wrap:anywhere}
 .thai-pro__state{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px}
 .thai-pro__state svg{width:16px;height:16px;flex:none;margin-top:4px;color:var(--lx-blue-ink, #0F4FC7)}

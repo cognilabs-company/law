@@ -144,14 +144,15 @@ function Workspace({ token, role }: { token: string; role: string }) {
   // 403/404 on the profile: the pilot gate. Ordinary order features stay
   // where they are; only the agent is closed.
   if (q.status === 403 || q.status === 404) {
-    return <EmptyState icon={<IconLock />} title={t("gate.pilotTitle")} text={t("gate.pilotText")} action={{ label: t("gate.toOrders"), href: `/portal/${role}/marketplace-orders` }} />;
+    return <div className="tha"><EmptyState icon={<IconLock />} title={t("gate.pilotTitle")} text={t("gate.pilotText")} action={{ label: t("gate.toOrders"), href: `/portal/${role}/marketplace-orders` }} /></div>;
   }
   if (!q.data) return <div className="tha"><Wait {...q} /></div>;
   const p = q.data;
   const picked = orders?.find((o) => o.id === order);
   const options = [
     { value: "", label: t("orders.general") },
-    ...(orders ?? []).map((o) => ({ value: o.id, label: `${o.serviceName || o.title || t("orders.untitled")} · ${o.workId || o.id.slice(0, 8)}` })),
+    // The number first: a long name is cut in the list, and two of them must still differ.
+    ...(orders ?? []).map((o) => ({ value: o.id, label: `${o.workId || o.id.slice(0, 8)} · ${o.serviceName || o.title || t("orders.untitled")}` })),
   ];
 
   let panel;

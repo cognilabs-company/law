@@ -14,7 +14,7 @@
 .thc-ring__t small,.thc-note{color:var(--lx-gray,#5B6B86);font-size:.8rem}
 .thc-note{margin:0}
 .thc-ring .btn:disabled,.thc-bar .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
-@media (max-width:900px),(pointer:coarse){.thc-acts .btn{min-height:40px;min-width:40px}}
+@media (max-width:900px),(pointer:coarse),(max-height:480px){.thc-acts .btn{min-height:40px;min-width:40px}}
 .thc-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .thc-acts .btn svg{width:15px;height:15px;flex:none}
 .thc-err{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:10px;background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00);font-size:.84rem}

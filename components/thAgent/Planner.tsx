@@ -9,6 +9,7 @@ import { IconAlert, IconArrowRight, IconBriefcase, IconCalendar, IconChevronDown
 import { root } from "./model";
 import { CaseName, Head, Wait, useAim, type Aim } from "./bits";
 import { orderLabel } from "./Inbox";
+import { shortDate } from "@/lib/date";
 import { HORIZON, WATCH_KINDS, addDays, conflictCount, dayOffset, groupWatch, tk, tkToday, tkWhen, useDesk, watchTarget, type Agenda, type WatchItem, type WatchTarget } from "./plan";
 
 const MORE = 3;
@@ -207,7 +208,8 @@ function Day({ data, aim, mine, untitled, onOpen }: { data: Agenda; aim?: Aim; m
   // Another day's edge of an event is dated, so 23:30–00:30 reads right.
   const clock = (v?: string | null) => {
     const m = tk(v);
-    return !m ? "" : m.day === data.date ? m.hm : tkWhen(v, locale);
+    if (!m) return null;
+    return m.day === data.date ? m.hm : <><i>{shortDate(m.day, locale)}</i>{m.hm}</>;
   };
   return (
     <>

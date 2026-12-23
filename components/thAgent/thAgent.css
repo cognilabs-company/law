@@ -77,7 +77,7 @@ html[data-theme="dark"] .tha-tag--high{color:var(--lx-err)}
 .tha-msg small{font-size:.74rem;font-weight:600;color:var(--lx-gray)}
 .tha-msg__b{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.93rem;line-height:1.55}
 .tha-msg--me{justify-self:end;background:var(--lx-blue);color:#fff}
-.tha-msg--me small{color:#E3EDFF}
+.tha-msg--me small{color:#fff}
 .tha-msg--system{background:var(--lx-warn-bg);color:var(--lx-warn)}
 .tha-msg--system small{color:inherit}
 .tha-msg--approval{background:var(--lx-blue-tint);color:var(--lx-blue-ink)}
@@ -94,7 +94,7 @@ html[data-theme="dark"] .tha-tag--high{color:var(--lx-err)}
 .tha-voice__dot.is-on{background:var(--lx-ok);box-shadow:0 0 0 4px var(--lx-ok-bg)}
 @media (prefers-reduced-motion:no-preference){.tha-voice__dot.is-on{animation:tha-pulse 1.4s ease-in-out infinite}}
 @keyframes tha-pulse{50%{box-shadow:0 0 0 8px transparent}}
-.tha-end{background:var(--lx-err)!important;box-shadow:none!important}
+.tha-end{background:#B42328!important;color:#fff!important;box-shadow:none!important}
 .tha-preview{gap:12px!important}
 .tha-demo{position:relative;height:min(60vh,520px);border-radius:14px;overflow:hidden;border:1px solid var(--lx-line)}
 .tha-demo iframe{width:100%;height:100%;border:0;pointer-events:none;background:var(--lx-bg)}
@@ -158,7 +158,7 @@ html[data-theme="dark"] .tha-tag--high{color:var(--lx-err)}
   .tha input:not([type]):not(.mpick__val),.tha input[type="text"]:not(.mpick__val),.tha textarea{font-size:16px}
 }
 /* fingers: nothing to press is under 40 px */
-@media (max-width:900px),(pointer:coarse){
+@media (max-width:900px),(pointer:coarse),(max-height:480px){
   .tha .btn{min-height:40px}
   .tha-chip,.tha .tha-change__x,.tha .utabs__tab,.tha .seg{min-height:40px}
   .tha .tha-change__x{width:40px;height:40px}
@@ -175,7 +175,7 @@ html[data-theme="dark"] .tha-tag--high{color:var(--lx-err)}
   .ceo .thu-kpis>div:last-child:nth-child(9){grid-column:1/-1}
 }
 .thu-figs{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
-@media (max-width:900px),(pointer:coarse){.ceo.thu :is(.btn,.seg,.ex-tab){min-height:40px}.ceo.thu .ex-tab{display:inline-flex;align-items:center}}
+@media (max-width:900px),(pointer:coarse),(max-height:480px){.ceo.thu :is(.btn,.seg,.ex-tab){min-height:40px}.ceo.thu .ex-tab{display:inline-flex;align-items:center}}
 .ceo .thu-table thead th:first-child{padding-left:0}
 .ceo .thu-table :is(th,td):nth-child(4){padding-left:28px}
 .thu-share{display:grid;gap:8px;max-width:560px}
@@ -269,6 +269,7 @@ button.tha-alert:hover,button.tha-alert:focus-visible,.tha-due:hover,.tha-due:fo
 .tha-line li{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:10px 12px;border:1px solid var(--lx-line);border-radius:14px;min-width:0}
 .tha-line li.is-clash{border-color:var(--lx-err)}
 .tha-line__at{flex:none;width:52px;display:grid;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tha-line__at i{display:block;font-style:normal;font-size:.78rem;font-weight:600;color:var(--lx-gray)}
 .tha-line__at b{font-size:.95rem;color:var(--lx-ink)}
 .tha-line__at small{font-size:.8rem;color:var(--lx-gray)}
 .tha-line__b{flex:1 1 170px;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
@@ -306,9 +307,8 @@ button.tha-alert:hover,button.tha-alert:focus-visible,.tha-due:hover,.tha-due:fo
 .tha-change__out.is-applied{color:var(--lx-ok)}
 .tha-change__out.is-failed,.tha-change__out.is-expired{color:var(--lx-warn)}
 .tha-change__check{justify-self:start}
-.tha-decide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px}
+.tha-decide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;max-width:420px}
 .tha-decide .btn{width:100%;justify-content:center}
-@media (max-width:380px){.tha-decide{grid-template-columns:minmax(0,1fr)}}
 
 /* shared notes, next report, bot commands */
 .tha-note__t{margin:0;font-size:.93rem;line-height:1.5;color:var(--lx-ink);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -320,16 +320,18 @@ button.tha-alert:hover,button.tha-alert:focus-visible,.tha-due:hover,.tha-due:fo
 .tha-cmds dt{font-weight:600;color:var(--lx-ink)}
 .tha-cmds dd{margin:0;color:var(--lx-gray)}
 
-/* The cabinet's desktop (.dapp) has no --lx-* tokens: its windows give the
-   page their own card, line and accent colours. */
-.dapp:has(.tha){
-  --lx-bg:var(--b50); --lx-card:var(--dapp-card); --lx-line:var(--dapp-stroke); --lx-line-2:var(--dapp-stroke); --lx-chip:color-mix(in srgb,var(--ink) 5%,var(--dapp-card));
+/* Inside a window of the desktop view the page is drawn without .portal.lx,
+   so no --lx token is set there: it takes the window's own colours (the same
+   ones Lawyer AI takes). */
+html[data-desk-embed] :is(.tha,.thc-bar,.thc-ring){
+  --lx-blue:var(--b600); --lx-link:var(--b700); --lx-blue-ink:var(--b700); --lx-blue-tint:var(--b100);
+  --lx-bg:var(--b50); --lx-card:var(--dapp-card,#FFFFFF); --lx-line:var(--line); --lx-line-2:var(--line); --lx-chip:color-mix(in srgb,var(--ink) 5%,var(--lx-card));
   --lx-ink:var(--ink); --lx-gray:var(--gray); --lx-gray2:var(--gray);
-  --lx-blue:var(--dapp-acc); --lx-blue-ink:color-mix(in srgb,var(--dapp-acc) 82%,#000); --lx-link:var(--lx-blue-ink); --lx-blue-tint:color-mix(in srgb,var(--dapp-acc) 9%,var(--dapp-card));
-  --lx-ok:#0E7A55; --lx-ok-bg:#E7F6EE; --lx-warn:#9A5B00; --lx-warn-bg:#FFF3D6; --lx-err:#C5281C; --lx-err-bg:#FDECEA;
-  --lx-r:12px; --lx-r-md:10px; --lx-r-sm:8px;
+  --lx-ok:#0E7A55; --lx-ok-bg:#E7F6EE; --lx-warn:#9A5B00; --lx-warn-bg:#FFF3D6; --lx-err:#D93B30; --lx-err-bg:#FDECEA;
+  --lx-r:var(--rl); --lx-r-md:var(--r); --lx-r-sm:var(--r);
 }
-html[data-theme="dark"] .dapp:has(.tha){
-  --lx-blue-ink:color-mix(in srgb,var(--dapp-acc) 40%,#fff); --lx-blue-tint:color-mix(in srgb,var(--dapp-acc) 22%,var(--dapp-card));
+html[data-theme="dark"][data-desk-embed] :is(.tha,.thc-bar,.thc-ring){
+  --lx-link:var(--dk-acc,#6EA8FF); --lx-blue-ink:color-mix(in srgb,var(--dk-acc,#A3C8FF) 80%,#fff);
+  --lx-card:var(--dapp-card,var(--dk-surface,#121C31));
   --lx-ok:#4ADE9F; --lx-ok-bg:rgba(52,211,153,.14); --lx-warn:#FBC15E; --lx-warn-bg:rgba(251,191,36,.14); --lx-err:#FF9494; --lx-err-bg:rgba(248,113,113,.14);
 }
