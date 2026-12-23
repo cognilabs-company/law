@@ -265,3 +265,44 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
 .lxs-rate__more{display:inline-flex;align-items:center;gap:5px;color:#A3C8FF;font-size:.82rem;font-weight:600;text-decoration:none}
 .lxs-rate__more svg{width:14px;height:14px}
 .lxs-rate__more:hover{color:#fff}
+
+/* «Natijalarim» (GET /marketplace/me/stats): six figures with weekly bars.
+   The tiles follow the section's own width (container query), so the
+   sidebar being open or folded never squeezes them. */
+.lxs-res{container-type:inline-size}
+.lxs-res.is-busy .lxs-res__grid{opacity:.55;transition:opacity .15s}
+.lxs-res__head{flex-wrap:wrap}
+.lxs-res__head .lxs-h{flex:1 1 260px;min-width:0}
+.lxs-res__seg{grid-template-columns:repeat(3,auto);flex:none}
+.lxs-res__seg button{padding:0 14px;white-space:nowrap}
+.lxs-res__grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.lxs-res__skel{height:150px}
+.lxs-res__tile{background:var(--lx-chip);border-radius:14px;padding:14px 16px;display:grid;gap:12px;min-width:0}
+.lxs-res__info{display:grid;gap:6px;min-width:0}
+.lxs-res__l{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--lx-gray)}
+.lxs-res__l svg{width:14px;height:14px;flex:none}
+.lxs-res__v{font-family:var(--fd);font-size:1.3rem;font-weight:700;color:var(--lx-ink);white-space:nowrap;line-height:1.15}
+.lxs-res__v small{font-size:.76rem;color:var(--lx-gray);font-weight:500}
+.lxs-res__note{font-size:.8rem;color:var(--lx-gray)}
+.lxs-res__chart{display:grid;gap:6px;min-width:0}
+.lxs-res__bars{display:flex;align-items:flex-end;gap:3px;height:40px}
+/* 26 weeks in a phone-wide tile: thinner gaps so every week fits. */
+.lxs-res__bars.is-dense{gap:2px}
+.lxs-res__bar{flex:1 1 0;min-width:2px;height:100%;display:flex;align-items:flex-end}
+.lxs-res__bar i{display:block;width:100%;min-height:2px;border-radius:4px 4px 2px 2px;background:var(--lx-blue);opacity:.3}
+.lxs-res__bar.is-now i{opacity:1}
+/* A week with no answers (response time): a dashed mark, not a zero. */
+.lxs-res__bar.is-gap i{min-height:0;height:0!important;border-top:2px dashed var(--lx-gray);background:none;opacity:.6;border-radius:0}
+.lxs-res__axis{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;color:var(--lx-gray)}
+.lxs-res__axis span{white-space:nowrap}
+.lxs-res__empty{padding:10px 14px;border-radius:12px;background:var(--lx-blue-tint);color:var(--lx-blue-ink);line-height:1.45}
+.lxs-res__foot{font-size:.8rem;line-height:1.5;margin-top:-4px}
+@container (min-width:520px){
+  .lxs-res__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lxs-res__skel{height:168px}
+  .lxs-res__bars{height:48px}
+}
+@container (min-width:900px){
+  .lxs-res__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lxs-res__v{font-size:1.5rem}
+}
