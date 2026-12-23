@@ -30,9 +30,9 @@
   .vtx__go { padding-inline: 14px }
   .vtx__langs button { min-width: 44px; height: 40px }
 }
-.mxm--me .vtx__go { background: rgba(255, 255, 255, .18); color: #fff }
+.mxm--me .vtx__go { background: rgba(6, 26, 74, .2); color: #fff }
 .mxm--me .vtx__wait, .mxm--me .vtx__msg { color: #fff }
-.mxm--me .vtx__text { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) }
+.mxm--me .vtx__text { background: rgba(6, 26, 74, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) }
 .mxm--me .vtx__langs button { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); color: #fff }
 .mxm--me .vtx__langs button[aria-pressed="true"] { background: #fff; color: var(--mx-me) }
 .mxm--me .vtx__langs button[aria-busy="true"] { box-shadow: inset 0 0 0 2px #fff; color: #fff }

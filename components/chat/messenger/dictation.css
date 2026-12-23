@@ -135,18 +135,22 @@
 .mxdp__opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 2px }
 /* the narrow chat beside a document: all four languages without scrolling */
 @media (min-width: 641px) and (min-height: 561px) {
-  @container (max-width: 379.98px) {
+  @container (max-width: 419.98px) {
     .mxdp__how { margin-bottom: 8px; font-size: .78rem; line-height: 1.4 }
     .mxdp__opts { gap: 4px }
-    .mxdp__opt { min-height: 40px; padding-block: 2px }
+    .mxdp .mxdp__opt { min-height: 40px; padding-block: 2px }
     .mxdp__foot small { display: none }
   }
 }
 @media (min-width: 641px) and (min-height: 561px) and (max-height: 860px) {
-  @container (max-width: 379.98px) {
+  @container (max-width: 419.98px) {
     .mxdp__how { display: none }
-    .mxdp__foot small { display: block; flex-basis: 100% }
   }
+}
+/* 1024px: the room's column is narrow and its head and hint are tall */
+@media (min-width: 641px) and (max-width: 1100px) and (min-height: 561px) {
+  .mxr:not(.mxr--compact) .mxdp { max-height: min(460px, calc(100dvh - 400px)) }
+  .mxr__foot:has(.mxdp) .mxr__hint { display: none }
 }
 @container (min-width: 420px) { .mxdp__opts { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @container (min-width: 760px) { .mxdp__opts { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
