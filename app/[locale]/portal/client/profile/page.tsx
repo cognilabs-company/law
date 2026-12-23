@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { dateOnly } from "@/lib/date";
-import { useAuth, hasStoredSession } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import {
   getClientProfile,
   updateClientProfile,
@@ -17,13 +17,9 @@ import {
   listPaymentMethods,
   addPaymentMethod,
   deletePaymentMethod,
-  listSessions,
-  revokeSession,
-  apiMe,
   getIdentity,
   type MySubscription,
 } from "@/lib/services/backend";
-import { ApiError } from "@/lib/http";
 import { useResource, useResourceOne } from "@/lib/useResource";
 import { useAiField, useAiModal } from "@/lib/ai/registry";
 import { PROFILE_TABS, isProfileTab, type ProfileTab } from "@/lib/profileTabs";
@@ -43,7 +39,6 @@ import {
   IconClose,
   IconEdit,
   IconMail,
-  IconMonitor,
   IconPhone,
   IconPlus,
   IconShieldCheck,
@@ -58,7 +53,8 @@ import TwoFactorCard from "@/components/portal/TwoFactorCard";
 import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
-import AccountAudit, { DeviceIcon, deviceMeta } from "@/components/portal/AccountAudit";
+import AccountAudit from "@/components/portal/AccountAudit";
+import DevicesPanel from "@/components/account/DevicesPanel";
 import AccountDataCard from "@/components/portal/AccountDataCard";
 import ClientPayments from "@/components/portal/ClientPayments";
 import ClientComplaints from "@/components/complaints/ClientComplaints";
@@ -513,40 +509,8 @@ function PaymentsTab({ reloadKey, sub, loading }: { reloadKey: number; sub?: MyS
   );
 }
 
+// Devices first: AccountAudit leaves them out here (withSessions={false}).
 function SecurityTab() {
-  const t = useTranslations("portal.client.profile");
-  const ta = useTranslations("portal.accountAudit");
-  const locale = useLocale();
-  const { logout } = useAuth();
-  const [key, setKey] = useState(0);
-  const sessions = useResource(() => listSessions(), [key]);
-  const reload = () => setKey((k) => k + 1);
-
-  async function revoke(id: string) {
-    const current = sessions.data.find((x) => x.id === id)?.current;
-    const flagged = sessions.data.some((x) => x.current !== undefined);
-    try {
-      await revokeSession(id);
-      if (current) {
-        logout();
-        return;
-      }
-      if (!flagged) {
-        try {
-          await apiMe();
-        } catch (e) {
-          if (e instanceof ApiError && e.status === 401 && !hasStoredSession()) {
-            logout();
-            return;
-          }
-        }
-      }
-      reload();
-    } catch (e) {
-      notify.error(t("notify.revokeFailed"), { id: `session-revoke-${id}`, error: e });
-    }
-  }
-
   return (
     <div className="cprofile__stack">
       <OtpDeliveryCard />
@@ -554,52 +518,7 @@ function SecurityTab() {
         <TwoFactorCard />
         <TelegramLinkCard />
       </div>
-      <div className="ppanel" data-ai-target="profile:sessions" data-ai-id="profile.sessions" data-ai-type="section">
-        <div className="ppanel__h">
-          <b className="ppanel__t">
-            <span className="pico">
-              <IconMonitor />
-            </span>
-            {t("sessions")}
-            {sessions.data.length ? <span className="cx-count">{sessions.data.length}</span> : null}
-          </b>
-        </div>
-        <p className="ppanel__note">{ta("devicesLead")}</p>
-        {sessions.status === "loading" ? (
-          <Skeleton rows={2} />
-        ) : sessions.status === "error" ? (
-          <ErrorState error={sessions.error} onRetry={reload} compact />
-        ) : !sessions.data.length ? (
-          <EmptyState size="sm" icon={<IconMonitor />} title={t("noSessions")} />
-        ) : (
-          <div className="alist pf-list" data-ai-private>
-            {sessions.data.map((s) => (
-              <div className={`creq pf-row${s.current ? " is-current" : ""}`} key={s.id}>
-                <span className="pf-row__ic" aria-hidden="true">
-                  <DeviceIcon label={`${s.deviceName} ${s.deviceLabel}`} />
-                </span>
-                <div className="creq__m">
-                  <b>
-                    {s.deviceName || t("device")}
-                    {s.current ? <em className="csess__now">{t("thisDevice")}</em> : null}
-                    {s.identitySource === "session_family" ? (
-                      <em className="aud-tag" title={ta("legacyHint")}>
-                        {ta("legacy")}
-                      </em>
-                    ) : null}
-                  </b>
-                  <span>{deviceMeta(s, ta, locale)}</span>
-                </div>
-                <div className="pf-row__end">
-                  <button className="btn btn--line btn--sm" type="button" onClick={() => revoke(s.id)}>
-                    {t("revoke")}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <DevicesPanel />
       <AccountAudit withSessions={false} />
       <AccountDataCard supportHref="/portal/client/support" />
     </div>

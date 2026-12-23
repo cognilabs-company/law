@@ -124,6 +124,8 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/marketplace", key: "marketplace", Icon: NavMarketplace, perm: "orders.manage" },
       { href: "/admin/services", key: "services", Icon: NavServices, perm: "services.manage" },
+      // Seller service proposals waiting for review (contract 2026-12-03 §3.2).
+      { href: "/admin/service-proposals", key: "serviceProposals", Icon: NavServices, perm: "services.proposals.review" },
       // Tariffs: the feature registry and versioned plans (answers
       // 2026-10-31 §2.1); /admin/plans redirects here. K17 in Studio keeps
       // the client-facing benefit lines.

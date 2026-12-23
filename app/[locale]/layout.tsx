@@ -32,6 +32,7 @@ import ProductAnalytics from "@/components/ProductAnalytics";
 import Toaster from "@/components/Toaster";
 import RoleNavHost, { RoleRouteGuard } from "@/components/RoleNavHost";
 import DeletionPendingHost from "@/components/account/DeletionPendingHost";
+import DeviceSignOutHost from "@/components/account/DeviceSignOutHost";
 import ConfirmHost from "@/components/ui/ConfirmDialog";
 import GuideHost from "@/components/guide/GuideHost";
 import OnboardingHost from "@/components/onboarding/OnboardingHost";
@@ -120,6 +121,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <AuthProvider>
             <RoleNavHost />
             <DeletionPendingHost />
+            <DeviceSignOutHost />
             <ChromeGate>
               <SessionExpiryWatcher />
               <IncomingCallWatcher />

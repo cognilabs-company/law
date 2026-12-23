@@ -615,6 +615,8 @@ export const ADMIN_PERMISSIONS = [
   "callcenter.access",
   // The CRM (contract 2026-10-26): staff-only codes, never held by sellers.
   "crm.leads.view",
+  // Reviewing seller service proposals (contract 2026-12-03 §3.2): staff only.
+  "services.proposals.review",
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
