@@ -49,7 +49,7 @@ test.describe("order price breakdown", () => {
     await mockBackend(page, routes);
     await page.goto(`/ru/portal/advocate/marketplace-orders/${ORDER_ID}`);
     const p = panel(page);
-    await expect(p).toContainText("Комиссия LexGo · 18%");
+    await expect(p).toContainText("Комиссия Tezkor Himoya · 18%");
     await expect(p).toContainText("−19 800");
     await expect(p).toContainText("90 200");
     await expect(p).toContainText("Удерживается из-за жалобы");

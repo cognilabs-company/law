@@ -9,6 +9,7 @@ import fx from "./fixtures/studio-k17-v3.json";
 // keeps the client-facing benefit lines.
 const SHOTS = process.env.TARIFF_SHOTS;
 const PLAN = { id: "plan-1", slug: "lexgo-pro", title: "LexGo.AI Pro", name: "LexGo.AI Pro", price: 99000, monthly_price: 99000, currency: "UZS", is_active: true, billing_type: "subscription", plan_type: "client", audiences: ["client"] };
+// Tariff names are the backend's own and are shown as they come.
 const LITE = { id: "plan-2", slug: "lexgo-lite", title: "LexGo.AI Lite", name: "LexGo.AI Lite", price: 49000, monthly_price: 49000, currency: "UZS", is_active: true, audiences: ["client"], sort_order: 1 };
 const FEATURES = {
   items: [
@@ -106,7 +107,7 @@ test("picking another tariff shows its versions; a new draft starts from the cur
       return liteItems[1];
     },
   });
-  await page.locator(".trf-plans").getByRole("button", { name: /Tezkor Himoya AI Lite/ }).click();
+  await page.locator(".trf-plans").getByRole("button", { name: LITE.name }).click();
   const panel = page.getByRole("region", { name: /Версии «LexGo.AI Lite»/ });
   await panel.getByRole("button", { name: /Новый черновик/ }).click();
   await expect.poll(() => drafts.length).toBe(1);
@@ -243,7 +244,7 @@ test("on a phone the tariff is picked with the handmade select and nothing scrol
   });
   await expect(page.locator(".trf-plans")).toBeHidden();
   await page.getByRole("button", { name: /^Тариф/ }).click();
-  await page.getByRole("listbox").getByRole("option", { name: /Tezkor Himoya AI Lite/ }).click();
+  await page.getByRole("listbox").getByRole("option", { name: LITE.name }).click();
   await expect(page.getByRole("region", { name: /Версии «LexGo.AI Lite»/ })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);

@@ -4,9 +4,10 @@ import type { Page } from "@playwright/test";
 import type { Who } from "../mock";
 
 // LexGo 1920 redesign: shared helpers for the screenshot walks that are
-// compared against reference/design-lexgo-1920/*.png.
+// compared against reference/design-lexgo-1920/*.png. An ordinary run keeps
+// them in test-results; LX_SHOTS=1 renews the committed ones on purpose.
 
-export const SHOTS = join(process.cwd(), "reference", "design-lexgo-1920", "shots");
+export const SHOTS = process.env.LX_SHOTS ? join(process.cwd(), "reference", "design-lexgo-1920", "shots") : join(process.cwd(), "test-results", "design-1920");
 mkdirSync(SHOTS, { recursive: true });
 
 export const LAWYER: Who = { id: "u-law", name: "Dilnoza Misolova", phone: "+998900000007", role: "lawyer", backendRole: "yurist" };

@@ -170,8 +170,10 @@ async function snap(page: Page, name: string, loc: string) {
 test("1, 3, 4, 5, 8, 12, 13, 14: the primary superadmin sees the cards and phones for the picked Tashkent day", async ({ page }) => {
   const st = fresh();
   await open(page, ADMIN, st, "/en/admin/mobile-testing");
-  // 1: the nav item and the page are there.
-  await expect(page.locator('.psb__nav a[data-ai-target="nav:mobileTesting"]')).toHaveCount(1);
+  // 1: the page is there. Developer tools left the superadmin menu (owner's
+  // PDF 2026-11-27, S4) and are opened by address, so no menu item is listed.
+  await expect(page.locator(".psb__nav")).toBeVisible();
+  await expect(page.locator('.psb__nav a[data-ai-target="nav:mobileTesting"]')).toHaveCount(0);
   await expect(page.locator(".mtm-hero__h")).toHaveText("Mobile test monitoring");
   // No date picked: the backend picks today in Tashkent and its date is shown.
   expect(st.dashCalls[0]).toBe("");

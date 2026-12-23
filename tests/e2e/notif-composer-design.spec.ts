@@ -74,7 +74,7 @@ for (const w of [1440, 390]) {
       await page.goto("/uz/admin/notifications");
       await expect(page.getByText("Bildirishnoma yuborish").first()).toBeVisible();
       await expect(page.getByRole("tab", { name: "Butun rolga" })).toHaveCount(0);
-      await page.getByPlaceholder("Ism, telefon yoki LexGo ID bo'yicha qidiring").fill("Sardor");
+      await page.getByPlaceholder("Ism, telefon yoki Tezkor Himoya ID bo'yicha qidiring").fill("Sardor");
       await page.getByRole("button", { name: /Sardor Misolov/ }).first().click();
       await expect(page.locator("button.nrcp__row", { hasText: "Sardor Misolov" })).toHaveAttribute("aria-pressed", "true");
       await fill(page);
