@@ -107,10 +107,10 @@
 /* ── AI workspace (K4) ───────────────────────────────────────────────── */
 .lxp-aiw{grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:22px}
 .lxp-aiw .aiw__ico{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
-.lxp-aiw .aiw__tool{background:var(--lx-chip);border-color:transparent;border-radius:14px;color:var(--lx-ink)}
+.lxp-aiw .aiw__tool{grid-template-rows:auto 1fr;background:var(--lx-chip);border-color:transparent;border-radius:14px;color:var(--lx-ink)}
 .lxp-aiw .aiw__tool:hover:not(:disabled){border-color:#8b5cf6;background:var(--lx-card)}
 .lxp-aiw .aiw__tico{background:var(--lx-card);color:#7c3aed}
-.lxp-aiw .aiw__tool small{color:var(--lx-gray)}
+.lxp-aiw .aiw__tool small{display:block;-webkit-line-clamp:none;overflow:visible;overflow-wrap:break-word;color:var(--lx-gray)}
 .lxp-aiw .aiw__ta{background:var(--lx-chip);border:1px solid var(--lx-line);border-radius:14px;color:var(--lx-ink)}
 .lxp-aiw .aiw__run{border-color:var(--lx-line);color:var(--lx-ink)}
 .lxp-aiw .aiw__h3,.lxp-aiw .aiw__count{color:var(--lx-gray)}
@@ -164,4 +164,32 @@
   .lxp-kpis .lxs-kpi__l{margin:0;font-size:.8rem}
   .lxp-kpis .lxs-kpi__v{font-size:1.35rem}
   .lxp-kpis .lxs-kpi__note{display:none}
+}
+
+/* Compact event rows (the day column, and the main list on phones): the
+   type chip and the actions share the top line; when they do not fit, the
+   actions move under the chip instead of squeezing it, and the title keeps
+   the full width below. Room for the agent briefing button (2026-12-12). */
+.calp-day .calev{display:flex;flex-wrap:wrap;align-items:center}
+.calp-day .calev__type{margin-right:auto;white-space:nowrap}
+.calp-day .calev__m{order:5;flex:1 1 100%}
+@media (max-width:640px){
+  .calp-main .calev{flex-wrap:wrap;gap:6px}
+  .calp-main .calev__type{margin-right:auto;white-space:nowrap}
+  .calp-main .calev__m{order:5;flex:1 1 100%}
+}
+/* 1101–1280px: the calendar's right column is only 280–360px wide, so its
+   cards stay one under another instead of splitting into two 140px columns. */
+@media (min-width:1101px) and (max-width:1280px){.calp .lxs-grid > .lxs-col{grid-template-columns:minmax(0,1fr)}}
+/* Fingers need more than the 32px icon buttons on a calendar event: the look
+   stays, the area that answers a tap grows. */
+@media (max-width: 900px){
+  .lxp-grid .calev :is(.calev__ical,.calev__x){position:relative}
+  .lxp-grid .calev :is(.calev__ical,.calev__x)::after{content:"";position:absolute;inset:-4px -3px}
+}
+/* Narrow phones: the buttons share one row under the event's type. */
+@media (max-width: 380px){
+  .lxp-grid .calev:has(.calev__brief){display:grid;grid-template-areas:none;grid-template-columns:repeat(3,auto) minmax(0,1fr);gap:8px;align-items:center}
+  .lxp-grid .calev:has(.calev__brief) > *{grid-area:auto}
+  .lxp-grid .calev:has(.calev__brief) > :is(.calev__type,.calev__m){grid-column:1 / -1;justify-self:start}
 }
