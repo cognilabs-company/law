@@ -116,6 +116,29 @@
 .lxp-aiw .aiw__h3,.lxp-aiw .aiw__count{color:var(--lx-gray)}
 .lxp-aiw .aiw__notes{border-color:var(--lx-line)}
 @media (max-width:1100px){.lxp-aiw{grid-template-columns:1fr}}
+/* The assistant's sand (components/sand/SandLayer.tsx): a ring where the
+   sparkle was, a vortex while it works. The header holds the canvas, which
+   reaches a little into the card's padding; the title paints over it. Nothing
+   here may start a stacking context (see components/sand/sandLayer.css). */
+/* what each tool does and how a past answer starts, whole: no "…" after two lines */
+/* (the text stays under its title when a taller neighbour stretches the card) */
+.lxp-aiw .aiw__tool{grid-template-rows:auto 1fr}
+@media (max-width:860px),(max-height:500px){.lxp-aiw .btn--sm{min-height:40px}}
+.lxp-aiw .aiw__sideh .btn{flex:none}
+/* "Ask" looked ready while there was nothing to send yet */
+.lxp-aiw .aiw__ask .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.lxp-aiw .aiw__tool small,.lxp-aiw .aiw__runp{display:block;-webkit-line-clamp:none;overflow:visible}
+.aiw__hero{position:relative;gap:18px}
+/* the canvas reaches into the card's padding (.lxp-main: 24px, 16px on a
+   phone, see the top of this file), never past the card's edge */
+.aiw__hero > .sandl{inset:-24px -24px -16px}
+@media (max-width:560px){.aiw__hero > .sandl{inset:-16px -16px -12px}}
+.aiw__hero > .lxs-h__t{position:relative}
+.aiw__spot{flex:none;display:grid;place-items:center;width:104px;height:104px;margin:-14px -2px -14px -10px}
+.aiw__spot > .aiw__ico{display:none}
+/* No sand at all (its script failed): the sparkle comes back. */
+.aiw__hero[data-sand="off"] .aiw__spot{width:auto;height:auto;margin:0}
+.aiw__hero[data-sand="off"] .aiw__spot > .aiw__ico{display:grid}
 
 /* ── Meetings (K6) ───────────────────────────────────────────────────── */
 .mlp .lxs-kpi{min-height:120px}
@@ -149,6 +172,10 @@
   .lxp-main > .lxs-h{gap:10px}
   .lxp-main > .lxs-h .lxs-h__t{flex:1 1 100%;order:-1}
   .lxp-main > .lxs-h .lxs-h__ic{display:none}
+  /* the sand ring stays beside the title, smaller */
+  .lxp-main > .lxs-h.aiw__hero{flex-wrap:nowrap}
+  .lxp-main > .lxs-h.aiw__hero .lxs-h__t{flex:1 1 0;order:0}
+  .aiw__spot{width:84px;height:84px;margin:-10px -4px -10px -8px}
   .lxp-main .lxs-h__t h2{flex-wrap:wrap}
   .mk-orders--seller .mko-bar{flex-direction:column;align-items:stretch}
   .mk-orders--seller .mko-search{max-width:none;width:100%}

@@ -2,6 +2,10 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { IconApple, IconGooglePlay, IconGraduation } from "../icons";
 
+// The live store listings (App Store id6828034591, Play org.cognilabs.lexgo.app).
+const APP_STORE_URL = "https://apps.apple.com/uz/app/tezkor-himoya/id6828034591";
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=org.cognilabs.lexgo.app";
+
 export default function AppCourseSection() {
   const t = useTranslations("appPage");
   const client = t.raw("client") as string[];
@@ -50,14 +54,14 @@ export default function AppCourseSection() {
                 </div>
               </div>
               <div className="stores">
-                <a href="#" className="store">
+                <a href={APP_STORE_URL} className="store" target="_blank" rel="noopener noreferrer">
                   <IconApple />
                   <span>
                     <u>{t("download")}</u>
                     <b>{t("appStore")}</b>
                   </span>
                 </a>
-                <a href="#" className="store">
+                <a href={PLAY_STORE_URL} className="store" target="_blank" rel="noopener noreferrer">
                   <IconGooglePlay />
                   <span>
                     <u>{t("download")}</u>

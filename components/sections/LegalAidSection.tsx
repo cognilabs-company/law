@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { notify } from "@/lib/toast";
 import { createLegalAidRequest } from "@/lib/services/backend";
@@ -12,26 +12,31 @@ export default function LegalAidSection() {
   const [phone, setPhone] = useState("");
   const [details, setDetails] = useState("");
   const [state, setState] = useState<"idle" | "sending">("idle");
+  // Set at once, unlike the state: a second click in the same moment sends nothing.
+  const sent = useRef(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (state === "sending") return;
+    if (sent.current) return;
     if (!name.trim() || !phone.trim() || !details.trim()) {
       notify.error(t("required"), { id: "legalAid-form" });
       return;
     }
+    sent.current = true;
     setState("sending");
     try {
       await createLegalAidRequest({
         title: details.trim().slice(0, 80),
         payload: { name: name.trim(), phone: phone.trim(), details: details.trim() },
       });
+      sent.current = false;
       setState("idle");
       notify.success(t("success"), { id: "legalAid-form" });
       setName("");
       setPhone("");
       setDetails("");
     } catch (error) {
+      sent.current = false;
       setState("idle");
       notify.error(t("failed"), { id: "legalAid-form", error });
     }
@@ -45,7 +50,7 @@ export default function LegalAidSection() {
             <IconShieldCheck />
             {t("kicker")}
           </span>
-          <h2 className="h2">{t("title")}</h2>
+          <h1 className="h2">{t("title")}</h1>
           <p className="lead">{t("lead")}</p>
         </div>
         <form className="cform" onSubmit={submit} noValidate>

@@ -26,7 +26,8 @@ import { localDay } from "@/lib/date";
 import ContractCard from "../ContractCard";
 import AgentAnswer from "./AgentAnswer";
 import AgentThinking from "./AgentThinking";
-import { mdPlain } from "@/lib/agentAnswer";
+import SandLayer from "../sand/SandLayer";
+import { excerpt, mdPlain, mdText } from "@/lib/agentAnswer";
 
 type Msg = {
   role: "user" | "assistant";
@@ -48,15 +49,6 @@ const SUGGESTION_ART = ["Jinoyat_ishlari", "Kochmas_mulk", "Mehnat_huquqi", "Biz
 const plateStyle = (name: string) => ({ "--img": `url(/img/category/${name}.webp)` }) as CSSProperties;
 // A black line drawing (public/img/xizmatlar), shown in a white circle.
 const artStyle = (name: string) => ({ "--art": `url(/img/xizmatlar/${name}.webp)` }) as CSSProperties;
-// A history row shows the first words of the last message, cut at a word —
-// the row wraps rather than hiding the rest behind an ellipsis.
-function excerpt(s: string, max = 72): string {
-  const one = s.replace(/\s+/g, " ").trim();
-  if (one.length <= max) return one;
-  const cut = one.slice(0, max);
-  const at = cut.lastIndexOf(" ");
-  return `${(at > max / 2 ? cut.slice(0, at) : cut).replace(/[\s,.;:—-]+$/, "")}…`;
-}
 // What the assistant does, as three short promises under the greeting.
 const CAPABILITIES = [
   ["cites", BookOpenCheck],
@@ -144,6 +136,11 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const seeded = useRef(false);
   const opening = useRef("");
+  // The question now being answered. A new chat or another conversation opened
+  // meanwhile bumps it: the late answer then only updates its own history row.
+  const run = useRef(0);
+  // Set at once, unlike `sending`: two clicks in one moment ask once.
+  const busy = useRef(false);
   const suggestions = t.raw("suggestions") as string[];
 
   function fetchChats() {
@@ -206,7 +203,9 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   function onScroll() {
     const el = scrollRef.current;
     if (!el) return;
-    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    // The welcome is no conversation: nothing to hold to the bottom, no
+    // "to the newest" arrow, and the first question is pinned.
+    const bottom = empty || el.scrollHeight - el.scrollTop - el.clientHeight < 120;
     atBottom.current = bottom;
     if (bottom === away) setAway(!bottom);
   }
@@ -226,13 +225,16 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   async function selectChat(id: string) {
-    if (sending) return;
+    run.current++;
+    busy.current = false;
+    setSending(false);
     setActiveId(id);
     setSideOpen(false);
     setMessages([]);
     setMsgsLoad("loading");
     opening.current = id;
     atBottom.current = true;
+    setAway(false);
     try {
       const msgs = await getChatMessages(cid, id);
       if (opening.current !== id) return;
@@ -251,6 +253,9 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   function newChat() {
+    run.current++;
+    busy.current = false;
+    setSending(false);
     opening.current = "";
     setActiveId(null);
     setMessages([]);
@@ -261,21 +266,32 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
 
   async function send(raw: string) {
     const content = raw.trim();
-    if (!content || sending) return;
+    // While a conversation loads its messages would land on top of the question.
+    if (!content || sending || busy.current || msgsLoad === "loading") return;
+    busy.current = true;
+    const mine = ++run.current;
+    // Asked under "could not load": the question and its answer show instead.
+    setMsgsLoad("ready");
+    const title = excerpt(content, 48);
     setInput("");
     if (taRef.current) taRef.current.style.height = "auto";
     atBottom.current = true;
+    // Held to the bottom now: no "to the newest" arrow (a short chat that
+    // does not scroll would never send the scroll event that clears it).
+    setAway(false);
     setMessages((m) => [...m, { role: "user", content }]);
     setSending(true);
     try {
       let id = activeId;
       if (!id) {
-        const chat = await createChat(cid, content.slice(0, 48));
+        const chat = await createChat(cid, title);
         id = chat.id;
-        opening.current = id;
-        setActiveId(id);
+        if (run.current === mine) {
+          opening.current = id;
+          setActiveId(id);
+        }
         setChats((cs) => [
-          { ...chat, title: chat.title || content.slice(0, 48), lastMessage: content, updatedAt: chat.updatedAt || new Date().toISOString() },
+          { ...chat, title: chat.title || title, lastMessage: content, updatedAt: chat.updatedAt || new Date().toISOString() },
           ...cs,
         ]);
       }
@@ -293,17 +309,16 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
       // instead of one. registerOffer is the backend's own call, not a local
       // guess: it already knows the guest's real daily/total counters.
       const guestLast = !session && !!limitStatus?.registerOffer;
-      setMessages((m) => [
-        ...m,
-        {
-          role: "assistant",
-          content: assistant.content,
-          sources: assistant.sources,
-          contracts,
-          lastFree,
-          guestLast,
-        },
-      ]);
+      const answer: Msg = {
+        role: "assistant",
+        content: assistant.content,
+        sources: assistant.sources,
+        contracts,
+        lastFree,
+        guestLast,
+      };
+      // Left and come back to meanwhile: the question waits there without its answer.
+      setMessages((m) => (run.current === mine || (opening.current === id && m.at(-1)?.role === "user") ? [...m, answer] : m));
       // The conversation just answered moves to the top of the history.
       setChats((cs) => {
         const cur = cs.find((c) => c.id === id);
@@ -311,6 +326,7 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
         return [{ ...cur, lastMessage: assistant.content, updatedAt: new Date().toISOString() }, ...cs.filter((c) => c.id !== id)];
       });
     } catch (e) {
+      if (run.current !== mine) return;
       const quota = session ? aiQuotaOf(e) : null;
       const guestLimit = !session ? guestLimitOf(e) : null;
       if (quota) {
@@ -345,14 +361,17 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
         ]);
       }
     } finally {
-      setSending(false);
-      requestAnimationFrame(() => taRef.current?.focus());
+      if (run.current === mine) {
+        busy.current = false;
+        setSending(false);
+        requestAnimationFrame(() => taRef.current?.focus());
+      }
     }
   }
 
   async function copyAnswer(i: number) {
     try {
-      await navigator.clipboard.writeText(mdPlain(messages[i].content));
+      await navigator.clipboard.writeText(mdText(messages[i].content));
       setCopied(i);
       setTimeout(() => setCopied((c) => (c === i ? -1 : c)), 1600);
     } catch {
@@ -361,6 +380,16 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   const empty = messages.length === 0 && msgsLoad === "ready";
+  // The cabinet's sand (embedded only): a ring over the welcome, a vortex
+  // beside the thinking card while an answer is on its way, nothing while
+  // the answers are read (the sand lets go and fades).
+  const sand = !embedded ? null : empty ? { shape: "ring" as const, anchor: ".lxai__spot--ring" } : sending ? { shape: "vortex" as const, anchor: ".lxai__spot--think" } : null;
+  // The welcome reads from the top (the conversation it replaces may have
+  // been scrolled far down; the sand ring sits at the welcome's top).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (empty && el) el.scrollTop = 0;
+  }, [empty]);
   const lastQuestionBefore = (i: number) => {
     for (let j = i - 1; j >= 0; j--) if (messages[j].role === "user") return messages[j].content;
     return "";
@@ -499,144 +528,169 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
           ) : null}
         </header>
 
-        <div className="lxai__scroll" ref={scrollRef} onScroll={onScroll}>
-          {msgsLoad === "loading" ? (
-            <div className="lxai__msgs" aria-busy="true">
-              <span className="lxai__skq" />
-              <div className="lxai__ska">
-                <span style={{ width: "92%" }} />
-                <span style={{ width: "86%" }} />
-                <span style={{ width: "64%" }} />
+        <div className="lxai__stage">
+          {embedded ? (
+            <SandLayer
+              shape={sand?.shape ?? null}
+              anchor={sand?.anchor ?? ""}
+              style={sand?.shape === "vortex" ? "vortex" : "gather"}
+              prefetch={["ring", "vortex"]}
+              tune={{ maxTier: 1, gain: 0.85, facing: true, grainPx: 0.7 }}
+            />
+          ) : null}
+          <div className="lxai__scroll" ref={scrollRef} onScroll={onScroll}>
+            {msgsLoad === "loading" ? (
+              <div className="lxai__msgs" aria-busy="true">
+                <span className="lxai__skq" />
+                <div className="lxai__ska">
+                  <span style={{ width: "92%" }} />
+                  <span style={{ width: "86%" }} />
+                  <span style={{ width: "64%" }} />
+                </div>
               </div>
-            </div>
-          ) : msgsLoad === "error" ? (
-            <div className="lxai__fail cx-empty" role="alert">
-              <span className="cx-empty__ic lxai__state-ic--err" aria-hidden>
-                <AlertTriangle />
-              </span>
-              <b>{t("loadError")}</b>
-              <button type="button" className="lxai__ghost btn btn--line btn--sm" onClick={() => activeId && selectChat(activeId)}>
-                <RefreshCw aria-hidden />
-                {t("retry")}
-              </button>
-            </div>
-          ) : empty ? (
-            <div className="lxai__empty">
-              {/* The dashboard's own Tezkor Himoya AI drawing, in a white circle. */}
-              <span className="lxai__art" style={artStyle("suniy-intelekt")} aria-hidden />
-              {session ? <p className="lxai__hi">{t("hi", { name: session.name })}</p> : null}
-              <h2>{t("emptyTitle")}</h2>
-              <p>{t("emptyText")}</p>
-              <ul className="lxai__caps">
-                {CAPABILITIES.map(([k, I]) => (
-                  <li key={k}>
-                    <I aria-hidden />
-                    {t(`caps.${k}`)}
-                  </li>
-                ))}
-              </ul>
-              <div className="lxai__sugg" data-ai-target="ai-chat:suggestions">
-                {suggestions.map((s, i) => (
-                  <button key={i} type="button" onClick={() => send(s)} style={{ animationDelay: `${120 + i * 70}ms` }}>
-                    <span className="lxai__sugg-art" style={plateStyle(SUGGESTION_ART[i % SUGGESTION_ART.length])} aria-hidden />
-                    <span className="lxai__sugg-t">{s}</span>
-                    <span className="lxai__sugg-arr" aria-hidden>
-                      <ArrowUpRight />
-                    </span>
-                  </button>
-                ))}
+            ) : msgsLoad === "error" ? (
+              <div className="lxai__fail cx-empty" role="alert">
+                <span className="cx-empty__ic lxai__state-ic--err" aria-hidden>
+                  <AlertTriangle />
+                </span>
+                <b>{t("loadError")}</b>
+                <button type="button" className="lxai__ghost btn btn--line btn--sm" onClick={() => activeId && selectChat(activeId)}>
+                  <RefreshCw aria-hidden />
+                  {t("retry")}
+                </button>
               </div>
-            </div>
-          ) : (
-            <div className="lxai__msgs">
-              {messages.map((m, i) =>
-                m.role === "user" ? (
-                  <div key={i} className="lxai__q">
-                    <div>{m.content}</div>
-                  </div>
-                ) : (m.upgrade && session) || m.limit ? (
-                  // Not an answer but the limit notice: the banner alone, with
-                  // no "AI-generated" mark and no copy button.
-                  <article key={i} className="lxai__a">
-                    <span className="lxai__mark lxai__mark--sm" aria-hidden>
-                      <Sparkles />
-                    </span>
-                    <div className="lxai__ac lxai__ac--sys">
-                      {m.limit ? (
-                        // A first-time guest has no account yet — /login sent them
-                        // somewhere they can't use; register is the actual next step
-                        // (T1-01 §3: this is meant to feel like "verify your phone
-                        // to continue", which registration's OTP step already is).
-                        <Offer title={t("guestLastTitle")} text={m.content} href="/register" cta={t("limitLogin")} />
-                      ) : (
-                        <Offer title={tx("quotaTitle")} text={m.content} href={`/portal/${session?.role}/subscription`} cta={t("upgradePlan")} />
-                      )}
-                    </div>
-                  </article>
+            ) : empty ? (
+              <div className="lxai__empty">
+                {embedded ? (
+                  // The sand ring forms here (SandLayer); the AI drawing shows
+                  // only if the sand cannot run at all.
+                  <span className="lxai__spot lxai__spot--ring" style={artStyle("suniy-intelekt")} aria-hidden />
                 ) : (
-                  <article key={i} className="lxai__a">
-                    <span className="lxai__mark lxai__mark--sm" aria-hidden>
+                  /* The dashboard's own Tezkor Himoya AI drawing, in a white circle. */
+                  <span className="lxai__art" style={artStyle("suniy-intelekt")} aria-hidden />
+                )}
+                {session ? <p className="lxai__hi">{t("hi", { name: session.name })}</p> : null}
+                <h2>{t("emptyTitle")}</h2>
+                <p>{t("emptyText")}</p>
+                <ul className="lxai__caps">
+                  {CAPABILITIES.map(([k, I]) => (
+                    <li key={k}>
+                      <I aria-hidden />
+                      {t(`caps.${k}`)}
+                    </li>
+                  ))}
+                </ul>
+                <div className="lxai__sugg" data-ai-target="ai-chat:suggestions">
+                  {suggestions.map((s, i) => (
+                    <button key={i} type="button" onClick={() => send(s)} style={{ animationDelay: `${120 + i * 70}ms` }}>
+                      <span className="lxai__sugg-art" style={plateStyle(SUGGESTION_ART[i % SUGGESTION_ART.length])} aria-hidden />
+                      <span className="lxai__sugg-t">{s}</span>
+                      <span className="lxai__sugg-arr" aria-hidden>
+                        <ArrowUpRight />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="lxai__msgs">
+                {messages.map((m, i) =>
+                  m.role === "user" ? (
+                    <div key={i} className="lxai__q">
+                      <div>{m.content}</div>
+                    </div>
+                  ) : (m.upgrade && session) || m.limit ? (
+                    // Not an answer but the limit notice: the banner alone, with
+                    // no "AI-generated" mark and no copy button.
+                    <article key={i} className="lxai__a">
+                      <span className="lxai__mark lxai__mark--sm" aria-hidden>
+                        <Sparkles />
+                      </span>
+                      <div className="lxai__ac lxai__ac--sys">
+                        {m.limit ? (
+                          // A first-time guest has no account yet — /login sent them
+                          // somewhere they can't use; register is the actual next step
+                          // (T1-01 §3: this is meant to feel like "verify your phone
+                          // to continue", which registration's OTP step already is).
+                          <Offer title={t("guestLastTitle")} text={m.content} href="/register" cta={t("limitLogin")} />
+                        ) : (
+                          <Offer title={tx("quotaTitle")} text={m.content} href={`/portal/${session?.role}/subscription`} cta={t("upgradePlan")} />
+                        )}
+                      </div>
+                    </article>
+                  ) : (
+                    <article key={i} className="lxai__a">
+                      <span className="lxai__mark lxai__mark--sm" aria-hidden>
+                        <Sparkles />
+                      </span>
+                      <div className="lxai__ac">
+                        <AgentAnswer
+                          content={m.content}
+                          sources={m.sources}
+                          interactive={i === messages.length - 1 && !sending}
+                          onAsk={send}
+                          onRetry={() => {
+                            const qq = lastQuestionBefore(i);
+                            if (qq) send(qq);
+                          }}
+                          documentHref={session?.role === "client" ? "/portal/client/services" : "/services"}
+                        />
+                        {m.contracts && m.contracts.length ? (
+                          <div className="amsg__files">
+                            {m.contracts.map((c, k) => (
+                              <ContractCard key={k} c={c} />
+                            ))}
+                          </div>
+                        ) : null}
+                        {m.offline ? <div className="lxai__offline">{t("offline")}</div> : null}
+                        {m.lastFree && session ? (
+                          <Offer
+                            title={t("lastFreeTitle")}
+                            text={t("lastFreeText", { limit: FREE_LIMIT })}
+                            href={`/portal/${session.role}/subscription`}
+                            cta={t("upgradePlan")}
+                          />
+                        ) : null}
+                        {m.guestLast ? <Offer title={t("guestLastTitle")} text={t("guestLastText")} href="/register" cta={t("limitLogin")} /> : null}
+                        {!m.limit && !m.upgrade ? (
+                          <div className="lxai__tools">
+                            <button type="button" onClick={() => void copyAnswer(i)} aria-label={t("copy")} title={t("copy")}>
+                              {copied === i ? <Check aria-hidden /> : <Copy aria-hidden />}
+                              <span>{copied === i ? t("copied") : t("copy")}</span>
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </article>
+                  ),
+                )}
+                {sending ? (
+                  <article className="lxai__a" aria-live="polite">
+                    <span className="lxai__mark lxai__mark--sm lxai__mark--busy" aria-hidden>
                       <Sparkles />
                     </span>
                     <div className="lxai__ac">
-                      <AgentAnswer
-                        content={m.content}
-                        sources={m.sources}
-                        interactive={i === messages.length - 1 && !sending}
-                        onAsk={send}
-                        onRetry={() => {
-                          const qq = lastQuestionBefore(i);
-                          if (qq) send(qq);
-                        }}
-                        documentHref={session?.role === "client" ? "/portal/client/services" : "/services"}
-                      />
-                      {m.contracts && m.contracts.length ? (
-                        <div className="amsg__files">
-                          {m.contracts.map((c, k) => (
-                            <ContractCard key={k} c={c} />
-                          ))}
+                      {embedded ? (
+                        <div className="lxai__think">
+                          <AgentThinking />
+                          {/* Where the sand swirls while the answer is on its way. */}
+                          <span className="lxai__spot lxai__spot--think" aria-hidden />
                         </div>
-                      ) : null}
-                      {m.offline ? <div className="lxai__offline">{t("offline")}</div> : null}
-                      {m.lastFree && session ? (
-                        <Offer
-                          title={t("lastFreeTitle")}
-                          text={t("lastFreeText", { limit: FREE_LIMIT })}
-                          href={`/portal/${session.role}/subscription`}
-                          cta={t("upgradePlan")}
-                        />
-                      ) : null}
-                      {m.guestLast ? <Offer title={t("guestLastTitle")} text={t("guestLastText")} href="/register" cta={t("limitLogin")} /> : null}
-                      {!m.limit && !m.upgrade ? (
-                        <div className="lxai__tools">
-                          <button type="button" onClick={() => void copyAnswer(i)} aria-label={t("copy")} title={t("copy")}>
-                            {copied === i ? <Check aria-hidden /> : <Copy aria-hidden />}
-                            <span>{copied === i ? t("copied") : t("copy")}</span>
-                          </button>
-                        </div>
-                      ) : null}
+                      ) : (
+                        <AgentThinking />
+                      )}
                     </div>
                   </article>
-                ),
-              )}
-              {sending ? (
-                <article className="lxai__a" aria-live="polite">
-                  <span className="lxai__mark lxai__mark--sm lxai__mark--busy" aria-hidden>
-                    <Sparkles />
-                  </span>
-                  <div className="lxai__ac">
-                    <AgentThinking />
-                  </div>
-                </article>
-              ) : null}
-            </div>
-          )}
+                ) : null}
+              </div>
+            )}
+          </div>
+          {away && !empty ? (
+            <button type="button" className="lxai__down" onClick={toBottom} aria-label={t("toBottom")} title={t("toBottom")}>
+              <ArrowDown aria-hidden />
+            </button>
+          ) : null}
         </div>
-        {away ? (
-          <button type="button" className="lxai__down" onClick={toBottom} aria-label={t("toBottom")} title={t("toBottom")}>
-            <ArrowDown aria-hidden />
-          </button>
-        ) : null}
 
         <div className="lxai__composer">
           <div className="lxai__box" data-ai-target="ai-chat:input" data-ai-label={t("inputPlaceholder")}>
@@ -659,7 +713,7 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
             />
             {/* The dashboard's dark "Javob olish" button; on a narrow screen
                 only its arrow. */}
-            <button className="lxai__send" type="button" onClick={() => send(input)} disabled={sending || !input.trim()} aria-label={t("send")} title={t("send")}>
+            <button className="lxai__send" type="button" onClick={() => send(input)} disabled={sending || msgsLoad === "loading" || !input.trim()} aria-label={t("send")} title={t("send")}>
               <span className="lxai__send-t">{t("send")}</span>
               <ArrowRight aria-hidden />
             </button>

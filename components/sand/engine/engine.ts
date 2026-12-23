@@ -29,6 +29,14 @@ export type SandOptions = {
   gain?: number;
   /** × the size of each grain. */
   grain?: number;
+  /** The eye stays straight in front of the shape wherever it sits, so a
+   *  shape off to a side of a wide canvas is not seen at a slant. */
+  facing?: boolean;
+  /** A grain's size in CSS px at the shape's plane, however short or tall
+   *  the canvas is (default: a share of the canvas height, as on the page). */
+  grainPx?: number;
+  /** Draw at most this many frames a second (default: every screen frame). */
+  fps?: number;
 };
 export type Point = { x: number; y: number };
 
@@ -47,6 +55,11 @@ export interface Sand {
   show(spec: ShapeSpec, style?: StyleName | MorphStyle, slot?: Slot, at?: Point): void;
   /** Moves the shape now on show to another slot, keeping it (follows a spot as the page scrolls). */
   place(slot: Slot): void;
+  /** Puts the sand straight into a shape, every grain already home: no trip
+   *  across the page (for a sand that fades in where it stands). Resolves
+   *  true once the shape is there, false if it never got there (another shape
+   *  was asked for meanwhile, or the build failed). */
+  jump(spec: ShapeSpec, slot: Slot): Promise<boolean>;
   prefetch(specs: ShapeSpec[]): void;
   resize(cssW: number, cssH: number): void;
   pointer(x: number, y: number, active: boolean): void;
@@ -285,9 +298,34 @@ export class SandEngine implements Sand {
       .get(spec)
       .then((built) => {
         if (ticket !== this.ticket || this.dead) return;
-        this.morph(spec.id, built.data, want.style, slot, at);
+        // want.slot, not slot: place() may have moved it while the shape was built.
+        this.morph(spec.id, built.data, want.style, want.slot, at);
       })
       .catch(() => {});
+  }
+
+  jump(spec: ShapeSpec, slot: Slot): Promise<boolean> {
+    const want: Want = { spec, style: STYLES.snap, slot };
+    this.last = want;
+    const ticket = ++this.ticket;
+    return this.gpu.source.get(spec).then(
+      (built) => {
+        if (ticket !== this.ticket || this.dead) return false;
+        this.morph(spec.id, built.data, STYLES.snap, want.slot);
+        // The trip is over before it starts: every grain at its home, still,
+        // and no earlier click's shock wave still running through them.
+        this.burstT = 99;
+        this.T = 1;
+        this.applyHome();
+        const g = this.gpu;
+        this.pass(g.snapMat, g.pos[this.cur]);
+        this.fill(g.vel[this.cur], 0, 0, 0, 0);
+        this.renderer.setRenderTarget(null);
+        this.draw();
+        return true;
+      },
+      () => false,
+    );
   }
 
   place(slot: Slot): void {
@@ -311,7 +349,10 @@ export class SandEngine implements Sand {
     this.renderer.setSize(this.cssW, this.cssH, false);
     this.camera.aspect = this.cssW / this.cssH;
     this.camera.updateProjectionMatrix();
-    this.gpu.drawU.uPx.value = (this.cssH * dpr) / (2 * Math.tan((FOV * Math.PI) / 360));
+    // Point size = uSize · grain · uPx / depth: by default it grows with the
+    // canvas height; opts.grainPx fixes it in CSS px instead.
+    const px = this.opts.grainPx ? (this.opts.grainPx * VIS_H) / (0.0062 * (this.opts.grain ?? 1)) : this.cssH;
+    this.gpu.drawU.uPx.value = (px * dpr) / (2 * Math.tan((FOV * Math.PI) / 360));
     this.frameTo = frameFor(this.slot, this.cssW, this.cssH);
     if (this.still && this.ready) {
       this.frame = { ...this.frameTo };
@@ -591,6 +632,8 @@ export class SandEngine implements Sand {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.loop);
     let dt = (now - this.lastNow) / 1000;
+    // opts.fps: skip the screen's frames in between (a little early is on time)
+    if (this.opts.fps && dt < 1 / this.opts.fps - 0.004) return;
     this.lastNow = now;
     if (!(dt > 0)) dt = 1 / 60;
     this.watch(dt);
@@ -668,8 +711,25 @@ export class SandEngine implements Sand {
     u.uT.value = this.T;
   }
 
+  /** opts.facing: the eye straight in front of the shape, the canvas still
+   *  showing the same piece of the z = 0 plane (an off-axis frustum, so the
+   *  shape's place, the pointer and clicks all map as before). */
+  private aim(): void {
+    const c = this.camera;
+    const { x, y } = this.frame;
+    const k = c.near / CAM_Z;
+    const halfH = VIS_H / 2;
+    const halfW = halfH * (this.cssW / this.cssH);
+    c.position.set(x, y, CAM_Z);
+    c.rotation.set(0, 0, 0);
+    c.updateMatrixWorld();
+    c.projectionMatrix.makePerspective((-halfW - x) * k, (halfW - x) * k, (halfH - y) * k, (-halfH - y) * k, c.near, c.far);
+    c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  }
+
   private draw(): void {
     const g = this.gpu;
+    if (this.opts.facing) this.aim();
     g.drawU.uPos.value = g.pos[this.cur].texture;
     g.drawU.uVel.value = g.vel[this.cur].texture;
     this.renderer.setRenderTarget(null);
@@ -701,7 +761,7 @@ export class SandEngine implements Sand {
       this.perfSkip--;
       return;
     }
-    if (avg < 1 / 38) {
+    if (avg < (this.opts.fps ? 1.35 / this.opts.fps : 1 / 38)) {
       this.slow = 0;
       this.stepAvg = 0;
       return;

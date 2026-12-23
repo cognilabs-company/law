@@ -45,6 +45,12 @@ function horizontalScroller(el: Element, cache: Map<Element, boolean>) {
   return found;
 }
 
+// True once React has hydrated (or created) the node: it then carries React's
+// own fiber key.
+function hydrated(el: Element): boolean {
+  return Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
+}
+
 // Global reveal-on-scroll controller.
 // Re-scans on every client navigation AND whenever new nodes appear, because
 // several sections (the lawyer carousel, the service tabs) render their cards
@@ -95,6 +101,8 @@ export default function RevealOnScroll() {
     // whole page stayed at opacity 0. A set that dies with the observers it
     // belongs to re-observes whatever the new observers have not seen yet.
     const armed = new WeakSet<Element>();
+    let retry = 0;
+    let retries = 0;
 
     // `roots` limits the search to newly added subtrees; the first pass (and
     // each navigation) searches the whole document. Writes, reads and the
@@ -107,7 +115,17 @@ export default function RevealOnScroll() {
         if (root instanceof HTMLElement && root.matches(SELECTOR)) found.add(root);
         root.querySelectorAll<HTMLElement>(SELECTOR).forEach((e) => found.add(e));
       }
-      const fresh = Array.from(found).filter((e) => !armed.has(e) && !e.classList.contains("in"));
+      const candidates = Array.from(found).filter((e) => !armed.has(e) && !e.classList.contains("in"));
+      // The page segment can hydrate after this layout effect runs (it streams
+      // behind its own boundary). Touching its server HTML before React has
+      // adopted it is a hydration mismatch on every page, so nodes React has
+      // not hydrated yet are left alone and picked up by a later pass.
+      const fresh = candidates.filter(hydrated);
+      if (fresh.length < candidates.length && retries < 60) {
+        retries++;
+        clearTimeout(retry);
+        retry = window.setTimeout(() => arm(), 100);
+      }
       if (!fresh.length) return;
 
       // The stagger index has to restart inside each container. The old code
@@ -171,6 +189,7 @@ export default function RevealOnScroll() {
 
     return () => {
       mo.disconnect();
+      clearTimeout(retry);
       if (raf) cancelAnimationFrame(raf);
       ioPage.disconnect();
       ioRow.disconnect();

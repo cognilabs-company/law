@@ -25,7 +25,7 @@ export default function AppFeatures() {
     <section className="sec" style={{ background: "var(--b50)" }}>
       <div className="wrap">
         <div className="head">
-          <h2 className="h2">{t("featuresTitle")}</h2>
+          <h1 className="h2">{t("featuresTitle")}</h1>
         </div>
         <div className="grid">
           {features.map((f, i) => {

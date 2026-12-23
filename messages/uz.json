@@ -6260,10 +6260,10 @@
     "askSupport": "Operatorga murojaat",
     "emptyTextAi": "Oddiy filtrlar bilan qidirib ko'ring yoki operatordan yordam so'rang.",
     "aiDisclaimer": "Bu qidiruv faqat mos advokat/yuristlarni topishga yordam beradi, yuridik maslahat emas.",
-    "aiNone": "AI bu so'rov bo'yicha mos mutaxassis topmadi",
+    "aiNone": "Sun'iy intellekt bu so'rov bo'yicha mos mutaxassis topmadi",
     "metaTitle": "Advokat va yuristlar marketplace'i",
-    "kicker": "Marketplace",
-    "title": "Muammoingizni yozing — <hl>AI mos mutaxassisni</hl> topib beradi",
+    "kicker": "Yuridik xizmatlar bozori",
+    "title": "Muammoingizni yozing — <hl>sun'iy intellekt mos mutaxassisni</hl> topib beradi",
     "lead": "Vaziyatingizni oddiy so'zlar bilan tushuntiring yoki ism, yo'nalish, xizmat nomini yozing — tasdiqlangan advokat va yuristlar orasidan eng moslari saralanadi.",
     "heroStats": {
       "sellers": "mutaxassis",
@@ -6274,11 +6274,11 @@
     "searchPhExample": "Masalan: {ex}",
     "findBtn": "Topish",
     "examplesLabel": "Ko'p tanlanadi:",
-    "aiThinking": "AI mos mutaxassislarni qidirmoqda",
-    "aiFound": "AI {n} ta mos mutaxassis topdi",
+    "aiThinking": "Sun'iy intellekt mos mutaxassislarni qidirmoqda",
+    "aiFound": "Sun'iy intellekt {n} ta mos mutaxassis topdi",
     "aiMatch": "{pct}% mos",
-    "aiPick": "AI tanlovi",
-    "searchLabel": "AI orqali mos mutaxassis topish",
+    "aiPick": "Sun'iy intellekt tanlovi",
+    "searchLabel": "Sun'iy intellekt orqali mos mutaxassis topish",
     "searchClear": "Tozalash",
     "roles": {
       "all": "Hammasi",
@@ -7196,6 +7196,7 @@
     }
   },
   "nav": {
+    "cabinet": "Kabinet",
     "ai": "Sun'iy Intellekt",
     "lawyers": "Advokatlar",
     "services": "Xizmatlar",
@@ -7957,7 +7958,7 @@
         },
         {
           "title": "Ikkinchi huquqiy xulosa",
-          "text": "Second Opinion: boshqa advokat maslahatini mustaqil baholash.",
+          "text": "Boshqa advokat bergan maslahatni mustaqil baholash.",
           "price": "320 000",
           "unit": "so'mdan"
         }
@@ -8351,30 +8352,30 @@
     "metaTitle": "Advokatlarga",
     "kicker": "Advokatlar uchun",
     "title": "Yangi mijoz ham, ish yuritish tizimi ham bitta ilovada",
-    "lead": "Ilovadagi funksiyalar biz orqali kelmagan ishlaringizda ham qo'l keladi: kalendar, hujjat arxivi, mijoz bazasi va deadline eslatmalari sizniki bo'lib qoladi.",
+    "lead": "Ilovadagi funksiyalar biz orqali kelmagan ishlaringizda ham qo'l keladi: kalendar, hujjat arxivi, mijoz bazasi va muddat eslatmalari sizniki bo'lib qoladi.",
     "features": [
-      "Case Marketplace — sizga mos yangi ishlar oqimi",
-      "Case Command Center — bosqich, deadline, keyingi harakat, to'lov",
-      "Sun'iy intellekt Legal Assistant — ishni qisqartirish, xronologiya, yetishmayotgan hujjatlar",
+      "Ishlar bozori — sizga mos yangi ishlar oqimi",
+      "Ish boshqaruvi — bosqich, muddat, keyingi harakat, to'lov",
+      "Sun'iy intellekt yordamchisi — ishni qisqartirish, xronologiya, yetishmayotgan hujjatlar",
       "Kalendar: sud majlisi, tergov harakati, apellyatsiya muddati",
-      "Conflict Check — manfaatlar to'qnashuvi ogohlantirishi",
-      "Secure Chat — matn, ovoz, hujjat, video qo'ng'iroq"
+      "Manfaatlar to'qnashuvi tekshiruvi — oldindan ogohlantirish",
+      "Himoyalangan chat — matn, ovoz, hujjat, video qo'ng'iroq"
     ],
     "register": "Advokat sifatida ro'yxatdan o'tish",
     "courses": "Kurslar",
     "dash": {
       "today": "Bugun",
-      "badge": "Dashboard",
+      "badge": "Boshqaruv paneli",
       "kpi": {
         "urgent": "Shoshilinch ish",
         "hearings": "Bugungi sudlar",
-        "deadlines": "Yaqin deadline",
+        "deadlines": "Yaqin muddat",
         "messages": "Yangi xabar",
         "toReview": "Ko'riladigan hujjat",
         "income": "Shu oygi daromad"
       },
-      "caseId": "CASE #LX-10245",
-      "active": "Active",
+      "caseId": "ISH #LX-10245",
+      "active": "Faol",
       "caseText": "Mijoz shartnoma bo'yicha mablag' o'zlashtirilganlikda ayblanmoqda. Dastlabki tergov bosqichi.",
       "tags": [
         "1 konsultatsiya",
@@ -8387,27 +8388,27 @@
     "toolsTitle": "Bitta ish maydonidagi vositalar",
     "tools": [
       {
-        "title": "Case Marketplace",
+        "title": "Ishlar bozori",
         "text": "Yo'nalish va hududingizga mos yangi ishlar jonli oqimi."
       },
       {
-        "title": "Case Command Center",
-        "text": "Har bir ish uchun bosqich, deadline, keyingi harakat va to'lov."
+        "title": "Ish boshqaruvi",
+        "text": "Har bir ish uchun bosqich, muddat, keyingi harakat va to'lov."
       },
       {
-        "title": "Sun'iy intellekt Legal Assistant",
+        "title": "Sun'iy intellekt yordamchisi",
         "text": "Qisqacha mazmun, xronologiya va yetishmayotgan hujjatlar ro'yxati."
       },
       {
-        "title": "Smart Calendar",
+        "title": "Aqlli kalendar",
         "text": "Sud majlislari, tergov harakatlari va apellyatsiya muddatlari eslatmalar bilan."
       },
       {
-        "title": "Conflict Check",
+        "title": "Manfaatlar to'qnashuvi tekshiruvi",
         "text": "Ishni olishdan oldin manfaatlar to'qnashuvi haqida avtomatik ogohlantirish."
       },
       {
-        "title": "Secure Chat",
+        "title": "Himoyalangan chat",
         "text": "Matn, ovoz, hujjat va video qo'ng'iroqlar — barchasi shifrlangan."
       }
     ],
@@ -8451,8 +8452,8 @@
     ]
   },
   "warranty": {
-    "metaTitle": "Tezkor Himoya Warranty",
-    "kicker": "Tezkor Himoya Warranty",
+    "metaTitle": "Tezkor Himoya kafolati",
+    "kicker": "Tezkor Himoya kafolati",
     "title": "Advokat bilan to'g'ridan-to'g'ri ishlaganda bu himoya bo'lmaydi",
     "lead": "Tezkor Himoya orqali xizmat olsangiz, sifatni kompaniya kafolatlaydi. Muammo chiqqanda yolg'iz qolmaysiz.",
     "cards": [
@@ -8489,7 +8490,7 @@
       },
       {
         "title": "Advokat nazorat qilinadi",
-        "text": "Muddatlar va SLA kuzatiladi; har 5 kunda yozma yangilanish olasiz."
+        "text": "Muddatlar va xizmat sifati kuzatiladi; har 5 kunda yozma yangilanish olasiz."
       },
       {
         "title": "Muammo yuqoriga ko'tariladi",
@@ -8515,9 +8516,9 @@
     ],
     "lawyerRole": "Advokat",
     "lawyer": [
-      "Dashboard va Case Marketplace",
-      "My Cases va hujjat arxivi",
-      "Kalendar va deadline eslatmalari",
+      "Boshqaruv paneli va ishlar bozori",
+      "Mening ishlarim va hujjat arxivi",
+      "Kalendar va muddat eslatmalari",
       "Moliyaviy holat va to'lovlar"
     ],
     "featuresTitle": "Hammasi cho'ntagingizda",

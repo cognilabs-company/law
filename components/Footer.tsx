@@ -35,10 +35,10 @@ export default function Footer() {
                 <Link href="/services">{t("links.onlineConsultation")}</Link>
               </li>
               <li>
-                <Link href="/services">{t("links.docPrep")}</Link>
+                <Link href="/services?tab=docPrep">{t("links.docPrep")}</Link>
               </li>
               <li>
-                <Link href="/services">{t("links.docReview")}</Link>
+                <Link href="/services?tab=docReview">{t("links.docReview")}</Link>
               </li>
               <li>
                 <Link href="/subscription">{t("links.personalSub")}</Link>

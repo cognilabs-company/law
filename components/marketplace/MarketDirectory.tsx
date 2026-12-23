@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { uzLabel } from "@/lib/uzScript";
 import { categoryPathLabel, descendantIds, flattenCategoryTree, getCategoryTree, type CategoryRow } from "@/lib/services/categoryTree";
 import { Link } from "@/i18n/navigation";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
@@ -13,7 +14,7 @@ import { aiSearchMarketplace, listMarketplace, marketAiAvailable, peekSeller, re
 import { matchesSearch, normalizeSearchText, searchTerms } from "@/lib/searchText";
 import { regionKeyOf, regionLabel } from "@/lib/labels";
 import { fmtUzs } from "@/lib/money";
-import { hasRating, sellerTypeLabel, specLabel } from "./bits";
+import { hasRating, sellerTypeLabel, specArea, specLabel } from "./bits";
 import { useAiField, useAiSelection } from "@/lib/ai/registry";
 import PromotionSurfaces from "./PromotionSurfaces";
 import SellerCard from "./SellerCard";
@@ -259,7 +260,9 @@ export default function MarketDirectory({
   const areaSpec = useMemo(() => {
     const a = initialArea.trim().toLowerCase();
     if (!a) return "";
-    return allSpecs.find((s) => s.value === a || s.value.includes(a))?.value ?? "";
+    // Footer links pass an area key (?area=criminal) while the backend names
+    // specializations in words ("Jinoyat huquqi"): match by area too.
+    return allSpecs.find((s) => s.value === a || s.value.includes(a) || specArea(s.value) === a)?.value ?? "";
   }, [initialArea, allSpecs]);
   const effSpec = spec ?? areaSpec;
 
@@ -313,9 +316,9 @@ export default function MarketDirectory({
     // basePrice: the service's own catalog price, not a seller's.
     const m = new Map<string, { value: string; label: string; categoryId: string; basePrice: number }>();
     const pro = treeRows ? treeById : null;
-    for (const x of src) if (x.id && !m.has(x.id) && (!pro || pro.has(x.categoryId))) m.set(x.id, { value: x.id, label: x.title, categoryId: x.categoryId, basePrice: x.basePrice });
+    for (const x of src) if (x.id && !m.has(x.id) && (!pro || pro.has(x.categoryId))) m.set(x.id, { value: x.id, label: uzLabel(x.title, locale), categoryId: x.categoryId, basePrice: x.basePrice });
     return [...m.values()];
-  }, [meta, items, treeRows, treeById]);
+  }, [meta, items, treeRows, treeById, locale]);
   // The service filter offers the picked category's services; browsing by
   // service shows them all.
   const services = useMemo(() => allServices.filter((x) => !categorySet || categorySet.has(x.categoryId)), [allServices, categorySet]);
@@ -324,9 +327,9 @@ export default function MarketDirectory({
     const src = meta?.services.length ? meta.services : items.flatMap((s) => s.services.map((x) => ({ id: x.id, title: x.title, categoryId: x.categoryId })));
     const m = new Map<string, NearbyServiceOption>();
     const pro = treeRows ? treeById : null;
-    for (const x of src) if (x.id && x.title && !m.has(x.id) && (!pro || pro.has(x.categoryId))) m.set(x.id, { value: x.id, label: x.title, categoryId: x.categoryId });
+    for (const x of src) if (x.id && x.title && !m.has(x.id) && (!pro || pro.has(x.categoryId))) m.set(x.id, { value: x.id, label: uzLabel(x.title, locale), categoryId: x.categoryId });
     return [...m.values()];
-  }, [meta, items, treeRows, treeById]);
+  }, [meta, items, treeRows, treeById, locale]);
 
   const itemsById = useMemo(() => new Map(items.map((s) => [s.userId, s])), [items]);
   const known = useCallback((id: string) => itemsById.get(id) ?? peekSeller(id), [itemsById]);
@@ -719,7 +722,7 @@ export default function MarketDirectory({
                 </button>
               </>
             ) : null}
-            <button type="button" className="mk-search__go" onClick={showResults} data-ai-id="marketplace.ai-search.submit">
+            <button type="button" className="mk-search__go" onClick={showResults} aria-label={t("findBtn")} data-ai-id="marketplace.ai-search.submit">
               <span>{t("findBtn")}</span>
               <IconArrowRight />
             </button>

@@ -16,7 +16,7 @@ import {
 
 type Card = { title: string; text: string; price?: string; unit?: string };
 type Step = { title: string; text: string };
-type Tab = "consultation" | "docPrep" | "docReview";
+export type Tab = "consultation" | "docPrep" | "docReview";
 
 const CONSULT_ICONS = [IconBolt, IconVideo, IconChat, IconClipboardCheck];
 const REVIEW_ICONS = [IconAlert, IconShield, IconEdit];
@@ -72,9 +72,10 @@ function Flow({ steps }: { steps: Step[] }) {
   );
 }
 
-export default function ServicesSection() {
+// initialTab: the footer opens a tab straight away (/services?tab=docPrep).
+export default function ServicesSection({ initialTab = "consultation" }: { initialTab?: Tab } = {}) {
   const t = useTranslations("servicesPage");
-  const [tab, setTab] = useState<Tab>("consultation");
+  const [tab, setTab] = useState<Tab>(initialTab);
 
   const consult = t.raw("consultation") as { cards: Card[]; info: string };
   const docPrep = t.raw("docPrep") as {
@@ -89,11 +90,11 @@ export default function ServicesSection() {
       <div className="wrap">
         <div className="head">
           <span className="kick">{t("kicker")}</span>
-          <h2 className="h2">{t("title")}</h2>
+          <h1 className="h2">{t("title")}</h1>
           <p className="lead">{t("lead")}</p>
         </div>
 
-        <ScrollCue className="tabs" role="tablist">
+        <ScrollCue className="tabs tabs--fit" role="tablist">
           <button
             className="tab"
             role="tab"

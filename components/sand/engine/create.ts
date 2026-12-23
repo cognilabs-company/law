@@ -5,7 +5,7 @@ import { SandEngine, type Sand, type SandOptions } from "./engine";
 import { FlatSand } from "./flat";
 
 export function createSand(canvas: HTMLCanvasElement, still: boolean, opts?: SandOptions): Sand {
-  return SandEngine.create(canvas, still, opts) ?? new FlatSand(canvas);
+  return SandEngine.create(canvas, still, opts) ?? new FlatSand(canvas, opts);
 }
 
 export type { Sand, SandOptions, Slot, Spot, Point } from "./engine";
