@@ -157,6 +157,8 @@ html[data-theme="dark"] .tha-tag--high{color:var(--lx-err)}
   .tha .btn{white-space:normal;text-align:center}
   .tha input:not([type]):not(.mpick__val),.tha input[type="text"]:not(.mpick__val),.tha textarea{font-size:16px}
 }
+/* choices never hide past an edge: what does not fit goes to the next line */
+:is(.tha,.thu) .segs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
 /* fingers: nothing to press is under 40 px */
 @media (max-width:900px),(pointer:coarse),(max-height:480px){
   .tha .btn{min-height:40px}
