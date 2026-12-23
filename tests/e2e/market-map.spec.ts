@@ -199,8 +199,20 @@ test("map off: filters and the list stand in, realtime refreshes the list and un
   await expect(page.getByText("Xarita hozir mavjud emas — mutaxassislar o‘sha filtrlar bilan ro‘yxat ko‘rinishida.")).toBeVisible();
   const list = page.locator('[data-ai-id="marketplace.map.area.list"]');
   await expect(list.getByText("Dilnoza Karimova")).toBeVisible();
-  await expect(list.getByText("Ofis hududi (taxminiy)")).toBeVisible();
-  await expect(list.getByText("Viloyat markazi (taxminiy)")).toBeVisible();
+  // A row says who, what kind and how good (map redesign 2026-11-07: the
+  // location source left the row); the card says the place is approximate.
+  const rows = list.getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Advokat");
+  await expect(rows.nth(0)).toContainText("4,9");
+  await expect(rows.nth(1)).toContainText("Yurist");
+  await rows.nth(1).getByRole("button").click();
+  const approx = page.locator('[data-ai-id="marketplace.map.card.approx"]');
+  await expect(approx).toHaveText("Xaritadagi belgi faqat viloyatni ko‘rsatadi.");
+  await page.locator('[data-ai-id="marketplace.map.card.close"]').click();
+  await rows.nth(0).getByRole("button").click();
+  await expect(approx).toHaveText("Xaritadagi belgi taxminiy, ≈500 m.");
+  await page.locator('[data-ai-id="marketplace.map.card.close"]').click();
   await expect(page.locator('[data-ai-id="marketplace.nearby"]')).not.toContainText(UUID);
   await expect(page.locator('[data-ai-id="marketplace.nearby"]')).not.toContainText("LG-");
   // The whole country at marker zoom, verified only by default.
@@ -263,7 +275,13 @@ test("2.1 loader: the script is the config's maps_loader_url, never v3, and the 
   expect(yandex.urls.some((u) => /\/v3\//.test(u))).toBe(false);
   // The 2.1 map is drawn: tiles in the ground pane, the backend's markers on top.
   await expect(page.locator(".ymaps-stub-ground")).toHaveCount(1);
-  await expect(page.locator('[data-ai-id="marketplace.map.panel"]')).toContainText("Taxminiy hududlar, ≈500 m");
+  const panel = page.locator('[data-ai-id="marketplace.map.panel"]');
+  await expect(panel).toContainText("2 ta mutaxassis");
+  // That the pins are approximate areas is said behind the lock button (map redesign 2026-11-07).
+  const privacy = page.locator('[data-ai-id="marketplace.map.privacy"]');
+  await privacy.click();
+  await expect(panel).toContainText("Xaritadagi belgilar aniq manzil emas, taxminiy hudud.");
+  await privacy.click();
   // Dark mode re-tints only the tiles; light mode leaves them alone.
   const filter = await page.locator(".ymaps-stub-ground").evaluate((el) => (el as HTMLElement).style.filter);
   const dark = (await page.evaluate(() => document.documentElement.getAttribute("data-theme"))) === "dark";
@@ -568,6 +586,9 @@ test("map view: clusters zoom in, markers open a card with a route, and a point 
     ];
     return { items: near, markers: near, clusters: [], count: 2, total_in_bbox: 2, location_precision: "mixed" };
   };
+  // Dilnoza has a public profile; Akmal's answers 404, so his card may offer
+  // no order and no profile link (both would lead to an error page).
+  routes[`/marketplace/lawyers/${S1}`] = { user_id: S1, name: "Dilnoza Karimova", seller_type: "advokat", region: "tashkent", rating: 4.9, reviews_count: 4, is_verified: true };
   const mock = await openMap(page, routes);
   const group = page.locator(".ymk-group");
   await expect(group).toHaveText("2");
@@ -598,6 +619,11 @@ test("map view: clusters zoom in, markers open a card with a route, and a point 
   await expect(card).not.toContainText(UUID);
   await expect(pin).toHaveClass(/is-on/);
   await shot(page, "map-card", '[data-ai-id="marketplace.nearby"]');
+  await card.getByRole("button", { name: "Ro‘yxatga qaytish" }).click();
+  await expect(card).toHaveCount(0);
+  await page.locator('[data-ai-id="marketplace.map.area.list"]').getByRole("button", { name: /Akmal Yusupov/ }).click();
+  await expect(card.locator('[data-ai-id="marketplace.map.card.no-profile"]')).toBeVisible();
+  await expect(card.getByRole("link")).toHaveCount(0);
   await card.getByRole("button", { name: "Ro‘yxatga qaytish" }).click();
   await expect(card).toHaveCount(0);
 
@@ -1086,13 +1112,13 @@ test("navigator: the HUD shows the next maneuver with its icon and a live distan
   await context.setGeolocation({ latitude: 41.3006, longitude: 69.24, accuracy: 10 });
   await expect(hud.locator(".mfh__headd")).toHaveText("≈ 270 m");
   expect(mock.count("POST", NAV_POST)).toBe(1);
+  // On the line the guidance moves on by itself: the route is asked again
+  // only after leaving it (map redesign 2026-11-07), so the count stays 1.
   await context.setGeolocation({ latitude: 41.303, longitude: 69.2425, accuracy: 10 });
-  await expect.poll(() => mock.count("POST", NAV_POST)).toBe(2);
   await expect(hud.locator(".mfh__head")).toHaveText("Chapga buriling — Navoiy ko‘chasi");
   await expect(hud.locator('[data-man="left"]')).toHaveCount(1);
   await expect(hud.locator(".mfh__headd")).toHaveText("≈ 630 m");
   await context.setGeolocation({ latitude: 41.3055, longitude: 69.25, accuracy: 10 });
-  await expect.poll(() => mock.count("POST", NAV_POST)).toBe(3);
   await expect(hud.locator(".mfh__head")).toHaveText("Manzil oldinda");
   await expect(hud.locator('[data-man="arrive"]')).toHaveCount(1);
   await expect(hud.locator(".mfh__headd")).toHaveText("≈ 330 m");
@@ -1101,7 +1127,7 @@ test("navigator: the HUD shows the next maneuver with its icon and a live distan
   await expect(hud.locator(".mfh__big")).toHaveText("Yetib keldingiz");
   await expect(hud.locator("[data-man]")).toHaveCount(0);
   await page.waitForTimeout(600);
-  expect(mock.count("POST", NAV_POST)).toBe(3);
+  expect(mock.count("POST", NAV_POST)).toBe(1);
   await hud.locator('[data-ai-id="marketplace.map.follow.stop"]').click();
   await storedNothing(page);
 });
@@ -1152,9 +1178,15 @@ test("navigator: reaching the destination stops the recalculation, leaving it st
   await page.waitForTimeout(600);
   await expect(hud).toHaveClass(/is-arrived/);
   expect(bodies).toHaveLength(1);
-  await context.setGeolocation({ latitude: 41.308, longitude: 69.277, accuracy: 10 });
+  // Away from the destination but still within 100 m of the line: no new route.
+  await context.setGeolocation({ latitude: 41.3088, longitude: 69.277, accuracy: 10 });
+  await expect(hud).not.toHaveClass(/is-arrived/);
+  await page.waitForTimeout(600);
+  expect(bodies).toHaveLength(1);
+  // About 150 m off the line: asked again from here.
+  await context.setGeolocation({ latitude: 41.3075, longitude: 69.277, accuracy: 10 });
   await expect.poll(() => bodies.length).toBe(2);
-  expect(bodies[1]).toMatchObject({ latitude: 41.308, longitude: 69.277, recalculate: true });
+  expect(bodies[1]).toMatchObject({ latitude: 41.3075, longitude: 69.277, recalculate: true });
   await expect(hud).not.toHaveClass(/is-arrived/);
   await hud.locator('[data-ai-id="marketplace.map.follow.stop"]').click();
   await storedNothing(page);
