@@ -4,8 +4,9 @@ import "@/components/admin/studio/sx/sx-core.css";
 import "./order.css";
 import "./orderLook.css";
 import "./orderDetail1920.css";
-import { useEffect, useMemo, useRef, type ReactElement, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { agreementSigned } from "@/lib/services/serviceWorkflow";
 import { useAuth } from "@/lib/auth";
 import { SxEmpty } from "@/components/admin/studio/sx/layout/Empty";
 import { SxNote } from "@/components/admin/studio/sx/layout/Note";
@@ -36,6 +37,7 @@ import OrderHeader from "./OrderHeader";
 import SecondOpinion from "./SecondOpinion";
 import StartWork from "./StartWork";
 import StayInLexGo from "./StayInLexGo";
+import { AcceptanceStatus, AgreementPanel } from "./ServiceWorkflow";
 import { AtmosPayPanel } from "@/components/payments/AtmosPay";
 import { ArrowLeftIcon, RefreshCwIcon, ClipboardListIcon, SearchIcon, SxIconScope, CircleAlertIcon, artStyle } from "./icons";
 import { SECTION_ID, orderAiBase, type OrderSectionProps, type OrderView } from "./types";
@@ -89,6 +91,7 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
   const t = useTranslations("marketplace.orderDetail");
   const tl = useTranslations("lxOrder");
   const client = view === "client";
+  const [agreementReady, setAgreementReady] = useState<boolean | null>(null);
   const section: OrderSectionProps = { o, phase, view, aiBase, runtime: d.runtime, onChanged: (patch) => d.patchOrder(patch ?? {}) };
   const checklist = <OrderChecklist key="checklist" o={o} phase={phase} view={view} aiBase={aiBase} checklist={d.checklist} state={d.checklistState} onChange={d.setChecklist} onRetry={() => d.refresh("checklist")} payouts={client ? null : payouts} />;
   const documents = <OrderDocuments key="documents" o={o} phase={phase} view={view} aiBase={aiBase} runtime={d.runtime} listHref={listHref} />;
@@ -117,7 +120,16 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
     if (r.checklist.length) d.setChecklist(normOrderChecklist(r.raw, o.id));
     d.refresh("all");
   };
-  const start = !client ? <StartWork key="start" o={o} aiBase={aiBase} runtime={d.runtime} onStarted={onStarted} onRefresh={() => d.refresh("order")} /> : null;
+  // Contract 2026-12-15: the private agreement before the work starts, and
+  // the delivered result's acceptance state.
+  // Start waits for both signatures when the agreement is required: the
+  // panel says whether they are there (null while it does not know).
+  const agreement = !preview ? <AgreementPanel key="agreement" o={o} view={view} aiBase={aiBase} onReady={setAgreementReady} onChanged={() => d.refresh("order")} /> : null;
+  const acceptance = !preview ? <AcceptanceStatus key="acceptance" o={o} view={view} onRefresh={() => d.refresh("order")} /> : null;
+  // Not known yet (still loading, or its list failed): the order's own word
+  // on a required agreement decides, so Start never opens by accident.
+  const startBlocked = !preview && (agreementReady === null ? !!o.agreement?.required && !agreementSigned(o.agreement.status) : !agreementReady && (o.agreement?.required ?? true));
+  const start = !client ? <StartWork key="start" o={o} aiBase={aiBase} runtime={d.runtime} onStarted={onStarted} onRefresh={() => d.refresh("order")} agreementBlocked={startBlocked} onShowAgreement={() => focusSection(SECTION_ID.agreement)} /> : null;
 
   let parts: ReactNode[] = [];
   // The call center is resolving a declined or expired assignment: nothing
@@ -170,6 +182,7 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
     ];
   } else if (phase === "paid") {
     parts = [
+      agreement,
       start,
       client ? (
         <SxNote key="wait" tone="info">
@@ -183,11 +196,12 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
       !client || o.canRequestCancellation ? cancel : null,
     ];
   } else if (phase === "in_progress") {
-    parts = [start, checklist, documents, supplemental, opinion, retain, warranty, !client || o.canRequestCancellation ? cancel : null];
+    parts = [start, checklist, agreement, documents, supplemental, opinion, retain, warranty, !client || o.canRequestCancellation ? cancel : null];
   } else if (phase === "review") {
     parts = [cancel, checklist, documents, opinion, retain];
   } else if (phase === "completed" || phase === "rated") {
     parts = [
+      acceptance,
       <section key="result" id={SECTION_ID.result} tabIndex={-1} className="mod-sec mod-sec--legacy">
         {client && (o.resultText || o.resultFiles.length) ? <span className="mod-sec__art odx-art" style={artStyle("Hujjat_tayyor")} aria-hidden="true" /> : null}
         <ResultBlock o={o} />
@@ -201,6 +215,7 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
       warranty,
       checklist,
       opinion,
+      o.agreement ? agreement : null,
       documents,
       cancel,
     ];

@@ -1,4 +1,5 @@
 import { http, asDict, asStr, asNum, asArr, ApiError, isAborted, parseServerTime, type Dict } from "@/lib/http";
+import { orderAgreementOf, travelIntakeFields, type TravelIntake, ratingBody, ratingExclusionOf, resultAcceptanceOf, type OrderAgreementState, type RatingExclusion, type ResultAcceptance } from "./serviceWorkflow";
 import { verifiedAdvocateYears } from "./tenure";
 import { uzs } from "@/lib/money";
 import { cleanDocTitle } from "@/lib/docTitle";
@@ -447,6 +448,9 @@ export type PurchaseInput = {
   attachments?: PurchaseAttachment[];
   voiceMessages?: PurchaseVoice[];
   region?: string;
+  // Contract 2026-12-15 §4: whether the lawyer must travel, where to, and the
+  // client's acknowledgement that travel costs are agreed separately.
+  travel?: TravelIntake | null;
 };
 
 export function purchaseBodyOf(input: PurchaseInput): Record<string, unknown> {
@@ -468,6 +472,11 @@ export function purchaseBodyOf(input: PurchaseInput): Record<string, unknown> {
     body.details = details;
   }
   if (input.urgency) body.urgency = input.urgency;
+  if (input.travel) {
+    const tr = travelIntakeFields(input.travel);
+    Object.assign(body, tr);
+    if (body.details && typeof body.details === "object") Object.assign(body.details as Record<string, unknown>, tr);
+  }
   if (input.region?.trim()) body.region = input.region.trim();
   if (input.paymentProvider) {
     body.payment_provider = input.paymentProvider;
@@ -658,6 +667,10 @@ export type MarketOrder = {
   completedAt: string;
   rating: OrderRating;
   ratingUrl: string;
+  acceptance?: ResultAcceptance | null;
+  ratingExclusion?: RatingExclusion;
+  agreement?: OrderAgreementState | null;
+  travel?: { region: string; acknowledged: boolean } | null;
   complaint: OrderComplaint;
   warranty: OrderWarranty;
   // Set while the call center resolves a declined or expired assignment.
@@ -1248,6 +1261,12 @@ export function normMarketOrder(v: unknown): MarketOrder {
     completedAt: asStr(d.completed_at ?? details.completed_at),
     rating: ratingOf(d, details),
     ratingUrl: asStr(d.rating_url),
+    // Service workflow contract 2026-12-15: the client's 120-minute decision,
+    // a mistaken rating's exclusion, the private agreement and travel.
+    acceptance: resultAcceptanceOf(d),
+    ratingExclusion: ratingExclusionOf(d, typeof d.rating === "number" ? d.rating : asNum(asDict(d.rating).value ?? asDict(d.rating).rating)),
+    agreement: orderAgreementOf(d),
+    travel: orderTravelOf(d),
     complaint: complaintOf(d, details),
     warranty: warrantyOf(d, details),
     resolution: resolutionOf(d.resolution ?? details.resolution),
@@ -1477,9 +1496,11 @@ export async function completeMarketplaceOrder(orderId: string, input: { resultT
   return { status: asStr(o.status, "completed").toLowerCase(), via: "legacy", chatReadOnly: null, callsAllowed: null, ratingDeadlineAt: "" };
 }
 
-export async function rateMarketplaceOrder(order: Pick<MarketOrder, "id" | "ratingUrl">, input: { rating: number; comment: string }): Promise<void> {
+export async function rateMarketplaceOrder(order: Pick<MarketOrder, "id" | "ratingUrl" | "acceptance">, input: { rating: number; comment: string }): Promise<void> {
   const path = order.ratingUrl.replace(/^https?:\/\/[^/]+/i, "") || `/marketplace/me/orders/${encodeURIComponent(order.id)}/rating`;
-  await http(path, { method: "POST", body: JSON.stringify({ rating: input.rating, comment: input.comment.trim() }) });
+  // The acceptance version is sent only when the server gave one (§1).
+  const version = order.acceptance?.version ?? null;
+  await http(path, { method: "POST", body: JSON.stringify(ratingBody(input.rating, input.comment, version)) });
 }
 
 export async function requestAdditionalPayment(orderId: string, input: { selectedOptionIds: string[]; note: string }): Promise<SupplementalPayment | null> {
@@ -1676,6 +1697,13 @@ export function marketSignalOf(ev: { event: string } & Record<string, unknown>):
             : undefined,
     };
   }
+  // Contract 2026-12-15 §6: agreement and compliance events are refresh
+  // hints for their order (never accounting truth).
+  if (name.startsWith("agreement.") || name === "compliance.deadline_overdue") {
+    const srcs = signalSources(ev);
+    const orderId = pickStr(srcs, ["order_id", "marketplace_order_id"]) || pickIn(srcs, ["order", "agreement"], ["order_id", "id"]);
+    return orderId ? { kind: "other", sub: name, orderId, workId: pickStr(srcs, ["work_id"]), roomId: "", serviceTitle: pickStr(srcs, ["service_title"]) } : null;
+  }
   if (name !== "notification.created") return null;
   const n = asDict(ev.notification);
   const data = asDict(n.data);
@@ -1825,4 +1853,13 @@ export function rememberSellers(items: MarketSeller[]): void {
 
 export function peekSeller(userId: string): MarketSeller | null {
   return sellerCache.get(userId) ?? null;
+}
+
+// The order's travel (contract 2026-12-15 §4): only when it is required.
+function orderTravelOf(d: Dict): { region: string; acknowledged: boolean } | null {
+  const details = asDict(d.details);
+  const t = asDict(d.travel);
+  const req = [t.required, t.travel_required, details.travel_required].find((x) => typeof x === "boolean");
+  if (req !== true) return null;
+  return { region: asStr(t.region ?? t.travel_region ?? details.travel_region), acknowledged: (t.costs_acknowledged ?? t.travel_costs_acknowledged ?? details.travel_costs_acknowledged) === true };
 }

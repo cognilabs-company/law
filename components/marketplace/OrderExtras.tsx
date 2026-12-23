@@ -13,6 +13,7 @@ import { useMarketError } from "./useMarketError";
 import { markRefused, useRefused } from "./order/refused";
 import { isForbidden } from "@/lib/http";
 import { useCountdown } from "@/lib/useCountdown";
+import { decisionConflictOf } from "@/lib/services/serviceWorkflow";
 import { useGuardedField } from "@/components/ui/ContactGuardNote";
 
 const RESULT_MAX = 4000;
@@ -36,9 +37,11 @@ const leftMs = (iso: string, now: number) => (iso && now ? new Date(iso).getTime
 
 export const ratingLeftMs = (r: Pick<MarketOrder["rating"], "expiresAt" | "deadlineAt">, now: number) => (r.expiresAt > 0 && now ? r.expiresAt - now : leftMs(r.deadlineAt, now));
 
-function useLeftLabel() {
+// "1 soat 26 daqiqa qoldi" — or, with `bare`, only the time ("1 soat 26
+// daqiqa") for a sentence that already says "left" around it.
+export function useLeftLabel() {
   const t = useTranslations("marketplace.orderExtras");
-  return (ms: number, withSeconds: boolean) => {
+  return (ms: number, withSeconds: boolean, bare = false) => {
     if (!Number.isFinite(ms)) return "";
     if (ms <= 0) return t("timeUp");
     const total = Math.floor(ms / 1000);
@@ -46,6 +49,7 @@ function useLeftLabel() {
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
     if (withSeconds && h === 0) return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    if (bare) return h ? t("hoursBare", { h, m }) : t("minutesBare", { m: Math.max(1, m) });
     return h ? t("hoursLeft", { h, m }) : t("minutesLeft", { m: Math.max(1, m) });
   };
 }
@@ -201,6 +205,7 @@ const FILED = new Set(["open", "pending", "submitted", "in_review", "under_revie
 export function ComplaintPanel({ o, onFiled, onExpired }: { o: MarketOrder; onFiled: () => void; onExpired?: () => void }) {
   const t = useTranslations("marketplace.orderExtras.complaint");
   const tx = useTranslations("marketplace.orderExtras");
+  const tsw = useTranslations("swf.acceptance");
   const marketErr = useMarketError();
   const leftLabel = useLeftLabel();
   const [open, setOpen] = useState(false);
@@ -252,7 +257,12 @@ export function ComplaintPanel({ o, onFiled, onExpired }: { o: MarketOrder; onFi
       const code = marketErrorCode(e);
       // The window closed on the backend: said in our words, never its text.
       if (code === "complaint_window_closed" || code === "rating_window_closed") setClosed(true);
-      else setErr(marketErr(e, t("error")));
+      else {
+        const conflict = decisionConflictOf(e);
+        setErr(conflict ? tsw(`conflict.${conflict}`) : marketErr(e, t("error")));
+        // Decided or moved on meanwhile: the order is re-read with the reason.
+        if (conflict) onFiled();
+      }
       if (isForbidden(e)) markRefused(o.id, "complaint");
     } finally {
       setBusy(false);
@@ -294,6 +304,7 @@ export function ComplaintPanel({ o, onFiled, onExpired }: { o: MarketOrder; onFi
 
 export function RatingPanel({ o, onRated, onExpired }: { o: MarketOrder; onRated: () => void; onExpired?: () => void }) {
   const t = useTranslations("marketplace.orderExtras");
+  const tsw = useTranslations("swf.acceptance");
   const marketErr = useMarketError();
   const left = useLeftLabel();
   const [value, setValue] = useState(0);
@@ -353,7 +364,14 @@ export function RatingPanel({ o, onRated, onExpired }: { o: MarketOrder; onRated
       onRated();
     } catch (e) {
       const msg = marketErr(e, t("rating.error"));
-      if (marketErrorCode(e) === "rating_window_closed") {
+      const conflict = decisionConflictOf(e);
+      if (conflict && conflict !== "rating_window_closed") {
+        // The state moved on (decided, new version, window closed): re-read
+        // the order and say so; the rating is never replayed.
+        setErr(tsw(`conflict.${conflict}`));
+        setValue(0);
+        onRated();
+      } else if (marketErrorCode(e) === "rating_window_closed") {
         setClosed(true);
       } else {
         setErr(msg);
@@ -434,7 +452,9 @@ export function RatingCountdown({ o, view, className }: { o: MarketOrder; view: 
   if (!open) return null;
   const remain = ratingLeftMs(o.rating, now);
   if (!Number.isFinite(remain) || remain <= 0) return null;
-  const time = left(remain, true);
+  // The sentence says "left" itself: only the time goes in (2-hour windows
+  // read "1 soat 26 daqiqa", not "… qoldi qoldi").
+  const time = left(remain, true, true);
   const warn = remain < 3 * 60_000;
   return (
     <em className={["mko__left", "mko-rc", warn ? "is-warn" : "", className ?? ""].filter(Boolean).join(" ")} aria-live="off" data-view={view}>

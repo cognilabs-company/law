@@ -1,5 +1,8 @@
 "use client";
 
+import TravelConsent from "./TravelConsent";
+import { useFlowCaps } from "@/components/marketplace/order/useFlowCaps";
+import type { ServiceTravel } from "@/lib/services/serviceWorkflow";
 import { useEffect, useId, useMemo, useState } from "react";
 import { findContacts } from "@/lib/contactGuard";
 import ContactGuardNote, { useContactStrip } from "@/components/ui/ContactGuardNote";
@@ -157,6 +160,13 @@ export default function ServiceFormModal({
   const [priceTouched, setPriceTouched] = useState(false);
   const [seeded, setSeeded] = useState("");
   const [note, setNote] = useState(item?.experienceNote ?? "");
+  // Travel consent (contract 2026-12-15 §4): the seller's own, only when the
+  // backend has it on; null = untouched, so nothing travel-related is sent.
+  const flowCaps = useFlowCaps();
+  const [travel, setTravel] = useState<ServiceTravel | null>(null);
+  const [travelErr, setTravelErr] = useState(false);
+  const travelShown = self && (flowCaps.travel || !!item?.travel);
+  const travelValue: ServiceTravel = travel ?? item?.travel ?? { consent: false, regions: [] };
   // Contact details are refused as they are typed; the backend refuses
   // them again on save (platform_contact_blocked), shown in the same place.
   const noteHits = useMemo(() => findContacts(note), [note]);
@@ -346,9 +356,13 @@ export default function ServiceFormModal({
       }
       if (blocked) return;
     }
+    if (travelShown && travel?.consent && !travel.regions.length) {
+      setTravelErr(true);
+      return;
+    }
     setBusy(true);
     try {
-      const input = { serviceId: service.id, selectedPrice: n, experienceNote: note, status };
+      const input = { serviceId: service.id, selectedPrice: n, experienceNote: note, status, travel: travelShown ? travel : null };
       const res = await saveSellerService({
         scope,
         locale,
@@ -656,6 +670,18 @@ export default function ServiceFormModal({
               </p>
             ) : null}
           </section>
+
+          {travelShown ? (
+            <TravelConsent
+              id={ids}
+              value={travelValue}
+              error={travelErr}
+              onChange={(v) => {
+                setTravel(v);
+                setTravelErr(false);
+              }}
+            />
+          ) : null}
 
           {askPolicy ? (
             <label className={`svform__policy${agreed ? " is-on" : ""}${policyErr && !agreed ? " is-bad" : ""}`}>

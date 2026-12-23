@@ -22,6 +22,7 @@ export const SECTION_ID = {
   rating: "mod-rating",
   result: "mod-result",
   warranty: "mod-warranty",
+  agreement: "mod-agreement",
 } as const;
 
 export function orderAiBase(view: OrderView): string {

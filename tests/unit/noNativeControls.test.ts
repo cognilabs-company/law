@@ -22,6 +22,7 @@ const ALLOWED: Record<string, { types: string[]; why: string }> = {
   "components/portal/dash/FeedbackPage.tsx": { types: ["radio"], why: ".lfb-kind__dot drawn; input opacity 0" },
   "components/services/ServiceFormModal.tsx": { types: ["checkbox"], why: ".svform__box drawn; input opacity 0" },
   "components/services/RuleChoice.tsx": { types: ["checkbox"], why: ".svform__box drawn; input opacity 0" },
+  "components/services/TravelConsent.tsx": { types: ["checkbox"], why: ".svform__box drawn; input opacity 0 (the travel consent card)" },
   "components/complaints/NewComplaintForm.tsx": { types: ["radio"], why: ".shkf__radio drawn; input opacity 0" },
   "app/[locale]/portal/client/cases/page.tsx": { types: ["radio"], why: ".olx-opt picture card drawn (blue ring + tick when on); input 1px, opacity 0" },
   "components/marketplace/PriceOptions.tsx": { types: ["checkbox"], why: ".pxo__box drawn; input opacity 0" },

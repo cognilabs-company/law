@@ -211,6 +211,7 @@ export default function ClientSpecialists({ initialQuery = "", initialArea = "",
         <PurchaseDialog
           sellerUserId={buy.seller.userId}
           sellerName={personName(buy.seller.name)}
+          sellerType={buy.seller.sellerType}
           service={buy.service}
           returnPath="/portal/client/lawyers"
           onClose={() => setBuy(null)}

@@ -73,3 +73,46 @@ html[data-theme="dark"] .svcfg-req .svcfg-req__c.is-unmet{box-shadow:inset 0 0 0
 .svterms[open]>summary>.svterms__chev{transform:rotate(180deg)}
 .svterms__body{padding:4px 14px 14px}
 @media (prefers-reduced-motion:reduce){.svterms>summary>.svterms__chev{transition:none}.svterms,.svterms[open]>.svterms__body{transition:none;animation:none}}
+
+/* Travel consent (contract 2026-12-15 §4). */
+/* Travel consent (contract 2026-12-15 §4): a checkbox card like the price
+   policy's, then the regions as choice chips, with a count and "select all". */
+.svtravel{gap:10px;min-width:0}
+.svtravel__consent{position:relative;display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;background:var(--dk-surface-2,#F6F9FD);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);cursor:pointer}
+.svtravel__consent input{position:absolute;width:1px;height:1px;opacity:0}
+.svtravel__consent.is-on .svform__box{background:var(--b600);box-shadow:none;color:#fff}
+.svtravel__consent:focus-within{box-shadow:inset 0 0 0 2px var(--b600)}
+html[data-theme="dark"] .svtravel__consent.is-on .svform__box{background:#3B82F6}
+.svtravel__ct{display:grid;gap:3px;min-width:0}
+.svtravel__ct b{font-size:.86rem;font-weight:700;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.svtravel__ct small{font-size:.76rem;line-height:1.45;color:var(--gray);overflow-wrap:anywhere}
+.svtravel__pick{display:grid;gap:12px;min-width:0;padding:14px;border-radius:14px;background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1.5px var(--line)}
+.svtravel__pick.is-bad{box-shadow:inset 0 0 0 1.5px var(--dk-bd-err,#F3B4B4)}
+.svtravel__bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.svtravel__q{font-size:.84rem;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.svtravel__cnt{font-size:.76rem;font-weight:600;color:var(--gray);font-variant-numeric:tabular-nums}
+.svtravel__all{margin-left:auto;padding:4px 2px;border:0;border-radius:6px;background:none;color:var(--dk-acc,var(--b600));font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+.svtravel__all:hover{text-decoration:underline}
+.svtravel__all:focus-visible{outline:2px solid var(--b600);outline-offset:2px}
+.svtravel__regions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.svtravel__r{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:36px;padding:6px 12px 6px 9px;border:0;border-radius:10px;background:var(--dk-surface-2,#F6F9FD);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);font:inherit;font-size:.8rem;font-weight:600;line-height:1.3;text-align:left;cursor:pointer;transition:box-shadow .18s,background .18s,color .18s}
+.svtravel__r > span:last-child{min-width:0;overflow-wrap:anywhere}
+.svtravel__r:hover{box-shadow:inset 0 0 0 1.5px var(--b300)}
+.svtravel__r:focus-visible{outline:2px solid var(--b600);outline-offset:2px}
+.svtravel__rb{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--gray2);color:#fff}
+.svtravel__rb svg{width:12px;height:12px}
+.svtravel__r.is-on{background:var(--dk-tint-blue,var(--b50));box-shadow:inset 0 0 0 2px var(--b600);color:var(--dk-acc-strong,var(--b700))}
+.svtravel__r.is-on .svtravel__rb{background:var(--b600);box-shadow:none}
+html[data-theme="dark"] .svtravel__r.is-on{box-shadow:inset 0 0 0 2px #3B82F6}
+html[data-theme="dark"] .svtravel__r.is-on .svtravel__rb{background:#3B82F6}
+@media (pointer:coarse){.svtravel__r{min-height:40px}.svtravel__all{min-height:40px;padding:8px 4px}}
+@media (prefers-reduced-motion:reduce){.svtravel__r{transition:none}}
+/* The form's footer on a phone: Cancel and Save share one row, so a long
+   label ("Сохранить") needs less side padding to fit whole. */
+@media (max-width:560px){.svform__acts .btn{padding-inline:16px}}
+/* The pinned footer fills the dialog's own padding (24px in the cabinet, 18px
+   on a phone): at the site's 22px a strip of the form showed under it. */
+html:has(.portal.lx) .amodal__b .svform__acts{bottom:-24px;margin:0 -24px -24px;padding-inline:24px}
+@media (max-width:560px){html:has(.portal.lx) .amodal__b .svform__acts{bottom:-18px;margin:0 -18px -18px;padding:14px 18px 18px}}
+/* Dark, under the pointer: the shell's hover blue leaves white text at 4.3:1. */
+html[data-theme="dark"] .svform__acts .btn{--lx-blue-h:#286DE8}

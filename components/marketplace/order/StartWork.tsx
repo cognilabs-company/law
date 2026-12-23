@@ -13,7 +13,7 @@ import { useMarketError } from "../useMarketError";
 import { useTick } from "../OrderExtras";
 import { durationParts } from "./deadline";
 import { useDurationText } from "./OrderFacts";
-import { BellRingIcon, CalendarCheckIcon, ListChecksIcon, MessageSquareTextIcon, RocketIcon, TimerIcon, glyph } from "./icons";
+import { ArrowUpIcon, BellRingIcon, CalendarCheckIcon, FileSignatureIcon, ListChecksIcon, MessageSquareTextIcon, RocketIcon, TimerIcon, glyph } from "./icons";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import { isForbidden } from "@/lib/http";
 import { notify } from "@/lib/toast";
@@ -41,8 +41,11 @@ function dueIfStartedNow(now: number, d: RuntimeDuration | null): number {
   return now + parts.n * UNIT_MS[parts.unit];
 }
 
-export default function StartWork({ o, aiBase, runtime, onStarted, onRefresh }: { o: MarketOrder; aiBase: string; runtime: RuntimeConfig | null; onStarted: (r: OrderStart) => void; onRefresh?: () => void }): ReactElement | null {
+// `agreementBlocked`: the required private agreement is not signed by both
+// sides yet (contract 2026-12-15 §3), so Start waits and says why.
+export default function StartWork({ o, aiBase, runtime, onStarted, onRefresh, agreementBlocked = false, onShowAgreement }: { o: MarketOrder; aiBase: string; runtime: RuntimeConfig | null; onStarted: (r: OrderStart) => void; onRefresh?: () => void; agreementBlocked?: boolean; onShowAgreement?: () => void }): ReactElement | null {
   const t = useTranslations("marketplace.orderDetail.start");
+  const ta = useTranslations("swf.agreement");
   const to = useTranslations("marketplace.orders");
   const locale = useLocale();
   const marketErr = useMarketError();
@@ -139,8 +142,25 @@ export default function StartWork({ o, aiBase, runtime, onStarted, onRefresh }: 
           <span>{t.rich("preview", { date: shortDateTime(new Date(previewAt).toISOString(), locale), b: (chunks) => <b>{chunks}</b> })}</span>
         </p>
       ) : null}
+      {agreementBlocked ? (
+        <SxNote
+          className="mod-start__gate"
+          tone="warn"
+          icon={FileSignatureIcon}
+          title={ta("startBlockedTitle")}
+          action={
+            onShowAgreement ? (
+              <SxButton size="sm" icon={ArrowUpIcon} onClick={onShowAgreement} aiId={`${aiBase}.start.agreement`}>
+                {ta("toAgreement")}
+              </SxButton>
+            ) : undefined
+          }
+        >
+          {ta("startBlocked")}
+        </SxNote>
+      ) : null}
       <div className="mod-start__acts">
-        <SxButton variant="primary" icon={RocketIcon} onClick={() => setOpen(true)} aiId={`${aiBase}.start`}>
+        <SxButton variant="primary" icon={RocketIcon} disabled={agreementBlocked} onClick={() => setOpen(true)} aiId={`${aiBase}.start`}>
           {t("button")}
         </SxButton>
         {durationLine ? (

@@ -125,9 +125,11 @@ export async function downloadEvidence(ev: MpEvidence): Promise<void> {
 export const MP_EVIDENCE_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "video/mp4", "video/quicktime", "video/webm"] as const;
 export const MP_EVIDENCE_MAX = 25 * 1024 * 1024;
 
-export async function resolveMpComplaint(id: string, input: { action: MpComplaintAction; note: string; refundAmount?: number; evidenceIds: string[] }): Promise<Dict> {
+export async function resolveMpComplaint(id: string, input: { action: MpComplaintAction; note: string; refundAmount?: number; evidenceIds: string[]; reworkDeadlineAt?: string }): Promise<Dict> {
   const body: Dict = { action: input.action, note: input.note.trim(), evidence_ids: input.evidenceIds };
   if (input.action === "partial_refund") body.refund_amount = input.refundAmount;
+  // Contract 2026-12-15 §2: corrective work carries a timezone-aware deadline.
+  if (input.action === "valid_rework" && input.reworkDeadlineAt) body.rework_deadline_at = input.reworkDeadlineAt;
   return asDict(await http(`/call-center/marketplace/complaints/${encodeURIComponent(id)}/resolve`, { method: "POST", body: JSON.stringify(body) }));
 }
 

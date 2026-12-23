@@ -1,6 +1,6 @@
 "use client";
 export { glyph, SxIconScope, ArrowLeftIcon, ExternalLinkIcon, RefreshCwIcon, CalendarCheckIcon, MessageSquareTextIcon, CircleCheckIcon, CheckIcon, CircleDashedIcon, ClipboardListIcon, TimerIcon, CoinsIcon, FileTextIcon, HandCoinsIcon, HourglassIcon, ListChecksIcon, LockIcon, PaperclipIcon, CirclePauseIcon, PencilIcon, BanIcon, RocketIcon, BadgeCheckIcon, StarIcon, CircleUserIcon, VideoIcon, CircleAlertIcon, XIcon, DownloadIcon, StoreIcon, HandshakeIcon, LifeBuoyIcon, SearchIcon, ImageIcon, ArrowRightLeftIcon, HistoryIcon, UserCheckIcon } from "@/components/admin/studio/sx/icons";
-export { PhoneIcon, ForwardIcon, ImagePlusIcon, ShieldCheckIcon, EyeIcon, EyeOffIcon, BellRingIcon, ArrowRightIcon, MapPinIcon } from "lucide-react";
+export { PhoneIcon, ForwardIcon, ImagePlusIcon, ShieldCheckIcon, EyeIcon, EyeOffIcon, BellRingIcon, ArrowRightIcon, MapPinIcon, ArrowUpIcon, FileSignatureIcon } from "lucide-react";
 
 import type { CSSProperties } from "react";
 
