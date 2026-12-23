@@ -39,6 +39,9 @@
 .myid-form__acts{display:flex;flex-wrap:wrap;gap:10px}
 .myid-form__acts .btn{white-space:normal;text-align:center;min-height:44px}
 .myid-form__acts .btn svg{width:16px;height:16px;flex:none}
+/* In a desk window the kit makes every button inherit the ink: keep the labels white, on a plain blue. */
+.dx .dxcz-myid .myid-form__acts .btn--pri{color:#fff}
+.dx .dxcz-myid .myid-form__kind .seg[aria-selected=true]{background:var(--b600);color:#fff}
 @media (max-width:520px){
   .myid-form__acts > .btn{flex:1 1 100%;justify-content:center}
   .myid-form__kind{width:100%}
