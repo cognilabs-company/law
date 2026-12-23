@@ -80,6 +80,11 @@ html[data-theme="dark"] .lai-tabs { border-color: var(--lx-line); }
   .lai-tabs button { padding: 6px 4px; font-size: .86rem; overflow-wrap: anywhere; }
   .lai-tabs button svg { display: none; }
 }
+/* "Qo‘ng‘iroqlar" stays one word on the smallest phones */
+@media (max-width: 359px) {
+  .lai-tabs { gap: 2px; padding: 3px; }
+  .lai-tabs button { padding: 6px 2px; font-size: .8rem; letter-spacing: -.01em; }
+}
 
 .lai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .lai-bar__q { position: relative; display: flex; align-items: center; flex: 1 1 240px; min-width: 0; }
