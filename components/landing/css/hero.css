@@ -226,14 +226,15 @@
   font-size: 0.85em;
   font-weight: 500;
   line-height: 1;
-  color: #12a36b;
+  /* the card is white in both themes: 5.4:1 for these 11px words */
+  color: #0b7a4f;
 }
 .lhome .lh-hero__chat-who small::before {
   content: "";
   width: 0.5em;
   height: 0.5em;
   border-radius: 50%;
-  background: currentColor;
+  background: #12a36b;
 }
 .lhome .lh-hero__chat-tag {
   flex: none;
