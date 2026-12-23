@@ -627,7 +627,8 @@ test("new lead: one customer select, a new customer above the form, region from 
   await lead.getByRole("button", { name: /Mijoz/ }).first().click();
   const list = page.getByRole("listbox", { name: "Mijozni qidirish" });
   await expect(list.getByRole("option")).toHaveCount(30);
-  await expect(list.getByRole("option").first().locator(".crm-lxbadge")).toHaveText("Tezkor Himoya foydalanuvchisi");
+  // The badge is the backend's own lexgo_user_label, shown as it comes.
+  await expect(list.getByRole("option").first().locator(".crm-lxbadge")).toHaveText("LexGo foydalanuvchisi");
   await expect(list.getByRole("option").nth(1).locator(".crm-lxbadge")).toHaveCount(0);
   await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await expect(list.getByRole("option")).toHaveCount(45);
