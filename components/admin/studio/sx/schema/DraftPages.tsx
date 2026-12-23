@@ -46,7 +46,8 @@ export function performerRole(p: SxValues): PortalRole {
 export function PortalFrame({ role, active, name, children }: { role: PortalRole; active: string; name: string; children: ReactNode }): ReactElement {
   const t = useTranslations("portal");
   const tx = useTranslations("lxShell");
-  const nav = role === "advocate" ? ADVOCATE_NAV : role === "lawyer" ? LAWYER_NAV : CLIENT_NAV;
+  // The pilot-only Lawyer AI row is not part of the cabinet most sellers see.
+  const nav = (role === "advocate" ? ADVOCATE_NAV : role === "lawyer" ? LAWYER_NAV : CLIENT_NAV).filter((n) => n.key !== "lawyerAi");
   const roleKey = role === "advocate" ? "Advocate" : role === "lawyer" ? "Lawyer" : "Client";
   return (
     <div className="portal sx-dev-portal" inert>

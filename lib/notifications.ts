@@ -249,6 +249,12 @@ function rawNotifLink(event: string, category: NotifCategory, data: Dict, role: 
     return event === "marketplace_purchase_approved" && roomId ? `/portal/chat/${roomId}` : "/portal/client/marketplace-orders";
   }
   if (event.startsWith("promotion.") && role !== "client") return `/portal/${role}/promotion`;
+  // Lawyer AI call transcripts (ready / failed / offered): the recording,
+  // opened on the Lawyer AI page's recordings tab.
+  if (event.startsWith("lawyer_recording.") && role !== "client") {
+    const rec = asStr(data.recording_id ?? data.id).trim();
+    return `/portal/${role}/lawyer-ai?tab=recordings${rec ? `&rec=${encodeURIComponent(rec)}` : ""}`;
+  }
   // LEXGO_DOCUMENT_TITLE_CONSTRUCTOR_PROMPT_UPDATE_2026-09-29.md §6 L158:
   // "Frontend notification bosilganda shu modalni ochishi yoki to'g'ridan-
   // to'g'ri konstruktor sahifasiga olib kirishi mumkin." Both routes are

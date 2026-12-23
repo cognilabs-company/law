@@ -15,6 +15,7 @@ import SessionExpiryWatcher from "@/components/auth/SessionExpiryWatcher";
 import IncomingCallWatcher from "@/components/portal/IncomingCallWatcher";
 import PaymentReturnWatcher from "@/components/portal/PaymentReturnWatcher";
 import ClickPaymentPrompt from "@/components/payments/ClickPaymentPrompt";
+import RecordingOfferWatcher from "@/components/lawyerAi/RecordingOfferWatcher";
 import RemoteAssistHost from "@/components/remoteAssist/RemoteAssistHost";
 import ConsentGate from "@/components/legal/ConsentGate";
 import CookieConsent from "@/components/legal/CookieConsent";
@@ -129,6 +130,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               <LiveOfficeHeartbeat />
               <PaymentReturnWatcher />
               <ClickPaymentPrompt />
+              <RecordingOfferWatcher />
               <ConsentGate />
               <ScrollProgress />
               <Navbar />

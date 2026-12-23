@@ -11,6 +11,7 @@ import Select from "@/components/Select";
 import { IconUser } from "@/components/icons";
 import OrderStatusPanel from "@/components/portal/OrderStatusPanel";
 import CaseAiTools from "@/components/portal/CaseAiTools";
+import IntakeLauncher from "@/components/lawyerAi/IntakeLauncher";
 import CopilotLauncher from "@/components/copilot/CopilotLauncher";
 import { useCopilotAvailable } from "@/components/copilot/store";
 
@@ -132,6 +133,7 @@ export default function CaseManageModal({
           )}
           {target.orderId ? <OrderStatusPanel orderId={target.orderId} side="seller" onChanged={onSaved} /> : null}
           <CaseAiTools caseId={target.id} />
+          <IntakeLauncher context={{ case_id: target.id }} title={target.clientName || target.caseType || target.title || undefined} />
         </form>
       ) : null}
     </Modal>

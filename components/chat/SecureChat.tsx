@@ -2,7 +2,7 @@
 
 import "./messenger/messenger.css";
 import "./messenger/comms1920.css";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ClipboardEvent, type DragEvent } from "react";
+import { useCallback, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ClipboardEvent, type DragEvent } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
@@ -64,6 +64,8 @@ import { VoiceNotePlayer } from "@/components/portal/AttachmentPreview";
 import { fetchAndDeliver } from "@/lib/download";
 import ImageLightbox from "./ImageLightbox";
 import CallRoom from "./CallRoom";
+import ChatReplyAssist from "@/components/lawyerAi/ChatReplyAssist";
+import { subscribeComposerPrefill, takeComposerPrefill } from "@/lib/lawyerAi/composerBus";
 import { copilotChatSurface, openCopilot, useCopilotAvailable } from "@/components/copilot/store";
 import {
   IconSparkle,
@@ -1700,6 +1702,15 @@ export default function SecureChat({
       sizeInput();
     });
   }
+  // The full hint wraps out of sight in a one-line box on phones and in narrow
+  // columns: there a short word stands in (the field keeps its full name).
+  const [barFit, setBarFit] = useState(0);
+  const barRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBarFit(el.clientWidth < 460 ? 2 : el.clientWidth < 510 ? 1 : 0));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   function sizeInput() {
     const el = inputRef.current;
     if (!el) return;
@@ -1744,6 +1755,29 @@ export default function SecureChat({
     scope: roomId,
     disabled: finished,
   });
+  // The dictation button takes its own 46px from the field.
+  const barNarrow = barFit === 2 || (barFit === 1 && dict.available);
+
+  // A reply the AI proposed for this chat (the "AI javob" panel or the AI
+  // agent's prefill action) lands in the composer for the lawyer to edit;
+  // it is never sent on its own. One that arrives while the lawyer dictates
+  // waits until the dictation is over.
+  useEffect(() => {
+    if (dict.active) return;
+    const put = (v: string) => {
+      setText(v);
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        sizeInput();
+      });
+    };
+    const early = takeComposerPrefill(roomId);
+    if (early) put(early.text);
+    return subscribeComposerPrefill((p) => {
+      if (p.roomId && p.roomId !== roomId) return;
+      if (takeComposerPrefill(roomId)) put(p.text);
+    });
+  }, [roomId, dict.active]);
 
   // Opening dictation changes the field's width, and a narrow phone may wrap
   // even the placeholder: the height follows.
@@ -2259,6 +2293,14 @@ export default function SecureChat({
               </div>
             ) : null}
             <AttachTray items={pending} onRemove={dropPending} onClear={clearPending} />
+            {/* While a dictation runs (or its panel is open) the AI drafts step
+                aside: both write into the same field, and the words of one
+                must not be lost to the other. */}
+            {voice ? null : (
+              <div style={{ display: dict.active || dict.panel ? "none" : "contents" }}>
+                <ChatReplyAssist roomId={roomId} text={text} setText={setText} inputRef={inputRef} onSized={sizeInput} />
+              </div>
+            )}
             {voice ? null : (
               <>
                 <DictationPanel d={dict} />
@@ -2268,7 +2310,7 @@ export default function SecureChat({
             {voice ? (
               <VoiceBar rec={voice} onSend={sendVoice} onClose={() => setVoice(null)} />
             ) : (
-              <div className="mxr__bar" data-ai-target="chat-room:composer" data-ai-label={t("placeholder")} data-dict={dict.available ? "" : undefined} data-live={dict.active ? "" : undefined}>
+              <div ref={barRef} className="mxr__bar" data-ai-target="chat-room:composer" data-ai-label={t("placeholder")} data-dict={dict.available ? "" : undefined} data-live={dict.active ? "" : undefined}>
                 <AttachMenu disabled={!canAttach || dict.active} busy={attachBusy} onPick={pickFile} />
                 <span className="mxr__field" data-live={dict.active ? "" : undefined}>
                   <textarea
@@ -2296,7 +2338,7 @@ export default function SecureChat({
                       if (e.key === "Escape" && replyTo) setReplyTo(null);
                     }}
                     onPaste={onPaste}
-                    placeholder={dict.active ? t("dictListening") : pending.length ? t("captionPh") : t("placeholder")}
+                    placeholder={dict.active ? t("dictListening") : barNarrow ? (pending.length ? t("captionShort") : t("placeholderShort")) : pending.length ? t("captionPh") : t("placeholder")}
                     aria-label={pending.length ? t("captionPh") : t("placeholder")}
                   />
                   <DictationMirror d={dict} inputRef={inputRef} />
