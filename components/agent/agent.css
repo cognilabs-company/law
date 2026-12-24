@@ -126,6 +126,8 @@ body[data-guide="on"] .agt-launch{display:none!important}
 .wd .agt-launch{bottom:calc(var(--wd-bar-h) + 16px);z-index:9990}
 .wd .ains{bottom:calc(var(--wd-bar-h) + 12px);z-index:10001}
 .wd--mac .agt-launch{bottom:88px}
+/* beside the Dock, not above it, where the last row of desktop icons ends */
+@media (min-width:1000px){.wd--mac .agt-launch{bottom:12px}}
 .wd--mac .ains{top:44px;bottom:84px}
 
 /* the item the agent brings into view */

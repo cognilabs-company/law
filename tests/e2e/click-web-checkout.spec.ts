@@ -19,7 +19,7 @@ const ORDER_PATH = new RegExp(`^/marketplace/me/orders/${ORDER_ID}$`);
 const RENEW = /^\/payments\/pay-1\/click\/checkout$/;
 const PURCHASE = `/marketplace/lawyers/${SELLER}/services/svc-1/purchase-request`;
 const checkoutUrl = (n: number) => `https://lexgo.api.cognilabs.org/payments/click/checkout/opaque-token-w${n}`;
-const deadline = () => new Date(Date.now() + 29 * 60_000).toISOString();
+const deadline = () => new Date(Date.now() + 30 * 60_000).toISOString();
 
 test.use({ viewport: { width: 1470, height: 920 }, colorScheme: "light", locale: "uz-UZ" });
 

@@ -105,7 +105,8 @@ test.describe("MyID web start", () => {
     let n = 0;
     await profile(page, { "/identity/config": () => (n++ ? config() : { status: 500, json: { detail: "x" } }) });
     await openForm(page);
-    await page.getByRole("button", { name: m.retry }).click();
+    // Another card of the profile may offer its own retry.
+    await page.locator(".myid-form").getByRole("button", { name: m.retry }).click();
     await expect(page.getByLabel(m.pinfl)).toBeVisible();
   });
 

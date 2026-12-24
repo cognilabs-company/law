@@ -192,6 +192,13 @@ html[data-thp-clear] .portal:not(.portal--full) .pbody { padding-bottom: max(var
   .lx-top .thp-launch.is-dock[data-st="ring"] .thp-count { box-shadow: 0 0 0 2px var(--lx-bg, var(--thp-bg)) }
 }
 
+/* The cabinet's bar on a small phone, with the assistant's robot beside the
+   call button: the account pill gives up its arrow so the row stays inside. */
+@media (max-width: 389px) {
+  .lx-top__tools:has(.thp-launch.is-dock):has(.lx-robot) .lx-avatar { padding: 0 3px; gap: 0 }
+  .lx-top__tools:has(.thp-launch.is-dock):has(.lx-robot) .lx-avatar__cv { display: none }
+}
+
 /* ── Panel ────────────────────────────────────────────────────────────── */
 .thp-scrim { position: fixed; inset: 0; background: rgba(6, 14, 30, .44); animation: thpFade .2s ease-out both }
 .thp-panel {
