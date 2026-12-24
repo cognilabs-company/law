@@ -65,6 +65,8 @@ const AgentHost = dynamic(() => import("@/components/agent/AgentHost"), { ssr: f
 type IconSize = "lg" | "md" | "sm";
 // A word this long does not fit an icon's width at the usual text size.
 const longWord = (s: string) => s.split(/\s+/).some((w) => w.length > 10);
+// …and with three words or more, which took a third line at the smallest size.
+const wideName = (s: string) => s.trim().split(/\s+/).length > 2 && s.length > 16;
 type Sort = "default" | "name" | "type";
 type Saved = { wallpaper: WallpaperId; icons: IconSize; sort: Sort; pinned: string[]; wins: Omit<Win, "id" | "z" | "tick">[] };
 type Item = { kind: "app"; id: string; app: DeskApp } | { kind: "folder"; id: FolderId; apps: DeskApp[] } | { kind: "link"; id: string; sc: Shortcut; app: DeskApp };
@@ -1034,7 +1036,9 @@ export default function DesktopShell({ os, role, apps: navApps, name, isAdmin, o
                 {it.kind === "folder" ? <FolderTile apps={it.apps} size={icons} /> : <AppTile app={it.app} size={icons} />}
                 {it.kind === "link" ? <i className="wd-icon__sc" aria-hidden /> : null}
                 {badge(it.kind === "app" ? badgeOf(it.app.key) : it.kind === "folder" ? folderBadge(it.id) : 0)}
-                <span className="wd-icon__l" data-long={longWord(label) || undefined}>{label}</span>
+                <span className="wd-icon__l" data-long={longWord(label) || undefined} data-wide={wideName(label) || undefined}>
+                  <span>{label}</span>
+                </span>
               </button>
             );
           })}
@@ -1612,7 +1616,7 @@ function Explorer({
               title={a.locked ? t("props.locked") : a.label}
             >
               <AppTile app={a} size="lg" />
-              <span className="wd-icon__l" data-long={longWord(a.label) || undefined}>{a.label}</span>
+              <span className="wd-icon__l" data-long={longWord(a.label) || undefined} data-wide={wideName(a.label) || undefined}>{a.label}</span>
             </button>
           ))}
         </div>

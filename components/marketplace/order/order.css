@@ -701,3 +701,13 @@
     letter-spacing: -0.01em;
   }
 }
+
+/* Dark theme: the studio kit's main button is dark words on light blue; on an
+   order it stands beside the cabinet's own, so it takes their blue and white. */
+html[data-theme="dark"] .portal.lx .sx.mod :not(.mod-start__acts, .mod-actions__list) > .sx-btn--primary:not(:disabled, [aria-disabled="true"]) {
+  background: var(--lx-blue);
+  color: #fff;
+}
+html[data-theme="dark"] .portal.lx .sx.mod :not(.mod-start__acts, .mod-actions__list) > .sx-btn--primary:not(:disabled, [aria-disabled="true"]):hover {
+  background: var(--lx-blue-h);
+}

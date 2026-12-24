@@ -20660,6 +20660,16 @@ html[data-theme="dark"] .wd{--wd-glass:rgba(28,32,44,.78);--wd-glass2:rgba(36,41
 .wd--mac .wd-icons--sm .wd-icon.is-on .wd-icon__l[data-long]{padding:0}
 .wd-icons--sm .wd-icon__l{font-size:.68rem}
 .wd-icon.is-locked .wd-tile{filter:grayscale(.55) brightness(.92)}
+/* A name of three words or more ("Sun'iy intellekt chat") keeps to two lines
+   at the smallest size, where a third fell on the icon below. */
+.wd-icons--sm .wd-icon__l[data-wide]{font-size:.6rem;letter-spacing:-.02em}
+/* Pale wallpapers: white names read at 1.2-1.4:1 there. Windows' stand on the
+   sky alone, so they turn navy like its clock; the Mac's run from the pale sky
+   down to dark hills, so each keeps a dark backing. */
+:is(.wd--bloom,.wd--glow) .wd-icons .wd-icon:not(.wd-icon--dark){color:#0F1F3D}
+:is(.wd--bloom,.wd--glow) .wd-icons .wd-icon__l{text-shadow:0 0 6px rgba(255,255,255,.7)}
+:is(.wd--dunes,.wd--waves,.wd--dusk) .wd-icons .wd-icon:not(.is-on) .wd-icon__l{text-shadow:none}
+:is(.wd--dunes,.wd--waves,.wd--dusk) .wd-icons .wd-icon:not(.is-on) .wd-icon__l>span{--lb:rgba(30,18,32,.66);padding-block:1px;border-radius:3px;background:var(--lb);box-shadow:-3px 0 0 var(--lb),3px 0 0 var(--lb);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .wd-icon--dark{color:var(--wd-ink)}
 .wd-icon--dark .wd-icon__l{text-shadow:none}
 .wd-icon--dark:hover{background:var(--wd-hover)}
@@ -20969,6 +20979,7 @@ html[data-theme="dark"] .wd-win:not(.is-active) .wd-win__lights button{backgroun
 .wd--mac .wd-icon.is-on .wd-icon__l{background:var(--wd-acc);border-radius:4px;padding:0 4px;text-shadow:none}
 .wd--mac .wd-widget{right:auto;left:28px;justify-items:start;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.22);backdrop-filter:blur(20px);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
 .wd--mac .wd-widget b{font-size:2.6rem;font-weight:300}
+.wd--mac:is(.wd--dunes,.wd--waves,.wd--dusk) .wd-widget{background:rgba(255,255,255,.4);color:#0F1F3D;text-shadow:none}
 .wd--mac .wd-menu{min-width:220px;padding:5px;border-radius:9px;font-size:.8rem}
 .wd--mac .wd-menu button{grid-template-columns:16px minmax(0,1fr) auto;min-height:24px;gap:6px;padding:0 8px;border-radius:5px}
 .wd--mac .wd-menu button:hover:not(:disabled),.wd--mac .wd-menu button:focus-visible{background:var(--wd-acc);color:#fff}
