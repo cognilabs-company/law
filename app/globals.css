@@ -2183,7 +2183,13 @@ body:has(.rf) .fab{display:none}
 .advmuted{color:var(--gray);font-size:.86rem;margin:0}
 .oppc{background:var(--b50);border:1px solid var(--line);border-radius:var(--r);padding:15px}
 .oppc--full{background:var(--dk-surface, #fff)}
-.oppc__h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.oppc__h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;margin-bottom:8px}
+.oppc__h>*{white-space:nowrap}
+/* a short laptop window (1147x534, 1280x620): a page made of one panel scrolls
+   as a page; the list was left a strip of ~120px to scroll in */
+@media (min-width:1001px) and (max-height:660px){
+  html .portal.lx .pbody__in:has(> .ppanel:only-child):not(:has(.pipe)){flex:1 0 auto}
+}
 .oppc__match{font-size:.74rem;font-weight:800;color:#fff;background:var(--grad);padding:4px 10px;border-radius:var(--pill)}
 .oppc__ago{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;color:var(--gray2)}
 .oppc__ago svg{width:13px;height:13px}
@@ -13078,6 +13084,34 @@ button.otable__r:hover{background:var(--dk-surface-2, #F5F9FF)}
 .odetail .btn svg{width:15px;height:15px}
 @media (max-width:1100px){.osum{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.osum{grid-template-columns:repeat(2,minmax(0,1fr))}.owork{grid-template-columns:minmax(0,1fr) auto}.owork__id,.owork time{display:none}.odetail dl{grid-template-columns:1fr}}
+/* organisation, by the page column beside the sidebar */
+.owork__t b,.owork__t small{white-space:normal;overflow-wrap:anywhere}
+@container lxbody (max-width:1039px){
+  .osum{grid-template-columns:repeat(5,minmax(0,1fr))}
+  /* the table was 960px wide and hid each person's workload: a row becomes a card */
+  .otable{gap:8px;overflow-x:visible}
+  .otable__r{grid-template-columns:repeat(12,minmax(0,1fr));align-items:start;gap:10px 14px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px}
+  .otable__r--h{display:none}
+  .otable__r>span{overflow:visible;overflow-wrap:anywhere}
+  .otable__r>span{grid-column:span 3}
+  .otable__r>span.otable__n{grid-column:span 4}
+  .otable__r>span:first-child{grid-column:1 / span 8}
+  .otable__r>span:nth-child(5){grid-column:9 / -1;grid-row:1}
+  .otable__r .ostatus{align-self:flex-end}
+  .otable__r>span:not(:first-child):not(:nth-child(5))::before{content:attr(data-l);font-family:var(--fb);font-size:.74rem;font-weight:500;color:var(--gray)}
+}
+/* five tiles: five, then three over two, never one left alone */
+@container lxbody (min-width:480px) and (max-width:687px){
+  .osum{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .osum__c{grid-column:span 2}
+  .osum__c:nth-child(n+4){grid-column:span 3}
+}
+@container lxbody (max-width:479px){.osum{grid-template-columns:repeat(2,minmax(0,1fr))}.osum__c:nth-child(5){grid-column:1 / -1}}
+@container lxbody (max-width:599px){.otable__r>span{grid-column:span 6}.otable__r>span:first-child{grid-column:1 / span 7}.otable__r>span:nth-child(5){grid-column:8 / -1}}
+@container lxbody (max-width:679px){
+  .owork{grid-template-columns:minmax(0,1fr) auto}
+  .owork__id,.owork time{display:none}
+}
 :root{--gd-ring:#1668F0;--gd-ring2:rgba(255,255,255,.95);--gd-glow:rgba(0,166,230,.55);--gd-scrim:rgba(3,16,43,.42);--gd-scrim-solid:rgba(3,16,43,.62);--gd-cap:#03102B;--gd-caret:#00CFE8}
 html[data-theme="dark"]{--gd-ring:#6EA8FF;--gd-ring2:rgba(0,207,232,.6);--gd-glow:rgba(0,207,232,.5);--gd-scrim:rgba(1,6,15,.55);--gd-scrim-solid:rgba(1,6,15,.74);--gd-cap:#0B1F45;--gd-caret:#7FE3FF}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -13839,8 +13873,8 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .msv__vis svg{flex:none;width:15px;height:15px;margin-top:1px}
 .msv__vis.is-on{color:var(--dk-txt-ok,#00875A)}
 .msv__foot{display:flex;flex-direction:column;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
-.msv__acts{display:flex;align-items:center;gap:8px}
-.msv__acts .btn{flex:1;min-width:0;padding:9px 12px;font-size:.82rem}
+.msv__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.msv__acts .btn{flex:1 1 auto;min-width:0;padding:9px 12px;font-size:.82rem}
 .msv__acts .btn svg{flex:none;width:15px;height:15px}
 .msv__promo{background:linear-gradient(135deg,#F59E0B,#FF8C42);color:#fff;box-shadow:0 10px 22px -12px rgba(245,128,11,.85)}
 .msv__promo:disabled{opacity:1;background:var(--dk-surface-2,#F1F5FB);color:var(--gray);box-shadow:inset 0 0 0 1.5px var(--line);cursor:default}
@@ -14062,6 +14096,7 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 @keyframes msvIn{from{opacity:0;transform:translateY(8px)}}
 @keyframes svPulse{50%{box-shadow:0 0 0 6px rgba(0,168,112,0)}}
 @keyframes svPop{from{opacity:0;transform:scale(.6)}}
+@container lxbody (max-width:839px){.svm__hero{grid-template-columns:1fr}.svm__hero-a{justify-content:flex-start}}
 @media (max-width:900px){.svm__hero{grid-template-columns:1fr}.svm__hero-a{justify-content:flex-start}.omem__card{grid-template-columns:auto minmax(0,1fr)}.omem__kpis{grid-column:1/-1}.omem__kpis li{flex:1}}
 @media (max-width:560px){.svm__hero-a .btn{flex:1 1 auto}.svform__st{grid-template-columns:1fr}.svform__sto{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center}.svform__stic{grid-row:1/3}.svprom__grid{grid-template-columns:1fr}.svform__acts .btn,.svrm__acts .btn{flex:1}.svps__row{flex-wrap:wrap}.svps__row .btn,.svps__chip{margin-left:50px}.omem__card{padding:16px}.omem__av{width:52px;height:52px;border-radius:16px;font-size:1.1rem}}
 @media (prefers-reduced-motion:reduce){.msv,.svpdone__ic,.svst--active i,.svm__refresh.is-spin svg,.svm__hero.is-skel,.msv.is-skel,.svpk.is-skel,.svps__skel{animation:none}.msv:hover,.svpk:hover{transform:none}}
@@ -21396,6 +21431,14 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .calweek__ev span{overflow-wrap:anywhere}
 .calweek__none{margin:0;color:var(--gray2);font-size:.8rem;text-align:center}
 @media (max-width:900px){.calweek__cols{grid-template-columns:1fr}.calweek__day{min-height:0}}
+/* beside the cabinet's sidebar the page column decides, not the window */
+@container lxbody (max-width:959px){.calweek__cols{grid-template-columns:1fr}.calweek__day{min-height:0}}
+@container lxbody (max-width:679px){
+  .calgrid__cells{gap:3px;padding:6px}
+  .calgrid__d{align-items:center;gap:3px}
+  .calgrid__evs{display:none}
+  .calgrid__dots{display:flex}
+}
 
 /* ── Tasks board (owner's PDF 2026-11-27, K3) ────────────────────────────
    A summary strip instead of a second title, columns that fill the width,
@@ -21428,6 +21471,9 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .pipe--tasks .pipe__actions{margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
 .pipe--tasks .pipe__mv,.pipe--tasks .task__tools .aitem__act{width:32px;height:32px}
 @media (max-width:1100px){.pipe--tasks{grid-template-columns:repeat(4,minmax(240px,1fr))}}
+/* four stages need ~1020px of page: two by two before that, instead of a board
+   that hides its last stage; a phone swipes them */
+@container lxbody (min-width:537px) and (max-width:1019px){.pipe--tasks{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:visible}}
 
 /* ── AI workspace (owner's PDF 2026-11-27, K4) ───────────────────────── */
 .aiw{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}

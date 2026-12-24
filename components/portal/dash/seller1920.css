@@ -204,12 +204,15 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
 .lxs-promo__b b{font-size:1rem;font-weight:600}
 .lxs-promo__b p{margin:2px 0 0;font-size:.86rem;color:var(--lx-gray)}
 
-@media (max-width:1440px){
+/* These steps follow the room the page column really has (.pbody is the
+   lxbody container), not the window: the sidebar takes 296px open and 108px
+   folded, so a window-wide rule kept two squeezed columns beside it. */
+@container lxbody (max-width:1080px){
   .lxs-kpis{gap:16px}
   .lxs-kpi__v{font-size:1.7rem}
   .lxs-grid{grid-template-columns:minmax(0,1fr) minmax(300px,400px)}
 }
-@media (max-width:1280px){
+@container lxbody (max-width:959px){
   .lxs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lxs-grid{grid-template-columns:minmax(0,1fr)}
   .lxs-col{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -217,9 +220,11 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
   .lxs-quick{grid-column:1 / -1}
   .lxs-quick__grid{grid-template-columns:repeat(4,1fr)}
 }
-@media (max-width:900px){
+@container lxbody (max-width:679px){
   .lxs-col{grid-template-columns:minmax(0,1fr)}
   .lxs-trio{grid-template-columns:minmax(0,1fr)}
+}
+@container lxbody (max-width:599px){
   .lxs-money__tiles{grid-template-columns:1fr}
   .lxs-table__h,.lxs-table__r{grid-template-columns:70px minmax(0,1fr) auto;padding:0 12px}
   .lxs-table__h span:last-child,.lxs-table__r span:last-child{display:none}
@@ -231,7 +236,7 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
   .lxs-payouts .lxs-table__r .lxs-pay__t{display:inline}
   .lxs-payouts .lxs-row-h{flex-wrap:wrap}
 }
-@media (max-width:560px){
+@container lxbody (max-width:536px){
   /* Payouts on a phone: the status reads as its icon (its words in the title). */
   .lxs-payouts .lxs-table__r .lxs-pay__t{display:none}
   .lxs-payouts .lxs-table__r .lxs-pay{padding:0 6px;width:30px;justify-content:center}

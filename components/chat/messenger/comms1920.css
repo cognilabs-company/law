@@ -223,6 +223,9 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mx-pick__art{box-shadow
 /* a narrow room (a 1024px laptop's two panes): the header keeps the name
    and the main actions; the work's line is in the list beside it, as on a
    phone, and the instructor stays behind the shell's "Yordam" */
+/* the name keeps its words whole: the instructor's button goes first */
+@container mxr (max-width:535px){:is(.portal.lx,.mx--standalone) .mxr__ai{display:none}}
+:is(.portal.lx,.mx--standalone) .mxr__safe{white-space:nowrap}
 @container mxr (max-width:440px){
   :is(.portal.lx,.mx--standalone) .mxr__tags,:is(.portal.lx,.mx--standalone) .mxr__ai{display:none}
   /* more buttons than the name leaves room for (calls): they take a second row */
@@ -724,11 +727,27 @@ html[data-theme="dark"] .ntitem__art{box-shadow:none}
 .mxi__calls small{font-size:.78rem;line-height:1.4}
 .mxi__calls.is-on{border-style:solid;border-color:var(--lx-ok);color:var(--lx-ok)}
 .mxi__ci{display:none}
-@media (max-width:1399px){.portal.lx .mx.mx--info{grid-template-columns:minmax(280px,320px) minmax(0,1fr)}.mx__info{display:none}.mx--info .mxr__acts > a.mxr__ib{display:grid}}
+/* How many panes fit is the page column's to say (.pbody is the lxbody
+   container): the sidebar takes 296px of the window, or 108px folded. */
+@container lxbody (max-width:1039px){.portal.lx .mx.mx--info{grid-template-columns:minmax(280px,320px) minmax(0,1fr)}.mx__info{display:none}.mx--info .mxr__acts > a.mxr__ib{display:grid}}
+@container lxbody (max-width:899px){.portal.lx .mx,.portal.lx .mx.mx--info{grid-template-columns:minmax(264px,36%) minmax(0,1fr)}}
 html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxm--them .vtx__langs button[aria-pressed="true"]{background:var(--lx-blue)}
 /* a phone held sideways: the page header leaves under 200px for the chat and
    the message box falls off the screen, so an open chat takes all of it (its
    own back button leads out) */
-@media (max-height:500px) and (max-width:960px){.portal.lx .mx[data-open]{position:fixed;inset:0;z-index:90;width:auto;height:auto;margin:0;border:0;border-radius:0}}
+@media (max-height:520px) and (max-width:900px){.portal.lx .mx[data-open]{position:fixed;inset:0;z-index:90;width:auto;height:auto;margin:0;border:0;border-radius:0}}
 /* one pane on a phone: the order-info variant must not keep its list column */
-@media (max-width:899px){.portal.lx .mx.mx--info{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:899px){.portal.lx .mx,.portal.lx .mx.mx--info{grid-template-columns:minmax(0,1fr)}}
+/* the same beside an open sidebar, where two panes would leave a chat of
+   ~300px: the list, then the chat with its way back */
+@container lxbody (max-width:679px){
+  .portal.lx .mx,.portal.lx .mx.mx--info{grid-template-columns:minmax(0,1fr)}
+  .portal.lx .mx[data-open] .mx__list,.portal.lx .mx:not([data-open]) .mx__room{display:none}
+  .portal.lx .mx .mxr--embedded .mxr__back{display:grid}
+}
+/* a short window (a 13" Mac at 125-175% zoom has 450-620px): the page title
+   and tools left an open chat no line of its messages, so they step aside */
+@media (min-width:901px) and (max-height:660px){
+  .portal.lx .pbody:has(.mx[data-open]:not(.mx--standalone)){padding-top:16px;padding-bottom:16px}
+  .portal.lx .pbody:has(.mx[data-open]:not(.mx--standalone)) > .ptop{display:none}
+}

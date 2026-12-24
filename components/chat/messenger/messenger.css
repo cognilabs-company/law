@@ -75,7 +75,8 @@ body:has(.mx[data-open]) :is(.robot-edge-zone, .ains__launch) { display: none }
   .mx:not(.mx--standalone):not([data-open]) { flex: none; height: 460px }
 }
 
-@media (min-width: 900px) and (max-height: 520px) {
+/* and a short laptop window, where one chat of the list was in view */
+@media (min-width: 900px) and (max-height: 640px) {
   .pbody:has(.mx:not(.mx--standalone):not([data-open])) { overflow-y: auto }
   .pbody:has(.mx:not(.mx--standalone):not([data-open])) .pbody__in { height: auto }
   .mx:not(.mx--standalone):not([data-open]) { flex: none; height: 460px }
@@ -937,10 +938,12 @@ html[data-theme="dark"] .mxm__bub { box-shadow: none }
 /* A phone on its side has some 300px of height: the open conversation takes
    the whole screen there (its header has the way back), and the field keeps
    to a few lines so the words above it stay in view. */
-@media (max-height: 520px) {
+@media (max-height: 520px) and (max-width: 900px) {
   .mx[data-open]:not(.mx--standalone) { position: fixed; inset: 0; z-index: 90; width: auto; height: auto; grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0 }
   .mx[data-open] .mx__list { display: none }
   .mx[data-open] .mxr--embedded .mxr__back { display: grid }
+}
+@media (max-height: 520px) {
   .mxr__bar textarea { max-height: 84px }
 }
 /* the voice player in a bubble on the narrowest phones: the time keeps its place */
