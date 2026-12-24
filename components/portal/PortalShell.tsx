@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, ChevronUp, CircleAlert, CircleCheck, LogOut, PanelLeftClose, Scale } from "lucide-react";
+import { ChevronRight, ChevronUp, CircleAlert, LogOut, PanelLeftClose } from "lucide-react";
 import "./shell/shell1920.css";
 // The dashboard's own pieces (.cx-empty, .cx-pill, .cx-iconbtn, .cx-h3,
 // .cx-link, .cx-tag, .cx-svc …) on every cabinet page, so a page can be drawn
@@ -11,6 +11,7 @@ import "./shell/shell1920.css";
 import "./dash/dash1920.css";
 import "./shell/layers1920.css";
 import "./shell/cabinet1920.css";
+import "./shell/pro.css";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, type Role } from "@/lib/auth";
 import { useAiReveal } from "@/lib/guide/targets";
@@ -308,14 +309,13 @@ export default function PortalShell({
     // action it lacks) has no row at all — owner law: no locked entries.
     .map((g) => ({ ...g, items: [...g.items, ...(canTeam && g.key === (role === "client" ? "myWork" : "workspace") ? [teamTasks] : [])].filter((n) => nav.includes(n) && !isLocked(role, n.key, limited, actions)) }))
     .filter((g) => g.items.length);
-  const roleName = tx(`role.${role}`);
   const dashHref = `/portal/${role}`;
   const onDash = pathname === dashHref;
   const today = weekdayDate(new Date(), locale);
   const verified = cabinet.data ? cabinet.data.verification.verified === true : null;
 
   return (
-    <div className={`portal lx${collapsed ? " psb-collapsed" : ""}${fullscreen ? " portal--full" : ""}`}>
+    <div className={`portal lx${role === "client" ? "" : " lx--pro"}${collapsed ? " psb-collapsed" : ""}${fullscreen ? " portal--full" : ""}`}>
       <MarketWatcher role={role} />
       {/* Contract 2026-12-21: SOS offers reach a signed-in advocate on any
           page; an operator's permission request reaches the client (the SOS
@@ -446,7 +446,7 @@ export default function PortalShell({
                     <ChevronRight aria-hidden="true" />
                     <span aria-current="page">{title}</span>
                   </nav>
-                ) : (
+                ) : role !== "client" ? null : (
                   <p className="lx-top__meta">
                     <span>{today}</span>
                     <span className="lx-top__where"> · {tx("crumbHome")}</span>
@@ -456,17 +456,13 @@ export default function PortalShell({
                 <h1 data-ai-target="ai-help:current-page">{headerTitle ?? title}</h1>
                 {role !== "client" && !limited ? (
                   <div className="lx-chips">
-                    <span className="lx-chip lx-chip--role">
-                      <span className="lx-chip__ic">
-                        <Scale />
-                      </span>
-                      {roleName}
-                    </span>
-                    {verified !== null ? (
-                      <span className={`lx-chip ${verified ? "lx-chip--ok" : "lx-chip--warn"}`}>
-                        {verified ? <CircleCheck /> : <CircleAlert />}
-                        {tx(verified ? "verified" : "unverified")}
-                      </span>
+                    {/* Only what needs doing: a verified advocate knows they
+                        are one, and the profile page says so. */}
+                    {verified === false ? (
+                      <Link href={profileHref} className="lx-chip lx-chip--warn">
+                        <CircleAlert />
+                        {tx("unverified")}
+                      </Link>
                     ) : null}
                     <SellerHeaderSlot role={role} />
                   </div>

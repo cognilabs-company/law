@@ -391,6 +391,8 @@ html[data-theme="dark"] .wsx-duty{border-color:var(--lx-line, var(--line))}
 
 /* ── the advocate's SOS work (advocate → urgent) ── */
 .wsx-urgentpage{display:grid;gap:24px;min-width:0}
+/* the SOS work above already fills the page */
+.wsx-urgentpage > * + .uasg__none{display:none}
 .wsx-work{display:grid;gap:18px;padding:24px;border-radius:24px;background:var(--lx-card);border:1px solid var(--lx-line-2);min-width:0;container:wsxwork / inline-size}
 html[data-theme="dark"] .wsx-work{border-color:var(--lx-line)}
 .wsx-work .cx-h3{margin:0}

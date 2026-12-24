@@ -4,5 +4,5 @@ import UrgentAssignedPanel from "@/components/portal/UrgentAssignedPanel";
 // participant in (GET /urgent-advokat/requests/assigned). The invite itself
 // arrives as the ring card; this is the work behind it.
 export default function Page() {
-  return <UrgentAssignedPanel />;
+  return <UrgentAssignedPanel page />;
 }

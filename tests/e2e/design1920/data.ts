@@ -110,6 +110,34 @@ const TICKETS = () => ({
         count: 2,
       });
 
+// What a running order looks like on the live site (owner's screenshot,
+// 2026-12-24): a client phone, how to reach them, a note, and both buttons.
+// The list without these hid a row whose buttons lay on its text.
+const liveOrder = (id: string, work: string, title: string, status: string, price: number, client: string, phone: string, days: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  work_id: work,
+  status,
+  payment_status: "paid",
+  service_id: `svc-${id}`,
+  service_title: title,
+  price,
+  currency: "UZS",
+  created_at: iso(days * 1440),
+  client_user_id: `u-${id}`,
+  client: { id: `u-${id}`, name: client, ...(phone ? { phone, phone_visible: true } : { phone_visible: false, phone_hidden_reason: "payment_pending" }) },
+  preferred_channel: "chat",
+  contact_speed: "today",
+  ...(status === "in_progress" ? { started_at: iso(days * 1440 - 30), complete_url: `/marketplace/orders/${id}/complete`, can_complete: true } : {}),
+  ...extra,
+});
+export const LIVE_SELLER_ORDERS = [
+  liveOrder("lv-1", "ADV-5T786", "Click test xizmati - 1 000 so'm", "in_progress", 1000, "Said Namunaviy", "+998900000101", 29),
+  liveOrder("lv-2", "ADV-JQZC5", "ID-карта ёки паспорт олишда муаммони ҳал қилиш", "in_progress", 500000, "Akmal Misolxo'jayev", "+998900000102", 33, { secure_chat_room_id: "room-lv-2", can_start_chat: true, can_create_call: true, calls_allowed: true, call_create_url: "/x" }),
+  liveOrder("lv-3", "ADV-J7K7I", "Ҳарбий хизматга чақирувда кечиктириш ёки озод қилиш бўйича тўлиқ ҳуқуқий ёрдам", "in_progress", 12500000, "Sardorbek Abdurahmonov Namunaliyevich", "+998900000103", 34, { preferred_channel: "audio", note: "Chaqiruv qog'ozi keldi, ertaga komissiyaga borishim kerak.", expected_completed_at: ahead(4000) }),
+  liveOrder("lv-4", "ADV-EWQWP", "IT Park резиденти бўлиш", "cancelled", 2500000, "Kamron Namunov", "", 26, { payment_status: "refunded" }),
+  liveOrder("lv-5", "ADV-2JQTT", "Click test xizmati - 1 000 so'm", "cancelled", 1000, "Kamron Namunov", "", 36, { payment_status: "refunded", note: "Click real 1 000 so'mlik test to'lovi" }),
+];
+
 export function mocksFor(role: string): Routes {
   if (role === "client") {
     return {
@@ -164,8 +192,8 @@ export function mocksFor(role: string): Routes {
     [`/marketplace/lawyers/${role === "advocate" ? "u-adv" : "u-law"}`]: { ...SELLERS[role === "advocate" ? 0 : 1], reviews: [...Array(29).fill(5), ...Array(5).fill(4), 3, 2].map((r, i) => ({ id: `rv${i}`, rating: r, comment: "", created_at: iso(i * 1440) })) },
     "/orders": { orders: OPEN_ORDERS },
     "/support/tickets/me": TICKETS(),
-    "/marketplace/me/orders": { items: ledger, count: ledger.length },
-    ...Object.fromEntries(OPEN_ORDERS.map((o) => [`/marketplace/me/orders/${o.id}`, { order: o }])),
+    "/marketplace/me/orders": { items: [...LIVE_SELLER_ORDERS, ...ledger], count: LIVE_SELLER_ORDERS.length + ledger.length },
+    ...Object.fromEntries([...OPEN_ORDERS, ...LIVE_SELLER_ORDERS].map((o) => [`/marketplace/me/orders/${o.id}`, { order: o }])),
     "/secure-chats": { rooms: [{ id: "r1", unread_count: 2 }, { id: "r2", unread_count: 1 }] },
   };
 }

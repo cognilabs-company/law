@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <div className="wsx-urgentpage">
       <SosWorkPanel />
-      <UrgentAssignedPanel />
+      <UrgentAssignedPanel page />
     </div>
   );
 }

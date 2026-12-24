@@ -1,0 +1,118 @@
+/* ═══ The advocate's and the lawyer's cabinet, compact (2026-12-24) ═══
+   Owner: the cards took the whole screen, the same facts stood twice, the
+   buttons moved about. One header line, one strip of numbers, flat cards of
+   one size, one height of button. Only the sellers' cabinet carries .lx--pro;
+   the client's keeps the dashboard's look. */
+
+.portal.lx.lx--pro{--lx-r:14px;--lx-r-md:12px;--lx-r-sm:9px;--lx-max:1680px}
+
+/* ── header: the page's name and the tools on one line ───────────────── */
+.portal.lx--pro .pbody{padding:16px 24px 32px 8px}
+.portal.lx--pro .pbody__in{gap:14px}
+.portal.lx--pro .ptop.lx-top{margin-bottom:14px;align-items:center;gap:12px}
+.portal.lx--pro .lx-top__head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.portal.lx--pro .lx-top h1{font-size:1.4rem;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.portal.lx--pro .lx-top .lx-chips{margin:0}
+.portal.lx--pro .lx-chips:not(:has(.lx-chip,button,a)){display:none}
+.portal.lx--pro .lx-top__tools{padding-top:0;gap:8px}
+.portal.lx--pro a.lx-chip{text-decoration:none}
+@media (min-width:1101px){
+  .portal.lx--pro .ptop.lx-top{display:flex;flex-wrap:nowrap}
+  .portal.lx--pro .lx-top__head{display:flex}
+  .portal.lx--pro .lx-search{width:max(var(--lx-search-min),min(20vw,300px))}
+}
+@media (min-width:901px){
+  .portal.lx--pro .lx-top :is(.lx-pill,.lx-search,.psup__btn,.ptop__bell){height:38px}
+  .portal.lx--pro .lx-top :is(.lx-pill,.lx-search,.psup__btn){font-size:.86rem;padding-inline:12px}
+  .portal.lx--pro .lx-top .ptop__bell{width:38px}
+  .portal.lx--pro .lx-top .lx-avatar{padding:0 8px 0 3px}
+  .portal.lx--pro .lx-avatar__av{width:31px;height:31px;font-size:.72rem}
+}
+@media (max-width:900px){
+  .portal.lx--pro .pbody{padding:12px 14px 28px}
+  .portal.lx--pro .ptop.lx-top{margin-bottom:12px}
+  .portal.lx--pro .lx-top h1{font-size:1.25rem}
+}
+@media (max-width:560px){
+  .portal.lx--pro .pbody{padding:10px 12px 28px}
+  /* menu, the page's name, the tools: one line on a phone too */
+  .portal.lx--pro .ptop.lx-top{display:flex;flex-wrap:wrap;gap:8px}
+  .portal.lx--pro .lx-top__head{order:3;flex:1 1 100%}
+  .portal.lx--pro .lx-top__tools{margin-left:auto}
+}
+
+/* ── the numbers: one strip instead of four cards ────────────────────── */
+.portal.lx--pro .lxs-kpis{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  border:1px solid var(--lx-line);border-radius:14px;background:var(--lx-card);overflow:hidden;
+}
+.portal.lx--pro .lxs-kpi,.portal.lx--pro .lxp-kpis .lxs-kpi{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:1px;min-height:0;padding:10px 16px;
+  border:0;border-radius:0;background:none;color:var(--lx-ink);transform:none;box-shadow:none;
+}
+.portal.lx--pro .lxs-kpis > * + *{border-left:1px solid var(--lx-line-2)}
+.portal.lx--pro .lxs-kpi:not(.is-static):hover{background:var(--lx-chip)}
+.portal.lx--pro .lxs-kpi:focus-visible{outline:2px solid var(--lx-blue);outline-offset:-2px}
+.portal.lx--pro .lxs-kpi :is(.lxs-kpi__ic,.lxs-kpi__go){display:none}
+.portal.lx--pro .lxs-kpi__top:not(:has(button,a)){display:none}
+.portal.lx--pro .lxs-kpi__l{margin:0;font-size:.8rem;color:var(--lx-gray)!important}
+.portal.lx--pro .lxs-kpi__v{font-size:1.3rem;line-height:1.25;color:var(--lx-ink)}
+.portal.lx--pro .lxs-kpi__v small{font-size:.8rem;color:var(--lx-gray)!important}
+.portal.lx--pro .lxs-kpi__note{min-height:0;font-size:.78rem;color:var(--lx-gray2)!important;gap:4px}
+.portal.lx--pro .lxs-kpi__note:empty{display:none}
+.portal.lx--pro .lxs-kpi__note svg{display:none}
+.portal.lx--pro .lxs-kpi__chip{min-height:0;padding:1px 8px;font-size:.76rem}
+@container lxbody (max-width:679px){
+  .portal.lx--pro .lxs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .portal.lx--pro .lxs-kpis > :nth-child(odd){border-left:0}
+  .portal.lx--pro .lxs-kpis > :nth-child(n+3){border-top:1px solid var(--lx-line-2)}
+  .portal.lx--pro .lxs-kpi,.portal.lx--pro .lxp-kpis .lxs-kpi{padding:9px 12px}
+  .portal.lx--pro .lxs-kpi__v{font-size:1.1rem}
+}
+
+/* ── cards ───────────────────────────────────────────────────────────── */
+.portal.lx--pro :is(.ppanel,.lx-card,.lxp-main,.lxp-rail,.mlp .lxp-main){padding:14px 16px!important;border-radius:14px;border-color:var(--lx-line)}
+.portal.lx--pro .ppanel__h{margin-bottom:10px}
+.portal.lx--pro :is(.ppanel__t,.lxs-h3,.lxs-h__t h2,.lx-h2){font-family:inherit;font-size:1rem!important;font-weight:700;letter-spacing:-.005em;line-height:1.35}
+.portal.lx--pro .lxs-h{gap:10px;margin-bottom:12px}
+.portal.lx--pro .lxs-h__ic{display:none}
+.portal.lx--pro :is(.lxs-grid,.lxs-col,.lxs,.lxp,.promop.promo--compact){gap:14px}
+.portal.lx--pro .lxp-main{gap:12px}
+.portal.lx--pro .lxp-rail{gap:10px}
+.portal.lx--pro .lxs-count{min-width:0;height:auto;padding:1px 8px;font-size:.78rem}
+
+/* ── buttons: 36px, the small ones 32px ──────────────────────────────── */
+.portal.lx--pro .btn{min-height:36px;padding:7px 14px;font-size:.88rem;border-radius:9px;gap:7px}
+.portal.lx--pro .btn--sm{min-height:32px;padding:5px 11px;font-size:.84rem;border-radius:8px}
+.portal.lx--pro .btn--lg{min-height:42px;padding:9px 20px;font-size:.94rem;border-radius:10px}
+.portal.lx--pro .btn--pill{border-radius:8px}
+.portal.lx--pro .btn svg{width:15px;height:15px}
+@media (max-width:900px),(max-height:520px){
+  .portal.lx--pro .btn{min-height:40px}
+}
+
+/* ── sidebar: every row in view on a laptop ──────────────────────────── */
+@media (min-width:901px){
+  .portal.lx--pro .psb.lx-sb{margin:12px;border-radius:16px}
+  .portal.lx--pro .lx-sb__link{min-height:34px;padding:5px 11px;font-size:.88rem;border-radius:9px}
+  .portal.lx--pro .lx-sb__link svg{width:17px;height:17px}
+  .portal.lx--pro .lx-sb__glabel{padding:3px 11px;font-size:.68rem}
+  .portal.lx--pro .lx-sb__grp + .lx-sb__grp{margin-top:8px}
+}
+@media (min-width:901px) and (max-height:900px){
+  .portal.lx--pro .psb.lx-sb{margin:10px;padding-top:12px}
+  .portal.lx--pro .lx-sb__link{min-height:30px;padding-block:3px}
+  .portal.lx--pro .lx-sb__grp + .lx-sb__grp{margin-top:5px}
+}
+
+/* the page assistant: a plain button like the others; its icon alone where
+   the tools run out of room */
+.portal.lx--pro .cpl-launch--button{height:36px;padding:0 12px 0 9px;gap:6px;border-radius:9px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);color:var(--lx-link);font-weight:600}
+.portal.lx--pro .cpl-launch--button:hover{background:var(--lx-blue-tint);box-shadow:inset 0 0 0 1px var(--lx-blue)}
+.portal.lx--pro .cpl-launch--button .cpl-launch__ic{width:18px;height:18px;background:none;color:inherit}
+.portal.lx--pro .so-tools .cpl-launch--button{height:38px}
+@container lxbody (max-width:480px){
+  .portal.lx--pro .so-tools .cpl-launch__t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .portal.lx--pro .so-tools .cpl-launch--button{position:relative;width:40px;padding:0;justify-content:center}
+}
+.portal.lx--pro .lxs-kpi__note.is-hot{color:var(--lx-warn)!important;font-weight:600}

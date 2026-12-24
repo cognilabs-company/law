@@ -171,7 +171,7 @@ const KIND_ICON: Record<string, typeof IconVideo> = {
 type State = { status: "loading" | "ready" | "error" | "missing"; items: UrgentRequest[] };
 
 
-export default function UrgentAssignedPanel() {
+export default function UrgentAssignedPanel({ page = false }: { page?: boolean }) {
   const t = useTranslations("portal.seller.urgent");
   const tk = useTranslations("portal.client.urgent");
   const tcm = useTranslations("portal.common");
@@ -296,7 +296,8 @@ export default function UrgentAssignedPanel() {
     if (!shown.some((r) => aiSeg(r.id) === seg) && state.items.some((r) => aiSeg(r.id) === seg)) setF({ q: "", owner: "", stage: "", kind: "", period: "" });
   });
 
-  if (state.status === "missing") return null;
+  // On its own page (`page`) an account without this work still gets a sentence, not a blank screen.
+  if (state.status === "missing") return page ? <div className="uasg__none"><EmptyState icon={<IconBolt />} title={t("empty")} text={t("emptyText")} /></div> : null;
 
   return (
     <section

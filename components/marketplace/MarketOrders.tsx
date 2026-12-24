@@ -10,7 +10,7 @@ import { personName } from "@/lib/labels";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import Modal from "@/components/admin/Modal";
 import { Notice } from "@/components/admin/AdminBits";
-import { IconArrowRight, IconChat, IconCheck, IconClock, IconCoins, IconPackage, IconPause, IconPhone, IconRefresh, IconSearch, IconSparkle, IconVideo, IconClose, IconUser } from "@/components/icons";
+import { IconArrowRight, IconChat, IconCheck, IconClock, IconCoins, IconPackage, IconPhone, IconRefresh, IconSearch, IconSparkle, IconVideo, IconClose, IconUser } from "@/components/icons";
 import { errDetail, isForbidden } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { shortDateTime } from "@/lib/date";
@@ -48,7 +48,7 @@ import { markRefused, useRefused } from "./order/refused";
 import "./order/cards.css";
 import "./order/orderList.css";
 import "@/components/portal/dash/seller1920.css";
-import "@/components/portal/pdf1920.css";
+import "./order/sellerOrders.css";
 import SellerOrderActions from "@/components/portal/OrderActions";
 import { clockOf, useCountdown } from "@/lib/useCountdown";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
@@ -181,12 +181,6 @@ export default function MarketOrders({ view }: { view: View }) {
   }, [flash]);
 
   const tabs = TABS;
-  // This month's completed, paid work — the seller's income line.
-  const monthIncome = useMemo(() => {
-    const now = new Date();
-    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    return orders.filter((o) => marketStageOf(o) === "completed" && (o.createdAt || "").slice(0, 7) === ym).reduce((n, o) => n + (o.price || 0), 0);
-  }, [orders]);
   const term = q.trim();
   const searched = useMemo(
     () =>
@@ -375,6 +369,14 @@ export default function MarketOrders({ view }: { view: View }) {
             data-ai-id={`${ai}.search`}
           />
         </label>
+        {client ? null : (
+          <div className="so-tools">
+            <CopilotLauncher surface="lawyer_work_queue" context={{ label: t("sellerTitle"), status_filter: tab, count: status === "ready" ? shown.length : undefined }} />
+            <button type="button" className="so-icon" onClick={() => void load(true)} disabled={refreshing || status === "loading"} aria-label={t("refresh")} title={t("refresh")}>
+              <RefreshCw className={refreshing ? "mk-spin" : undefined} aria-hidden />
+            </button>
+          </div>
+        )}
       </div>
       {agentChips}
 
@@ -431,22 +433,14 @@ export default function MarketOrders({ view }: { view: View }) {
           data-ai-type="list"
           data-ai-label={view === "client" ? t("clientTitle") : t("sellerTitle")}
         >
-          {shown.map((o) =>
-            client ? (
-              <ClientOrderCard key={o.id} o={o} locale={locale} listHref={pathname} onCancel={() => setCancelFor(o)} onRated={() => void load(true)} />
-            ) : (
-              <OrderCard
-                key={o.id}
-                o={o}
-                view={view}
-                locale={locale}
-                listHref={pathname}
-                onCancel={() => setCancelFor(o)}
-                onComplete={() => setCompleteFor(o)}
-                onSupplemental={() => setSupFor(o)}
-                onRated={() => void load(true)}
-              />
-            ),
+          {client ? (
+            shown.map((o) => <ClientOrderCard key={o.id} o={o} locale={locale} listHref={pathname} onCancel={() => setCancelFor(o)} onRated={() => void load(true)} />)
+          ) : (
+            <div className="so-rows">
+              {shown.map((o) => (
+                <SellerOrderRow key={o.id} o={o} locale={locale} listHref={pathname} onComplete={() => setCompleteFor(o)} onSupplemental={() => setSupFor(o)} />
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -535,88 +529,24 @@ export default function MarketOrders({ view }: { view: View }) {
     );
   }
 
-  // Seller layout (owner's PDF 2026-11-27, K1 — redesign in the dashboard's
-  // language): the numbers first, the list in its own card, and what waits
-  // for an answer in the right column.
-  const stageBars = (["pending", "active", "completed", "cancelled"] as const).map((k) => ({ k, n: counts[k] }));
-  const maxBar = Math.max(1, ...stageBars.map((x) => x.n));
+  // Seller layout (owner, 2026-12-24: the cards took the whole screen and the
+  // same four numbers stood three times): one line of tools, what waits for an
+  // answer, then the orders as a table. The tabs carry the counts.
   return (
-    <section className="mk mk-orders mk-orders--seller lxp">
-      <div className="lxs-kpis lxp-kpis">
-        <button type="button" className="lxs-kpi lxs-kpi--pri" onClick={() => setTab("pending")}>
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><ShoppingBag /></span><span className="lxs-kpi__go"><ArrowUpRight /></span></span>
-          <span className="lxs-kpi__l">{t("kpi.new")}</span>
-          <b className="lxs-kpi__v sx-num">{status === "ready" ? fresh.length : "…"}</b>
-          <span className="lxs-kpi__note">{counts.pending ? t("kpi.payWaiting", { n: counts.pending }) : fresh.length ? t("kpi.newWaiting", { n: fresh.length }) : t("kpi.newNone")}</span>
-        </button>
-        <button type="button" className="lxs-kpi" onClick={() => setTab("active")}>
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><Loader /></span><span className="lxs-kpi__go"><ArrowUpRight /></span></span>
-          <span className="lxs-kpi__l">{t("kpi.active")}</span>
-          <b className="lxs-kpi__v sx-num">{status === "ready" ? counts.active : "…"}</b>
-          <span className="lxs-kpi__note"><Clock />{t("kpi.activeNote")}</span>
-        </button>
-        <button type="button" className="lxs-kpi" onClick={() => setTab("completed")}>
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><CircleCheck /></span><span className="lxs-kpi__go"><ArrowUpRight /></span></span>
-          <span className="lxs-kpi__l">{t("kpi.done")}</span>
-          <b className="lxs-kpi__v sx-num">{status === "ready" ? counts.completed : "…"}</b>
-          <span className="lxs-kpi__note"><CircleX />{t("kpi.cancelled", { n: counts.cancelled })}</span>
-        </button>
-        <div className="lxs-kpi is-static">
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><Coins /></span></span>
-          <span className="lxs-kpi__l">{t("kpi.income")}</span>
-          <b className="lxs-kpi__v sx-num">{fmtUzs(monthIncome)} <small>{t("kpi.som")}</small></b>
-          <span className="lxs-kpi__note">{t("kpi.incomeNote")}</span>
-        </div>
-      </div>
-
-      <div className="lxs-grid lxp-grid">
-        <section className="lx-card lxp-main" aria-labelledby="lxp-orders-h">
-          <div className="lxs-h">
-            <span className="lxs-h__ic"><ShoppingBag /></span>
-            <div className="lxs-h__t">
-              <h2 id="lxp-orders-h">{t("listTitle")} <span className="lxs-count sx-num">{status === "ready" ? listed.length : "…"}</span></h2>
-              <small>{t("sellerLead")}</small>
-            </div>
-            <CopilotLauncher surface="lawyer_work_queue" context={{ label: t("sellerTitle"), status_filter: tab, count: status === "ready" ? shown.length : undefined }} />
-            <button type="button" className="cx-iconbtn" onClick={() => void load(true)} disabled={refreshing || status === "loading"} aria-label={t("refresh")} title={t("refresh")}>
-              <RefreshCw className={refreshing ? "mk-spin" : undefined} aria-hidden />
-            </button>
+    <section className="mk mk-orders mk-orders--seller so">
+      {fresh.length ? (
+        <section className="so-new" aria-labelledby="so-new-h">
+          <h2 id="so-new-h">
+            {t("newTitle")} <span className="lxs-count sx-num">{fresh.length}</span>
+          </h2>
+          <div className="so-new__list">
+            {fresh.map((o) => (
+              <NewRequest key={o.id} o={o} listHref={pathname} onDone={() => void load(true)} />
+            ))}
           </div>
-          {body}
         </section>
-
-        <aside className="lxs-col">
-          <section className="lx-card lxp-rail" aria-labelledby="lxp-wait-h">
-            <div className="lxs-row-h">
-              <h2 id="lxp-wait-h" className="lxs-h3">{t("newTitle")}</h2>
-              <span className="lxs-count sx-num">{fresh.length}</span>
-            </div>
-            {fresh.length ? (
-              <div className="mko-new__list lxp-new">
-                {fresh.map((o) => (
-                  <NewRequest key={o.id} o={o} listHref={pathname} onDone={() => void load(true)} />
-                ))}
-              </div>
-            ) : (
-              <p className="lxs-muted">{t("kpi.newNone")}</p>
-            )}
-          </section>
-          <section className="lx-card lxp-rail" aria-labelledby="lxp-st-h">
-            <h2 id="lxp-st-h" className="lxs-h3">{t("byStage")}</h2>
-            <ul className="lxp-bars">
-              {stageBars.map((b) => (
-                <li key={b.k}>
-                  <button type="button" className={`lxp-bar lxp-bar--${b.k}`} aria-pressed={tab === b.k} onClick={() => setTab(b.k)}>
-                    <span>{b.k === "pending" ? t("tabs.new") : t(`tabs.${b.k}`)}</span>
-                    <b className="sx-num">{b.n}</b>
-                    <i aria-hidden="true"><em style={{ width: `${Math.round((b.n / maxBar) * 100)}%` }} /></i>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </aside>
-      </div>
+      ) : null}
+      {body}
       {dialogs}
     </section>
   );
@@ -838,24 +768,22 @@ function ClientOrderCard({
   );
 }
 
-function OrderCard({
+// A seller's order: one row of the table — what it is and who it is for, its
+// state, the price, what can be done now. The parts sit in the list's own
+// columns (subgrid), so they line up and never lie on each other; on a
+// narrower list the state, the price and the buttons take lines of their own.
+function SellerOrderRow({
   o,
-  view,
   locale,
   listHref,
-  onCancel,
   onComplete,
   onSupplemental,
-  onRated,
 }: {
   o: MarketOrder;
-  view: View;
   locale: string;
   listHref: string;
-  onCancel: () => void;
   onComplete: () => void;
   onSupplemental: () => void;
-  onRated: () => void;
 }) {
   const t = useTranslations("marketplace.orders");
   const tod = useTranslations("marketplace.orderDetail.card");
@@ -869,29 +797,22 @@ function OrderCard({
   const phase = marketPhaseOf(o);
   const dealOpen = phase === "pending" && !!o.negotiation && DEAL_OPEN.test(o.negotiation.status);
   const dealAmount = o.negotiation ? dealOf(o.negotiation) : 0;
-  // Still with the seller to take: not a payment wait, and for the seller
-  // it is a new request to answer.
-  const awaiting = awaitingSeller(o);
-  const stageLabel = awaiting ? (view === "seller" ? t("awaitingSeller") : t("awaitingClient")) : phase === "paid" ? tph("paid") : t(`stage.${stage}`);
+  const stageLabel = awaitingSeller(o) ? t("awaitingSeller") : phase === "paid" ? tph("paid") : t(`stage.${stage}`);
   const currency = !o.currency || o.currency === "UZS" ? te("currency") : o.currency;
   const [calling, setCalling] = useState<"" | "audio" | "video">("");
   const [callErr, setCallErr] = useState("");
   const refusedFor = useRefused();
-  const counterpart = view === "client" ? o.lawyerName : o.clientName;
-  const counterpartId = view === "client" ? o.lawyerUserId : o.clientUserId;
-  const phoneShow = clientPhoneShow(o);
-  const chatHref = marketChatHref(o);
-  const contact = view === "client" && o.canStartChat;
-  const speed = speedText(o);
-  const item = o.id ? aiId(`${aiBaseOf(view)}.item`, o.id) : undefined;
+  const item = o.id ? aiId(`${aiBaseOf("seller")}.item`, o.id) : undefined;
   const sub = (s: string) => (item ? `${item}.${s}` : undefined);
+  const live = stage === "active" || stage === "pending";
+  const speed = speedText(o);
 
   async function call(kind: "audio" | "video") {
     if (calling || !o.roomId) return;
     setCalling(kind);
     setCallErr("");
     try {
-      const c = await startCall(o.roomId, kind, o.serviceTitle || o.workId || "Tezkor Himoya", counterpartId ? { participantUserIds: [counterpartId] } : undefined);
+      const c = await startCall(o.roomId, kind, o.serviceTitle || o.workId || "Tezkor Himoya", o.clientUserId ? { participantUserIds: [o.clientUserId] } : undefined);
       router.push(`/portal/chat/${encodeURIComponent(o.roomId)}?join=${encodeURIComponent(c.id)}`);
     } catch (e) {
       setCallErr(errDetail(e) || t("callError"));
@@ -901,18 +822,28 @@ function OrderCard({
   }
 
   const title = o.serviceTitle || o.packageTitle || "—";
-  const facts = [
-    counterpart ? { k: "who", icon: <IconUser aria-hidden="true" />, text: counterpart } : null,
-    view === "seller" && phoneShow === "show" ? { k: "tel", icon: <IconPhone aria-hidden="true" />, text: <a href={telHref(o.clientPhone)}>{o.clientPhone}</a> } : null,
-    view === "client" && o.lawyerPhone && lawyerPhoneShow(o) === "show" ? { k: "tel", icon: <IconPhone aria-hidden="true" />, text: <a href={telHref(o.lawyerPhone)}>{o.lawyerPhone}</a> } : null,
-    o.preferredChannel ? { k: "ch", icon: <IconChat aria-hidden="true" />, text: tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel } : null,
-    speed || o.preferredTime ? { k: "speed", icon: <IconClock aria-hidden="true" />, text: speed || o.preferredTime } : null,
-    o.createdAt ? { k: "at", icon: null, text: shortDateTime(o.createdAt, locale) } : null,
-  ].filter(Boolean) as { k: string; icon: React.ReactNode; text: React.ReactNode }[];
+  // How and how fast to reach the client matters while the work is open.
+  const meta = [
+    o.clientName ? { k: "who", text: <b>{o.clientName}</b> } : null,
+    clientPhoneShow(o) === "show" ? { k: "tel", text: <a href={telHref(o.clientPhone)}>{o.clientPhone}</a> } : null,
+    live && o.preferredChannel ? { k: "ch", text: tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel } : null,
+    live && (speed || o.preferredTime) ? { k: "speed", text: speed || o.preferredTime } : null,
+    o.createdAt ? { k: "at", text: shortDateTime(o.createdAt, locale) } : null,
+    o.workId ? { k: "wid", text: o.workId } : null,
+  ].filter(Boolean) as { k: string; text: React.ReactNode }[];
+  const marks = [
+    isReworkOrder(o) ? { k: "rework", tone: "warn", text: t("rework") } : null,
+    o.workPaused ? { k: "paused", tone: "warn", text: t("paused") } : null,
+    phase === "review" ? { k: "review", tone: "warn", text: tod("review") } : null,
+    phase === "in_progress" && o.expectedCompletedAt ? { k: "due", tone: "", text: tod("due", { date: shortDateTime(o.expectedCompletedAt, locale) }) } : null,
+    dealOpen && dealAmount > 0 ? { k: "deal", tone: "deal", text: tod("negotiation", { amount: `${fmtUzs(dealAmount)} ${currency}` }) } : null,
+  ].filter(Boolean) as { k: string; tone: string; text: string }[];
+  const canCall = o.canCreateCall && o.callsAllowed && live && !refusedFor(o.id, "call");
+  const pack = [o.packageTitle, o.packageTier && tpk.has(`tiers.${o.packageTier}`) ? tpk(`tiers.${o.packageTier}`) : o.packageTier].filter(Boolean).join(" · ");
 
   return (
     <article
-      className="mko-card"
+      className="mko-card so-row"
       data-stage={stage}
       data-ai-target={o.id ? `orders.item.${o.id}` : undefined}
       data-ai-id={item}
@@ -922,138 +853,80 @@ function OrderCard({
       data-ai-label={[o.serviceTitle, stageLabel].filter(Boolean).join(" · ")}
       data-ai-private
     >
-      <div className="mko-card__head">
-        <div className="mko-card__chips">
-          {o.workId ? <span className="mko-wid">{o.workId}</span> : null}
-          <span className="mko-stage" data-stage={stage}>
-            <i aria-hidden="true" />
-            {stageLabel}
-          </span>
-          {isReworkOrder(o) ? (
-            <span className="mko-chip" data-tone="warn">
-              <IconRefresh aria-hidden="true" />
-              {t("rework")}
-            </span>
-          ) : null}
-          {o.workPaused ? (
-            <span className="mko-chip" data-tone="warn">
-              <IconPause aria-hidden="true" />
-              {t("paused")}
-            </span>
-          ) : null}
-          {phase === "review" ? (
-            <span className="mko-chip" data-tone="warn">
-              <IconPause aria-hidden="true" />
-              {tod("review")}
-            </span>
-          ) : null}
-          {phase === "in_progress" && o.expectedCompletedAt ? (
-            <span className="mko-chip">
-              <IconClock aria-hidden="true" />
-              {tod("due", { date: shortDateTime(o.expectedCompletedAt, locale) })}
-            </span>
-          ) : null}
-          {dealOpen && dealAmount > 0 ? (
-            <span className="mko-chip" data-tone="deal">
-              <IconCoins aria-hidden="true" />
-              {tod("negotiation", { amount: `${fmtUzs(dealAmount)} ${currency}` })}
-            </span>
-          ) : null}
-        </div>
-        <b className="mko-price sx-num">
-          {o.price ? fmtUzs(o.price) : "—"} <small>{currency}</small>
-        </b>
+      <div className="so-main">
+        <h3 className="so-title">
+          {o.id ? (
+            <Link href={orderDetailHref(listHref, o.id)} className="so-link" title={tod("detail")} data-ai-id={sub("detail")} data-ai-label={tod("detail")}>
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </h3>
+        {meta.length ? (
+          <p className="so-meta">
+            {meta.map((m) => (
+              <span key={m.k}>{m.text}</span>
+            ))}
+          </p>
+        ) : null}
+        {pack ? <p className="so-meta">{pack}</p> : null}
+        {o.note ? <p className="so-note">{o.note}</p> : null}
       </div>
 
-      <div className="mko-card__body">
-      <h3 className="mko-card__title">
-        {o.id ? (
-          <Link href={orderDetailHref(listHref, o.id)} className="mko-card__link">
-            {title}
-          </Link>
-        ) : (
-          title
-        )}
-      </h3>
-      {o.packageTitle || o.packageTier ? (
-        <span className="mko-pkg">
-          <IconPackage aria-hidden="true" />
-          {[o.packageTitle, o.packageTier && tpk.has(`tiers.${o.packageTier}`) ? tpk(`tiers.${o.packageTier}`) : o.packageTier].filter(Boolean).join(" · ")}
+      <div className="so-state">
+        <span className="so-stage" data-stage={stage}>
+          {stageLabel}
         </span>
-      ) : null}
-      <OptionLines options={o.selectedOptions} title={t("optionsTitle")} />
-
-      {facts.length ? (
-        <ul className="mko-facts">
-          {facts.map((f) => (
-            <li key={f.k}>
-              {f.icon}
-              <span>{f.text}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {o.note ? <p className="mko-note">{o.note}</p> : null}
-
-      {stage === "pending" && view === "client" && !awaiting ? <p className="mko-hint">{t("waitNote")}</p> : null}
-
-      <SupplementalPanel o={o} view={view} />
-      {stage === "completed" ? <ResultBlock o={o} /> : null}
-      {stage === "completed" && view === "client" ? <RatingPanel o={o} onRated={onRated} /> : null}
-
-      {callErr ? <Notice ok={false} msg={callErr} /> : null}
+        {marks.map((m) => (
+          <span key={m.k} className="so-mark" data-tone={m.tone || undefined}>
+            {m.text}
+          </span>
+        ))}
       </div>
 
-      <div className="mko-card__acts">
-        {contact ? (
-          <ContactAdvocate tone="site" size="sm" chatHref={chatHref} roomId={o.roomId} callTitle={o.serviceTitle || o.workId || "Tezkor Himoya"} counterpartId={counterpartId} calls={stage === "cancelled" || stage === "completed" ? "closed" : refusedFor(o.id, "call") ? "unavailable" : callStateOf(o)} callTypes={o.callTypes} aiId={sub("contact") ?? "marketplace.orders.item.contact"} chatAiId={sub("chat")} />
-        ) : o.canStartChat ? (
-          <Link href={chatHref} className="btn btn--pri btn--sm" data-ai-id={sub("chat")} data-ai-label={t("openChat")}>
+      <b className="so-price sx-num">
+        {o.price ? fmtUzs(o.price) : "—"} <small>{currency}</small>
+      </b>
+
+      <div className="so-acts">
+        {o.canStartChat ? (
+          <Link href={marketChatHref(o)} className="so-icon" aria-label={t("openChat")} title={t("openChat")} data-ai-id={sub("chat")} data-ai-label={t("openChat")}>
             <IconChat />
-            {t("openChat")}
           </Link>
         ) : null}
-        {!contact && o.canCreateCall && o.callsAllowed && stage !== "cancelled" && stage !== "completed" && !refusedFor(o.id, "call") ? (
-          <span className="mk-callgrp" role="group" aria-label={t("call")} data-ai-id={sub("call")} data-ai-type="call_button" data-ai-label={t("call")}>
+        {canCall ? (
+          <span className="so-calls" role="group" aria-label={t("call")} data-ai-id={sub("call")} data-ai-type="call_button" data-ai-label={t("call")}>
             {o.callTypes.includes("audio") ? (
-              <button type="button" className="btn btn--line btn--sm" disabled={!!calling} onClick={() => void call("audio")}>
+              <button type="button" className="so-icon" disabled={!!calling} onClick={() => void call("audio")} aria-label={calling === "audio" ? t("calling") : t("audio")} title={t("audio")}>
                 <IconPhone />
-                {calling === "audio" ? t("calling") : t("audio")}
               </button>
             ) : null}
             {o.callTypes.includes("video") ? (
-              <button type="button" className="btn btn--line btn--sm" disabled={!!calling} onClick={() => void call("video")}>
+              <button type="button" className="so-icon" disabled={!!calling} onClick={() => void call("video")} aria-label={calling === "video" ? t("calling") : t("video")} title={t("video")}>
                 <IconVideo />
-                {calling === "video" ? t("calling") : t("video")}
               </button>
             ) : null}
           </span>
         ) : null}
-        {view === "seller" && stage === "active" && !o.workPaused && (o.serviceId || o.packageId) && !refusedFor(o.id, "supplemental") ? (
+        {stage === "active" && !o.workPaused && (o.serviceId || o.packageId) && !refusedFor(o.id, "supplemental") ? (
           <button type="button" className="btn btn--line btn--sm" onClick={onSupplemental} data-ai-id={sub("supplemental")} data-ai-label={t("supplemental")}>
-            <IconCoins />
             {t("supplemental")}
           </button>
         ) : null}
-        {view === "seller" && o.canComplete && stage === "active" && !(phase === "paid" && o.canStart) && !refusedFor(o.id, "complete") ? (
-          <button type="button" className="btn btn--grad btn--sm" disabled={o.workPaused} title={o.workPaused ? t("pausedHint") : undefined} onClick={onComplete} data-ai-id={sub("complete")} data-ai-label={t("complete")}>
-            <IconCheck />
+        {o.canComplete && stage === "active" && !(phase === "paid" && o.canStart) && !refusedFor(o.id, "complete") ? (
+          <button type="button" className="btn btn--pri btn--sm" disabled={o.workPaused} title={o.workPaused ? t("pausedHint") : undefined} onClick={onComplete} data-ai-id={sub("complete")} data-ai-label={t("complete")}>
             {t("complete")}
           </button>
         ) : null}
-        {view === "client" && o.canCancel && stage === "pending" && !refusedFor(o.id, "cancel") ? (
-          <button type="button" className="btn btn--line btn--sm mk-danger" onClick={onCancel} data-ai-id={sub("cancel")} data-ai-label={t("cancel")}>
-            <IconClose />
-            {t("cancel")}
-          </button>
-        ) : null}
-        {o.id ? (
-          <Link href={orderDetailHref(listHref, o.id)} className="mko-more" aria-label={o.serviceTitle || o.packageTitle || o.workId ? tod("detailNamed", { service: o.serviceTitle || o.packageTitle || o.workId }) : undefined} data-ai-id={sub("detail")} data-ai-label={tod("detail")}>
-            {tod("detail")}
-            <IconArrowRight aria-hidden="true" />
-          </Link>
-        ) : null}
+        <IconArrowRight className="so-go" aria-hidden="true" />
+      </div>
+
+      <div className="so-extra">
+        <OptionLines options={o.selectedOptions} title={t("optionsTitle")} />
+        <SupplementalPanel o={o} view="seller" />
+        {stage === "completed" ? <ResultBlock o={o} /> : null}
+        {callErr ? <Notice ok={false} msg={callErr} /> : null}
       </div>
     </article>
   );
@@ -1070,22 +943,21 @@ function NewRequest({ o, listHref, onDone }: { o: MarketOrder; listHref: string;
   const speed = speedText(o);
   return (
     <article className="mko-req" data-over={left === 0 || undefined} data-ai-id={aiId("advocate.marketplace-orders.new", o.id)} data-ai-type="card" data-ai-private>
-      <div className="mko-req__top">
-        {o.workId ? <span className="mko-wid">{o.workId}</span> : null}
-        {left !== null ? (
-          <span className="mko-req__clock sx-num" role="timer">
-            <IconClock aria-hidden="true" />
-            {left > 0 ? clockOf(left) : t("newOver")}
-          </span>
-        ) : null}
-      </div>
+      {left !== null ? (
+        <span className="mko-req__clock sx-num" role="timer">
+          <IconClock aria-hidden="true" />
+          {left > 0 ? clockOf(left) : t("newOver")}
+        </span>
+      ) : null}
       <Link href={orderDetailHref(listHref, o.id)} className="mko-req__title">
         {o.serviceTitle || o.packageTitle || "—"}
       </Link>
-      <p className="mko-req__meta">
-        {[o.clientName, o.preferredChannel ? (tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel) : "", speed].filter(Boolean).join(" · ")}
+      <p className="mko-req__meta so-meta">
+        {[o.clientName, o.preferredChannel ? (tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel) : "", speed, o.workId].filter(Boolean).map((x) => (
+          <span key={x}>{x}</span>
+        ))}
       </p>
-      {o.note ? <p className="mko-note">{o.note}</p> : null}
+      {o.note ? <p className="so-note">{o.note}</p> : null}
       <div className="mko-req__foot">
         <b className="mko-price sx-num">
           {o.price ? fmtUzs(o.price) : "—"} <small>{!o.currency || o.currency === "UZS" ? te("currency") : o.currency}</small>

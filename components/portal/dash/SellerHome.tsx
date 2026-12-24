@@ -2,39 +2,23 @@
 
 import "./dash1920.css";
 import "./seller1920.css";
-import { createElement, useEffect, useMemo, useState, type ReactNode } from "react";
+import "../../marketplace/order/orderList.css";
+import "../../marketplace/order/sellerOrders.css";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  ArrowRight,
-  ArrowUpRight,
   BadgeCheck,
-  BriefcaseBusiness,
-  Building2,
   CalendarClock,
-  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   Clock3,
-  FileText,
-  Files,
-  Folder,
   Hourglass,
-  Inbox,
-  MapPin,
-  MessageSquareText,
   Plus,
-  ReceiptText,
   ScrollText,
   ShieldCheck,
-  Sparkles,
   Star,
-  Store,
-  TrendingUp,
-  Users,
-  Video,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -44,13 +28,11 @@ import {
   listCalendarEvents,
   listMyPayouts,
   listMyTasks,
-  listNotifications,
   listOpenOrders,
   type BackendOrder,
   type CalendarEvent,
-  type Notification,
 } from "@/lib/services/backend";
-import { getMarketplaceSeller, listMarketplaceOrders, marketSignalOf, type MarketOrder } from "@/lib/services/marketplace";
+import { getMarketplaceSeller, listMarketplaceOrders, marketSignalOf, marketStageOf, type MarketOrder } from "@/lib/services/marketplace";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { MIN_PAYOUT, PAYOUT_PAID, nextThursday } from "../SellerPayouts";
 import { getMySellerRating, type SellerRating } from "@/lib/services/sellerRating";
@@ -58,7 +40,6 @@ import { useRulesGate } from "@/lib/services/rulesGate";
 import { fmtUzs, uzs } from "@/lib/money";
 import { fmtDuration, monthTitle, shortDateTime, timeOnly, weekdays } from "@/lib/date";
 import { regionLabel } from "@/lib/labels";
-import { LEGAL_AREAS, inArea } from "@/lib/legalAreas";
 import { useRoleNav } from "../../RoleNavHost";
 import { useSellerCabinet } from "../SellerCabinet";
 import SellerDashboard from "../SellerDashboard";
@@ -86,14 +67,10 @@ const localKey = (iso: string) => {
 const PAID = new Set(["paid", "succeeded", "success", "completed", "captured"]);
 const DONE = new Set(["done", "completed", "cancelled", "canceled", "archived"]);
 
-function areaIcon(texts: string[]): LucideIcon {
-  const a = LEGAL_AREAS.find((x) => inArea(x, texts));
-  return a ? (a.Icon as LucideIcon) : FileText;
-}
-
 export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
   const t = useTranslations("lxSeller");
   const te = useTranslations("enums");
+  const tmo = useTranslations("marketplace.orders");
   const locale = useLocale();
   const { session } = useAuth();
   const cabinet = useSellerCabinet();
@@ -106,7 +83,6 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
   const acceptOrders = cabinet.data ? cabinet.data.actions.acceptOrders : true;
   const orders = useResource(() => (live ? listOpenOrders() : Promise.resolve([] as BackendOrder[])), [live]);
   const ledger = useResource(() => (live ? listMarketplaceOrders("seller") : Promise.resolve([] as MarketOrder[])), [live]);
-  const notes = useResource(() => (live ? listNotifications() : Promise.resolve([] as Notification[])), [live]);
   const tasks = useResource(() => (live ? listMyTasks() : Promise.resolve([])), [live]);
   const rating = useResource<SellerRating>(async () => {
     if (!live) return [];
@@ -174,22 +150,19 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
 
   const newOrdersCard = (
     <>
-      <span className="lxs-kpi__top">
-        <span className="lxs-kpi__ic"><Inbox /></span>
-        {acceptOrders ? <span className="lxs-kpi__go"><ArrowUpRight /></span> : null}
-      </span>
       <span className="lxs-kpi__l">{t("kpi.newOrders")}</span>
       <b className="lxs-kpi__v">{orders.status === "loading" ? "…" : waiting.length}</b>
-      {firstLeft !== null && firstLeft > 0 ? (
-        <span className="lxs-kpi__chip"><Hourglass />{t("kpi.nearest")} <b>{t("kpi.left", { time: fmtDuration(firstLeft / 1000, locale) })}</b></span>
-      ) : (
-        <span className="lxs-kpi__note">{waiting.length ? "" : t("kpi.noneWaiting")}</span>
-      )}
+      <span className={`lxs-kpi__note${firstLeft !== null && firstLeft > 0 ? " is-hot" : ""}`}>
+        {firstLeft !== null && firstLeft > 0 ? `${t("kpi.nearest")} ${t("kpi.left", { time: fmtDuration(firstLeft / 1000, locale) })}` : waiting.length ? "" : t("kpi.noneWaiting")}
+      </span>
     </>
   );
 
+  const active = ledger.data.filter((o) => marketStageOf(o) === "active");
+  const todos = todayTodos();
+
   return (
-    <div className="lxs">
+    <div className="lxs sh">
       {/* Shown only while the advocate's license still needs to be sent. */}
       {role === "advocate" ? <LicenseNudge /> : null}
       {/* Waiting invitations to an organization (backend dc210de); nothing
@@ -198,97 +171,104 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
       {!hides(`${base}/organization`) ? <OrgInvitations compact /> : null}
       {/* What the AI agent waits to have approved (hidden while it is off). */}
       {!hides(`${base}/assistant`) ? <AgentApprovals compact role={role} /> : null}
-      {/* KPI row */}
+
       <div className="lxs-kpis">
         {/* No right to answer orders (cabinet available_actions.accept_orders
             false): the count stays readable, the way into the orders page
             (hidden from the menu too) does not. */}
         {acceptOrders && show(newOrdersHref) ? (
-          <Link href={newOrdersHref} className="lxs-kpi lxs-kpi--pri">
-            {newOrdersCard}
-          </Link>
+          <Link href={newOrdersHref} className="lxs-kpi">{newOrdersCard}</Link>
         ) : (
-          <div className="lxs-kpi lxs-kpi--pri">{newOrdersCard}</div>
+          <div className="lxs-kpi is-static">{newOrdersCard}</div>
         )}
         {kpiLink(`${base}/calendar`, (
           <>
-          <span className="lxs-kpi__top">
-            <span className="lxs-kpi__ic"><CalendarClock /></span>
-            <span className="lxs-kpi__go"><ArrowUpRight /></span>
-          </span>
-          <span className="lxs-kpi__l">{t("kpi.deadlines")}</span>
-          <b className="lxs-kpi__v">{deadlinesToday}</b>
-          <span className="lxs-kpi__note"><Clock3 />{nearestToday ? t("kpi.nearestAt", { time: timeOnly(nearestToday.startsAt, locale) }) : t("kpi.noDeadlines")}</span>
+            <span className="lxs-kpi__l">{t("kpi.deadlines")}</span>
+            <b className="lxs-kpi__v">{deadlinesToday}</b>
+            <span className="lxs-kpi__note">{nearestToday ? t("kpi.nearestAt", { time: timeOnly(nearestToday.startsAt, locale) }) : t("kpi.noDeadlines")}</span>
           </>
         ))}
-        {kpiLink(`${base}/cases`, (
+        {kpiLink(show(`${base}/cases`) ? `${base}/cases` : `${base}/marketplace-orders`, (
           <>
-          <span className="lxs-kpi__top">
-            <span className="lxs-kpi__ic"><BriefcaseBusiness /></span>
-            <span className="lxs-kpi__go"><ArrowUpRight /></span>
-          </span>
-          <span className="lxs-kpi__l">{t("kpi.active")}</span>
-          <b className="lxs-kpi__v">{activeCases}</b>
-          {show(`${base}/cases`) ? <span className="lxs-kpi__note"><ArrowRight />{t("kpi.seeCases")}</span> : null}
+            <span className="lxs-kpi__l">{t("kpi.active")}</span>
+            <b className="lxs-kpi__v">{activeCases}</b>
+            <span className="lxs-kpi__note">{t("kpi.seeCases")}</span>
           </>
         ))}
         {kpiLink(`${base}/marketplace-orders`, (
           <>
-          <span className="lxs-kpi__top">
-            <span className="lxs-kpi__ic"><TrendingUp /></span>
-            <span className="lxs-kpi__go"><ArrowUpRight /></span>
-          </span>
-          <span className="lxs-kpi__l">{t("kpi.income")}</span>
-          <b className="lxs-kpi__v">{fmtUzs(income)} <small>{t("money.som")}</small></b>
-          <span className="lxs-kpi__note"><Hourglass />{t("kpi.pending", { sum: `${fmtUzs(pendingPayout)} ${t("money.som")}` })}</span>
+            <span className="lxs-kpi__l">{t("kpi.income")}</span>
+            <b className="lxs-kpi__v">{fmtUzs(income)} <small>{t("money.som")}</small></b>
+            <span className="lxs-kpi__note">{t("kpi.pending", { sum: `${fmtUzs(pendingPayout)} ${t("money.som")}` })}</span>
           </>
         ))}
       </div>
 
-      <div className="lxs-grid">
-        {/* Waiting for you */}
-        <section className="lx-card lxs-wait" aria-labelledby="lxs-wait-h">
-          <div className="lxs-h">
-            <span className="lxs-h__ic"><Hourglass /></span>
-            <div className="lxs-h__t">
-              <h2 id="lxs-wait-h">{t("wait.title")}</h2>
-              <small>{t("wait.sub")}</small>
+      <div className="sh-grid">
+        <div className="sh-main">
+          {/* Waiting for an answer: one quiet line while there is nothing. */}
+          <section className={waiting.length ? "so so-new" : "lx-card"} aria-labelledby="lxs-wait-h">
+            <div className="sh-h">
+              <h2 id="lxs-wait-h" className="lxs-h3">{t("wait.title")}</h2>
+              {waiting.length ? <span className="lxs-count sx-num">{waiting.length}</span> : null}
+              {waiting.length > 3 ? <Link href={newOrdersHref} className="sh-all">{t("wait.all")}</Link> : null}
             </div>
-            <Link href={`${base}/marketplace-orders`} className="btn btn--soft btn--sm btn--pill">{t("wait.all")}<ArrowRight /></Link>
-          </div>
-          {orders.status === "loading" ? (
-            <div className="lxs-list"><div className="cx-skel cx-skel--tall" /><div className="cx-skel cx-skel--tall" /></div>
-          ) : orders.status === "error" ? (
-            <div className="cx-empty"><b>{t("wait.error")}</b><button type="button" className="btn btn--line btn--sm" onClick={() => void orders.refresh()}>{t("wait.retry")}</button></div>
-          ) : !waiting.length ? (
-            <div className="cx-empty"><span className="cx-empty__ic"><Inbox /></span><b>{t("wait.empty")}</b><p>{t("wait.emptyText")}</p></div>
-          ) : (
-            <div className="lxs-list">
-              {waiting.slice(0, 3).map((o, i) => (
-                <WaitCard key={o.id} o={o} first={i === 0} base={base} now={now.getTime()} regionText={o.region ? regionLabel(te, o.region) : ""} onDone={() => void orders.refresh()} />
-              ))}
-            </div>
-          )}
-        </section>
+            {orders.status === "loading" ? (
+              <div className="cx-skel" />
+            ) : orders.status === "error" ? (
+              <p className="sh-none">{t("wait.error")} <button type="button" className="btn btn--line btn--sm" onClick={() => void orders.refresh()}>{t("wait.retry")}</button></p>
+            ) : !waiting.length ? (
+              <p className="sh-none">{t("wait.empty")}</p>
+            ) : (
+              <div className="so-new__list">
+                {waiting.slice(0, 3).map((o) => (
+                  <WaitRow key={o.id} o={o} base={base} now={now.getTime()} regionText={o.region ? regionLabel(te, o.region) : ""} onDone={() => void orders.refresh()} />
+                ))}
+              </div>
+            )}
+          </section>
 
-        <div className="lxs-col">
-          {/* Calendar */}
+          {/* The work in hand */}
+          <section className="lx-card" aria-labelledby="sh-act-h">
+            <div className="sh-h">
+              <h2 id="sh-act-h" className="lxs-h3">{t("kpi.active")}</h2>
+              <Link href={`${base}/marketplace-orders`} className="sh-all">{t("wait.all")}</Link>
+            </div>
+            {active.length ? (
+              <ul className="sh-rows">
+                {active.slice(0, 5).map((o) => (
+                  <li key={o.id}>
+                    <Link href={`${base}/marketplace-orders/${o.id}`} className="sh-row">
+                      <span className="sh-row__t"><b>{o.serviceTitle || o.packageTitle || o.workId}</b><small>{[o.clientName, o.workId].filter(Boolean).join(" · ")}</small></span>
+                      <span className="sh-row__d">{shortDateTime(o.expectedCompletedAt || o.createdAt, locale)}</span>
+                      <b className="sh-row__p sx-num">{o.price ? fmtUzs(o.price) : "—"} <small>{t("money.som")}</small></b>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="sh-none">{ledger.status === "loading" ? "…" : tmo("emptyFilter")}</p>
+            )}
+          </section>
+
+          <MoneyCard orders={ledger.data} status={ledger.status} pending={pendingPayout} payable={payable} base={base} />
+          {/* The payout ledger (/payouts/me): it lived in the old dashboard and
+              was lost in the 1920 rebuild — the only place a seller sees it. */}
+          <PayoutsCard />
+        </div>
+
+        <aside className="sh-rail">
+          {/* The month and what is due, in one card */}
           <section className="lx-card lxs-cal" aria-labelledby="lxs-cal-h">
             <div className="lxs-cal__h">
-              <h2 id="lxs-cal-h" className="lxs-h3">{t("cal.title")}</h2>
+              <h2 id="lxs-cal-h" className="lxs-h3">{monthTitle(month.y, month.m, locale)}</h2>
               <div className="lxs-cal__nav">
                 <button type="button" aria-label={t("cal.prev")} onClick={() => setMonth((v) => (v.m ? { y: v.y, m: v.m - 1 } : { y: v.y - 1, m: 11 }))}><ChevronLeft /></button>
-                <b>{monthTitle(month.y, month.m, locale)}</b>
                 <button type="button" aria-label={t("cal.next")} onClick={() => setMonth((v) => (v.m === 11 ? { y: v.y + 1, m: 0 } : { y: v.y, m: v.m + 1 }))}><ChevronRight /></button>
               </div>
             </div>
             <MonthGrid y={month.y} m={month.m} today={todayKey} events={events.data} locale={locale} base={base} />
-          </section>
-
-          {/* Deadlines */}
-          <section className="lx-card lxs-due" aria-labelledby="lxs-due-h">
-            <h2 id="lxs-due-h" className="lxs-h3">{t("due.title")}</h2>
-            <div className="lxs-seg" role="tablist">
+            <div className="lxs-seg" role="tablist" aria-label={t("due.title")}>
               {(["today", "upcoming", "done"] as const).map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={dueTab === k} className={dueTab === k ? "on" : ""} onClick={() => setDueTab(k)}>
                   {t(`due.${k}`, { n: k === "today" ? evToday.length : k === "upcoming" ? evNext.length : evDone.length })}
@@ -296,134 +276,49 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
               ))}
             </div>
             {dueList.length ? (
-              <ul className="lxs-due__list">
+              <ul className="sh-due">
                 {dueList.slice(0, 5).map((e) => {
                   const ms = new Date(e.startsAt).getTime() - now.getTime();
                   return (
                     <li key={e.id}>
-                      <Link href={`${base}/calendar`} className="lxs-due__it">
-                        <span className={`lxs-due__time${dueTab === "today" && ms > 0 && ms < 3 * 3600_000 ? " is-hot" : ""}`}>
-                          <b>{timeOnly(e.startsAt, locale)}</b>
-                          <small>{dueTab === "today" ? t("due.todayTag") : shortDateTime(e.startsAt, locale).split(",")[0]}</small>
+                      <Link href={`${base}/calendar`}>
+                        <span className={dueTab === "today" && ms > 0 && ms < 3 * 3600_000 ? "is-hot" : undefined}>
+                          {dueTab === "today" ? timeOnly(e.startsAt, locale) : shortDateTime(e.startsAt, locale).split(",")[0]}
                         </span>
-                        <span className="lxs-due__b">
-                          <b>{e.title}</b>
-                          <small>
-                            {e.type === "meeting" ? <Video /> : <Clock3 />}
-                            {dueTab === "today" && ms > 0 ? t("due.left", { time: fmtDuration(ms / 1000, locale) }) : t(`due.${["meeting", "court", "task"].includes(e.type) ? e.type : "deadline"}`)}
-                            {e.location ? ` · ${e.location}` : ""}
-                          </small>
-                        </span>
+                        <b>{e.title}</b>
                       </Link>
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="lxs-muted">{t("due.empty")}</p>
+              <p className="sh-none">{t("due.empty")}</p>
             )}
           </section>
-        </div>
-      </div>
 
-      <div className="lxs-grid lxs-grid--money">
-        <MoneyCard orders={ledger.data} status={ledger.status} income={income} pending={pendingPayout} payable={payable} base={base} now={now} />
-        <RatingCard href={`${base}/profile?tab=work#rating`} rating={rating.data[0] ?? null} reviews={reviews.data} performance={performance} workload={workload} profileCases={cabinet.data?.profile.totalCases ?? 0} />
-      </div>
-
-      {/* The payout ledger (/payouts/me): it lived in the old dashboard and
-          was lost in the 1920 rebuild — the only place a seller sees it. */}
-      <PayoutsCard />
-
-      <div className="lxs-trio">
-        {/* Notifications */}
-        <section className="lx-card lxs-notes" aria-labelledby="lxs-n-h">
-          <div className="lxs-row-h">
-            <h2 id="lxs-n-h" className="lxs-h3">{t("notif.title")}</h2>
-            <Link href={`${base}/notifications`} className="btn btn--soft btn--sm btn--pill">{t("notif.all")}</Link>
-          </div>
-          {notes.data.length ? (
-            <ul className="lxs-notes__list">
-              {notes.data.slice(0, 5).map((n) => (
-                <li key={n.id} className={n.read ? "" : "is-new"}>
-                  <span className="lxs-notes__ic">{noteIcon(n)}</span>
-                  <span className="lxs-notes__b">
-                    <b>{n.title || n.body}</b>
-                    <small>{shortDateTime(n.createdAt, locale)}</small>
-                  </span>
-                  {n.read ? null : <span className="lxs-new">{t("notif.new")}</span>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="lxs-muted">{notes.status === "loading" ? "…" : t("notif.empty")}</p>
-          )}
-        </section>
-
-        {/* Today's tasks */}
-        <section className="lx-card lxs-tasks" aria-labelledby="lxs-t-h">
-          <div className="lxs-row-h">
-            <h2 id="lxs-t-h" className="lxs-h3">{t("tasks.title")}</h2>
-            <span className="lxs-count">{t("tasks.count", { n: todayTodos().length })}</span>
-          </div>
-          <ul className="lxs-tasks__list">
-            {todayTodos().length ? (
-              todayTodos().map((x) => (
-                <li key={x.key}>
-                  {x.href ? (
-                    <Link href={x.href} className="lxs-todo">
-                      <span className="lxs-todo__ic"><x.Icon /></span>
-                      <span className="lxs-todo__b"><b>{x.title}</b><small>{x.sub}</small></span>
-                      <span className="lxs-todo__go"><ArrowRight /></span>
-                    </Link>
-                  ) : null}
-                </li>
-              ))
-            ) : (
-              <li className="lxs-muted">{t("tasks.empty")}</li>
-            )}
-          </ul>
-          {role === "advocate" ? (
-            show(`${base}/organization`) ? (
-              <Link href={`${base}/organization`} className="lxs-dashed"><Building2 />{t("tasks.org")}<ChevronRight /></Link>
-            ) : null
-          ) : show(`${base}/documents`) ? (
-            <Link href={`${base}/documents`} className="lxs-dashed"><Files />{t("tasks.templates")}<ChevronRight /></Link>
+          {todos.length ? (
+            <section className="lx-card" aria-labelledby="lxs-t-h">
+              <div className="sh-h">
+                <h2 id="lxs-t-h" className="lxs-h3">{t("tasks.title")}</h2>
+                <span className="lxs-count">{todos.length}</span>
+              </div>
+              <ul className="sh-todo">
+                {todos.map((x) => (
+                  <li key={x.key}>
+                    <Link href={x.href}><x.Icon /><span><b>{x.title}</b>{x.sub ? <small>{x.sub}</small> : null}</span></Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
-        </section>
 
-        {/* Quick actions */}
-        <section className="lx-card lxs-quick" aria-labelledby="lxs-q-h">
-          <h2 id="lxs-q-h" className="lxs-h3">{t("quick.title")}</h2>
-          <div className="lxs-quick__grid">
-            {[
-              { k: "clients", href: `${base}/clients`, Icon: Users },
-              { k: "files", href: `${base}/files`, Icon: Folder },
-              { k: "calendar", href: `${base}/calendar`, Icon: CalendarDays },
-              { k: "ai", href: `${base}/assistant`, Icon: Sparkles, pri: true },
-            ]
-              .filter((q) => show(q.href))
-              .map((q) => (
-                <Link key={q.k} href={q.href} className={`lxs-quick__it${q.pri ? " is-pri" : ""}`}>
-                  <span className="lxs-quick__ic"><q.Icon /></span>
-                  <b>{t(`quick.${q.k}`)}</b>
-                </Link>
-              ))}
-          </div>
-        </section>
+          <RatingCard href={`${base}/profile?tab=work#rating`} rating={rating.data[0] ?? null} reviews={reviews.data} performance={performance} workload={workload} profileCases={cabinet.data?.profile.totalCases ?? 0} />
+
+          {show(`${base}/services`) ? (
+            <Link href={`${base}/services?new=1`} className="btn btn--line sh-add"><Plus />{t("promo.cta")}</Link>
+          ) : null}
+        </aside>
       </div>
-
-      {/* Services promo */}
-      {show(`${base}/services`) ? (
-        <section className="lx-card lxs-promo">
-          <span className="lxs-promo__ic"><Store /></span>
-          <div className="lxs-promo__b">
-            <b>{t("promo.title")}</b>
-            <p>{t("promo.text")}</p>
-          </div>
-          <Link href={`${base}/services?new=1`} className="btn btn--pri"><Plus />{t("promo.cta")}</Link>
-        </section>
-      ) : null}
     </div>
   );
 
@@ -442,64 +337,26 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
   }
 }
 
-function noteIcon(n: Notification) {
-  const k = `${n.kind} ${n.title}`.toLowerCase();
-  if (/order|buyurtma|заказ/.test(k)) return <Inbox />;
-  if (/message|xabar|chat|сообщ/.test(k)) return <MessageSquareText />;
-  if (/pay|to'lov|оплат|payout/.test(k)) return <Wallet />;
-  if (/meet|uchrash|встреч|calendar/.test(k)) return <CalendarClock />;
-  if (/rule|qoida|правил/.test(k)) return <ScrollText />;
-  return <ReceiptText />;
-}
-
-function WaitCard({ o, first, base, now, regionText, onDone }: { o: BackendOrder; first: boolean; base: string; now: number; regionText: string; onDone: () => void }) {
+// An order that waits for this seller's answer: the same row as on the
+// orders page (components/marketplace/order/sellerOrders.css).
+function WaitRow({ o, base, now, regionText, onDone }: { o: BackendOrder; base: string; now: number; regionText: string; onDone: () => void }) {
   const t = useTranslations("lxSeller");
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
-  const title = o.serviceName || o.title;
   const question = o.title && o.title !== o.serviceName ? o.title : "";
   const end = o.confirmationDeadlineAt ? new Date(o.confirmationDeadlineAt).getTime() : NaN;
-  const start = o.createdAt ? new Date(o.createdAt).getTime() : NaN;
   const left = Number.isFinite(end) ? end - now : null;
-  const span = Number.isFinite(end) && Number.isFinite(start) && end > start ? end - start : 30 * 60_000;
-  const pct = left === null ? 0 : Math.max(0, Math.min(100, (left / span) * 100));
-  const urgent = left !== null && left < 10 * 60_000;
   const paid = PAID.has((o.paymentStatus || "").toLowerCase());
   return (
-    <article className={`lxs-order${first && urgent ? " is-urgent" : ""}`}>
-      <span className="lxs-order__bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
-      <div className="lxs-order__h">
-        <span className="lxs-order__ic">{createElement(areaIcon([o.serviceName, o.title, o.areaKey]))}</span>
-        <div className="lxs-order__t">
-          <b>{title}</b>
-          <span className="lxs-order__meta">
-            {o.workId ? <code>{o.workId}</code> : null}
-            {regionText ? <span><MapPin />{regionText}</span> : null}
-          </span>
-        </div>
-        {left !== null ? (
-          <span className={`lxs-left${urgent ? " is-hot" : ""}`}><Clock3 />{left > 0 ? t("kpi.left", { time: fmtDuration(left / 1000, locale) }) : t("wait.over")}</span>
-        ) : null}
-      </div>
-      <div className={`lxs-q${open ? " is-open" : ""}`}>
-        <span className="lxs-q__l"><MessageSquareText />{t("wait.question")}</span>
-        <p>{question || t("wait.noQuestion")}</p>
-        {question.length > 140 ? (
-          <button type="button" className="cx-link" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-            {open ? t("wait.less") : t("wait.more")}
-            <ChevronDown />
-          </button>
-        ) : (
-          <Link href={`${base}/marketplace-orders/${o.id}`} className="cx-link">{t("wait.more")}<ChevronDown /></Link>
-        )}
-      </div>
-      <div className="lxs-order__foot">
-        <b className="lxs-order__price">{o.budget ? `${o.budget} ${t("money.som")}` : ""}</b>
-        <span className={`lxs-pay${paid ? "" : " is-wait"}`}>{paid ? <BadgeCheck /> : <Hourglass />}{paid ? t("wait.paid") : t("wait.unpaid")}</span>
-        <span className="lxs-order__acts">
-          <Link href={`${base}/marketplace-orders/${o.id}`} className="btn btn--link btn--sm">{t("wait.details")}</Link>
-          <OrderActions orderId={o.id} onDone={onDone} aiBase={`dashboard.orders.${o.id}`} />
-        </span>
+    <article className="mko-req" data-over={(left !== null && left <= 0) || undefined}>
+      {left !== null ? (
+        <span className="mko-req__clock sx-num"><Clock3 aria-hidden="true" />{left > 0 ? t("kpi.left", { time: fmtDuration(left / 1000, locale) }) : t("wait.over")}</span>
+      ) : null}
+      <Link href={`${base}/marketplace-orders/${o.id}`} className="mko-req__title">{o.serviceName || o.title}</Link>
+      <p className="mko-req__meta so-meta">{[regionText, paid ? t("wait.paid") : t("wait.unpaid"), o.workId].filter(Boolean).map((x) => <span key={x}>{x}</span>)}</p>
+      {question ? <p className="so-note">{question}</p> : null}
+      <div className="mko-req__foot">
+        {o.budget ? <b className="mko-price sx-num">{o.budget} <small>{t("money.som")}</small></b> : null}
+        <OrderActions orderId={o.id} onDone={onDone} aiBase={`dashboard.orders.${o.id}`} />
       </div>
     </article>
   );
@@ -529,7 +386,7 @@ function MonthGrid({ y, m, today, events, locale, base }: { y: number; m: number
   );
 }
 
-function MoneyCard({ orders, status, income, pending, payable, base, now }: { orders: MarketOrder[]; status: string; income: number; pending: number; payable: number; base: string; now: Date }) {
+function MoneyCard({ orders, status, pending, payable, base }: { orders: MarketOrder[]; status: string; pending: number; payable: number; base: string }) {
   const t = useTranslations("lxSeller");
   const locale = useLocale();
   const [all, setAll] = useState(false);
@@ -537,17 +394,12 @@ function MoneyCard({ orders, status, income, pending, payable, base, now }: { or
   const shown = all ? rows : rows.slice(0, 5);
   return (
     <section className="lx-card lxs-money" aria-labelledby="lxs-m-h">
-      <div className="lxs-row-h">
-        <div className="lxs-h lxs-h--flat">
-          <span className="lxs-h__ic"><Wallet /></span>
-          <h2 id="lxs-m-h" className="lxs-h3">{t("money.title")}</h2>
-        </div>
-        <small className="lxs-muted">{t("money.period", { month: monthTitle(now.getFullYear(), now.getMonth(), locale) })}</small>
-      </div>
-      <div className="lxs-money__tiles">
-        <div><span><TrendingUp />{t("money.month")}</span><b>{fmtUzs(income)} <small>{t("money.som")}</small></b></div>
-        <div><span><Hourglass />{t("money.pending")}</span><b>{fmtUzs(pending)} <small>{t("money.som")}</small></b></div>
-        <div><span><Wallet />{t("money.payable")}</span><b>{fmtUzs(payable)} <small>{t("money.som")}</small></b></div>
+      <div className="sh-h">
+        <h2 id="lxs-m-h" className="lxs-h3">{t("money.title")}</h2>
+        <p className="sh-sums">
+          <span>{t("money.pending")}: <b className="sx-num">{fmtUzs(pending)}</b> {t("money.som")}</span>
+          <span>{t("money.payable")}: <b className="sx-num">{fmtUzs(payable)}</b> {t("money.som")}</span>
+        </p>
       </div>
       <div className="lxs-table" role="table">
         <div className="lxs-table__h" role="row">
@@ -598,19 +450,18 @@ function PayoutsCard() {
   const shown = all ? rows : rows.slice(0, 5);
   return (
     <section className="lx-card lxs-money lxs-payouts" aria-labelledby="lxs-p-h" data-ai-target="seller-dashboard:payouts">
-      <div className="lxs-row-h">
-        <div className="lxs-h lxs-h--flat">
-          <span className="lxs-h__ic"><ReceiptText /></span>
-          <h2 id="lxs-p-h" className="lxs-h3">{t("title")}</h2>
-        </div>
-        <small className="lxs-muted">{t("nextPayout", { date: nextThursday(locale) })}</small>
+      <div className="sh-h">
+        <h2 id="lxs-p-h" className="lxs-h3">{t("title")}</h2>
+        <p className="sh-sums">
+          <span>{t("pending")}: <b className="sx-num">{res.status === "loading" ? "…" : fmtUzs(pending)}</b> {t("som")}</span>
+          <span>{t("paid")}: <b className="sx-num">{res.status === "loading" ? "…" : fmtUzs(paid)}</b> {t("som")}</span>
+        </p>
       </div>
-      <div className="lxs-money__tiles">
-        <div><span><Hourglass />{t("pending")}</span><b>{res.status === "loading" ? "…" : fmtUzs(pending)} <small>{t("som")}</small></b></div>
-        <div><span><BadgeCheck />{t("paid")}</span><b>{res.status === "loading" ? "…" : fmtUzs(paid)} <small>{t("som")}</small></b></div>
-        <div><span><ReceiptText />{t("count")}</span><b>{res.status === "loading" ? "…" : rows.length}</b></div>
-      </div>
-      <p className="lxs-muted lxs-payouts__rule">{pending > 0 && pending < MIN_PAYOUT ? t("belowMin", { min: fmtUzs(MIN_PAYOUT) }) : t("rule", { min: fmtUzs(MIN_PAYOUT) })}</p>
+      <p className="lxs-muted">{t("nextPayout", { date: nextThursday(locale) })}. {pending > 0 && pending < MIN_PAYOUT ? t("belowMin", { min: fmtUzs(MIN_PAYOUT) }) : t("rule", { min: fmtUzs(MIN_PAYOUT) })}</p>
+      {res.status === "error" ? (
+        <p className="sh-none">{tl("wait.error")} <button type="button" className="btn btn--line btn--sm" onClick={() => void res.refresh()}>{tl("wait.retry")}</button></p>
+      ) : null}
+      {shown.length ? (
       <div className="lxs-table" role="table">
         <div className="lxs-table__h" role="row">
           <span role="columnheader">{t("date")}</span>
@@ -618,8 +469,7 @@ function PayoutsCard() {
           <span role="columnheader" className="r">{t("amount")}</span>
           <span role="columnheader" className="r">{t("statusCol")}</span>
         </div>
-        {shown.length ? (
-          shown.map((p) => (
+        {shown.map((p) => (
             <div key={p.id} className="lxs-table__r lxs-table__r--static" role="row">
               <span role="cell" className="lxs-muted">{shortDateTime(p.createdAt, locale).split(",")[0]}</span>
               <span role="cell">{p.period || "—"}</span>
@@ -631,17 +481,7 @@ function PayoutsCard() {
                 </span>
               </span>
             </div>
-          ))
-        ) : (
-          <div className="lxs-table__empty">
-            <b>{res.status === "loading" ? "…" : res.status === "error" ? tl("wait.error") : t("empty")}</b>
-            {res.status === "error" ? (
-              <button type="button" className="btn btn--line btn--sm" onClick={() => void res.refresh()}>{tl("wait.retry")}</button>
-            ) : res.status === "loading" ? null : (
-              <p className="lxs-muted">{t("emptyText")}</p>
-            )}
-          </div>
-        )}
+          ))}
         {rows.length > 5 ? (
           <button type="button" className="lxs-table__more" onClick={() => setAll((v) => !v)} aria-expanded={all}>
             {all ? tl("money.less") : tl("money.more", { n: rows.length - 5 })}
@@ -649,6 +489,7 @@ function PayoutsCard() {
           </button>
         ) : null}
       </div>
+      ) : null}
     </section>
   );
 }
@@ -659,46 +500,22 @@ function RatingCard({ href, rating, reviews, performance, workload, profileCases
   // An unrated seller reads as such, never as the formula's placeholder score.
   const score = rating && rating.rated ? rating.publicRating : null;
   const count = rating?.reviews ?? reviews.length;
-  const dist = [5, 4, 3, 2, 1].map((s) => ({ s, n: reviews.filter((r) => Math.round(r.rating) === s).length }));
-  const max = Math.max(1, ...dist.map((d) => d.n));
   const avgMin = num(performance, "avg_response_minutes") || (rating?.responseSeconds ? rating.responseSeconds / 60 : 0);
   const done = rating?.completed || num(workload, "completed_cases") || profileCases;
   return (
-    <section className="lxs-rate" aria-labelledby="lxs-r-h">
-      <div className="lxs-rate__h">
-        <h2 id="lxs-r-h">{t("rate.title")}</h2>
-        <Link href={href} className="lxs-rate__more">{t("rate.more")}<ArrowRight /></Link>
+    <section className="lx-card" aria-labelledby="lxs-r-h">
+      <div className="sh-h">
+        <h2 id="lxs-r-h" className="lxs-h3">{t("rate.title")}</h2>
+        <Link href={href} className="sh-all">{t("rate.more")}</Link>
       </div>
-      <div className="lxs-rate__score">
-        <b>{score !== null ? score.toFixed(1).replace(".", locale === "en" ? "." : ",") : "—"}</b>
-        <span>
-          <span className="lxs-stars" aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((i) => <Star key={i} className={score !== null && i <= Math.round(score) ? "on" : ""} />)}
-          </span>
-          <small>{score !== null ? t("rate.based", { n: count }) : rating?.unratedText || t("rate.notRated")}</small>
-        </span>
-      </div>
-      <ul className="lxs-rate__bars">
-        {dist.map((d) => (
-          <li key={d.s}>
-            <span>{d.s}</span>
-            <i><em style={{ width: `${(d.n / max) * 100}%` }} /></i>
-            <span>{d.n}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="lxs-rate__tiles">
+      <dl className="sh-rate">
         <div>
-          <span><Clock3 />{t("rate.response")}</span>
-          <b>{avgMin ? t("rate.min", { n: Math.round(avgMin) }) : "—"}</b>
-          <small>{t("rate.avg")}</small>
+          <dt>{score !== null ? t("rate.based", { n: count }) : rating?.unratedText || t("rate.notRated")}</dt>
+          <dd>{score !== null ? <><Star aria-hidden="true" />{score.toFixed(1).replace(".", locale === "en" ? "." : ",")}</> : "—"}</dd>
         </div>
-        <div>
-          <span><CircleCheck />{t("rate.done")}</span>
-          <b>{done}</b>
-          <small>{t("rate.total")}</small>
-        </div>
-      </div>
+        <div><dt>{t("rate.response")}</dt><dd>{avgMin ? t("rate.min", { n: Math.round(avgMin) }) : "—"}</dd></div>
+        <div><dt>{t("rate.done")}</dt><dd className="sx-num">{fmtUzs(done)}</dd></div>
+      </dl>
     </section>
   );
 }
