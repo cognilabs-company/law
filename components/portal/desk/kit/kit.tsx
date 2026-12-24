@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconClose, IconSearch } from "@/components/icons";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconClose, IconMenu, IconSearch } from "@/components/icons";
 import type { MenuItem } from "../ContextMenu";
 import HandSelect from "@/components/Select";
 import "./kit.css";
+import "./narrow.css";
 
 // The desktop's own app kit: the controls a program on that computer is
 // made of, drawn the Windows 11 way (Fluent: Mica, navigation pane, command
@@ -36,12 +38,44 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 // ── layout ───────────────────────────────────────────────────────────────────
 
+// A window too narrow for the sidebar keeps it behind a button (narrow.css).
+// `root` goes on the .dx frame, `button` in front of the sidebar.
+export function useNarrowNav() {
+  const k = useTranslations("portal.desk.kit");
+  const [open, setOpen] = useState(false);
+  return {
+    root: {
+      "data-nav": open ? "" : undefined,
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        if (open && (e.target as HTMLElement).closest(".dx-side__i,.dx-side [role=option],.dxs-newbtn")) setOpen(false);
+      },
+      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+        if (open && e.key === "Escape") setOpen(false);
+      },
+    },
+    button: (
+      <>
+        <button type="button" className="dx-navb" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={k("nav")} title={k("nav")}>
+          <IconMenu aria-hidden />
+        </button>
+        <span className="dx-navscrim" onClick={() => setOpen(false)} aria-hidden />
+      </>
+    ),
+  };
+}
+
 // An app: its sidebar, its content, and an inspector on the right when it
 // has one. Dialogs open inside it.
 export function App({ name, sidebar, inspector, children, className }: { name: string; sidebar?: ReactNode; inspector?: ReactNode; children: ReactNode; className?: string }) {
   const os = useOs();
+  const nav = useNarrowNav();
   return (
-    <div className={cx("dx", `dx--${os}`, `dx-app--${name}`, sidebar ? "dx--side" : "", inspector ? "dx--insp" : "", className)} data-os={os}>
+    <div
+      className={cx("dx", `dx--${os}`, `dx-app--${name}`, sidebar ? "dx--side" : "", inspector ? "dx--insp" : "", className)}
+      data-os={os}
+      {...nav.root}
+    >
+      {sidebar ? nav.button : null}
       {sidebar}
       <main className="dx-main">{children}</main>
       {inspector}

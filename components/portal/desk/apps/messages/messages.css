@@ -30,7 +30,7 @@
 .dx--mac .dxm-room.is-on{background:var(--x-acc)}
 .dx--mac .dxm-room.is-on *{color:#fff}
 .dx--mac .dxm-room.is-on .dxm-badge{background:#fff;color:var(--x-acc)}
-.dx--mac .dxm-room.is-new::before{content:"";position:absolute;margin-left:-15px;width:9px;height:9px;border-radius:50%;background:var(--x-acc)}
+.dx--mac .dxm-room.is-new::before{content:"";position:absolute;margin-left:-6px;width:9px;height:9px;border-radius:50%;background:var(--x-acc)}
 .dx--mac .dxm-room{position:relative}
 .dx--mac .dxm-room.is-new .dxm-badge{display:none}
 .dx--win .dxm-side{--x-side-w:320px}

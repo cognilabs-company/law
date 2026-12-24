@@ -166,6 +166,7 @@
   .mlp .ptable td:nth-child(7){order:1;margin-left:auto}
   .mlp .ptable td:nth-child(8){order:2}
 }
+@container mlt (max-width:479px){.mlp .ptable td:nth-child(2){flex-basis:100%}.mlp .ptable tr{gap:8px 12px;padding:12px}}
 
 /* ── Promotion (K7) ──────────────────────────────────────────────────── */
 .promop.promo--compact{display:grid;gap:22px}

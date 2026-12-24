@@ -190,7 +190,7 @@
     flex: 1 1 100%;
   }
   .svm__notice.svloc-card .svloc-card__acts .btn {
-    flex: 1 1 0;
+    flex: 1 1 auto;
   }
 }
 @media (pointer: coarse) {

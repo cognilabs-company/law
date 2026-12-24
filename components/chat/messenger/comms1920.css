@@ -730,7 +730,7 @@ html[data-theme="dark"] .ntitem__art{box-shadow:none}
 /* How many panes fit is the page column's to say (.pbody is the lxbody
    container): the sidebar takes 296px of the window, or 108px folded. */
 @container lxbody (max-width:1039px){.portal.lx .mx.mx--info{grid-template-columns:minmax(280px,320px) minmax(0,1fr)}.mx__info{display:none}.mx--info .mxr__acts > a.mxr__ib{display:grid}}
-@container lxbody (max-width:899px){.portal.lx .mx,.portal.lx .mx.mx--info{grid-template-columns:minmax(264px,36%) minmax(0,1fr)}}
+@container lxbody (max-width:899px){.portal.lx .mx,.portal.lx .mx.mx--info{grid-template-columns:minmax(280px,36%) minmax(0,1fr)}}
 html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxm--them .vtx__langs button[aria-pressed="true"]{background:var(--lx-blue)}
 /* a phone held sideways: the page header leaves under 200px for the chat and
    the message box falls off the screen, so an open chat takes all of it (its
