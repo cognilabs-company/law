@@ -12,7 +12,7 @@ import CallRoom from "@/components/chat/CallRoom";
 import DeskCall from "../call/DeskCall";
 import { getLawyerClients, getUrgentRequest, isLegacyReaction, listAssignedUrgentRequests, listLawyers, listMyUrgentRequests, listSecureChats, mergeSecureRoom, normSecureRoom, type SecureRoom, type UrgentRequest } from "@/lib/services/backend";
 import { IconAlert, IconChat, IconCheck, IconClock, IconClose, IconCopy, IconLock, IconMic, IconMoreHorizontal, IconPaperclip, IconPhone, IconReply, IconSend, IconShieldCheck, IconSparkle, IconTag, IconTrash, IconUsers, IconVideo } from "@/components/icons";
-import { Avatar, Btn, Dialog, Empty, Loading, Search, Spinner, TextArea, useConfirm, useHost, useOs, useToast } from "../../kit/kit";
+import { Avatar, Btn, Dialog, Empty, Loading, Search, Spinner, TextArea, useConfirm, useHost, useNarrowNav, useOs, useToast } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import Attachment from "./Attachment";
 import { DictateButton, DictationMirror, DictationPanel, DictationStrip, useDictation } from "@/components/chat/messenger/Dictation";
@@ -59,6 +59,7 @@ export default function MessagesApp({ base, route, onRoute, openApp, tell, pip }
   const d = useTranslations("portal.desk.messages");
   const locale = useLocale();
   const os = useOs();
+  const nav = useNarrowNav();
   const { session } = useAuth();
   const me = session?.id ?? "";
   const role = session?.role ?? "";
@@ -253,7 +254,8 @@ export default function MessagesApp({ base, route, onRoute, openApp, tell, pip }
   );
 
   return (
-    <div className={`dx dx--${os} dx--side dx-app--messages`} data-os={os}>
+    <div className={`dx dx--${os} dx--side dx-app--messages`} data-os={os} {...nav.root}>
+      {pip ? null : nav.button}
       {pip ? null : list}
       <main className="dx-main">
         {sel ? (

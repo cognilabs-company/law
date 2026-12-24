@@ -532,7 +532,6 @@ html[data-theme="dark"] .shkd .shkd__av.cx-av{background:var(--lx-blue)}
   .shk__art.shk__art--pic{width:168px;height:117px}
   .portal.lx .idv__intro{align-items:flex-start;gap:12px}
   .idv__art{width:64px;height:64px;border-radius:14px}
-  .portal.lx .accdata .accdata__ic{grid-row:auto}
 }
 @media (prefers-reduced-motion:reduce){
   .portal.lx .idv__prov,.portal.lx .shk .shk__row{transition:none}

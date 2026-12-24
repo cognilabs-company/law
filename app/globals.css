@@ -814,6 +814,10 @@ main > .sec:first-child{padding-top:calc(70px + clamp(40px,5vw,64px))}
 .dsel__btn{width:100%;border:0;background:transparent;text-align:left;font-weight:600;font-size:.94rem;
   padding:0;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);line-height:1.3}
 .dsel__val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a cabinet filter: the chosen value reads whole in its narrow column */
+.portal.lx .uf-card .uf-fld:not(.uf-fld--search) .dsel__val{white-space:normal;overflow:visible;text-overflow:clip}
+/* just above the phone layout a one-word Russian value pushed the arrow out of the field */
+@media (min-width:901px){@container lxbody (max-width:599px){.portal.lx .uf-card .uf-fld:not(.uf-fld--search) .dsel__btn{gap:4px;font-size:.86rem}.portal.lx .uf-card .uf-fld:not(.uf-fld--search) .dsel__cv{width:18px;height:18px}}}
 .dsel__cv{width:8px;height:8px;border-right:2px solid var(--b500);border-bottom:2px solid var(--b500);
   transform:rotate(45deg);transition:transform .22s;flex:none;margin-bottom:3px}
 .dsel[data-open="true"] .dsel__cv{transform:rotate(-135deg);margin-bottom:-2px}
@@ -2207,13 +2211,20 @@ body:has(.rf) .fab{display:none}
 .advmuted{color:var(--gray);font-size:.86rem;margin:0}
 .oppc{background:var(--b50);border:1px solid var(--line);border-radius:var(--r);padding:15px}
 .oppc--full{background:var(--dk-surface, #fff)}
-.oppc__h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.oppc__h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;margin-bottom:8px}
+.oppc__h>*{white-space:nowrap}
+/* a short laptop window (1147x534, 1280x620): a page made of one panel scrolls
+   as a page; the list was left a strip of ~120px to scroll in */
+@media (min-width:1001px) and (max-height:660px){
+  html .portal.lx .pbody__in:has(> .ppanel:only-child):not(:has(.pipe)){flex:1 0 auto}
+}
 .oppc__match{font-size:.74rem;font-weight:800;color:#fff;background:var(--grad);padding:4px 10px;border-radius:var(--pill)}
 .oppc__ago{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;color:var(--gray2)}
 .oppc__ago svg{width:13px;height:13px}
 .oppc b{font-family:var(--fb);font-weight:700;font-size:.98rem;display:block}
 .oppc small{display:flex;align-items:center;gap:6px;color:var(--gray);font-size:.82rem;margin-top:5px}
 .oppc small svg{width:14px;height:14px;stroke:var(--gray2);flex:none}
+.oppc small + *{margin-top:10px}
 .pempty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:34px 20px;color:var(--gray2)}
 .pempty svg{width:34px;height:34px;stroke:var(--b300)}
 .pempty b{font-family:var(--fd);font-size:1.05rem;color:var(--ink)}
@@ -2711,6 +2722,11 @@ body:has(.auth) .fab{display:none}
 .atag--muted{background:var(--dk-surface-2, #EEF2F7);color:var(--gray2)}
 .atag--err{background:var(--dk-tint-err, #FDECEC);color:var(--dk-txt-err, #C0392B)}
 .aitem__r{flex:none;font-family:var(--fd);font-weight:800;font-size:.95rem;color:var(--ink)}
+/* a cabinet row with buttons: they go under the name before it is squeezed
+   (an organisation's long name beside "Панель управления" and "Участники") */
+.portal.lx .aitem:has(> .aitem__r .btn){flex-wrap:wrap}
+.portal.lx .aitem:has(> .aitem__r .btn) > .aitem__m{flex:1 1 200px}
+.portal.lx .aitem:has(> .aitem__r .btn) > .aitem__r{max-width:100%}
 
 /* admin lists scroll inside the panel instead of growing the page */
 .alist{max-height:clamp(240px,46vh,460px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}
@@ -3895,6 +3911,9 @@ html[data-theme="dark"] .giftn:hover{box-shadow:0 24px 48px -18px rgba(0,0,0,.75
 .tfa__on{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--dk-txt-ok, #0a7d55);background:var(--dk-tint-ok, #E1F6EE);padding:4px 10px;border-radius:999px}
 .cprofile{display:flex;flex-direction:column;gap:18px;min-width:0}
 .cprofile__tabs{--utabs-gap:16px}
+/* the tabs take a second row when the last ones would be cut beside the
+   sidebar (shell1920.css does the same on phones) */
+@container lxbody (max-width:760px){.portal.lx .cprofile__tabs .utabs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}}
 .cprofile__stack{display:flex;flex-direction:column;gap:14px;min-width:0}
 .cprofile__grid{align-items:start}
 .cprofile__stack>.shk:not(:last-child){padding-bottom:0}
@@ -5366,6 +5385,7 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .dkv__doc-frame{display:block;width:100%;height:420px;border:none;border-top:1px solid var(--line)}
 
 /* seller client detail */
+@media (max-width:480px){.pclient{flex-wrap:wrap}.pclient__m{flex:1 1 calc(100% - 53px)}.pclient__av{align-self:flex-start}}
 .pclient--btn{cursor:pointer;transition:.14s}
 .pclient--btn:hover{border-color:var(--b300);background:var(--b50)}
 .pclient--btn:focus-visible{outline:2px solid var(--b600);outline-offset:2px}
@@ -5403,6 +5423,7 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .pident__chips span.miss{color:var(--gray2);border-style:dashed}
 .pident__chips span.miss svg{stroke:var(--gray2)}
 .pkv--cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
+@container lxbody (max-width:640px){.pkv--cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pkv--cols .pkv__i{padding:12px 14px;border-radius:12px;background:var(--dk-surface-2, #f7fafe);min-width:0}
 .pkv--cols .pkv__i b{display:block;font-size:.95rem;line-height:1.4;word-break:break-word;white-space:pre-line}
 .pkv--cols .pkv__i--wide{grid-column:1 / -1}
@@ -13103,6 +13124,34 @@ button.otable__r:hover{background:var(--dk-surface-2, #F5F9FF)}
 .odetail .btn svg{width:15px;height:15px}
 @media (max-width:1100px){.osum{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.osum{grid-template-columns:repeat(2,minmax(0,1fr))}.owork{grid-template-columns:minmax(0,1fr) auto}.owork__id,.owork time{display:none}.odetail dl{grid-template-columns:1fr}}
+/* organisation, by the page column beside the sidebar */
+.owork__t b,.owork__t small{white-space:normal;overflow-wrap:anywhere}
+@container lxbody (max-width:1039px){
+  .osum{grid-template-columns:repeat(5,minmax(0,1fr))}
+  /* the table was 960px wide and hid each person's workload: a row becomes a card */
+  .otable{gap:8px;overflow-x:visible}
+  .otable__r{grid-template-columns:repeat(12,minmax(0,1fr));align-items:start;gap:10px 14px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px}
+  .otable__r--h{display:none}
+  .otable__r>span{overflow:visible;overflow-wrap:anywhere}
+  .otable__r>span{grid-column:span 3}
+  .otable__r>span.otable__n{grid-column:span 4}
+  .otable__r>span:first-child{grid-column:1 / span 8}
+  .otable__r>span:nth-child(5){grid-column:9 / -1;grid-row:1}
+  .otable__r .ostatus{align-self:flex-end}
+  .otable__r>span:not(:first-child):not(:nth-child(5))::before{content:attr(data-l);font-family:var(--fb);font-size:.74rem;font-weight:500;color:var(--gray)}
+}
+/* five tiles: five, then three over two, never one left alone */
+@container lxbody (min-width:480px) and (max-width:687px){
+  .osum{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .osum__c{grid-column:span 2}
+  .osum__c:nth-child(n+4){grid-column:span 3}
+}
+@container lxbody (max-width:479px){.osum{grid-template-columns:repeat(2,minmax(0,1fr))}.osum__c:nth-child(5){grid-column:1 / -1}}
+@container lxbody (max-width:599px){.otable__r>span{grid-column:span 6}.otable__r>span:first-child{grid-column:1 / span 7}.otable__r>span:nth-child(5){grid-column:8 / -1}}
+@container lxbody (max-width:679px){
+  .owork{grid-template-columns:minmax(0,1fr) auto}
+  .owork__id,.owork time{display:none}
+}
 :root{--gd-ring:#1668F0;--gd-ring2:rgba(255,255,255,.95);--gd-glow:rgba(0,166,230,.55);--gd-scrim:rgba(3,16,43,.42);--gd-scrim-solid:rgba(3,16,43,.62);--gd-cap:#03102B;--gd-caret:#00CFE8}
 html[data-theme="dark"]{--gd-ring:#6EA8FF;--gd-ring2:rgba(0,207,232,.6);--gd-glow:rgba(0,207,232,.5);--gd-scrim:rgba(1,6,15,.55);--gd-scrim-solid:rgba(1,6,15,.74);--gd-cap:#0B1F45;--gd-caret:#7FE3FF}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -13864,8 +13913,8 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .msv__vis svg{flex:none;width:15px;height:15px;margin-top:1px}
 .msv__vis.is-on{color:var(--dk-txt-ok,#00875A)}
 .msv__foot{display:flex;flex-direction:column;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
-.msv__acts{display:flex;align-items:center;gap:8px}
-.msv__acts .btn{flex:1;min-width:0;padding:9px 12px;font-size:.82rem}
+.msv__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.msv__acts .btn{flex:1 1 auto;min-width:0;padding:9px 12px;font-size:.82rem}
 .msv__acts .btn svg{flex:none;width:15px;height:15px}
 .msv__promo{background:linear-gradient(135deg,#F59E0B,#FF8C42);color:#fff;box-shadow:0 10px 22px -12px rgba(245,128,11,.85)}
 .msv__promo:disabled{opacity:1;background:var(--dk-surface-2,#F1F5FB);color:var(--gray);box-shadow:inset 0 0 0 1.5px var(--line);cursor:default}
@@ -13879,11 +13928,18 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .svst--active i{box-shadow:0 0 0 3px rgba(0,168,112,.18);animation:svPulse 2s ease-in-out infinite}
 .svst--paused{background:var(--dk-tint-warn,#FFF4DE);color:var(--dk-txt-warn,#A86B00)}
 .svst--inactive{background:var(--dk-surface-2,#EEF2F7);color:var(--gray)}
-.svsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--dk-surface-2,#F1F5FB);box-shadow:inset 0 0 0 1px var(--line);transition:opacity .2s}
+.svsw{display:grid;grid-template-columns:repeat(3,minmax(min-content,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--dk-surface-2,#F1F5FB);box-shadow:inset 0 0 0 1px var(--line);transition:opacity .2s}
 .svsw.is-busy{opacity:.6}
 .svsw__o{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:7px 8px;border:0;border-radius:9px;background:transparent;color:var(--gray);font:inherit;font-size:.76rem;font-weight:700;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
 .svsw__o svg{flex:none;width:13px;height:13px}
 .svsw__o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* small phones: the full name of a service, and its three states whole
+   (Russian "Неактивна"): the word goes before its small icon */
+@container lxbody (max-width:372px){
+  .msv__t{display:block;overflow:visible}
+  .svsw__o{padding-inline:3px}
+  .svsw__o svg{display:none}
+}
 .svsw__o:hover:not(:disabled){color:var(--ink)}
 .svsw__o:disabled{cursor:default}
 .svsw__o:focus-visible{outline:2px solid var(--b600);outline-offset:1px}
@@ -14050,7 +14106,7 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .svps__ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--dk-surface,#fff);color:var(--dk-acc,var(--b600));box-shadow:inset 0 0 0 1px var(--line)}
 .svps__ic svg{width:17px;height:17px}
 .svps__m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.svps__m b{overflow:hidden;font-size:.88rem;color:var(--ink);text-overflow:ellipsis;white-space:nowrap}
+.svps__m b{font-size:.88rem;color:var(--ink);overflow-wrap:anywhere}
 .svps__m small{font-size:.76rem;color:var(--gray)}
 .svps__chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:var(--pill);font-size:.76rem;font-weight:700;white-space:nowrap}
 .svps__chip svg{width:14px;height:14px}
@@ -14087,8 +14143,9 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 @keyframes msvIn{from{opacity:0;transform:translateY(8px)}}
 @keyframes svPulse{50%{box-shadow:0 0 0 6px rgba(0,168,112,0)}}
 @keyframes svPop{from{opacity:0;transform:scale(.6)}}
+@container lxbody (max-width:839px){.svm__hero{grid-template-columns:1fr}.svm__hero-a{justify-content:flex-start}}
 @media (max-width:900px){.svm__hero{grid-template-columns:1fr}.svm__hero-a{justify-content:flex-start}.omem__card{grid-template-columns:auto minmax(0,1fr)}.omem__kpis{grid-column:1/-1}.omem__kpis li{flex:1}}
-@media (max-width:560px){.svm__hero-a .btn{flex:1 1 auto}.svform__st{grid-template-columns:1fr}.svform__sto{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center}.svform__stic{grid-row:1/3}.svprom__grid{grid-template-columns:1fr}.svform__acts .btn,.svrm__acts .btn{flex:1}.svps__row{flex-wrap:wrap}.svps__row .btn,.svps__chip{margin-left:50px}.omem__card{padding:16px}.omem__av{width:52px;height:52px;border-radius:16px;font-size:1.1rem}}
+@media (max-width:560px){.svm__hero-a .btn{flex:1 1 auto}.svform__st{grid-template-columns:1fr}.svform__sto{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center}.svform__stic{grid-row:1/3}.svprom__grid{grid-template-columns:1fr}.svform__acts .btn,.svrm__acts .btn{flex:1}.svps__row{flex-wrap:wrap}.svps__m{flex-basis:calc(100% - 50px)}.svps__row .btn,.svps__chip{margin-left:50px}.omem__card{padding:16px}.omem__av{width:52px;height:52px;border-radius:16px;font-size:1.1rem}}
 @media (prefers-reduced-motion:reduce){.msv,.svpdone__ic,.svst--active i,.svm__refresh.is-spin svg,.svm__hero.is-skel,.msv.is-skel,.svpk.is-skel,.svps__skel{animation:none}.msv:hover,.svpk:hover{transform:none}}
 
 .svprom__placements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:4px 0 14px}
@@ -20659,6 +20716,16 @@ html[data-theme="dark"] .wd{--wd-glass:rgba(28,32,44,.78);--wd-glass2:rgba(36,41
 .wd--mac .wd-icons--sm .wd-icon.is-on .wd-icon__l[data-long]{padding:0}
 .wd-icons--sm .wd-icon__l{font-size:.68rem}
 .wd-icon.is-locked .wd-tile{filter:grayscale(.55) brightness(.92)}
+/* A name of three words or more ("Sun'iy intellekt chat") keeps to two lines
+   at the smallest size, where a third fell on the icon below. */
+.wd-icons--sm .wd-icon__l[data-wide]{font-size:.6rem;letter-spacing:-.02em}
+/* Pale wallpapers: white names read at 1.2-1.4:1 there. Windows' stand on the
+   sky alone, so they turn navy like its clock; the Mac's run from the pale sky
+   down to dark hills, so each keeps a dark backing. */
+:is(.wd--bloom,.wd--glow) .wd-icons .wd-icon:not(.wd-icon--dark){color:#0F1F3D}
+:is(.wd--bloom,.wd--glow) .wd-icons .wd-icon__l{text-shadow:0 0 6px rgba(255,255,255,.7)}
+:is(.wd--dunes,.wd--waves,.wd--dusk) .wd-icons .wd-icon:not(.is-on) .wd-icon__l{text-shadow:none}
+:is(.wd--dunes,.wd--waves,.wd--dusk) .wd-icons .wd-icon:not(.is-on) .wd-icon__l>span{--lb:rgba(30,18,32,.66);padding-block:1px;border-radius:3px;background:var(--lb);box-shadow:-3px 0 0 var(--lb),3px 0 0 var(--lb);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .wd-icon--dark{color:var(--wd-ink)}
 .wd-icon--dark .wd-icon__l{text-shadow:none}
 .wd-icon--dark:hover{background:var(--wd-hover)}
@@ -20968,6 +21035,7 @@ html[data-theme="dark"] .wd-win:not(.is-active) .wd-win__lights button{backgroun
 .wd--mac .wd-icon.is-on .wd-icon__l{background:var(--wd-acc);border-radius:4px;padding:0 4px;text-shadow:none}
 .wd--mac .wd-widget{right:auto;left:28px;justify-items:start;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.22);backdrop-filter:blur(20px);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
 .wd--mac .wd-widget b{font-size:2.6rem;font-weight:300}
+.wd--mac:is(.wd--dunes,.wd--waves,.wd--dusk) .wd-widget{background:rgba(255,255,255,.4);color:#0F1F3D;text-shadow:none}
 .wd--mac .wd-menu{min-width:220px;padding:5px;border-radius:9px;font-size:.8rem}
 .wd--mac .wd-menu button{grid-template-columns:16px minmax(0,1fr) auto;min-height:24px;gap:6px;padding:0 8px;border-radius:5px}
 .wd--mac .wd-menu button:hover:not(:disabled),.wd--mac .wd-menu button:focus-visible{background:var(--wd-acc);color:#fff}
@@ -21432,6 +21500,14 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .calweek__ev span{overflow-wrap:anywhere}
 .calweek__none{margin:0;color:var(--gray2);font-size:.8rem;text-align:center}
 @media (max-width:900px){.calweek__cols{grid-template-columns:1fr}.calweek__day{min-height:0}}
+/* beside the cabinet's sidebar the page column decides, not the window */
+@container lxbody (max-width:959px){.calweek__cols{grid-template-columns:1fr}.calweek__day{min-height:0}}
+@container lxbody (max-width:679px){
+  .calgrid__cells{gap:3px;padding:6px}
+  .calgrid__d{align-items:center;gap:3px}
+  .calgrid__evs{display:none}
+  .calgrid__dots{display:flex}
+}
 
 /* ── Tasks board (owner's PDF 2026-11-27, K3) ────────────────────────────
    A summary strip instead of a second title, columns that fill the width,
@@ -21464,6 +21540,11 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .pipe--tasks .pipe__actions{margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
 .pipe--tasks .pipe__mv,.pipe--tasks .task__tools .aitem__act{width:32px;height:32px}
 @media (max-width:1100px){.pipe--tasks{grid-template-columns:repeat(4,minmax(240px,1fr))}}
+/* four stages need ~1020px of page: two by two before that, instead of a board
+   that hides its last stage; a phone swipes them */
+/* .pbody: stronger than the shell's four 264px columns at 900px and less, which
+   ran off the page once the sideways scroll was off */
+@container lxbody (min-width:537px) and (max-width:1019px){.portal.lx .pbody .pipe--tasks{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:visible}}
 
 /* ── AI workspace (owner's PDF 2026-11-27, K4) ───────────────────────── */
 .aiw{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}

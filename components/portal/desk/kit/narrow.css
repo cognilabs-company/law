@@ -1,0 +1,85 @@
+/* The desktop apps in a window made small, by the width of the window itself
+   (a window can be 380px wide on any screen). Imported after kit.css.
+   up to 860px  the sidebar steps behind a button and slides over the app
+   up to 640px  a list and what it opens sit one above the other, and so does
+                the inspector; toolbars take a second line, nothing is cut
+   The document editor has its own rules (editor.css). */
+.wd-win.is-native>.wd-win__body{container:dxwin / inline-size}
+.dx-navb,.dx-navscrim{display:none}
+
+/* an order's work and its facts: side by side only when the detail has room for both */
+@container dxwin (max-width:1060px){.dx .dx-main .dxm-cols{grid-template-columns:minmax(0,1fr)}}
+
+/* the plan's facts, then auto-pay under them */
+@container dxwin (max-width:1060px){
+  .dx .dx-main .dxs2-top{display:flex;flex-wrap:wrap;gap:12px 18px}
+  .dx .dx-main .dxs2-top>*{flex:1 1 130px;min-width:0}
+  .dx .dx-main .dxs2-top>.dxs2-auto{flex-basis:230px}
+}
+
+@container dxwin (max-width:860px){
+  .dx.dx--side:not(.dx-app--editor){grid-template-columns:minmax(0,1fr)}
+  .dx.dx--side.dx--insp:not(.dx-app--editor){grid-template-columns:minmax(0,1fr) auto}
+  .dx.dx--side:not(.dx-app--editor)>.dx-side{
+    position:absolute;inset:0 auto 0 0;z-index:4;width:min(var(--x-side-w,220px),86%);background:var(--x-bg2);
+    box-shadow:14px 0 34px rgba(0,0,0,.2);transform:translateX(-105%);visibility:hidden;transition:transform .2s ease,visibility 0s .2s;
+  }
+  .dx[data-nav].dx--side:not(.dx-app--editor)>.dx-side{transform:none;visibility:visible;transition:transform .2s ease}
+  .dx[data-nav]:not(.dx-app--editor)>.dx-navscrim{display:block;position:absolute;inset:0;z-index:4;background:rgba(0,0,0,.22)}
+  .dx:not(.dx-app--editor)>.dx-navb{
+    display:grid;place-items:center;position:absolute;z-index:5;top:12px;left:82px;width:28px;height:28px;padding:0;
+    border:0;border-radius:6px;background:none;color:var(--x-ink2);cursor:default;
+  }
+  .dx>.dx-navb:hover{background:var(--x-fill)}
+  .dx>.dx-navb svg{width:17px;height:17px}
+  .dx.dx--win:not(.dx-app--editor)>.dx-navb{top:22px;left:12px;width:32px;height:32px;border-radius:4px}
+  .dx.dx--win[data-nav]>.dx-side{padding-top:58px}
+  .dx.dx--mac.dx--side:not(.dx-app--editor) .dx-main>.dx-tb{padding-left:120px}
+  .dx.dx--win.dx--side:not(.dx-app--editor) .dx-main>.dx-tb{padding-left:54px}
+  /* the two apps with their own header (Messages, Support) */
+  .dx.dx--mac.dx--side :is(.dxm-head,.dxs-chat__head){padding-left:120px}
+  .dx.dx--win.dx--side :is(.dxm-head,.dxs-chat__head){padding-left:54px}
+  .dx.dx--win:is(.dx-app--messages,.dx-app--support)>.dx-navb{top:14px}
+  .dx.dx--win.dx--side:not(.dx-app--editor) .dx-main{border-top-left-radius:0;border-left:0}
+  /* Messages: the sidebar is the list of chats itself; with none open it is the app */
+  .dx.dx-app--messages:not(:has(.dxm-room.is-on))>.dx-side{position:relative;width:100%;transform:none;visibility:visible;box-shadow:none}
+  .dx.dx-app--messages:not(:has(.dxm-room.is-on))>:is(.dx-main,.dx-navb,.dx-navscrim){display:none}
+}
+@media (prefers-reduced-motion:reduce){.dx .dx-side{transition:none!important}}
+
+@container dxwin (max-width:640px){
+  .dx.dx--mac .dx-main>.dx-tb{flex-wrap:wrap;height:auto;min-height:52px;padding-block:8px;gap:8px}
+  .dx.dx--mac .dx-main>.dx-tb .dx-tb__title{flex:1 1 130px}
+  .dx.dx--mac .dx-main>.dx-tb .dx-tb__tools{flex:0 1 auto;flex-wrap:wrap;min-width:0}
+  .dx.dx--win .dx-main>.dx-tb{padding-right:16px}
+  .dx.dx--win .dx-tb__title h1{font-size:22px;line-height:28px}
+  .dx.dx--win .dx-tb__head{flex-wrap:wrap}
+  .dx.dx--win .dx-tb__title{flex:1 1 130px}
+  .dx.dx--win .dx-tb__end{flex:0 1 auto;min-width:0}
+  /* the command bar keeps its icons and drops the words, as Windows does */
+  .dx.dx--win .dx-tb__cmd{margin-top:4px}
+  .dx.dx--win .dx-tb__cmd .dx-tool:has(svg)>span{display:none}
+  .dx .dx-tb .dx-search{flex:1 1 120px;width:auto}
+  .dx.dx--mac .dx-tb__title :is(h1,small){white-space:normal}
+  /* a week in a narrow window: the hour of an event whole */
+  .dx .dxc-ev{padding-inline:4px 1px}
+  .dx .dxc-ev small{font-size:10px;letter-spacing:-.02em}
+  /* list over detail: the list alone until something is chosen */
+  .dx .dx-main :is(.dxs-body,.dxk-body,.dxd-body,.dxo-body,.dxv-body,.dxn-body,.dxu-body,.dxm-body,.dxp){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,42%) minmax(0,1fr)}
+  .dx .dx-main :is(.dxs-body,.dxk-body,.dxd-body,.dxo-body,.dxv-body,.dxn-body,.dxu-body,.dxm-body,.dxp)>:first-child{border-right:0;border-bottom:1px solid var(--x-sep)}
+  .dx.dx--win .dx-main .dxk-body{padding:0}
+  .dx .dx-main :is(.dxs-body,.dxk-body,.dxd-body,.dxo-body,.dxv-body,.dxn-body,.dxu-body,.dxm-body,.dxp):not(:has(>:first-child :is(.is-on,[aria-selected=true]))){grid-template-rows:minmax(0,1fr)}
+  .dx .dx-main :is(.dxs-body,.dxk-body,.dxd-body,.dxo-body,.dxv-body,.dxn-body,.dxu-body,.dxm-body,.dxp):not(:has(>:first-child :is(.is-on,[aria-selected=true])))>:nth-child(2){display:none}
+  .dx .dx-main .dxa{grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;overflow:auto}
+  .dx .dx-main .dxa-case{border-right:0;border-bottom:1px solid var(--x-sep)}
+  /* the inspector under the content */
+  .dx.dx--insp:not(.dx-app--editor),.dx.dx--side.dx--insp:not(.dx-app--editor){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,46%)}
+  .dx.dx--insp:not(.dx-app--editor)>aside:not(.dx-side){width:auto;margin:0;padding-top:16px;border:0;border-top:1px solid var(--x-sep);border-radius:0}
+  .dx :is(.dxk-form2,.dxc-form2,.dxc-form3,.dxg-form2,.dxs2-form2,.dxq-form--4){grid-template-columns:minmax(0,1fr)}
+  .dx .dx-main .dxf2-hero{display:flex;flex-wrap:wrap;gap:12px 14px}
+  .dx .dx-main .dxf2-steps{grid-template-columns:minmax(0,1fr)}
+  .dx .dx-main .dxf2-code{flex:1 1 200px;flex-wrap:wrap;gap:4px 12px}
+  .dx .dx-main .dxf2-link{flex:1 1 100%}
+  .dx .dx-main .dxf2-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dx .dx-main .dxf2-stats>:last-child{grid-column:1 / -1}
+}

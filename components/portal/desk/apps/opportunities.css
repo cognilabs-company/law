@@ -6,7 +6,7 @@
 .dxo-scroll{flex:1;min-height:0;overflow:auto;padding:4px 8px 10px}
 .dxo-row{display:flex;flex-direction:column;gap:5px;padding:11px 12px;cursor:default;outline:none}
 .dxo-row__top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.dxo-row__top b{min-width:0;overflow:hidden;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.dxo-row__top b{min-width:0;font-weight:600;line-height:1.3;overflow-wrap:break-word}
 .dxo-row small{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:.86em;color:var(--x-ink2)}
 .dxo-row small span{display:inline-flex;align-items:center;gap:4px}
 .dxo-row small svg,.dx-tag svg{width:12px;height:12px}

@@ -42,12 +42,13 @@
 .lxp-bar em{display:block;height:100%;border-radius:inherit;background:var(--c,var(--lx-blue))}
 .lxp-bar--pending{--c:#E3A008}.lxp-bar--active{--c:var(--lx-blue)}.lxp-bar--completed{--c:#10B981}.lxp-bar--cancelled{--c:#94A3B8}
 
-@media (max-width:1280px){.lxp .lxs-grid{grid-template-columns:minmax(0,1fr) minmax(280px,360px)}}
-@media (max-width:1100px){
-  .lxp .lxs-grid{grid-template-columns:1fr}
+/* The right column drops under the list as soon as the list would have less
+   than ~600px beside it; the room is the page column's, not the window's. */
+@container lxbody (max-width:959px){
+  .lxp .lxs-grid{grid-template-columns:minmax(0,1fr)}
   .lxp .lxs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:560px){
+@container lxbody (max-width:536px){
   .lxp .lxs-kpis{grid-template-columns:1fr 1fr;gap:10px}
   .lxp-kpis .lxs-kpi{min-height:0;padding:14px}
   .lxp-kpis .lxs-kpi__v{font-size:1.5rem}
@@ -92,7 +93,7 @@
 .calp-q b{font-size:.86rem;font-weight:600}
 .calp-q:first-child{background:var(--lx-blue);color:#fff}
 .calp-q:first-child span{background:rgba(255,255,255,.18);color:#fff}
-@media (max-width:640px){.calp-main .calgrid__d{min-height:52px}.calp-seg{min-width:0;width:100%}}
+@container lxbody (max-width:679px){.calp-main .calgrid__d{min-height:52px}.calp-seg{min-width:0;width:100%}}
 
 /* ── Tasks (K3) ──────────────────────────────────────────────────────── */
 .tboard__dot{width:12px;height:12px;border-radius:50%;background:var(--c,#3b82f6);display:block}
@@ -115,7 +116,7 @@
 .lxp-aiw .aiw__run{border-color:var(--lx-line);color:var(--lx-ink)}
 .lxp-aiw .aiw__h3,.lxp-aiw .aiw__count{color:var(--lx-gray)}
 .lxp-aiw .aiw__notes{border-color:var(--lx-line)}
-@media (max-width:1100px){.lxp-aiw{grid-template-columns:1fr}}
+@container lxbody (max-width:959px){.lxp-aiw{grid-template-columns:1fr}}
 /* The assistant's sand (components/sand/SandLayer.tsx): a ring where the
    sparkle was, a vortex while it works. The header holds the canvas, which
    reaches a little into the card's padding; the title paints over it. Nothing
@@ -132,7 +133,7 @@
 /* the canvas reaches into the card's padding (.lxp-main: 24px, 16px on a
    phone, see the top of this file), never past the card's edge */
 .aiw__hero > .sandl{inset:-24px -24px -16px}
-@media (max-width:560px){.aiw__hero > .sandl{inset:-16px -16px -12px}}
+@container lxbody (max-width:536px){.aiw__hero > .sandl{inset:-16px -16px -12px}}
 .aiw__hero > .lxs-h__t{position:relative}
 .aiw__spot{flex:none;display:grid;place-items:center;width:104px;height:104px;margin:-14px -2px -14px -10px}
 .aiw__spot > .aiw__ico{display:none}
@@ -150,6 +151,22 @@
 .mlp .mext .mext-note{margin:0}
 .mlp .minical__d{aspect-ratio:auto;height:34px}
 .mlp .magenda__row{border-radius:12px;background:var(--lx-chip)}
+/* The history is a table while its eight columns fit; narrower, the status and
+   the buttons were behind a sideways scroll, so each meeting becomes a card. */
+.mlp .ptable__wrap{container:mlt / inline-size}
+@container mlt (max-width:1039px){
+  .mlp .ptable,.mlp .ptable tbody{display:block}
+  .mlp .ptable thead{display:none}
+  .mlp .ptable tbody{display:grid;gap:8px}
+  .mlp .ptable tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px;border-radius:14px;background:var(--lx-chip)}
+  .mlp .ptable td{padding:0;border:0;white-space:normal;font-size:.86rem;color:var(--lx-gray)}
+  .mlp .ptable tbody tr:hover td{background:none}
+  .mlp .ptable td:nth-child(1),.mlp .ptable td:nth-child(3){display:none}
+  .mlp .ptable td:nth-child(2){flex:1 1 calc(100% - 180px);min-width:0;color:var(--lx-ink);overflow-wrap:anywhere}
+  .mlp .ptable td:nth-child(7){order:1;margin-left:auto}
+  .mlp .ptable td:nth-child(8){order:2}
+}
+@container mlt (max-width:479px){.mlp .ptable td:nth-child(2){flex-basis:100%}.mlp .ptable tr{gap:8px 12px;padding:12px}}
 
 /* ── Promotion (K7) ──────────────────────────────────────────────────── */
 .promop.promo--compact{display:grid;gap:22px}
@@ -165,12 +182,19 @@
 .promop .promo__note{text-align:left;color:var(--lx-gray)}
 .promop .promo__active{margin:0}
 /* phones: one column that never grows past the screen */
-@media (max-width:1100px){.lxp .lxs-grid,.lxp-grid,.lxp-aiw{grid-template-columns:minmax(0,1fr)}}
-/* two columns side by side: neither splits in two again (1280px laptops) */
-@media (min-width:1101px) and (max-width:1280px){.lxp-grid > .lxs-col{grid-template-columns:minmax(0,1fr)}}
+@container lxbody (max-width:959px){
+  .lxp .lxs-grid,.lxp-grid,.lxp-aiw{grid-template-columns:minmax(0,1fr)}
+  .lxp-aiw .aiw__grid{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+  /* the day's meetings and the history are wide lists: one under the other */
+  .mlp .lxp-grid > .lxs-col:first-child{grid-template-columns:minmax(0,1fr)}
+}
+/* two columns side by side: neither splits in two again */
+@container lxbody (min-width:960px){.lxp-grid > .lxs-col{grid-template-columns:minmax(0,1fr)}}
 .lxp-main,.lxp-rail{min-width:0}
 .lxp-main > .lxs-h > *{min-width:0}
-@media (max-width:640px){
+/* the buttons take a second line before the title is squeezed to one word a line */
+.lxp-main > .lxs-h:not(.aiw__hero) .lxs-h__t{flex:1 1 200px}
+@container lxbody (max-width:600px){
   .lxp-main > .lxs-h{gap:10px}
   .lxp-main > .lxs-h .lxs-h__t{flex:1 1 100%;order:-1}
   .lxp-main > .lxs-h .lxs-h__ic{display:none}
@@ -187,7 +211,7 @@
 .lxp > *,.lxp-main > *,.lxp-rail > *,.lxs-col > *{min-width:0}
 .mk-orders--seller .mko-card > *{min-width:0}
 /* phones: the KPI tiles become a compact 2×2 so the content starts sooner */
-@media (max-width:560px){
+@container lxbody (max-width:536px){
   .lxp-kpis .lxs-kpi{min-height:0;gap:2px;padding:12px 14px}
   .lxp-kpis .lxs-kpi__top{display:none}
   .lxp-kpis .lxs-kpi__l{margin:0;font-size:.8rem}
@@ -202,14 +226,11 @@
 .calp-day .calev{display:flex;flex-wrap:wrap;align-items:center}
 .calp-day .calev__type{margin-right:auto;white-space:nowrap}
 .calp-day .calev__m{order:5;flex:1 1 100%}
-@media (max-width:640px){
+@container lxbody (max-width:679px){
   .calp-main .calev{flex-wrap:wrap;gap:6px}
   .calp-main .calev__type{margin-right:auto;white-space:nowrap}
   .calp-main .calev__m{order:5;flex:1 1 100%}
 }
-/* 1101–1280px: the calendar's right column is only 280–360px wide, so its
-   cards stay one under another instead of splitting into two 140px columns. */
-@media (min-width:1101px) and (max-width:1280px){.calp .lxs-grid > .lxs-col{grid-template-columns:minmax(0,1fr)}}
 /* Fingers need more than the 32px icon buttons on a calendar event: the look
    stays, the area that answers a tap grows. */
 @media (max-width: 900px){
