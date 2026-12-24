@@ -43,6 +43,8 @@ export default defineConfig({
       BACKEND_ORIGIN: "http://127.0.0.1:9",
       NEXT_PUBLIC_WS_ORIGIN: "ws://127.0.0.1:9",
       NEXT_PUBLIC_LIVEKIT_URL: "ws://127.0.0.1:9",
+      // Lets phone.spec.ts put its stand-in for LiveKit into the CI build.
+      NEXT_PUBLIC_E2E: "1",
       // The build skips the type check: CI runs it in its own job.
       LEXGO_FAST_BUILD: "1",
     },
