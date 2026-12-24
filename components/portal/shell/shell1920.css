@@ -426,4 +426,11 @@ html:has(.portal.lx) :is(.mpick__btn .mpick__val,.ssel__ctrl .ssel__input){box-s
     .portal.lx .lx-top__tools{grid-column:2;grid-row:2;justify-content:flex-end}
     .portal.lx .lx-top__tools .lx-search{flex:none;width:clamp(150px,24cqw,210px);max-width:none;margin:0}
   }
+  /* the narrowest windows with a sidebar: a title still keeps to one line */
+  @container lxbody (max-width:679px){
+    .portal.lx .ptop.lx-top{column-gap:10px}
+    .portal.lx .lx-top__tools{gap:6px}
+    .portal.lx .lx-top__tools .lx-search{width:118px}
+    .portal.lx .lx-top h1{font-size:1.14rem}
+  }
 }

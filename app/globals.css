@@ -711,6 +711,7 @@ html[data-nav-pending],html[data-nav-pending] a{cursor:progress}
   background:var(--grad);box-shadow:var(--sblue);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1)}
 .fab:hover{transform:scale(1.08)}
 /* a control is under it: a part of it in the page's side margin (lib/clearSpot) */
+.fab.is-aside:not(:hover,:focus-visible) .fab__b{opacity:0}
 .fab.is-aside:not(:hover,:focus-visible){transform:translateX(calc(100% + 24px - clamp(14px,2.6vw,30px)))}
 .fab svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fab::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(22,104,240,.45);animation:ring 2.8s ease-out infinite}
