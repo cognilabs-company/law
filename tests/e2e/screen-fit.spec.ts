@@ -36,8 +36,11 @@ test("the menu opened over the dark hero shows its close button, and a wider win
   await mockBackend(page, {});
   await page.setViewportSize({ width: 980, height: 620 });
   await page.goto("/uz");
-  await page.locator(".burg").click();
-  await expect(page.locator("#sheet")).toHaveClass(/\bon\b/);
+  // A click made before the page is interactive does nothing, so it is repeated.
+  await expect(async () => {
+    if (!(await page.locator("#sheet.on").count())) await page.locator(".burg").click();
+    await expect(page.locator("#sheet")).toHaveClass(/\bon\b/, { timeout: 1000 });
+  }).toPass();
   await expect(page.locator("header.bar")).toHaveClass(/\bon\b/);
   await page.setViewportSize({ width: 1200, height: 620 });
   await expect(page.locator("#sheet")).not.toHaveClass(/\bon\b/);
