@@ -318,6 +318,8 @@
   .lhome .lh-finder .fgo { min-height: calc(var(--lh-f) * 3.5); }
 }
 
+/* a tab that does not fit goes to the next line rather than out of sight */
+.lhome .lh-finder .ftabs { flex-wrap: wrap; row-gap: calc(var(--lh-f) * 0.6); }
 @container lh-finder (max-width: 34rem) {
   .lhome .lh-finder__title {
     font-size: clamp(calc(var(--lh-u) * 2.05), 10.6cqw, 13svh);

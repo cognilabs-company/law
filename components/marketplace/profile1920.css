@@ -132,10 +132,11 @@ html[data-theme="dark"] :is(.portal.lx,.lxp-pub) .lxp-hero__av{background:var(--
 :is(.portal.lx,.lxp-pub) .lxp-hero__facts dd{margin:0;font-family:var(--fd);font-size:1.16rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;color:var(--lx-ink);overflow-wrap:anywhere}
 :is(.portal.lx,.lxp-pub) .lxp-hero__facts dd.lxp-hero__sub{font-family:inherit;font-size:.74rem;font-weight:500;letter-spacing:0;color:var(--lx-gray2)}
 /* "Hali baholanmagan" is one long word: it never breaks inside a tile */
-@container lxph (max-width:979px){
+@container lxph (max-width:1149px){
   :is(.portal.lx,.lxp-pub) .lxp-hero__facts > div{padding-inline:10px}
   :is(.portal.lx,.lxp-pub) .lxp-hero__facts dd:not(.lxp-hero__sub){font-size:.92rem}
 }
+@container lxph (max-width:279px){:is(.portal.lx,.lxp-pub) .lxp-hero__facts dd:not(.lxp-hero__sub){font-size:.82rem}}
 
 /* ── the body: two columns of cards ── */
 .portal.lx .mk-prof .mk-prof__body{grid-template-columns:minmax(0,1fr) 360px;gap:24px}

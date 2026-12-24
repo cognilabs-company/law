@@ -14239,7 +14239,7 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 @media (min-width:901px){
   .uf--market{container:ufm / inline-size}
   @container ufm (max-width:1479px){.uf--market .uf-card .dsel__btn{padding:12px 8px 12px 11px;gap:6px;font-size:.82rem}.uf--market .uf-card .dsel__cv{width:18px;height:18px}}
-  @container ufm (max-width:1259px){.uf--market .uf-card{grid-template-columns:repeat(4,minmax(0,1fr))}.uf--market .uf-card .dsel__btn{font-size:.88rem}}
+  @container ufm (max-width:1329px){.uf--market .uf-card{grid-template-columns:repeat(4,minmax(0,1fr))}.uf--market .uf-card .dsel__btn{font-size:.88rem}}
 }
 @media (max-width:900px){
   .uf-bar{display:flex;align-items:center;gap:10px;min-width:0}
@@ -21662,6 +21662,8 @@ html[data-theme="dark"] .bar.on .burg i::before,html[data-theme="dark"] .bar.on 
 /* long words in narrow columns: Russian button texts take a second line */
 .plans .btn,body:not(:has(.portal)) main .btn--sm{white-space:normal;text-align:center}
 @media (max-width:980px){.plans{grid-template-columns:minmax(0,1fr)}}
+/* a long action wraps on a narrow phone instead of losing its first letters */
+@media (max-width:420px){.legal .btn,.mk-side__card .btn{max-width:100%;padding-inline:14px;white-space:normal;text-align:center}}
 /* the 16px check mark takes a finger too */
 @media (pointer:coarse){button.vbadge--sm::after{content:"";position:absolute;inset:-12px}}
 /* Three tabs share a phone's width and wrap their words, so the one a footer

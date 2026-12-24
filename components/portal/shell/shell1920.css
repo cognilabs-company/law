@@ -96,6 +96,14 @@ html:not([data-theme="dark"]) .lx-sb{--logo-blue:#1668F0;--logo-light:block;--lo
 @media (min-width:901px) and (max-width:1360px){
   .portal.lx:not(.psb-collapsed) .lx-sb__link{gap:9px;padding-inline:10px 8px;font-size:.88rem;letter-spacing:-.005em}
 }
+/* Russian names are longer ("Искусственный интеллект"): they fit the rail too */
+@media (min-width:901px){
+  html[lang="ru"] .portal.lx:not(.psb-collapsed) .lx-sb__link{gap:9px;padding-inline:9px 7px;font-size:.86rem;letter-spacing:-.01em}
+}
+@media (min-width:901px) and (max-width:1360px){
+  html[lang="ru"] .portal.lx:not(.psb-collapsed) .psb.lx-sb{padding-inline:9px}
+  html[lang="ru"] .portal.lx:not(.psb-collapsed) .lx-sb__link{font-size:.8rem;gap:8px;letter-spacing:-.015em}
+}
 .lx-sb__badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--lx-blue);color:#fff;font-size:.7rem;font-weight:700;display:grid;place-items:center;flex:none}
 .lx-sb__link.on .lx-sb__badge{background:#fff;color:#1668F0}
 .portal.lx .psb__link--locked{opacity:.45}
@@ -413,6 +421,7 @@ html:has(.portal.lx) :is(.mpick__btn .mpick__val,.ssel__ctrl .ssel__input){box-s
   .portal.lx .pbody__in{gap:16px}
   .lx-search{padding:0 14px;gap:8px}
   .lx-search input{font-size:.84rem;text-overflow:ellipsis}
+  @container lxbody (max-width:719px){.portal.lx .lx-top h1{font-size:1.2rem}}
   @container lxbody (max-width:899px){
     .portal.lx .lx-top__tools{grid-column:2;grid-row:2;justify-content:flex-end}
     .portal.lx .lx-top__tools .lx-search{flex:none;width:clamp(150px,24cqw,210px);max-width:none;margin:0}

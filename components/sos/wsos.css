@@ -296,6 +296,11 @@ html:has(.wsx-consent-float .wsx-consent, .wsx-consent-float .wsx-consent-pill) 
 @container wsxmain (max-width:860px){
   .wsx-choice{flex-direction:column;gap:10px}
 }
+/* a long Russian word stays whole in the narrowest of the three tiles */
+@container wsxmain (max-width:700px){
+  .wsx-choice{padding:14px 12px}
+  .wsx-choice__t{font-size:.9rem;hyphens:manual;overflow-wrap:break-word}
+}
 @container wsxmain (max-width:600px){
   .wsx-opts{grid-template-columns:minmax(0,1fr)}
   .wsx-opt{flex-direction:row;align-items:center}
