@@ -710,6 +710,8 @@ html[data-nav-pending],html[data-nav-pending] a{cursor:progress}
 .fab{position:fixed;right:24px;bottom:24px;z-index:88;width:60px;height:60px;border-radius:50%;border:0;
   background:var(--grad);box-shadow:var(--sblue);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1)}
 .fab:hover{transform:scale(1.08)}
+/* a control is under it: a part of it in the page's side margin (lib/clearSpot) */
+.fab.is-aside:not(:hover,:focus-visible){transform:translateX(calc(100% + 24px - clamp(14px,2.6vw,30px)))}
 .fab svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fab::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(22,104,240,.45);animation:ring 2.8s ease-out infinite}
 @keyframes ring{to{box-shadow:0 0 0 26px rgba(22,104,240,0)}}
@@ -1424,9 +1426,16 @@ body:has(.plogin) .fab{display:none}
    this file (nav 90, modals 120-270). */
 .robot-edge-zone{--robot-b:clamp(16px,4vh,32px);position:fixed;bottom:var(--robot-b);right:clamp(6px,1.2vw,14px);z-index:10;display:flex;pointer-events:none;transform-origin:100% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .robot-edge-zone.is-peek{transform:translate(28%,calc(55% + var(--robot-b))) scale(.9)}
-.robot-edge-zone.is-peek:hover,.robot-edge-zone.is-peek:focus-within,body[data-guide-self] .robot-edge-zone.is-peek{transform:none}
+/* a control is under both: a sliver in the page's side margin (lib/clearSpot) */
+.robot-edge-zone.is-aside{transform:translateX(calc(86% + clamp(6px,1.2vw,14px) - 14px)) scale(.9)}
+.robot-edge-zone.is-aside .robot-viewport::after{inset:12% 0 22% 0}
+.robot-edge-zone::before{content:"";position:absolute;z-index:1;left:5%;bottom:26%;width:24px;height:60px;border-radius:12px 0 0 12px;opacity:0;transition:opacity .2s;
+  background:radial-gradient(circle at 7px 50%,#7FE3FF 0 2.5px,transparent 3px),linear-gradient(145deg,#0B1F45,#16408E);box-shadow:inset 0 0 0 1px rgba(147,198,255,.45),0 6px 16px -6px rgba(11,31,69,.5)}
+.robot-edge-zone.is-aside:not(:hover,:focus-within)::before{opacity:1}
+body[data-guide-self] .robot-edge-zone::before{opacity:0}
+.robot-edge-zone:is(.is-peek,.is-aside):is(:hover,:focus-within),body[data-guide-self] .robot-edge-zone:is(.is-peek,.is-aside){transform:none}
 .robot-edge-zone::after{content:"";position:absolute;top:58%;right:-16px;bottom:-80px;left:30%;display:none;pointer-events:auto}
-.robot-edge-zone.is-peek:hover::after{display:block}
+.robot-edge-zone:is(.is-peek,.is-aside):hover::after{display:block}
 .robot-viewport{position:relative;overflow:hidden;pointer-events:none;cursor:pointer;outline:none}
 .robot-canvas-fallback{display:grid;place-items:center;width:100%;height:100%;opacity:.96}
 .robot-canvas-fallback img{width:auto;height:min(72%,104px);filter:drop-shadow(0 14px 18px rgba(3,16,43,.28))}

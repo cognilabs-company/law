@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { useClearSpot, type Box } from "@/lib/clearSpot";
 import { RobotEvents } from "./RobotEvents";
 import { BREAKPOINTS, DEBUG_ROBOT, RANDOM_GESTURE_INTERVAL_MS, VIEWPORT_SIZE } from "./robot-config";
 import { GESTURE_NAMES } from "./robot-gestures";
@@ -73,6 +74,25 @@ const shortScreen = () => typeof window !== "undefined" && window.innerHeight < 
 const SIZE_SCALE: Record<Tier, number> = { full: 0.88, compact: 0.88, mini: 1 };
 const NOT_PAGE = 'aside,nav,[role="dialog"],[aria-modal="true"],[data-ai-ignore],.amodal,.robot-edge-zone';
 
+// Where the figure stands, measured as .robot-edge-zone in globals.css places
+// it: whole in the corner, tucked into it (.is-peek), or a sliver in the
+// page's side margin (.is-aside). The box is the figure, not its empty canvas.
+function figure(tier: Tier, shift: "full" | "peek" | "aside"): Box {
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  const w = VIEWPORT_SIZE[tier].width * SIZE_SCALE[tier];
+  const h = VIEWPORT_SIZE[tier].height * SIZE_SCALE[tier];
+  const gap = Math.min(14, Math.max(6, vw * 0.012));
+  const low = Math.min(32, Math.max(16, vh * 0.04));
+  const k = shift === "full" ? 1 : 0.9;
+  const right = vw - gap + (shift === "peek" ? w * 0.28 : 0);
+  const bottom = shift === "full" ? vh - low : shift === "peek" ? vh + h * 0.55 : vh - low;
+  const left = shift === "aside" ? vw - ASIDE_PX : right - w * k * 0.86;
+  return { left, top: bottom - h * k * 0.94, right: vw, bottom: Math.min(vh, bottom) };
+}
+const ASIDE_PX = 14;
+const spotsFor = (tier: Tier, tucked: boolean) => () => [...(tucked ? [] : [figure(tier, "full")]), figure(tier, "peek"), figure(tier, "aside")];
+
 function pageScroller(el: Element): boolean {
   if (el === document.scrollingElement || el === document.documentElement || el === document.body) return true;
   if (el.closest(NOT_PAGE)) return false;
@@ -105,6 +125,9 @@ export default function LexGoRobot({ onRobotClick }: { onRobotClick?: () => void
       q.removeEventListener("change", sync);
     };
   }, []);
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const spots = useMemo(() => spotsFor(tier, peek), [tier, peek]);
+  const spot = useClearSpot(zoneRef, spots, visible) + (peek ? 1 : 0);
   const [canvasDue, setCanvasDue] = useState<"" | "3d" | "still">("");
   const [scrolling, setScrolling] = useState(false);
 
@@ -301,7 +324,7 @@ export default function LexGoRobot({ onRobotClick }: { onRobotClick?: () => void
   const scale = SIZE_SCALE[tier];
 
   return (
-    <div className={`robot-edge-zone${peek ? " is-peek" : ""}`}>
+    <div ref={zoneRef} className={`robot-edge-zone${spot >= 2 ? " is-aside" : spot === 1 ? " is-peek" : ""}`}>
       <div
         className="robot-viewport"
         style={{ width: Math.round(base.width * scale), height: Math.round(base.height * scale) }}
