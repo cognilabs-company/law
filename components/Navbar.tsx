@@ -60,12 +60,25 @@ export default function Navbar() {
     };
   }, [sheet]);
 
+  // A window made wider shows the links again and hides the burger (globals.css,
+  // 1100px): the menu closes with it, or nothing would be left to close it.
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width:1100px)");
+    const on = () => {
+      if (wide.matches) setSheetPath(null);
+    };
+    wide.addEventListener("change", on);
+    return () => wide.removeEventListener("change", on);
+  }, []);
+
   const dark = ALL_DARK.has(pathname);
-  const solid = !dark && (scrolled || !OVER_HERO.has(pathname));
+  // Over the open menu's white panel the light-on-dark look would hide the
+  // logo, the language and the button that closes it.
+  const solid = sheet || (!dark && (scrolled || !OVER_HERO.has(pathname)));
 
   return (
     <>
-      <header className={`bar${solid ? " on" : ""}${dark && scrolled ? " bar--ink" : ""}`}>
+      <header className={`bar${solid ? " on" : ""}${dark && scrolled && !sheet ? " bar--ink" : ""}`}>
         <div className="wrap">
           <div className="bar__in">
             <Link href="/" className="logo">
