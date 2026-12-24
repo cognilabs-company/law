@@ -44,7 +44,9 @@ function mediapipeVersion(): string {
 // app/api/backend/[...path]/route.ts proxies to BACKEND_ORIGIN server-side, so
 // there are no cross-origin CORS/private-network problems with the LAN backend.
 const nextConfig: NextConfig = {
-  env: { HERO_IMAGES: heroImages(), MEDIAPIPE_VERSION: mediapipeVersion() },
+  // NEXT_PUBLIC_E2E always has a value here, so a build without it drops the
+  // browser tests' stand-ins (lib/phone/media.ts) instead of carrying them.
+  env: { HERO_IMAGES: heroImages(), MEDIAPIPE_VERSION: mediapipeVersion(), NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E === "1" ? "1" : "" },
   // 75 stays the default for every existing image; the landing's large photos
   // ask for 90, because smooth blue gradients band at lower qualities.
   images: { qualities: [75, 90] },

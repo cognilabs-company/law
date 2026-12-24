@@ -235,14 +235,14 @@ test("professional: a notice opens its case while the page is already open; a ca
   await expect.poll(() => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).length).toBeGreaterThan(0);
   const say = (order_id: string) => mock.push({ event: "agent.interview_alert", order_id, approval_kind: "contact", revision: 1 });
   await say(AGENT_ORDER);
-  await page.locator(".ntf").getByRole("link", { name: "Ishni ochish" }).click();
+  await page.locator(".ntf__card:not(.is-out)").getByRole("link", { name: "Ishni ochish" }).click();
   await expect(page.getByRole("tab", { name: "Ish kartasi" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".tha-bar__scope")).toContainText("Mehnat nizosi");
   await expect.poll(() => new URL(page.url()).search).toBe("");
   // The same notice works again.
   await page.getByRole("tab", { name: "Vazifalar" }).click();
   await say(AGENT_ORDER);
-  await page.locator(".ntf").getByRole("link", { name: "Ishni ochish" }).click();
+  await page.locator(".ntf__card:not(.is-out)").getByRole("link", { name: "Ishni ochish" }).click();
   await expect(page.getByRole("tab", { name: "Ish kartasi" })).toHaveAttribute("aria-selected", "true");
   await page.goto("/uz/portal/advocate/agent?order=nope&tab=case");
   await expect(page.locator(".tha-bar")).toContainText("Bildirishnomadagi ish sizning ro'yxatingizda yo'q");

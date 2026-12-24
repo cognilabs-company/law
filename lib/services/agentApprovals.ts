@@ -28,6 +28,14 @@ export type Approval = {
   result: Record<string, unknown>;
 };
 
+// The text of a message to the client travels beside the payload
+// (`client_message`, contract 2026-12-21); shown with the other details. Only
+// the payload's hash goes back to the server, never this object.
+function withMessage(payload: Record<string, unknown>, text: string): Record<string, unknown> {
+  return text.trim() && !hasMessageText(payload) ? { ...payload, message: text } : payload;
+}
+const hasMessageText = (payload: Record<string, unknown>) => ["text", "content", "final_content", "body", "message"].some((k) => typeof payload[k] === "string" && !!String(payload[k]).trim());
+
 export function normApproval(v: unknown): Approval {
   const d = asDict(v);
   return {
@@ -44,7 +52,7 @@ export function normApproval(v: unknown): Approval {
     decidedAt: asStr(d.decided_at),
     executionState: asStr(d.execution_state),
     decisionNote: asStr(d.decision_note),
-    payload: asDict(d.payload),
+    payload: withMessage(asDict(d.payload), asStr(asDict(d.client_message).body_text)),
     result: asDict(d.result),
   };
 }
@@ -159,7 +167,7 @@ const SENSITIVE = /(?:^|[._-])(?:amount|price|sum|fee|pay|payment|refund|payout|
 // A message to the client whose text did not come with the approval: the
 // lawyer is told so instead of approving blind.
 export function lacksMessageText(a: Pick<Approval, "actionType" | "payload">): boolean {
-  return /client_message/.test(a.actionType) && !["text", "content", "final_content", "body", "message"].some((k) => typeof a.payload[k] === "string" && String(a.payload[k]).trim());
+  return /client_message/.test(a.actionType) && !hasMessageText(a.payload);
 }
 
 export function needsCarefulConfirm(a: Pick<Approval, "risk" | "actionType" | "payload">): boolean {

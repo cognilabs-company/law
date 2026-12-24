@@ -88,6 +88,19 @@ test("a guest's AI chat opens again after a reload", async ({ page }) => {
   expect(seen.slice(1).filter((s) => s.includes("messages")).every((s) => s.endsWith("gt.1"))).toBe(true);
 });
 
+test("a question typed before the page's code arrives is kept and can be sent", async ({ page }) => {
+  await guestBackend(page);
+  let arrive = () => {};
+  const slow = new Promise<void>((r) => (arrive = r));
+  await page.route(/_next\/static\/.*\.js/, async (r) => (await slow, r.continue()));
+  await page.goto("/ru/chat", { waitUntil: "commit" });
+  await page.locator(".lxai__box textarea").fill("Меня уволили без предупреждения");
+  await expect(page.locator(".lxai__send")).toBeDisabled();
+  arrive();
+  await expect(page.locator(".lxai__send")).toBeEnabled({ timeout: 30_000 });
+  await expect(page.locator(".lxai__box textarea")).toHaveValue("Меня уволили без предупреждения");
+});
+
 test("a new chat started while the AI answers stays empty", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));

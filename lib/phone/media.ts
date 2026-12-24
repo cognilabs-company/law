@@ -26,7 +26,9 @@ declare global {
 export const dtmfCode = (digit: string): number => (digit === "*" ? 10 : digit === "#" ? 11 : Number(digit));
 
 export const openMedia: OpenMedia = async (access, opts) => {
-  if (process.env.NODE_ENV !== "production" && window.__phoneTestMedia) return window.__phoneTestMedia(access, opts);
+  // NEXT_PUBLIC_E2E is set only by playwright.config.ts, for the browser
+  // tests' own production build; the live site's build never has it.
+  if ((process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_E2E === "1") && window.__phoneTestMedia) return window.__phoneTestMedia(access, opts);
   const { Room: LiveRoom, RoomEvent, Track, DisconnectReason } = await import("livekit-client");
   const room: Room = new LiveRoom();
   // Kept out of the page on purpose: an element removed from the document is

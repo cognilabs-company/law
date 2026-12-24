@@ -143,6 +143,13 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   const busy = useRef(false);
   const suggestions = t.raw("suggestions") as string[];
 
+  // On a slow phone a question can be typed before the page's code arrives:
+  // the box keeps it, but "send" stayed off until one more letter was typed.
+  useEffect(() => {
+    const typed = taRef.current?.value ?? "";
+    if (typed) void Promise.resolve().then(() => setInput((cur) => cur || typed));
+  }, []);
+
   function fetchChats() {
     if (!cid) return;
     listChats(cid)

@@ -22,7 +22,7 @@ export default defineConfig({
   workers: CI ? 3 : 1,
   // Stop before GitHub cancels the job at 60 minutes: a cancelled job prints
   // no failure details and uploads no report.
-  globalTimeout: CI ? 50 * 60_000 : 0,
+  globalTimeout: CI ? 55 * 60_000 : 0,
   reporter: [["list"], ["html", { open: "never", outputFolder: "test-results/e2e-report" }]],
   outputDir: "test-results/e2e",
   use: {
@@ -43,6 +43,8 @@ export default defineConfig({
       BACKEND_ORIGIN: "http://127.0.0.1:9",
       NEXT_PUBLIC_WS_ORIGIN: "ws://127.0.0.1:9",
       NEXT_PUBLIC_LIVEKIT_URL: "ws://127.0.0.1:9",
+      // Lets phone.spec.ts put its stand-in for LiveKit into the CI build.
+      NEXT_PUBLIC_E2E: "1",
       // The build skips the type check: CI runs it in its own job.
       LEXGO_FAST_BUILD: "1",
     },
