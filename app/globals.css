@@ -798,6 +798,8 @@ main > .sec:first-child{padding-top:calc(70px + clamp(40px,5vw,64px))}
 .dsel__btn{width:100%;border:0;background:transparent;text-align:left;font-weight:600;font-size:.94rem;
   padding:0;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);line-height:1.3}
 .dsel__val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a cabinet filter: the chosen value reads whole in its narrow column */
+.portal.lx .uf-card .uf-fld:not(.uf-fld--search) .dsel__val{white-space:normal;overflow:visible;text-overflow:clip}
 .dsel__cv{width:8px;height:8px;border-right:2px solid var(--b500);border-bottom:2px solid var(--b500);
   transform:rotate(45deg);transition:transform .22s;flex:none;margin-bottom:3px}
 .dsel[data-open="true"] .dsel__cv{transform:rotate(-135deg);margin-bottom:-2px}
@@ -3877,6 +3879,9 @@ html[data-theme="dark"] .giftn:hover{box-shadow:0 24px 48px -18px rgba(0,0,0,.75
 .tfa__on{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--dk-txt-ok, #0a7d55);background:var(--dk-tint-ok, #E1F6EE);padding:4px 10px;border-radius:999px}
 .cprofile{display:flex;flex-direction:column;gap:18px;min-width:0}
 .cprofile__tabs{--utabs-gap:16px}
+/* the tabs take a second row when the last ones would be cut beside the
+   sidebar (shell1920.css does the same on phones) */
+@container lxbody (max-width:760px){.portal.lx .cprofile__tabs .utabs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}}
 .cprofile__stack{display:flex;flex-direction:column;gap:14px;min-width:0}
 .cprofile__grid{align-items:start}
 .cprofile__stack>.shk:not(:last-child){padding-bottom:0}
@@ -13894,6 +13899,13 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .svsw__o{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:7px 8px;border:0;border-radius:9px;background:transparent;color:var(--gray);font:inherit;font-size:.76rem;font-weight:700;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
 .svsw__o svg{flex:none;width:13px;height:13px}
 .svsw__o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* small phones: the full name of a service, and its three states whole
+   (Russian "Неактивна"): the word goes before its small icon */
+@container lxbody (max-width:372px){
+  .msv__t{display:block;overflow:visible}
+  .svsw__o{padding-inline:3px}
+  .svsw__o svg{display:none}
+}
 .svsw__o:hover:not(:disabled){color:var(--ink)}
 .svsw__o:disabled{cursor:default}
 .svsw__o:focus-visible{outline:2px solid var(--b600);outline-offset:1px}

@@ -228,9 +228,12 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mx-pick__art{box-shadow
 :is(.portal.lx,.mx--standalone) .mxr__safe{white-space:nowrap}
 @container mxr (max-width:440px){
   :is(.portal.lx,.mx--standalone) .mxr__tags,:is(.portal.lx,.mx--standalone) .mxr__ai{display:none}
-  /* more buttons than the name leaves room for (calls): they take a second row */
+}
+@container mxr (max-width:480px){
+  /* more buttons than the name leaves room for (calls): they take a second
+     row before the name breaks inside a word */
   :is(.portal.lx,.mx--standalone) .mxr__head{flex-wrap:wrap;row-gap:8px}
-  :is(.portal.lx,.mx--standalone) .mxr__who{flex:1 1 80px}
+  :is(.portal.lx,.mx--standalone) .mxr__who{flex:1 1 130px}
   :is(.portal.lx,.mx--standalone) .mxr__acts{margin-left:auto}
 }
 :is(.portal.lx,.mx--standalone) .mxr__head{

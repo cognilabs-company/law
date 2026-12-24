@@ -154,7 +154,7 @@
 /* The history is a table while its eight columns fit; narrower, the status and
    the buttons were behind a sideways scroll, so each meeting becomes a card. */
 .mlp .ptable__wrap{container:mlt / inline-size}
-@container mlt (max-width:1019px){
+@container mlt (max-width:1039px){
   .mlp .ptable,.mlp .ptable tbody{display:block}
   .mlp .ptable thead{display:none}
   .mlp .ptable tbody{display:grid;gap:8px}
