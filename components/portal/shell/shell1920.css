@@ -92,6 +92,10 @@ html:not([data-theme="dark"]) .lx-sb{--logo-blue:#1668F0;--logo-light:block;--lo
    second line instead of being cut. */
 .portal.lx .lx-sb__link{min-width:0}
 .portal.lx .lx-sb__link .psb__label{flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;line-height:1.25}
+/* the narrower rail: "Xizmat buyurtmalarim" and its number still share a line */
+@media (min-width:901px) and (max-width:1360px){
+  .portal.lx:not(.psb-collapsed) .lx-sb__link{gap:9px;padding-inline:10px 8px;font-size:.88rem;letter-spacing:-.005em}
+}
 .lx-sb__badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--lx-blue);color:#fff;font-size:.7rem;font-weight:700;display:grid;place-items:center;flex:none}
 .lx-sb__link.on .lx-sb__badge{background:#fff;color:#1668F0}
 .portal.lx .psb__link--locked{opacity:.45}
@@ -394,3 +398,23 @@ html:has(.portal.lx) :is(.mpick__btn .mpick__val,.ssel__ctrl .ssel__input){box-s
 /* a case's line of facts stays beside its icon */
 .portal.lx .pcase--btn small{flex-wrap:nowrap;align-items:flex-start}
 .portal.lx .pcase--btn small svg{margin-top:.2em}
+
+/* A low window (a MacBook at a larger display scale or browser zoom): the
+   title and the tools keep one row, with a shorter search, so the page's own
+   first card stays in view. */
+@media (min-width:901px) and (max-height:640px){
+  .portal.lx .pbody{padding-top:16px}
+  .portal.lx .ptop.lx-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center;margin-bottom:14px}
+  .portal.lx .lx-top__head{display:contents}
+  .portal.lx .lx-top__meta,.portal.lx .lx-top__crumbs{grid-column:1 / -1;font-size:.78rem}
+  .portal.lx .lx-top h1{grid-column:1;min-width:0;font-size:1.4rem}
+  .portal.lx .lx-top .lx-chips{grid-column:1 / -1}
+  .portal.lx .lx-top__tools{grid-column:2;grid-row:2;width:auto;margin:0;padding-top:0;gap:8px}
+  .portal.lx .pbody__in{gap:16px}
+  .lx-search{padding:0 14px;gap:8px}
+  .lx-search input{font-size:.84rem;text-overflow:ellipsis}
+  @container lxbody (max-width:899px){
+    .portal.lx .lx-top__tools{grid-column:2;grid-row:2;justify-content:flex-end}
+    .portal.lx .lx-top__tools .lx-search{flex:none;width:clamp(150px,24cqw,210px);max-width:none;margin:0}
+  }
+}
