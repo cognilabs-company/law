@@ -138,7 +138,7 @@ const ev = (rid: string, seq: number, type: string, params: Record<string, unkno
 };
 
 // A deep request: progress first, then sources, a late reference, text, done.
-export function deepSteps(opts: { stopBeforeText?: boolean } = {}): SseStep[] {
+export function deepSteps(opts: { stopBeforeText?: boolean; beforeText?: number } = {}): SseStep[] {
   const rid = "{{rid}}";
   const steps: SseStep[] = [
     { wait: 120, chunk: frame("meta", { request_id: rid, route: "rag", provider: "legal_rag" }) },
@@ -157,7 +157,7 @@ export function deepSteps(opts: { stopBeforeText?: boolean } = {}): SseStep[] {
   const half = Math.floor(ANSWER.length / 2);
   return [
     ...steps,
-    { wait: 120, chunk: frame("delta", { text: ANSWER.slice(0, half) }) },
+    { wait: opts.beforeText ?? 120, chunk: frame("delta", { text: ANSWER.slice(0, half) }) },
     { wait: 120, chunk: frame("references", { references: [LATE_REFERENCE] }) },
     { wait: 120, chunk: frame("delta", { text: ANSWER.slice(half) }) },
     { wait: 100, chunk: frame("research", ev(rid, 8, "verification.completed", { checked: 5, unsupported: 1 })) },

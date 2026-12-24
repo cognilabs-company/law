@@ -13,10 +13,25 @@ const CONTROLS = 'a[href],button,input,select,textarea,summary,label,[role="butt
 
 const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/** The first place nothing sits under; the last one when all are taken. */
+// A figure over the empty end of a wide row hides nothing worth a click; one
+// over a control's middle, or a good part of a small button, does.
+const hides = (s: Box, c: Box) => {
+  if (!overlap(s, c)) return false;
+  const x = (c.left + c.right) / 2, y = (c.top + c.bottom) / 2;
+  if (x > s.left && x < s.right && y > s.top && y < s.bottom) return true;
+  const w = Math.min(s.right, c.right) - Math.max(s.left, c.left), h = Math.min(s.bottom, c.bottom) - Math.max(s.top, c.top);
+  return (w * h) / ((c.right - c.left) * (c.bottom - c.top)) > 0.15;
+};
+
+/**
+ * The first place nothing sits under; else the smallest place on the page
+ * where it only touches a wide row; else the last one, out in the margin.
+ */
 export function pickSpot(spots: Box[], controls: Box[]): number {
   const free = spots.findIndex((s) => !controls.some((c) => overlap(s, c)));
-  return free < 0 ? spots.length - 1 : free;
+  if (free >= 0 && free < spots.length - 1) return free;
+  const small = spots.length - 2;
+  return small >= 0 && !controls.some((c) => hides(spots[small], c)) ? small : spots.length - 1;
 }
 
 function controlsNear(area: Box, self: Element): Box[] {

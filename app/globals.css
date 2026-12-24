@@ -1438,13 +1438,15 @@ body:has(.plogin) .fab{display:none}
   background:radial-gradient(circle at 7px 50%,#7FE3FF 0 2.5px,transparent 3px),linear-gradient(145deg,#0B1F45,#16408E);box-shadow:inset 0 0 0 1px rgba(147,198,255,.45),0 6px 16px -6px rgba(11,31,69,.5)}
 .robot-edge-zone.is-aside:not(:hover,:focus-within)::before{opacity:1}
 body[data-guide-self] .robot-edge-zone::before{opacity:0}
-.robot-edge-zone:is(.is-peek,.is-aside):is(:hover,:focus-within),body[data-guide-self] .robot-edge-zone:is(.is-peek,.is-aside){transform:none}
-.robot-edge-zone::after{content:"";position:absolute;top:58%;right:-16px;bottom:-80px;left:30%;display:none;pointer-events:auto}
-.robot-edge-zone:is(.is-peek,.is-aside):hover::after{display:block}
+body[data-guide-self] .robot-edge-zone:is(.is-peek,.is-aside){transform:none}
+/* slides out to the very edge, not to its usual gap: the pointer that called it stays on it, so the click lands */
+.robot-edge-zone.is-aside:is(:hover,:focus-within){transform:translateX(clamp(6px,1.2vw,14px))}
+.robot-edge-zone.is-peek:is(:hover,:focus-within){transform:translate(clamp(6px,1.2vw,14px),var(--robot-b))}
 .robot-viewport{position:relative;overflow:hidden;pointer-events:none;cursor:pointer;outline:none}
 .robot-canvas-fallback{display:grid;place-items:center;width:100%;height:100%;opacity:.96}
 .robot-canvas-fallback img{width:auto;height:min(72%,104px);filter:drop-shadow(0 14px 18px rgba(3,16,43,.28))}
 .robot-viewport::after{content:"";position:absolute;inset:14% 26% 31% 30%;border-radius:28px;pointer-events:auto}
+.robot-edge-zone:is(.is-peek,.is-aside):is(:hover,:focus-within) .robot-viewport::after{inset:0}
 .robot-viewport:focus-visible::after{box-shadow:0 0 0 3px var(--b400)}
 @media (max-width:900px){.robot-edge-zone{display:none}}
 @media (prefers-reduced-motion:reduce){.robot-edge-zone{transition:none}}

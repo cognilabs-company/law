@@ -64,7 +64,7 @@
   .ckc__ic .ckc-mark{width:22px;height:22px}
   .ckc__t{margin:0 0 2px;font-size:.92rem}
   .ckc__p{font-size:.78rem;line-height:1.4}
-  .ckc__acts{display:flex;gap:6px;margin:0}
+  .ckc__acts{gap:6px;margin:0}
   .ckc__btn{min-height:40px;padding:8px 14px;font-size:.82rem;white-space:nowrap}
 }
 @media (max-height:1000px) and (min-width:761px) and (max-width:1020px){

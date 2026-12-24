@@ -44,7 +44,7 @@ async function ask(page: Page, q = QUESTION) {
 
 test("lawyer: deep research shows progress before text, then cited sources by their own numbers", async ({ page }) => {
   test.setTimeout(90_000);
-  const mock = await setup(page, LAWYER, { steps: deepSteps() });
+  const mock = await setup(page, LAWYER, { steps: deepSteps({ beforeText: 6000 }) } /* time to open the progress list on a slow machine */);
   await openPanel(page, LAWYER);
   await page.locator('[data-ai-id="copilot.depth"]').click();
   await page.locator('[data-ai-id="copilot.depth.deep"]').click();
