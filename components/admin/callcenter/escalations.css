@@ -62,6 +62,11 @@ html[data-theme="dark"] .esc { --esc-acc: var(--dk-acc, #6ea8ff); --esc-soft: rg
 }
 .esc .ppanel__h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .esc__ev { display: grid; gap: 6px; }
+/* a rework deadline: the day and the time side by side, stacked when narrow */
+/* Rework deadline: the studio date + time pair (.sx-date); a missing time
+   is marked as well as a missing date, and on a phone they stack. */
+.sx-date[data-invalid].esc__dt .mpick.tpick .mpick__btn { border-color: var(--sx-danger); }
+@media (max-width: 480px) { .sx-date[data-time].esc__dt { grid-template-columns: minmax(0, 1fr); } }
 .esc__files { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: .84rem; color: var(--ink); }
 .esc__files li { display: flex; align-items: center; gap: 10px; }
 .esc__files label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -69,3 +74,5 @@ html[data-theme="dark"] .esc { --esc-acc: var(--dk-acc, #6ea8ff); --esc-soft: rg
 .esc__vis { min-width: 220px; }
 .esc__files .cbx { --cbx-bg: var(--dk-surface, #fff); }
 .esc__pager { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: .8rem; color: var(--gray); }
+/* Only the missing half of the deadline is marked. */
+.sx-date[data-invalid][data-only="time"].esc__dt .mpick:not(.tpick) .mpick__btn, .sx-date[data-invalid][data-only="date"].esc__dt .mpick.tpick .mpick__btn { border-color: var(--sx-control-line); box-shadow: none; }

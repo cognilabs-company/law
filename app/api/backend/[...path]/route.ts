@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { myIdProxyProof } from "@/lib/myidProxyProof";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,10 @@ async function proxy(
   const search = req.nextUrl.search || "";
   const target = `${BACKEND}/${(path || []).join("/")}${search}`;
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // A Server-Sent Events request (the legal AI's /api/ai/assistant/stream)
+  // asks for the stream; everything else stays JSON.
+  const wantsStream = /\btext\/event-stream\b/i.test(req.headers.get("accept") || "");
+  const headers: Record<string, string> = { Accept: wantsStream ? "text/event-stream" : "application/json" };
   const ct = req.headers.get("content-type");
   if (ct) headers["content-type"] = ct;
   const auth = req.headers.get("authorization");
@@ -28,6 +32,12 @@ async function proxy(
   if (ua) headers["user-agent"] = ua;
   const idem = req.headers.get("idempotency-key");
   if (idem && /^[\w:.-]{1,200}$/.test(idem)) headers["idempotency-key"] = idem;
+  // Guest AI chats (2026-11-23): the token from POST /clients/{id}/chats
+  // must come back on every later call of that guest, or the backend answers
+  // 404 "Chat topilmadi".
+  const guest = req.headers.get("x-guest-token");
+  // Any visible ASCII: the token is the backend's own, whatever its alphabet.
+  if (guest && /^[\x21-\x7e]{1,1024}$/.test(guest)) headers["x-guest-token"] = guest;
   // 2026-11-21 contract §7.5: the web client names itself when it joins a call.
   const platform = req.headers.get("x-client-platform");
   if (platform && /^(web|ios|android)$/.test(platform)) headers["x-client-platform"] = platform;
@@ -60,6 +70,13 @@ async function proxy(
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   const body = hasBody ? await req.arrayBuffer() : undefined;
+  // MyID web session creation: the proxy signs the trusted client IP itself
+  // (lib/myidProxyProof.ts). Browser copies of these headers are never
+  // relayed — only the allow-listed headers above are forwarded.
+  if (req.method === "POST" && path.join("/") === "identity/sessions") {
+    const proof = myIdProxyProof({ key: process.env.MYID_WEB_PROXY_HMAC_KEY || "", clientIp: headers["x-real-ip"] || "", authorization: auth || "", body: new Uint8Array(body || new ArrayBuffer(0)) });
+    if (proof) Object.assign(headers, proof);
+  }
 
   let res: Response;
   try {
@@ -68,6 +85,9 @@ async function proxy(
       headers,
       body,
       redirect: "manual",
+      // A stream the browser stops (the person pressed stop, or left) is
+      // stopped upstream too, so the research does not run on for no one.
+      ...(wantsStream ? { signal: req.signal } : {}),
     });
   } catch {
     return new Response(JSON.stringify({ error: "backend_unreachable" }), {
@@ -76,8 +96,27 @@ async function proxy(
     });
   }
 
+  // An event stream is passed through as it arrives — never buffered — with
+  // the headers that keep any proxy in front of this one from buffering it.
+  const upstreamType = res.headers.get("content-type") || "";
+  if (res.ok && res.body && /\btext\/event-stream\b/i.test(upstreamType)) {
+    return new Response(res.body, {
+      status: res.status,
+      headers: {
+        "content-type": upstreamType,
+        "cache-control": "no-cache, no-transform",
+        "x-accel-buffering": "no",
+      },
+    });
+  }
+
   const buf = NULL_BODY.has(res.status) ? null : await res.arrayBuffer();
   const out = new Headers();
+  if (path[0] === "identity") {
+    out.set("cache-control", "no-store, private");
+    out.set("pragma", "no-cache");
+    out.set("referrer-policy", "no-referrer");
+  }
   const passType = res.headers.get("content-type");
   if (passType) out.set("content-type", passType);
   const disp = res.headers.get("content-disposition");
@@ -85,6 +124,8 @@ async function proxy(
   // 429 cooldown / OTP lock hint for the UI countdown.
   const retry = res.headers.get("retry-after");
   if (retry) out.set("retry-after", retry);
+  const guestOut = res.headers.get("x-guest-token");
+  if (guestOut) out.set("x-guest-token", guestOut);
   return new Response(buf, { status: res.status, headers: out });
 }
 

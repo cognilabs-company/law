@@ -24,8 +24,8 @@
 .lxs-kpi--pri{background:var(--lx-blue);border-color:var(--lx-blue);color:#fff}
 .lxs-kpi--pri .lxs-kpi__ic{background:rgba(255,255,255,.18);color:#fff}
 .lxs-kpi--pri .lxs-kpi__go{background:#fff;color:#1668F0}
-.lxs-kpi--pri .lxs-kpi__l,.lxs-kpi--pri .lxs-kpi__note{color:#E3EDFF}
-.lxs-kpi__chip{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:#FFF3D6;color:#7A4A00;font-size:.8rem;font-weight:600}
+.lxs-kpi--pri .lxs-kpi__l,.lxs-kpi--pri .lxs-kpi__note,.lxs-kpi--pri .lxs-kpi__v small{color:#fff}
+.lxs-kpi__chip{align-self:flex-start;display:inline-flex;align-items:center;gap:0 6px;flex-wrap:wrap;max-width:100%;min-height:28px;padding:4px 12px;border-radius:14px;line-height:1.3;background:#FFF3D6;color:#7A4A00;font-size:.8rem;font-weight:600}
 .lxs-kpi__chip svg{width:14px;height:14px}
 
 /* main grids */
@@ -81,7 +81,7 @@
 
 /* calendar */
 .lxs-cal{padding:22px!important}
-.lxs-cal__h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.lxs-cal__h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-bottom:14px}
 .lxs-cal__nav{display:flex;align-items:center;gap:10px}
 .lxs-cal__nav b{font-size:.92rem;font-weight:600;min-width:96px;text-align:center}
 .lxs-cal__nav button{width:30px;height:30px;border-radius:50%;border:0;background:var(--lx-chip);color:var(--lx-ink);display:grid;place-items:center;cursor:pointer}
@@ -107,13 +107,14 @@
 .lxs-due__time small{font-size:.66rem}
 .lxs-due__time.is-hot{background:#FFF3D6;color:#7A4A00}
 .lxs-due__b{display:grid;gap:3px;min-width:0}
-.lxs-due__b b{font-size:.86rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lxs-due__b b{font-size:.86rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .lxs-due__b small{display:flex;align-items:center;gap:5px;font-size:.76rem;color:var(--lx-blue-ink)}
 .lxs-due__b small svg{width:13px;height:13px}
 
 /* money */
 .lxs-money{padding:24px!important;display:grid;gap:18px;align-content:start}
 .lxs-row-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lxs-row-h > .btn{flex:none}
 .lxs-money__tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .lxs-money__tiles > div{background:var(--lx-chip);border-radius:14px;padding:14px 16px;display:grid;gap:8px;min-width:0}
 .lxs-money__tiles span{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--lx-gray)}
@@ -171,7 +172,7 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
 .lxs-notes__list li:first-child.is-new .lxs-notes__ic{background:var(--lx-blue);border-color:var(--lx-blue);color:#fff}
 .lxs-notes__ic svg{width:17px;height:17px}
 .lxs-notes__b{display:grid;gap:2px;flex:1;min-width:0}
-.lxs-notes__b b{font-size:.86rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lxs-notes__b b{font-size:.86rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .lxs-notes__b small{font-size:.76rem;color:var(--lx-gray)}
 .lxs-new{height:22px;padding:0 9px;border-radius:999px;background:var(--lx-blue);color:#fff;font-size:.68rem;font-weight:600;display:inline-flex;align-items:center;gap:4px;flex:none}
 .lxs-new::before{content:"";width:5px;height:5px;border-radius:50%;background:#fff}
@@ -188,6 +189,11 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
 .lxs-dashed svg{width:17px;height:17px}
 .lxs-dashed svg:last-child{margin-left:auto}
 .lxs-quick__grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1}
+/* beside the sidebar the card is 190px inside: a pair whose words don't fit (Russian) takes two rows */
+@container lxbody (min-width:960px) and (max-width:1199px){
+  .lxs-quick__grid{display:flex;flex-wrap:wrap}
+  .lxs-quick__it{flex:1 1 40%;min-width:min-content}
+}
 .lxs-quick__it{min-height:124px;border-radius:14px;background:var(--lx-chip);padding:14px;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none;color:var(--lx-ink)}
 .lxs-quick__it b{font-size:.88rem;font-weight:600}
 .lxs-quick__ic{width:36px;height:36px;border-radius:10px;background:var(--lx-card);display:grid;place-items:center}
@@ -203,22 +209,29 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
 .lxs-promo__b b{font-size:1rem;font-weight:600}
 .lxs-promo__b p{margin:2px 0 0;font-size:.86rem;color:var(--lx-gray)}
 
-@media (max-width:1440px){
+/* These steps follow the room the page column really has (.pbody is the
+   lxbody container), not the window: the sidebar takes 296px open and 108px
+   folded, so a window-wide rule kept two squeezed columns beside it. */
+@container lxbody (max-width:1080px){
   .lxs-kpis{gap:16px}
   .lxs-kpi__v{font-size:1.7rem}
   .lxs-grid{grid-template-columns:minmax(0,1fr) minmax(300px,400px)}
 }
-@media (max-width:1280px){
+@container lxbody (max-width:959px){
   .lxs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lxs-grid{grid-template-columns:minmax(0,1fr)}
   .lxs-col{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  /* a card left alone in its row takes the whole row */
+  .lxs-col > :last-child:nth-child(odd){grid-column:1/-1}
   .lxs-trio{grid-template-columns:1fr 1fr}
   .lxs-quick{grid-column:1 / -1}
   .lxs-quick__grid{grid-template-columns:repeat(4,1fr)}
 }
-@media (max-width:900px){
+@container lxbody (max-width:679px){
   .lxs-col{grid-template-columns:minmax(0,1fr)}
   .lxs-trio{grid-template-columns:minmax(0,1fr)}
+}
+@container lxbody (max-width:599px){
   .lxs-money__tiles{grid-template-columns:1fr}
   .lxs-table__h,.lxs-table__r{grid-template-columns:70px minmax(0,1fr) auto;padding:0 12px}
   .lxs-table__h span:last-child,.lxs-table__r span:last-child{display:none}
@@ -230,7 +243,7 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
   .lxs-payouts .lxs-table__r .lxs-pay__t{display:inline}
   .lxs-payouts .lxs-row-h{flex-wrap:wrap}
 }
-@media (max-width:560px){
+@container lxbody (max-width:536px){
   /* Payouts on a phone: the status reads as its icon (its words in the title). */
   .lxs-payouts .lxs-table__r .lxs-pay__t{display:none}
   .lxs-payouts .lxs-table__r .lxs-pay{padding:0 6px;width:30px;justify-content:center}
@@ -250,12 +263,15 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
   .lxs-kpi__l{margin-top:10px;font-size:.82rem}
   .lxs-kpi__v{font-size:1.35rem;overflow-wrap:anywhere}
   .lxs-kpi__v small{font-size:.72rem}
-  .lxs-kpi__chip{font-size:.72rem;height:auto;padding:4px 8px;flex-wrap:wrap}
+  .lxs-kpi__chip{font-size:.72rem;padding:4px 8px}
   .lxs-order__h{flex-wrap:wrap}
+  /* a word of the title is never under the time left: the badge drops instead */
+  .lxs-order__t{flex:1 1 104px}
   .lxs-left{order:3}
   .lxs-order__acts{margin-left:0;width:100%}
-  .lxs-order__acts .pcase__act{flex:1}
-  .lxs-order__acts .pcase__act .btn{flex:1}
+  .lxs-order__acts > :not(.pcase__act){order:1;margin-inline:auto}
+  .lxs-order__acts .pcase__act{flex:1 1 100%}
+  .lxs-order__acts .pcase__act .btn{flex:1 1 auto;padding:0 12px}
   .lxs-quick__grid{grid-template-columns:1fr 1fr}
   .lxs-promo{flex-wrap:wrap}
   .lxs-promo .btn{width:100%}
@@ -265,3 +281,19 @@ html[data-theme="dark"] .lxs-rate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.0
 .lxs-rate__more{display:inline-flex;align-items:center;gap:5px;color:#A3C8FF;font-size:.82rem;font-weight:600;text-decoration:none}
 .lxs-rate__more svg{width:14px;height:14px}
 .lxs-rate__more:hover{color:#fff}
+
+/* a finger on a phone, upright or sideways: 40px for the small controls too */
+@media (max-width:900px),(max-height:520px){
+  .lxs-q .cx-link,.lxs-rate__more{min-height:40px}
+  .lxs-q .cx-link{margin-block:-6px}
+  .lxs-rate__more{margin-block:-10px;padding-left:12px}
+  .lxs-cal__nav{gap:4px}
+  .lxs-cal__nav button{width:40px;height:40px}
+  .lxs-month{gap:2px}
+  .lxs-month__d{height:40px}
+}
+/* the smallest phones: "4 200 000" stays in one piece */
+@media (max-width:359px){
+  .lxs-kpi{padding:14px 12px}
+  .lxs-kpi__v{font-size:1.12rem;letter-spacing:-.02em}
+}

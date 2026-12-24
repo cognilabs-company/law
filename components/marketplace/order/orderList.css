@@ -219,7 +219,8 @@
 
 @keyframes mkoBlink { 50% { opacity: 0.35; } }
 @media (max-width: 640px) {
-  .mko-search { max-width: none; margin-inline-start: 0; }
+  /* the bar is a column here: a 240px basis would be its height */
+  .mko-search { flex: 0 0 auto; max-width: none; margin-inline-start: 0; }
   .mko-card { padding: 12px 14px 12px 16px; }
   .mko-new__list { grid-template-columns: 1fr; }
   .mko-card__acts { justify-content: stretch; }
@@ -236,14 +237,16 @@
    client · phone · date .................... actions        */
 .mk-orders__head--slim { align-items: center; }
 .mk-orders__head--slim .mk-orders__l { margin: 0; font-size: 0.9rem; flex: 1 1 320px; }
-.mk-orders--seller .mko-list { gap: 8px; }
+/* the row is laid out by the width of the list, not of the window: an open
+   sidebar leaves 541px of a 901px window */
+.mk-orders--seller .mko-list { gap: 8px; container: mkol / inline-size; }
 .mk-orders--seller .mko-card { padding: 10px 16px 10px 18px; gap: 6px 14px; border-radius: 14px; }
 .mk-orders--seller .mko-card::before { inset: 8px auto 8px 0; width: 3px; }
 .mk-orders--seller .mko-card__title { font-size: 0.95rem; font-weight: 650; }
 .mk-orders--seller .mko-price { font-size: 0.98rem; }
 .mk-orders--seller .mko-facts { font-size: 0.8rem; gap: 2px 14px; }
 .mk-orders--seller .mko-more { min-height: 32px; padding: 0 10px; }
-@media (min-width: 900px) {
+@container mkol (min-width: 620px) {
   .mk-orders--seller .mko-card {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "title title price" "chips facts acts";
@@ -258,6 +261,19 @@
   .mk-orders--seller .mko-card__acts { grid-area: acts; align-self: center; max-width: none; justify-self: end; }
   /* Package, options, notes and panels keep their own full-width rows. */
   .mk-orders--seller .mko-card__body > :not(.mko-card__title):not(.mko-facts) { grid-column: 1 / -1; }
+}
+/* between a phone and the full row: the title beside the price, the state and
+   the facts under them, the buttons on their own line */
+@container mkol (min-width: 440px) and (max-width: 619.98px) {
+  .mk-orders--seller .mko-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .mk-orders--seller .mko-card__head,
+  .mk-orders--seller .mko-card__body { display: contents; }
+  .mk-orders--seller .mko-card__title { grid-row: 1; grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mk-orders--seller .mko-price { grid-row: 1; grid-column: 2; justify-self: end; }
+  .mk-orders--seller .mko-card__chips { grid-row: 2; grid-column: 1 / -1; }
+  .mk-orders--seller .mko-facts { grid-row: 3; grid-column: 1 / -1; }
+  .mk-orders--seller .mko-card__body > :not(.mko-card__title):not(.mko-facts) { grid-column: 1 / -1; }
+  .mk-orders--seller .mko-card__acts { grid-column: 1 / -1; max-width: none; justify-self: end; }
 }
 /* Cancelled work steps back: quieter, the history is one click away. */
 .mk-orders--seller .mko-card[data-stage="cancelled"] { background: transparent; }

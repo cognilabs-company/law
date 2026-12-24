@@ -37,9 +37,53 @@
   .ckc__ic{width:42px;height:42px;border-radius:14px}
   .ckc__ic .ckc-mark{width:23px;height:23px}
 }
+/* a cabinet page has no tab bar to clear */
+@media (max-width:760px){body:has(.portal) .ckc{bottom:calc(10px + env(safe-area-inset-bottom));max-height:calc(100dvh - 20px)}}
+/* an upright phone: the text takes the whole width, so the card stays low */
+@media (max-width:480px){
+  .ckc{padding:14px 14px 12px}
+  .ckc__top{grid-template-columns:minmax(0,1fr)}
+  .ckc__ic{display:none}
+  .ckc__t{margin:0 0 4px;font-size:.96rem}
+  .ckc__p{font-size:.8rem;line-height:1.42}
+  .ckc__acts{margin-top:10px;gap:6px}
+  .ckc__btn{min-height:40px;padding:4px 10px;font-size:.82rem}
+}
 @media (max-width:420px){
   .ckc__acts{grid-template-columns:1fr 1fr}
   .ckc__btn--set{grid-column:1 / -1}
+}
+/* A short window (a 13-14" MacBook with larger text, a zoomed page, a phone
+   on its side): one low strip along the bottom instead of a card that covered
+   up to half the page and its main action. */
+@media (max-height:1000px) and (min-width:761px){
+  .ckc,body:has(.lhome) .ckc{left:16px;right:16px;bottom:16px;width:auto;max-width:1240px;max-height:calc(100dvh - 32px);margin-inline:auto;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px;padding:12px 14px;border-radius:18px}
+  .ckc__top{grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center}
+  .ckc__ic{width:40px;height:40px;border-radius:13px}
+  .ckc__ic .ckc-mark{width:22px;height:22px}
+  .ckc__t{margin:0 0 2px;font-size:.92rem}
+  .ckc__p{font-size:.78rem;line-height:1.4}
+  .ckc__acts{gap:6px;margin:0}
+  .ckc__btn{min-height:40px;padding:8px 14px;font-size:.82rem;white-space:nowrap}
+}
+@media (max-height:1000px) and (min-width:761px) and (max-width:1020px){
+  .ckc,body:has(.lhome) .ckc{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 14px}
+  .ckc__top{grid-template-columns:minmax(0,1fr)}
+  .ckc__ic{display:none}
+  .ckc__acts{display:grid}
+}
+@media (max-height:560px) and (min-width:761px){
+  .ckc,body:has(.lhome) .ckc{left:8px;right:8px;bottom:8px}
+}
+@media (max-height:520px) and (max-width:760px){
+  .ckc{padding:10px 12px;border-radius:16px;bottom:calc(92px + env(safe-area-inset-bottom));max-height:calc(100dvh - 100px)}
+  .ckc__top{grid-template-columns:minmax(0,1fr)}
+  .ckc__ic{display:none}
+  .ckc__t{margin:0;font-size:.86rem}
+  .ckc__p{font-size:.74rem;line-height:1.35}
+  .ckc__acts{margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ckc__btn{min-height:40px;padding:4px 10px;font-size:.8rem}
 }
 @media (prefers-reduced-motion:reduce){ .ckc{animation:none} }
 

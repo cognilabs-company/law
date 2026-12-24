@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { notify } from "@/lib/toast";
 import { createLead } from "@/lib/services/backend";
@@ -17,14 +17,17 @@ export default function ContactSection({ company = null }: { company?: ContactCo
   const [contact, setContact] = useState("");
   const [message, setMessage] = useState("");
   const [state, setState] = useState<"idle" | "sending">("idle");
+  // Set at once, unlike the state: a second click in the same moment sends nothing.
+  const sent = useRef(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (state === "sending") return;
+    if (sent.current) return;
     if (!name.trim() || !contact.trim()) {
       notify.error(t("form.required"), { id: "contactPage-form" });
       return;
     }
+    sent.current = true;
     setState("sending");
     try {
       await createLead({
@@ -32,12 +35,14 @@ export default function ContactSection({ company = null }: { company?: ContactCo
         phone: contact.trim(),
         note: message.trim(),
       });
+      sent.current = false;
       setState("idle");
       notify.success(t("form.success"), { id: "contactPage-form" });
       setName("");
       setContact("");
       setMessage("");
     } catch (error) {
+      sent.current = false;
       setState("idle");
       notify.error(t("form.failed"), { id: "contactPage-form", error });
     }
@@ -48,7 +53,7 @@ export default function ContactSection({ company = null }: { company?: ContactCo
       <div className="wrap">
         <div className="head">
           <span className="kick">{t("kicker")}</span>
-          <h2 className="h2">{t("title")}</h2>
+          <h1 className="h2">{t("title")}</h1>
           <p className="lead">{t("lead")}</p>
         </div>
 

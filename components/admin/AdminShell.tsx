@@ -9,6 +9,7 @@ import { useDemoTools } from "@/lib/demoTools";
 import LanguageSwitcher from "../LanguageSwitcher";
 import ThemeToggle from "../ThemeToggle";
 import FeedbackButton from "@/components/internal/feedback/FeedbackButton";
+import PhoneDock from "@/components/crm/PhoneDock";
 import { isRopAccount } from "@/components/crm/rop/ropNav";
 import { useAiReveal } from "@/lib/guide/targets";
 import { fuzzyContains } from "@/lib/searchMatch";
@@ -28,6 +29,7 @@ import {
   NavMarketplace,
   NavServices,
   NavPlans,
+  NavSos,
   NavTemplates,
   NavAds,
   NavStudio,
@@ -68,7 +70,7 @@ type SvgC = ComponentType<{ className?: string }>;
 // perm: one code, or a list where any one code is enough. Codes outside
 // ADMIN_PERMISSIONS (b2b.manage, meetings.manage) only gate the item; they
 // don't grant admin access on their own.
-type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage";
+type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "workspace.sos_prices";
 type NavItem = { href: string; key: string; Icon: SvgC; perm?: NavPerm | NavPerm[]; hidden?: boolean };
 // CRM modules grouped per the platform plan. `perm` = the backend permission a
 // page needs; items without a perm (overview, ceo, bootstrap…) are full-admin
@@ -129,6 +131,8 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // the client-facing benefit lines.
       { href: "/admin/tariffs", key: "plans", Icon: NavPlans, perm: "subscriptions.manage" },
       { href: "/admin/templates", key: "templates", Icon: NavTemplates, perm: "templates.manage" },
+      // SOS prices and timings (contract 2026-12-21 §6).
+      { href: "/admin/sos-settings", key: "sosSettings", Icon: NavSos, perm: "workspace.sos_prices" },
       // S14: one "documents" entry; the settings are a tab of the templates page.
       { href: "/admin/document-settings", key: "documentSettings", Icon: NavTemplates, perm: "templates.manage", hidden: true },
       { href: "/admin/document-templates", key: "templateEditor", Icon: NavTemplates, perm: "templates.manage", hidden: true },
@@ -577,6 +581,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 <span>HRM</span>
               </Link>
             ) : null}
+            {/* The call-center phone, where it is on; a phone's bar has no
+                room for it, so there it floats at the bottom corner. */}
+            <PhoneDock media="(min-width: 561px)" />
             <FeedbackButton />
             <ThemeToggle variant="square" />
             <LanguageSwitcher />

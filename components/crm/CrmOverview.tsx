@@ -6,6 +6,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { IconAlert, IconCalendar, IconChartBar, IconDownload, IconPlus, IconPower, IconRefresh, IconTarget } from "@/components/icons";
 import { fmtNum } from "@/lib/date";
 import { isAborted, logApiError } from "@/lib/http";
+import { WEB_PHONE } from "@/lib/phone/usePhone";
 import { crmCan, crmGlobalAnalytics, isFinalStatus, getMyCrmMetrics, listCrmLeads, type CrmLead, type CrmMeta, type CrmMetrics } from "@/lib/services/crm";
 import { useCrmEvents, useNow } from "@/lib/crm/useCrm";
 import { useAuth } from "@/lib/auth";
@@ -302,7 +303,7 @@ export function Telephony({ meta }: { meta: CrmMeta }): ReactElement {
         <IconPower />
       </i>
       <span>
-        <b>{tel.enabled ? t("on", { provider: tel.provider }) : t("off")}</b>
+        <b>{tel.enabled ? (tel.provider === WEB_PHONE ? t("onWeb") : t("on", { provider: tel.provider })) : t("off")}</b>
         <p>{tel.enabled ? (tel.recordingConsentRequired ? t("consent") : t("onText")) : t("offText")}</p>
       </span>
     </div>

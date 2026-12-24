@@ -30,7 +30,7 @@
 .dx--mac .dxm-room.is-on{background:var(--x-acc)}
 .dx--mac .dxm-room.is-on *{color:#fff}
 .dx--mac .dxm-room.is-on .dxm-badge{background:#fff;color:var(--x-acc)}
-.dx--mac .dxm-room.is-new::before{content:"";position:absolute;margin-left:-15px;width:9px;height:9px;border-radius:50%;background:var(--x-acc)}
+.dx--mac .dxm-room.is-new::before{content:"";position:absolute;margin-left:-6px;width:9px;height:9px;border-radius:50%;background:var(--x-acc)}
 .dx--mac .dxm-room{position:relative}
 .dx--mac .dxm-room.is-new .dxm-badge{display:none}
 .dx--win .dxm-side{--x-side-w:320px}
@@ -138,6 +138,7 @@ html[data-theme="dark"] .dx--mac .dxm-msg:not(.is-me) .dxm-voice__b>svg{color:#3
 .dxm-voice input{flex:1;height:4px;margin:0;border-radius:2px;background:linear-gradient(90deg,currentColor var(--p),rgba(127,127,127,.35) var(--p));-webkit-appearance:none;appearance:none}
 .dxm-voice input::-webkit-slider-thumb{width:12px;height:12px;border-radius:50%;background:currentColor;-webkit-appearance:none}
 .dxm-voice input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:currentColor}
+.dxm-voice[data-err] input{display:none}.dxm-voice[data-err]>time{flex:1;min-width:0;font-size:12.5px;line-height:1.35;white-space:normal}
 .dxm-voice time{flex:none;min-width:34px;font-size:11.5px;font-variant-numeric:tabular-nums;opacity:.8}
 .dxm-photo{display:block}
 .dxm-photo button{display:block;padding:0;border:0;border-radius:13px;background:none;overflow:hidden;cursor:zoom-in}
@@ -204,3 +205,29 @@ html[data-theme="dark"] .dx--mac .dxm-msg:not(.is-me) .dxm-voice__b>svg{color:#3
 .dx-app--messages:has(.dxm-call) .dxm-side{display:none}
 /* In another program's pane: that pane has its own header. */
 .dxm-conv.is-pane .dxm-head{display:none}
+/* a sent voice message turned into text (CHAT_LIVE_STT): the chat's .vtx in the desk's own tokens */
+.dxm-bub .vtx{--mx-hover:var(--x-fill2);--mx-on:color-mix(in srgb,var(--x-acc) 12%,transparent);--mx-acc:var(--x-acc);--mx-muted:var(--x-ink2);--mx-raise:var(--x-fill2);--mx-line:var(--x-sep);--mx-err:var(--x-err);margin:4px 6px 2px}
+.dx--mac .dxm-msg.is-me .vtx{--mx-on:rgba(255,255,255,.2);--mx-acc:#fff;--mx-muted:rgba(255,255,255,.9);--mx-raise:rgba(255,255,255,.14);--mx-line:rgba(255,255,255,.3);--mx-err:#fff}
+.dx--mac .dxm-msg.is-me .vtx__langs button[aria-pressed="true"]{background:#fff;color:var(--x-acc)}
+.dxm-bub .vtx .vtx__hide{color:var(--mx-acc)}
+.dx .vtx__go{font-size:12px}
+.dx .vtx__text{font-size:1em}
+.dx .vtx__wait,.dx .vtx__msg{font-size:12px}
+.dx .vtx__langs button{font-size:11px}
+.dx .vtx .vtx__hide{font-size:12px}
+/* live dictation in the composer: the chat's strip and panel in the desk's tokens */
+.dxm-compose{--mx-panel:var(--x-bg);--mx-raise:var(--x-fill);--mx-hover:var(--x-fill2);--mx-on:color-mix(in srgb,var(--x-acc) 12%,transparent);--mx-line:var(--x-ctl-line);--mx-ink:var(--x-ink);--mx-muted:var(--x-ink2);--mx-faint:var(--x-ink3);--mx-acc:var(--x-acc);--mx-err:var(--x-err);--mx-err-bg:var(--x-err-bg);--fb:inherit}
+.dxm-compose .mxd,.dxm-compose .mxdp{margin-bottom:0;font-family:inherit}
+.dxm-bar .mxr__mirror{padding:7px 14px;border:1px solid transparent;font:inherit;line-height:1.38}
+.dx--win .dxm-bar .mxr__mirror{padding:6px 8px;border:0}
+.dxm-bar .mxr__field .dxm-field{width:100%}
+.dx .dxm-bar .mxr__dict{touch-action:none}
+.dx .dxm-bar .mxr__dict[data-on],.dx .dxm-bar .mxr__dict[data-on]:hover{background:var(--x-err-bg);color:var(--x-err)}
+.dxm-bar .mxr__dict>svg{transform:translateY(-3px)}
+.dxm-bar .mxr__dictlang{right:0;bottom:0}
+.dx .dxm-compose .mxd__b:not(.mxd__b--done){color:var(--x-err)}
+.dx .dxm-cb:disabled{opacity:.45}
+.dx .dxm-compose .mxdp__start{background:var(--x-acc);color:var(--x-acc-ink)}
+.dx .dxm-compose .mxdp__opt[data-on] .mxdp__chip,.dx .dxm-compose .mxd__b--done{background:var(--x-acc);color:var(--x-acc-ink)}
+.dx--win .dxm-compose :is(.mxd,.mxdp){border-radius:8px}
+.dx--win .dxm-compose :is(.mxdp__opt,.mxdp__start,.mxd__b,.mxdp__x){border-radius:4px}

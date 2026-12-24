@@ -6,7 +6,7 @@ Three kinds. Lint, typecheck, unit and browser tests also run in CI on every pus
 |---|---|---|
 | `npm run lint`, `npm run typecheck` | ESLint and TypeScript over the whole app and the tests. | nothing |
 | `npm test` | Unit tests (`tests/unit`, Vitest): the rules the frontend applies to backend data — contact detection, upload limits, order phases, price snapshots, tariff and promotion rules, monitoring events. | nothing |
-| `npm run e2e` | Browser tests (`tests/e2e`, Playwright + system Chrome) of the real pages against a **mocked backend**. | a free port 3120 (it starts `next dev`) |
+| `npm run e2e` | Browser tests (`tests/e2e`, Playwright + system Chrome) of the real pages against a **mocked backend**. | a free port 3120 (it starts `next dev`, one test at a time; with `CI=1` it makes a production build and runs three at a time) |
 | `SMOKE_URL=https://… npm run smoke` | Read-only checks of a **deployed** site after a release (`tests/smoke`). | the deployed URL |
 
 ## Safety

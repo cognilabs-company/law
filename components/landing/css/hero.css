@@ -23,7 +23,7 @@
   max-width: var(--lh-max);
   margin-inline: auto;
 }
-@container lh-hero (min-width: 960px) {
+@container lh-hero (min-width: 936px) {
   .lhome .lh-hero__in {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
     gap: calc(var(--lh-u) * 3.4);
@@ -163,7 +163,7 @@
   pointer-events: none;
   background: linear-gradient(180deg, rgba(3, 11, 38, 0) 58%, rgba(3, 11, 38, 0.5) 100%);
 }
-@container lh-hero (min-width: 960px) {
+@container lh-hero (min-width: 936px) {
   .lhome .lh-hero__stage {
     aspect-ratio: 4 / 4.3;
     max-height: calc(100svh - 70px - clamp(20px, 4svh, 56px) - calc(var(--lh-u) * 4.4));
@@ -226,14 +226,15 @@
   font-size: 0.85em;
   font-weight: 500;
   line-height: 1;
-  color: #12a36b;
+  /* the card is white in both themes: 5.4:1 for these 11px words */
+  color: #0b7a4f;
 }
 .lhome .lh-hero__chat-who small::before {
   content: "";
   width: 0.5em;
   height: 0.5em;
   border-radius: 50%;
-  background: currentColor;
+  background: #12a36b;
 }
 .lhome .lh-hero__chat-tag {
   flex: none;
@@ -477,14 +478,33 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@container lh-hero (min-width: 960px) {
+@container lh-hero (min-width: 936px) {
   .lhome .lh-hero__offers {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@container lh-hero (max-width: 959px) {
+@container lh-hero (max-width: 935px) {
   .lhome .lh-hero__chat {
     left: 3%;
+  }
+}
+/* A short window: the sample chat gives up its last lines before it runs under
+   the lawyers' bar. */
+@media (max-height: 660px) {
+  @container lh-hero (min-width: 936px) {
+    .lhome .lh-hero__next,
+    .lhome .lh-hero__lawyers-copy small { display: none; }
+  }
+}
+@media (max-height: 560px) {
+  @container lh-hero (min-width: 936px) {
+    .lhome .lh-hero__src { display: none; }
+    .lhome .lh-hero__chat { top: 4%; width: min(calc(var(--lh-u) * 21), 56%); gap: 0.55em; padding: 0.75em; }
+  }
+}
+@media (max-height: 480px) {
+  @container lh-hero (min-width: 936px) {
+    .lhome .lh-hero__lawyers { display: none; }
   }
 }
 @container lh-hero (max-width: 599px) {

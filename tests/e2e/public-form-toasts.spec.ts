@@ -9,7 +9,8 @@ test("the contact form's success shows as a notification, not under the form", a
   await page.goto("/ru/contact", { waitUntil: "networkidle" });
   await page.locator("#c-name").fill("Тест");
   await page.locator("#c-contact").fill("+998 90 000 00 00");
-  await page.getByRole("button", { name: "Отправить заявку" }).click();
+  // Two clicks in the same moment still make one request.
+  await page.getByRole("button", { name: "Отправить заявку" }).evaluate((b: HTMLButtonElement) => (b.click(), b.click()));
   await expect(page.locator(".ntf__t")).toHaveText("Спасибо! Дежурный адвокат свяжется с вами в ближайшее время.");
   await expect(page.locator(".cform__ok")).toHaveCount(0);
   expect(mock.count("POST", /^\/leads$/)).toBe(1);

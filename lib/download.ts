@@ -54,13 +54,14 @@ export function preopenTab(): Window | null {
 }
 
 // Show a blob in a pre-opened tab; without one (popup blocked) save it instead.
-export function showBlob(blob: Blob, fileName: string, win: Window | null): void {
+// `hash` (e.g. "#page=3") opens a PDF at that page in the browser's viewer.
+export function showBlob(blob: Blob, fileName: string, win: Window | null, hash = ""): void {
   if (!win || win.closed) {
     saveBlob(blob, fileName);
     return;
   }
   const url = URL.createObjectURL(withType(blob, mimeFromName(fileName)));
-  win.location.href = url;
+  win.location.href = url + hash;
   setTimeout(() => URL.revokeObjectURL(url), REVOKE_MS);
 }
 

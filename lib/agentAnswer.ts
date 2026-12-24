@@ -151,14 +151,40 @@ export function splitSourceTitle(title: string): { doc: string; article: string;
 
 export const normUrl = (u: string) => u.trim().replace(/\/+(?=#|$)/, "");
 
+// Markdown → plain text that keeps its lines, for a place that shows the
+// answer as text (the lawyers' assistant): no "**", "###" or "|---|" left.
+export function mdText(src: string): string {
+  return (src || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/^[ \t]*\|?(?:[ \t]*:?-{3,}:?[ \t]*\|)+(?:[ \t]*:?-{3,}:?)?[ \t]*(?:\n|$)/gm, "")
+    .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row: string) => row.split("|").map((c) => c.trim()).join(" — "))
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
+    .replace(/^([ \t]*)[*+-][ \t]+/gm, "$1• ")
+    .replace(/^[ \t]*>[ \t]?/gm, "")
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 // Markdown → one line of plain text, for chat-list previews.
 export function mdPlain(src: string): string {
   return (src || "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/^\s*>\s?/gm, "")
+    .replace(/^\s*#{1,6}\s+/gm, "")
     .replace(/^\s*(\d+[.)]|[-*+])\s+/gm, "")
     .replace(/(\*\*|__|`)/g, "")
     .replace(/(^|\W)[_*]([^_*]+)[_*](?=\W|$)/g, "$1$2")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// The first words of a text, cut at a word: for list rows that wrap.
+export function excerpt(s: string, max = 72): string {
+  const one = s.replace(/\s+/g, " ").trim();
+  if (one.length <= max) return one;
+  const cut = one.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > max / 2 ? cut.slice(0, at) : cut).replace(/[\s,.;:—-]+$/, "")}…`;
 }

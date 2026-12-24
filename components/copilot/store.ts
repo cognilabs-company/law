@@ -20,6 +20,7 @@ import {
   type CopilotReply,
   type CopilotSurface,
 } from "@/lib/services/copilotPanel";
+import type { LegalDepth, LegalLive } from "@/lib/services/legalResearch";
 
 export type CopilotOpenOptions = {
   surface: CopilotSurface;
@@ -48,6 +49,17 @@ export type CopilotTurn = {
   error: CopilotErrorKind | null;
   actions: Record<string, CopilotActionOutcome>;
   feedback: CopilotFeedback | null;
+  // The research depth the question was sent with (kept for a retry).
+  depth?: LegalDepth | null;
+  // What the stream has shown so far: progress, sources, partial text. Kept
+  // after a failure or cancel, so the text already read stays on screen.
+  live?: LegalLive | null;
+  startedAt?: number;
+  // The server's own words for a failed stream, shown after ours.
+  failNote?: string;
+  // A stream failure the server called final: the retry asks the JSON
+  // endpoint instead (handoff 2026-12-06 §3.10).
+  viaFull?: boolean;
 };
 
 export type CopilotConv = {
@@ -88,9 +100,10 @@ export type CopilotAction =
   | { type: "attach" }
   | { type: "reset"; sessionId: string }
   | { type: "ask"; key: string; turn: CopilotTurn }
-  | { type: "retry"; key: string; turnId: string }
+  | { type: "retry"; key: string; turnId: string; depth?: LegalDepth }
+  | { type: "live"; key: string; turnId: string; live: LegalLive }
   | { type: "answer"; key: string; turnId: string; reply: CopilotReply }
-  | { type: "fail"; key: string; turnId: string; error: CopilotErrorKind }
+  | { type: "fail"; key: string; turnId: string; error: CopilotErrorKind; note?: string; viaFull?: boolean }
   | { type: "action"; key: string; turnId: string; actionId: string; outcome: CopilotActionOutcome }
   | { type: "feedback"; key: string; turnId: string; feedback: CopilotFeedback }
   | { type: "drafts" }
@@ -169,13 +182,27 @@ export function copilotReduce(s: CopilotState, a: CopilotAction): CopilotState {
       return next.tab === "chat" ? next : { ...next, tab: "chat" };
     }
     case "ask":
-      return patchConv(s, a.key, (c) => ({ ...c, turns: [...c.turns, a.turn].slice(-MAX_TURNS) }));
+      return patchConv(s, a.key, (c) => ({ ...c, turns: [...c.turns, { ...a.turn, startedAt: a.turn.startedAt ?? Date.now() }].slice(-MAX_TURNS) }));
     case "retry":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null }));
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? t : { ...t, status: "sending", reply: null, error: null, live: null, failNote: "", startedAt: Date.now(), depth: a.depth ?? t.depth }));
+    case "live":
+      // Only the request still running may write its progress, and only into
+      // its own turn (a stream never lands in another chat).
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" && (!t.live || t.live.requestId === a.live.requestId) ? { ...t, live: a.live } : t));
     case "answer":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, status: "done", reply: a.reply, error: null, actions: {}, feedback: null } : t));
+      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, status: "done", reply: a.reply, error: null, actions: {}, feedback: null, failNote: "" } : t));
     case "fail":
-      return patchTurn(s, a.key, a.turnId, (t) => (t.status === "sending" ? { ...t, status: a.error === "aborted" ? "canceled" : "failed", error: a.error } : t));
+      return patchTurn(s, a.key, a.turnId, (t) =>
+        t.status === "sending"
+          ? {
+              ...t,
+              status: a.error === "aborted" ? "canceled" : "failed",
+              error: a.error,
+              failNote: a.note ?? "",
+              viaFull: a.viaFull ?? t.viaFull,
+            }
+          : t,
+      );
     case "action":
       return patchTurn(s, a.key, a.turnId, (t) => ({ ...t, actions: { ...t.actions, [a.actionId]: a.outcome } }));
     case "feedback":

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { uzLabel } from "@/lib/uzScript";
 import { Link } from "@/i18n/navigation";
 import { IconArrowRight, IconBriefcase, IconSparkle, IconStarRate, IconTrendingUp } from "@/components/icons";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -57,10 +58,10 @@ export default function SellerCard({ s, href, index, locale, match, phService }:
           <span className="mk-card__sub">
             <span className={`mk-card__role mk-card__role--${s.sellerType || "yurist"}`}>{sellerTypeLabel(t, s.sellerType)}</span>
             {s.region ? (
-              <>
+              <span>
                 <i aria-hidden="true">·</i>
                 {[regionLabel(te, s.region), s.district && s.district.toLowerCase() !== "demo" ? s.district : ""].filter(Boolean).join(", ")}
-              </>
+              </span>
             ) : null}
           </span>
         </div>
@@ -113,7 +114,17 @@ export default function SellerCard({ s, href, index, locale, match, phService }:
             <IconTrendingUp />
             {hasSuccess(s) ? `${Math.round(s.successRate)}%` : "—"}
           </b>
-          <span>{hasSuccess(s) ? t("card.success") : `${t("card.success")} · ${t("card.gathering")}`}</span>
+          {hasSuccess(s) ? (
+            <span>{t("card.success")}</span>
+          ) : (
+            <span className="mk-stat__two">
+              <span>{t("card.success")} </span>
+              <span>
+                <i aria-hidden="true">· </i>
+                {t("card.gathering")}
+              </span>
+            </span>
+          )}
         </div>
       </div>
 
@@ -126,7 +137,7 @@ export default function SellerCard({ s, href, index, locale, match, phService }:
             </li>
           ) : null}
           {shown.map((x) => (
-            <li key={x} className={topTitles.has(x) ? "mk-card__svc--top" : undefined}>{topTitles.has(x) ? <em className="mk-svc__top">{t("card.promoted")}</em> : null}{x}</li>
+            <li key={x} className={topTitles.has(x) ? "mk-card__svc--top" : undefined}>{topTitles.has(x) ? <em className="mk-svc__top">{t("card.promoted")}</em> : null}{uzLabel(x, locale)}</li>
           ))}
           {titles.length > shown.length ? <li className="mk-card__svcmore">{t("card.servicesMore", { n: titles.length - shown.length })}</li> : null}
         </ul>

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { Contract } from "@/lib/api";
 import { getContractFile } from "@/lib/services/backend";
 import { base64Blob, closeTab, extFromMime, mimeFromName, preopenTab, saveBlob, showBlob } from "@/lib/download";
+import { isCodeLike } from "@/lib/http";
 import { IconFileText, IconDownload, IconExternal } from "./icons";
 
 // Renders a contract file (PDF or DOCX, per its template) as an attachment.
@@ -51,6 +52,9 @@ export function useContractFile(c: Contract) {
 export default function ContractCard({ c }: { c: Contract }) {
   const t = useTranslations("chatPage");
   const { ext, name, hasFile, busy, failed, deliver } = useContractFile(c);
+  // The backend's codes ("claim", "ready") are not words for a reader.
+  const words = (s: string) => (s && !isCodeLike(s) ? s : "");
+  const status = words(c.status);
 
   return (
     <div className="aifile">
@@ -58,8 +62,8 @@ export default function ContractCard({ c }: { c: Contract }) {
         <IconFileText />
       </span>
       <div className="aifile__t">
-        <b>{c.contractType || name}</b>
-        <span>{failed ? t("fileError") : `${ext.toUpperCase()}${c.status ? ` · ${c.status}` : ""}`}</span>
+        <b>{words(c.contractType) || name}</b>
+        <span>{failed ? t("fileError") : `${ext.toUpperCase()}${status ? ` · ${status}` : ""}`}</span>
       </div>
       <div className="aifile__act">
         {hasFile ? (

@@ -4,9 +4,23 @@ import { CLIENT, mockBackend, signIn } from "./mock";
 // TSK-637367: a voice message — recorded with the browser's (fake, for the
 // test) microphone, listened to before sending, then sent as a voice file
 // and shown as a voice bubble.
-test.use({
-  permissions: ["microphone"],
-  launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+// getUserMedia never answers in headless Chrome here (the fake-device flags
+// do not help), so the microphone is a quiet tone from an oscillator.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const md = navigator.mediaDevices;
+    if (!md) return;
+    md.getUserMedia = async () => {
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.2;
+      const dest = ctx.createMediaStreamDestination();
+      osc.connect(gain).connect(dest);
+      osc.start();
+      return dest.stream;
+    };
+  });
 });
 
 const ME = { user_id: "u-client", name: "Test Mijoz", role: "client" };
@@ -27,7 +41,7 @@ test("a voice message is recorded, listened to, and sent as a voice file", async
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: "v1", sender_user_id: "u-client", message_type: "voice", meta: { file_name: "voice.webm", mime_type: "audio/webm", size: 4096, download_url: "/secure-chats/ra/messages/v1/file", duration_seconds: 2 }, created_at: new Date().toISOString() }) });
   });
   await page.goto("/ru/portal/client/messages");
-  await page.locator(".mx-list__rows > li").first().click();
+  await page.locator(".mx-list__rows > li:not([aria-hidden])").first().click();
   await expect(page.getByText("Ovozli xabar yuboring").last()).toBeVisible();
   await page.getByRole("button", { name: "Голосовое сообщение" }).click();
   const bar = page.getByRole("group", { name: "Голосовое сообщение" });
@@ -37,5 +51,8 @@ test("a voice message is recorded, listened to, and sent as a voice file", async
   await bar.getByRole("button", { name: "Отправить" }).click();
   await expect.poll(() => uploads.length).toBe(1);
   expect(uploads[0]).toContain("voice");
+  // a real recording went up: an audio part with bytes in it, not an empty file
+  expect(uploads[0]).toMatch(/Content-Type: audio\//i);
+  expect(uploads[0].length).toBeGreaterThan(1500);
   await expect(page.locator(".mxm").filter({ hasText: /Голосовое сообщение|0:0/ }).last()).toBeVisible();
 });

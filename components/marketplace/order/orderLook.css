@@ -311,6 +311,7 @@ html[data-theme="dark"] .sx.mod {
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: none;
+  white-space: nowrap;
 }
 .mod .mod-rail__step {
   gap: 8px;

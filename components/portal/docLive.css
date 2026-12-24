@@ -1,0 +1,63 @@
+/* Filling a document where the form and the page do not fit side by side
+   (components/portal/DocFill.tsx): the page used to be hidden behind its own
+   tab, so nobody saw which part of it an answer went into. The part being
+   filled now stays above the questions and follows the question in hand
+   (DocPaper's reveal). The "document" tab still opens the whole page. */
+
+@media (max-width:1100px){
+  .deditor--fill .deditor__body:has(> .deditor__left.is-tab){grid-template-rows:clamp(132px,30dvh,400px) minmax(0,1fr)}
+  .deditor--fill .deditor__body > .deditor__left.is-tab{grid-area:2 / 1;margin-top:0}
+  .deditor--fill .deditor__body > .deditor__left.is-tab ~ .deditor__main:not(.is-tab){display:flex;grid-area:1 / 1;margin-top:10px;border-block:1px solid var(--line)}
+  .deditor--fill .deditor__left.is-tab ~ .deditor__main .docpaper__top{display:none}
+  .deditor--fill .deditor__left.is-tab ~ .deditor__main .docpaper__scroll{min-height:0;padding:10px 12px}
+  .deditor--fill .deditor__left.is-tab ~ .deditor__main .docpaper__sheet:not(.docpaper__sheet--page){padding:14px 16px;line-height:1.6}
+  /* the tab above already says "2/15"; the lead speaks of a page on the right */
+  .deditor--fill .docfill__ht,.deditor--fill .docfill__lead{display:none}
+  .portal .deditor--fill .docfill__h{padding-block:10px}
+}
+/* a phone on its side: side by side, there is no height to share */
+@media (max-width:1100px) and (max-height:480px) and (min-width:600px){
+  .deditor--fill .deditor__body:has(> .deditor__left.is-tab){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .deditor--fill .deditor__body > .deditor__left.is-tab{grid-area:1 / 1}
+  .deditor--fill .deditor__body > .deditor__left.is-tab ~ .deditor__main:not(.is-tab){grid-area:1 / 2;margin-top:0;border-block:0;border-left:1px solid var(--line)}
+}
+/* the keyboard is up: the builder is only as tall as what is still seen */
+@media (max-width:1100px){
+  .deditor--fill[data-kb]{box-sizing:border-box;padding-top:var(--df-vt,0px);padding-bottom:var(--df-kb,0px)}
+  .deditor--fill[data-kb] :is(.deditor__top,.dfws__tabs,.docfill__f){display:none}
+  .portal--full:has(.deditor--fill[data-kb]) .pfull__menu{display:none}
+  .deditor--fill[data-kb] .deditor__body:has(> .deditor__left.is-tab){grid-template-rows:minmax(84px,38%) minmax(0,1fr)}
+  .deditor--fill[data-kb] .deditor__body > .deditor__left.is-tab ~ .deditor__main:not(.is-tab){margin-top:0}
+}
+
+/* the same builder without the workspace frame */
+@media (max-width:979px){
+  .docb:has(> .docfill.on){grid-template-rows:auto clamp(132px,30dvh,400px) minmax(0,1fr)}
+  .docb:has(> .docfill.on) > .docb__pane{display:flex;grid-row:2;position:sticky;top:0;z-index:2}
+  .docb:has(> .docfill.on) > .docfill{grid-row:3}
+  .docb:has(> .docfill.on) .docpaper__top{display:none}
+  .docb:has(> .docfill.on) .docpaper__scroll{min-height:0;padding:10px 12px}
+  .docb:has(> .docfill.on) .docpaper__sheet:not(.docpaper__sheet--page){padding:14px 16px;line-height:1.6}
+}
+
+/* The bar on a small laptop: the name was squeezed into five lines between
+   the notes and the buttons. */
+@media (min-width:901px) and (max-width:1360px){
+  .portal.lx .deditor--fill .deditor__save{display:none}
+}
+@media (min-width:901px) and (max-width:1240px){
+  .portal.lx .deditor--fill .deditor__actions .deditor__act:not(.deditor__act--help):not(.deditor__act--primary){width:42px;padding:0;justify-content:center}
+  .portal.lx .deditor--fill .deditor__actions .deditor__act:not(.deditor__act--help):not(.deditor__act--primary) .deditor__actLabel{display:none}
+}
+@media (max-width:1100px) and (max-height:480px){
+  .portal.lx .deditor--fill .deditor__top{flex-wrap:nowrap;min-height:0;padding-block:4px}
+  .portal.lx .deditor--fill .deditor__ident{order:0;flex:1 1 0;min-width:0}
+  .deditor--fill :is(.deditor__sub,.docfill__auto,.deditor__top > .deditor__spacer){display:none}
+  .portal.lx .deditor--fill .deditor__act--help{width:40px;padding:0;justify-content:center}
+  .portal.lx .deditor--fill .deditor__act--help .deditor__actLabel{display:none}
+  .deditor--fill .dfws__tabs{margin-top:4px}
+  .deditor--fill .dfws__tabs button{padding-block:6px}
+  .portal .deditor--fill .docfill__h{padding-block:6px}
+  .deditor--fill .docfill__f{padding:6px 12px}
+  .deditor--fill .docfill__f .dfws__submit{min-height:40px;padding-block:8px}
+}

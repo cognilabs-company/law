@@ -25,7 +25,7 @@
      resolves percentages against a different box than margin and padding do.
      Margin and padding cancel, so the first card keeps the wrap's left edge even
      with a classic scrollbar taking part of 100vw. */
-  --lh-law-bleed: calc(var(--lh-gutter) + max(0px, (100vw - var(--lh-u) * 118) / 2));
+  --lh-law-bleed: var(--lh-gutter);
   --lh-law-ctl: max(46px, calc(var(--lh-u) * 3.4));
   position: relative;
   background: linear-gradient(var(--lh-law-above) 50%, var(--lh-law-below) 50%);

@@ -1,0 +1,272 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { http } from "@/lib/http";
+import { notify } from "@/lib/toast";
+import CheckBox from "@/components/CheckBox";
+import Select from "@/components/Select";
+import TimePicker from "@/components/TimePicker";
+import DatePicker from "@/components/DatePicker";
+import { IconBell, IconCalendar, IconClock, IconEye } from "@/components/icons";
+import { CHANNELS, errKey, errText, outreach, useHold, write, type Schedule } from "./model";
+import { Head, Wait } from "./bits";
+import { HORIZON, addDays, nextDelivery, oneOffs, slotOn, tkToday, tkWhen, useDesk, type SlotName } from "./plan";
+
+const DAYS = [1, 2, 3, 4, 5, 6, 7];
+const SLOTS = ["briefing", "evening"] as const;
+
+function Channels({ value, set, label, invalid }: { value: string[]; set: (v: string[]) => void; label: string; invalid?: boolean }) {
+  const t = useTranslations("thAgent.schedule");
+  return (
+    <div className="tha-checks" role="group" aria-label={label}>
+      {CHANNELS.map((key) => (
+        <CheckBox key={key} invalid={invalid} checked={value.includes(key)} onChange={(v) => set(v ? [...value, key] : value.filter((c) => c !== key))}>
+          {t(`ch.${key}`)}
+        </CheckBox>
+      ))}
+    </div>
+  );
+}
+
+// The recurring timetable alone; one-off changes are written on their own.
+function body(s: Schedule) {
+  const { briefing_opt_in, briefing_time, briefing_channels, evening_opt_in, evening_time, evening_channels, work_days, work_start, work_end, quiet_start, quiet_end, calls_enabled, phone_consent } = s;
+  return { briefing_opt_in, briefing_time, briefing_channels, evening_opt_in, evening_time, evening_channels, work_days, work_start, work_end, quiet_start, quiet_end, calls_enabled, phone_consent };
+}
+
+function Hours({ value, reload }: { value: Schedule; reload: () => void }) {
+  const t = useTranslations("thAgent.schedule");
+  const te = useTranslations("thAgent.err");
+  const [s, set] = useState<Schedule>({ ...value, work_days: value.work_days ?? [], briefing_channels: value.briefing_channels ?? [], evening_channels: value.evening_channels ?? [] });
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<{ slot: string; text: string; failed?: boolean }>();
+  const [reading, setReading] = useState("");
+  // Said on the field itself, and nothing half-set is saved.
+  const lacks = (which: (typeof SLOTS)[number]) => (!s[`${which}_opt_in`] ? "" : !s[`${which}_time`] ? "needTime" : !s[`${which}_channels`].length ? "needChannel" : "");
+  const hoursBad = !!s.work_start && !!s.work_end && s.work_end <= s.work_start;
+  const bad = hoursBad || SLOTS.some((w) => !!lacks(w));
+  const dirty = JSON.stringify(body(s)) !== JSON.stringify(body({ ...value, work_days: value.work_days ?? [], briefing_channels: value.briefing_channels ?? [], evening_channels: value.evening_channels ?? [] }));
+
+  async function save() {
+    setBusy(true);
+    try {
+      await write(`${outreach}/settings`, body(s), "PUT");
+      notify.success(t("saved"));
+      reload();
+    } catch (e) {
+      notify.error(errText(te, e));
+      if (errKey(e) === "stale") reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function today(which: "morning" | "evening") {
+    if (reading) return;
+    setReading(which);
+    setPreview(undefined);
+    try {
+      const r = await http<{ text?: string }>(`${outreach}/briefing/today?slot=${which}`);
+      setPreview({ slot: which, text: r.text || t("previewEmpty") });
+    } catch (e) {
+      const k = errKey(e);
+      setPreview({ slot: which, text: te(k === "generic" ? "load" : k), failed: true });
+    } finally {
+      setReading("");
+    }
+  }
+
+  return (
+    <>
+      <section className="lx-card lxp-main tha-sched" aria-labelledby="tha-sched-h" data-unsaved={dirty}>
+        <Head id="tha-sched-h" icon={<IconClock />} title={t("title")} lead={t("lead")} />
+        <div className="tha-slots">
+          {SLOTS.map((which) => {
+            const flag = `${which}_opt_in` as const;
+            const time = `${which}_time` as const;
+            const list = `${which}_channels` as const;
+            const api = which === "briefing" ? "morning" : "evening";
+            return (
+              <fieldset key={which} className="tha-slot">
+                <legend>{t(`slot.${which}`)}</legend>
+                <div className="tha-row">
+                  <CheckBox checked={!!s[flag]} onChange={(v) => set({ ...s, [flag]: v })}>{t("receive")}</CheckBox>
+                  <span className="tha-row__grow" />
+                  <div className="tha-time">
+                    <TimePicker value={s[time] || ""} onChange={(v) => set({ ...s, [time]: v })} placeholder="--:--" ariaLabel={t("timeOf", { slot: t(`slot.${which}`) })} />
+                  </div>
+                </div>
+                <Channels value={s[list]} set={(v) => set({ ...s, [list]: v })} label={t("channelsOf", { slot: t(`slot.${which}`) })} invalid={lacks(which) === "needChannel"} />
+                {lacks(which) ? <small className="tha-danger" role="alert">{t(lacks(which))}</small> : null}
+                <button type="button" className="btn btn--line btn--sm tha-today" disabled={!!reading} aria-busy={reading === api} onClick={() => void today(api)}>
+                  <IconEye aria-hidden="true" />
+                  {reading === api ? t("todayBusy") : t("today")}
+                </button>
+                {preview?.slot === api && preview.failed ? <p className="tha-warn" role="alert">{preview.text}</p> : preview?.slot === api ? <blockquote className="tha-quote">{preview.text}</blockquote> : null}
+              </fieldset>
+            );
+          })}
+        </div>
+
+        <h3 className="tha-sub">{t("workDays")}</h3>
+        <div className="tha-checks tha-days" role="group" aria-label={t("workDays")}>
+          {DAYS.map((d) => (
+            <CheckBox key={d} checked={s.work_days.includes(d)} onChange={(v) => set({ ...s, work_days: v ? [...s.work_days, d].sort() : s.work_days.filter((n) => n !== d) })}>
+              {t(`day.${d}`)}
+            </CheckBox>
+          ))}
+        </div>
+        <div className="tha-times">
+          {(["work_start", "work_end", "quiet_start", "quiet_end"] as const).map((k) => (
+            <div key={k} className="tha-field">
+              <span>{t(`f.${k}`)}</span>
+              <TimePicker value={s[k] || ""} onChange={(v) => set({ ...s, [k]: v })} placeholder="--:--" ariaLabel={t(`f.${k}`)} />
+            </div>
+          ))}
+        </div>
+        {hoursBad ? <small className="tha-danger" role="alert">{t("hoursOrder")}</small> : null}
+        <h3 className="tha-sub">{t("calls")}</h3>
+        <div className="tha-checks tha-checks--col">
+          <CheckBox checked={!!s.calls_enabled} onChange={(calls_enabled) => set({ ...s, calls_enabled })} hint={t("callsHint")}>{t("callsEnabled")}</CheckBox>
+          <CheckBox checked={!!s.phone_consent} onChange={(phone_consent) => set({ ...s, phone_consent })} hint={t("phoneHint")}>{t("phoneConsent")}</CheckBox>
+        </div>
+        <div className="tha-row tha-save">
+          {dirty ? <small className="tha-row__grow tha-mute">{t(bad ? "fixFirst" : "unsaved")}</small> : <span className="tha-row__grow" />}
+          <button type="button" className="btn btn--pri btn--sm" disabled={busy || !dirty || bad} onClick={() => void save()}>{t("save")}</button>
+        </div>
+      </section>
+    </>
+  );
+}
+
+// "HH:mm" channels in words; none means that day's report is skipped.
+function useDeliveryText() {
+  const t = useTranslations("thAgent.schedule");
+  return (channels: string[]) => (channels.length ? channels.map((c) => (t.has(`ch.${c}`) ? t(`ch.${c}`) : c)).join(", ") : t("skipped"));
+}
+const slotKey = (s: SlotName) => (s === "evening" ? "slot.evening" : "slot.briefing") as "slot.evening" | "slot.briefing";
+
+// What will really be sent next: one-off changes over the timetable, in
+// Tashkent time. The server still applies quiet and working hours.
+function Next({ value }: { value: Schedule }) {
+  const t = useTranslations("thAgent.schedule");
+  const locale = useLocale();
+  const channels = useDeliveryText();
+  const next = nextDelivery(value);
+  return (
+    <section className="lx-card lxp-main tha-next" aria-labelledby="tha-next-h">
+      <Head id="tha-next-h" icon={<IconBell />} title={t("nextTitle")} lead={t("lead")} />
+      {next ? (
+        <div className="tha-next__b" role="status">
+          <b>{tkWhen(next.date, locale)}, {next.time}</b>
+          <span>{t(slotKey(next.slot))} · {channels(next.channels)}</span>
+          {next.once ? <span className="tha-tag">{t("onceTag")}</span> : null}
+        </div>
+      ) : (
+        <p className="tha-mute" role="status">{t("nextNone")}</p>
+      )}
+      {next?.quiet ? <p className="tha-warn">{t("nextQuiet")}</p> : null}
+      <p className="tha-mute">{t("nextNote")}</p>
+    </section>
+  );
+}
+
+// One delivery on one day, apart from the timetable above. Only the override
+// is written; the regular time and channels are never part of the request.
+function Once({ value, reload }: { value: Schedule; reload: () => void }) {
+  const t = useTranslations("thAgent.schedule");
+  const te = useTranslations("thAgent.err");
+  const locale = useLocale();
+  const channels = useDeliveryText();
+  const [date, setDate] = useState("");
+  const [slot, setSlot] = useState<SlotName>("morning");
+  const [time, setTime] = useState("");
+  const [once, setOnce] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [held, hold] = useHold();
+  const today = tkToday();
+  const list = oneOffs(value);
+  const usual = date ? slotOn({ ...value, overrides: {}, override_times: {} }, date, slot) : null;
+
+  async function send(override: Record<string, unknown>, done: string) {
+    setBusy(true);
+    try {
+      await write(`${outreach}/settings`, { override }, "PUT");
+      notify.success(done);
+      setDate("");
+      setTime("");
+      setOnce([]);
+      reload();
+    } catch (e) {
+      notify.error(errText(te, e));
+      hold(e);
+      // Unknown or stale: read the settings again, never send twice.
+      if (!["invalid", "busy"].includes(errKey(e))) reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="lx-card lxp-main tha-once" aria-labelledby="tha-once-h" data-unsaved={!!date}>
+      <Head id="tha-once-h" icon={<IconCalendar />} title={t("onceTitle")} lead={t("onceLead")} />
+      <div className="tha-times">
+        <div className="tha-field">
+          <span>{t("date")}</span>
+          <DatePicker value={date} onChange={setDate} min={today} max={addDays(today, HORIZON)} placeholder={t("datePh")} ariaLabel={t("date")} />
+        </div>
+        <div className="tha-field">
+          <span id="tha-once-slot">{t("report")}</span>
+          <Select labelId="tha-once-slot" value={slot} onChange={(v) => setSlot(v as SlotName)} options={[{ value: "morning", label: t("slot.briefing") }, { value: "evening", label: t("slot.evening") }]} />
+        </div>
+        <div className="tha-field">
+          <span>{t("onceTime")}</span>
+          <TimePicker value={time} onChange={setTime} placeholder={usual?.time || "--:--"} ariaLabel={t("onceTime")} disabled={!date || !once.length} />
+        </div>
+      </div>
+      <Channels value={once} set={setOnce} label={t("onceChannels")} />
+      {usual ? <p className="tha-mute">{t("usual", { time: usual.time || "—", channels: usual.channels.length ? channels(usual.channels) : t("usualNone") })}</p> : null}
+      <div className="tha-row tha-save">
+        <small className="tha-row__grow tha-mute">{once.length ? t("onceOnly") : t("onceSkip")}</small>
+        <button type="button" className="btn btn--pri btn--sm" disabled={busy || held || !date} onClick={() => void send({ date, slot, channels: once, ...(once.length && time ? { time } : {}) }, t("overrideSaved"))}>{once.length ? t("onceApply") : t("onceSkipBtn")}</button>
+      </div>
+      {list.length ? (
+        <>
+          <h3 className="tha-sub">{t("onceList")}</h3>
+          <ul className="tha-list">
+            {list.map((o) => (
+              <li key={o.date + o.slot} className="tha-item">
+                <div className="tha-item__t">
+                  <b>{tkWhen(o.date, locale)}{o.channels.length && o.time ? `, ${o.time}` : ""}</b>
+                  <small>{t(slotKey(o.slot))} · {channels(o.channels)}</small>
+                </div>
+                <button type="button" className="btn btn--line btn--sm" disabled={busy || held} onClick={() => void send({ date: o.date, slot: o.slot, reset: true }, t("onceRemoved"))}>{t("onceRemove")}</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+export function SchedulePanel() {
+  const q = useDesk<{ settings: Schedule }>(`${outreach}/settings`);
+  const s = q.data?.settings;
+  if (!s) {
+    return (
+      <section className="lx-card lxp-main">
+        <Wait {...q} />
+      </section>
+    );
+  }
+  // The timetable form restarts only when the timetable itself changed, so a
+  // one-off change never drops what is being edited there.
+  return (
+    <>
+      <Next value={s} />
+      <Hours key={JSON.stringify(body(s))} value={s} reload={q.reload} />
+      <Once value={s} reload={q.reload} />
+    </>
+  );
+}

@@ -182,7 +182,6 @@ html[data-theme="dark"] :is(.rb-run, [data-rb-draft], [data-rb-dry], .rb-picker,
 @media (max-width: 900px) {
   .crm-glance__acts { position: sticky; bottom: 10px; z-index: 6; padding: 10px; border-radius: 16px; background: color-mix(in srgb, var(--crm-card, #fff) 92%, transparent); backdrop-filter: blur(10px); box-shadow: 0 -10px 30px -18px rgb(15 23 42 / 45%), inset 0 0 0 1px var(--crm-line, #e4ebf5); }
 }
-.crm-lo__rec { display: grid; gap: 6px; margin-top: 12px; } .crm-lo__rec audio { width: 100%; }
 
 /* ═══ Polish (2026-11-10): the same skeleton, a deeper, calmer surface ═══
    Nothing here moves or resizes a block of the builder or the robot pages:

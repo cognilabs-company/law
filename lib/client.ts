@@ -27,3 +27,30 @@ export function setToken(token: string | null): void {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
 }
+
+// Guest AI token (X-Guest-Token): the backend hands it out on the guest's
+// first POST /clients/{id}/chats and requires it on every later chat call of
+// that guest. Kept per client id; never sent once a user is logged in.
+const GUEST_KEY = "lexgo_guest_ai_token";
+
+export function getGuestToken(clientId: string): string | null {
+  if (typeof window === "undefined" || !clientId) return null;
+  try {
+    const d = JSON.parse(localStorage.getItem(GUEST_KEY) || "{}");
+    return typeof d[clientId] === "string" && d[clientId] ? d[clientId] : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setGuestToken(clientId: string, token: string): void {
+  if (typeof window === "undefined" || !clientId || !token) return;
+  let d: Record<string, string> = {};
+  try {
+    d = JSON.parse(localStorage.getItem(GUEST_KEY) || "{}") || {};
+  } catch {
+    d = {};
+  }
+  d[clientId] = token;
+  localStorage.setItem(GUEST_KEY, JSON.stringify(d));
+}

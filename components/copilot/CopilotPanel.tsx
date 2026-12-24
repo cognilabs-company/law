@@ -32,6 +32,7 @@ import {
   executeCopilotDraft,
   newCopilotId,
   sendCopilotFeedback,
+  streamCopilotFull,
   type CopilotActionPreview,
   type CopilotEntityType,
   type CopilotHighlight,
@@ -43,6 +44,8 @@ import CopilotTurnView, { entityLabel } from "./CopilotAnswer";
 import CopilotDrafts from "./CopilotDrafts";
 import { flashTarget } from "./highlight";
 import { isPathHidden } from "@/lib/roleNav";
+import { LegalStreamError, type LegalDepth, type LegalLive } from "@/lib/services/legalResearch";
+import DepthPicker, { readDepth, saveDepth } from "./DepthPicker";
 import "./copilot.css";
 
 const ICON = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -78,6 +81,11 @@ export default function CopilotPanel({ state, mode, role }: Props) {
   const pathRef = useRef(pathname);
   const zRef = useRef(0);
   const [texts, setTexts] = useState<Record<string, { v: string; seq: number }>>({});
+  const [depth, setDepth] = useState<LegalDepth>(readDepth);
+  // Stream updates are many per second; one store write per frame is plenty.
+  const liveQueue = useRef(new Map<string, { key: string; live: LegalLive }>());
+  const liveRaf = useRef(0);
+  const stick = useRef(true);
   const open = state.open;
   const conv = state.convs.find((c) => c.key === state.active) ?? null;
   const entity = conv && conv.attached ? conv.origin : null;
@@ -91,6 +99,7 @@ export default function CopilotPanel({ state, mode, role }: Props) {
   const reqState = !last ? "idle" : last.status === "sending" ? "sending" : last.status === "done" ? (last.reply?.limited ? "limited_fallback" : "completed") : "failed";
   const prompts = conv ? copilotPrompts(mode, conv.surface, !!entity, state.access.tools) : [];
   const typeLabel = (type: string) => (t.has(`ctx.type.${type}`) ? t(`ctx.type.${type}`) : type);
+  const liveSize = last?.status === "sending" && last.live ? last.live.text.length + last.live.events.length : 0;
   const scrollKey = conv ? `${conv.key}|${conv.turns.length}|${last?.status ?? ""}` : "";
 
   useEffect(() => {
@@ -109,6 +118,7 @@ export default function CopilotPanel({ state, mode, role }: Props) {
       map.forEach((c) => c.abort());
       map.clear();
       flashCtl.current?.abort();
+      window.cancelAnimationFrame(liveRaf.current);
     };
   }, []);
 
@@ -129,18 +139,32 @@ export default function CopilotPanel({ state, mode, role }: Props) {
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
+    };
+    fit();
+    // Turning the phone or resizing the window re-wraps the text.
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, [text, state.tab, open]);
 
   useEffect(() => {
     const el = logRef.current;
     if (!el || !scrollKey) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lastEl = el.lastElementChild as HTMLElement | null;
+    const lastEl = Array.from(el.querySelectorAll<HTMLElement>(".cpl-turn")).pop() ?? null;
     const top = scrollKey.endsWith("|done") && lastEl ? Math.max(0, lastEl.offsetTop - 12) : el.scrollHeight;
     el.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    stick.current = !scrollKey.endsWith("|done");
   }, [scrollKey]);
+
+  // While the answer streams in, keep its newest line in view, unless the
+  // person scrolled up to read.
+  useEffect(() => {
+    const el = logRef.current;
+    if (el && liveSize && stick.current) el.scrollTop = el.scrollHeight;
+  }, [liveSize]);
 
   useEffect(() => {
     const p = pending.current;
@@ -185,26 +209,41 @@ export default function CopilotPanel({ state, mode, role }: Props) {
     });
   }
 
+  function flushLive() {
+    liveRaf.current = 0;
+    const q = liveQueue.current;
+    q.forEach((v, turnId) => copilotDispatch({ type: "live", key: v.key, turnId, live: v.live }));
+    q.clear();
+  }
+
+  function queueLive(key: string, turnId: string, live: LegalLive) {
+    liveQueue.current.set(turnId, { key, live });
+    if (!liveRaf.current) liveRaf.current = window.requestAnimationFrame(flushLive);
+  }
+
   async function run(c: CopilotConv, turn: CopilotTurn, restore: boolean) {
     const ac = new AbortController();
     ctl.current.set(turn.id, ac);
     try {
-      const reply = await askCopilotFull(
-        {
-          message: turn.ask,
-          sessionId: c.sessionId,
-          mode,
-          entity: turn.entity,
-          locale,
-          page: {
-            route: pathRef.current,
-            pageId: turn.surface,
-            title: turn.title || t(`surface.${turn.surface}`),
-            context: { ...turn.context, panel: "ai_copilot", view: readDock() ? "side_panel" : "bottom_sheet" },
-          },
+      const input = {
+        message: turn.ask,
+        sessionId: c.sessionId,
+        requestId: newCopilotId(),
+        mode,
+        entity: turn.entity,
+        locale,
+        depth: turn.depth ?? undefined,
+        page: {
+          route: pathRef.current,
+          pageId: turn.surface,
+          title: turn.title || t(`surface.${turn.surface}`),
+          context: { ...turn.context, panel: "ai_copilot", view: readDock() ? "side_panel" : "bottom_sheet" },
         },
-        ac.signal,
-      );
+      };
+      // After a stream failure the server called final, the retry asks for
+      // the single answer instead.
+      const reply = turn.viaFull ? await askCopilotFull({ ...input, depth: undefined }, ac.signal) : await streamCopilotFull(input, (live) => queueLive(c.key, turn.id, live), ac.signal);
+      flushLive();
       copilotDispatch({ type: "answer", key: c.key, turnId: turn.id, reply });
       const now = copilotSnapshot();
       if (reply.navigation && (reply.intent === "navigation" || reply.provider === "local_navigation") && askedToOpen(turn.ask) && now.open && now.active === c.key) {
@@ -212,9 +251,19 @@ export default function CopilotPanel({ state, mode, role }: Props) {
         if (route) go(route, reply.highlight);
       }
     } catch (e) {
+      flushLive();
       const kind = copilotErrorKind(e);
       if (kind === "role") copilotDispatch({ type: "denied" });
-      copilotDispatch({ type: "fail", key: c.key, turnId: turn.id, error: kind });
+      const cut = e instanceof LegalStreamError ? e : null;
+      copilotDispatch({
+        type: "fail",
+        key: c.key,
+        turnId: turn.id,
+        error: kind,
+        // A sentence, not a code word.
+        note: cut?.retryable && /\S\s+\S/.test(cut.publicMessage) ? cut.publicMessage : "",
+        viaFull: kind === "interrupted" && cut?.retryable === false,
+      });
       if (kind !== "role" && restore) {
         setTexts((m) => {
           const cur = m[c.key];
@@ -241,6 +290,8 @@ export default function CopilotPanel({ state, mode, role }: Props) {
       error: null,
       actions: {},
       feedback: null,
+      depth,
+      live: null,
     };
     copilotDispatch({ type: "ask", key: conv.key, turn });
     if (fromComposer) setText(conv.key, conv.promptSeq, "");
@@ -250,10 +301,12 @@ export default function CopilotPanel({ state, mode, role }: Props) {
 
   function retry(turn: CopilotTurn) {
     if (!conv || sending || state.denied) return;
-    copilotDispatch({ type: "retry", key: conv.key, turnId: turn.id });
+    copilotDispatch({ type: "retry", key: conv.key, turnId: turn.id, depth });
+    // The depth chosen now, not the one that failed ("choose Standard").
+    const again: CopilotTurn = { ...turn, status: "sending", depth };
     const restore = text.trim() === turn.ask;
     if (restore) setText(conv.key, conv.promptSeq, "");
-    void run(conv, { ...turn, status: "sending" }, restore);
+    void run(conv, again, restore);
     refocus();
   }
 
@@ -430,7 +483,23 @@ export default function CopilotPanel({ state, mode, role }: Props) {
             <CopilotDrafts key={`${entity ? `${entity.type}:${entity.id}` : "none"}|${state.drafts}`} entity={entity} label={ctxText} onReload={() => copilotDispatch({ type: "drafts" })} />
           ) : (
             <>
-              <div ref={logRef} className="cpl-log" role="log" aria-label={t("log")} data-ai-private="">
+              <div
+                ref={logRef}
+                className="cpl-log"
+                role="log"
+                aria-label={t("log")}
+                data-ai-private=""
+                onWheel={(e) => {
+                  if (e.deltaY < 0) stick.current = false;
+                }}
+                onTouchMove={() => {
+                  stick.current = false;
+                }}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  if (el.scrollHeight - el.scrollTop - el.clientHeight < 32) stick.current = true;
+                }}
+              >
                 {conv && !conv.turns.length && !state.denied ? (
                   <div className="cpl-intro">
                     <span className="cpl-intro__mark" aria-hidden="true">
@@ -473,6 +542,19 @@ export default function CopilotPanel({ state, mode, role }: Props) {
                     onDrafts={() => pickTab("drafts")}
                   />
                 ))}
+                {conv && conv.turns.length && prompts.length && !sending && !state.denied ? (
+                  <div className="cpl-chips" role="group" aria-label={t("suggest")}>
+                    {prompts.map((k) => {
+                      const Icon = PROMPT_ICONS[k];
+                      return (
+                        <button key={k} type="button" className="cpl-chip cpl-chip--q" onClick={() => send(t(`prompt.${k}`))} data-ai-id={`copilot.prompt.${k}`}>
+                          <Icon {...ICON} size={14} />
+                          <span>{t(`prompt.${k}`)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 {state.denied ? (
                   <div className="cpl-deny" role="alert">
                     <span className="cpl-deny__ic" aria-hidden="true">
@@ -483,19 +565,6 @@ export default function CopilotPanel({ state, mode, role }: Props) {
                   </div>
                 ) : null}
               </div>
-              {conv && conv.turns.length && prompts.length && !state.denied ? (
-                <div className="cpl-chips" role="group" aria-label={t("suggest")}>
-                  {prompts.map((k) => {
-                    const Icon = PROMPT_ICONS[k];
-                    return (
-                      <button key={k} type="button" className="cpl-chip cpl-chip--q" onClick={() => send(t(`prompt.${k}`))} disabled={sending} data-ai-id={`copilot.prompt.${k}`}>
-                        <Icon {...ICON} size={14} />
-                        {t(`prompt.${k}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
               {/* Refused for this account: the deny card stands alone — no
                   composer to type into (owner law 2026-11-08: hide, don't disable). */}
               {state.denied ? null : (
@@ -506,6 +575,15 @@ export default function CopilotPanel({ state, mode, role }: Props) {
                   send(text, true);
                 }}
               >
+                <DepthPicker
+                  value={depth}
+                  disabled={sending}
+                  onChange={(d) => {
+                    setDepth(d);
+                    saveDepth(d);
+                    refocus();
+                  }}
+                />
                 <div className={`cpl-field${sending ? " is-busy" : ""}`}>
                   <textarea
                     ref={inputRef}
@@ -539,7 +617,7 @@ export default function CopilotPanel({ state, mode, role }: Props) {
                     {sending ? <SquareIcon {...ICON} size={14} /> : <SendHorizontalIcon {...ICON} />}
                   </button>
                 </div>
-                <p className="cpl-hint">{sending ? t("composer.busy") : t("composer.hint")}</p>
+                <p className={`cpl-hint${!sending && conv?.turns.length ? " cpl-hint--keep" : ""}`}>{sending ? t("composer.busy") : conv?.turns.length ? t("composer.followUp") : t("composer.hint")}</p>
               </form>
               )}
             </>

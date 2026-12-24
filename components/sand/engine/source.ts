@@ -66,7 +66,10 @@ export class ShapeSource {
     clearTimeout(this.readyTimer);
     this.worker?.terminate();
     this.worker = null;
+    // The builds still waiting fail, so nobody waits for them forever.
+    const jobs = [...this.pending.values()];
     this.pending.clear();
+    for (const job of jobs) job.no(new Error("disposed"));
     this.waiting = [];
     this.cache.clear();
   }

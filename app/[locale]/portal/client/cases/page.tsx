@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/portal/ordersList1920.css";
+import { IntakePanel } from "@/components/thAgent/Intake";
 import { useCallback, useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, Check, CircleCheck, CircleX, Clock, FileText, Loader, RefreshCw, Sparkles } from "lucide-react";
@@ -255,6 +256,7 @@ export default function ClientCases() {
                 </em>
               ) : null}
               {c ? <ReplacementStatus key={`${c.id}:${replVersion}`} caseId={c.id} /> : null}
+              <IntakePanel order={orderId} status={status} />
               {orderId && openMilestones === key ? <OrderMilestones orderId={orderId} /> : null}
               {orderId && openHistory === key ? <OrderStatusPanel orderId={orderId} side="client" status={status} onChanged={() => orders.refresh()} /> : null}
               <div className="cx-work__foot ocase__foot">

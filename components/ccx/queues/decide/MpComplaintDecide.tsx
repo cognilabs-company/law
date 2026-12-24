@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ApiError, errDetail, isForbidden, logApiError } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { shortDateTime } from "@/lib/date";
+import { notify } from "@/lib/toast";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import {
   MP_EVIDENCE_MAX,
@@ -22,8 +23,11 @@ import Party from "./Party";
 import { focusFirstError } from "./focus";
 import type { DecideProps } from "./types";
 import Select from "@/components/Select";
+import DatePicker from "@/components/DatePicker";
+import TimePicker from "@/components/TimePicker";
+import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, userErrorText, zonedIso } from "@/lib/services/serviceWorkflow";
 
-const NOTE_MIN = 5;
+const NOTE_MIN = NOTE_MIN_MEANINGFUL;
 const NOTE_MAX = 2000;
 const REFUNDS = new Set<MpComplaintAction>(["full_refund", "partial_refund", "valid_refund"]);
 const STACK: CSSProperties = { display: "grid", gap: 12, alignContent: "start", minWidth: 0 };
@@ -47,6 +51,7 @@ function Stars({ value }: { value: number }) {
 
 export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDirty }: DecideProps<MpComplaint>) {
   const t = useTranslations("callCenter.mpComplaints");
+  const tw = useTranslations("swf.operator");
   const tp = useTranslations("marketplace.orderDetail.pricing");
   const tx = useTranslations("admin.ccx.panel");
   const tc = useTranslations("admin.ccx.cases");
@@ -60,6 +65,8 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
   const [action, setAction] = useState<MpComplaintAction | "">("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [rwDate, setRwDate] = useState("");
+  const [rwTime, setRwTime] = useState("");
   const [files, setFiles] = useState<MpEvidence[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [visibility, setVisibility] = useState<"staff" | "parties">("staff");
@@ -87,9 +94,17 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
   const errs = {
     action: act ? "" : t("err.action"),
     amount: act === "partial_refund" && !(amountNum && amountNum > 0 && Number.isInteger(amountNum)) ? t("err.amount") : "",
-    note: note.trim().length < NOTE_MIN ? t("err.note", { n: NOTE_MIN }) : "",
+    note: meaningfulLength(note) < NOTE_MIN ? t("err.note", { n: NOTE_MIN }) : "",
+    rework: "",
   };
-  const shown = tried ? errs : { action: "", amount: "", note: "" };
+  const reworkAt = rwDate && rwTime ? zonedIso(`${rwDate}T${rwTime}`) : "";
+  // The pickers offer today to REWORK_MAX_DAYS ahead only.
+  const rwDays = reworkDateBounds();
+  if (act === "valid_rework") {
+    const re = reworkDeadlineError(reworkAt);
+    errs.rework = re ? tw(`reworkErr.${re === "required" && rwDate ? "time" : re === "required" && rwTime ? "date" : re}`, { days: REWORK_MAX_DAYS }) : "";
+  }
+  const shown = tried ? errs : { action: "", amount: "", note: "", rework: "" };
   const price = c.order.price ?? 0;
   const cap = st && st.held !== null && st.held > 0 ? st.held : price > 0 ? price : 0;
   const pct = price > 0 && amountNum ? Math.round((amountNum / price) * 100) : null;
@@ -118,7 +133,10 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
   };
 
   const download = (f: MpEvidence) => {
-    void downloadEvidence(f).catch((e: unknown) => logApiError("mpComplaint.download", e));
+    void downloadEvidence(f).catch((e: unknown) => {
+      logApiError("mpComplaint.download", e);
+      notify.error(tw("fileFailed"), { id: `mp-evidence-${f.id}` });
+    });
   };
 
   const addFiles = async (all: File[]) => {
@@ -142,7 +160,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
     } catch (e) {
       logApiError("mpComplaint.evidence", e);
       if (isForbidden(e)) return deny(e);
-      setErr({ title: t("err.upload"), text: errDetail(e) });
+      setErr({ title: t("err.upload"), text: userErrorText(e, tw("tryAgain")) });
     } finally {
       setUploading(false);
     }
@@ -151,14 +169,14 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
   const submit = async () => {
     if (busy || uploading || !once()) return;
     setTried(true);
-    if (errs.action || errs.amount || errs.note || !act) {
+    if (errs.action || errs.amount || errs.note || errs.rework || !act) {
       focusFirstError(box.current);
       return;
     }
     setBusy(true);
     setErr(null);
     try {
-      await resolveMpComplaint(c.id, { action: act, note, refundAmount: amountNum, evidenceIds: picked });
+      await resolveMpComplaint(c.id, { action: act, note, refundAmount: amountNum, evidenceIds: picked, reworkDeadlineAt: act === "valid_rework" ? reworkAt : undefined });
       onDone(t(`done.${act}`));
     } catch (e) {
       if (e instanceof ApiError && e.code === "marketplace_complaint_already_resolved") {
@@ -167,7 +185,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
       }
       logApiError("mpComplaint.resolve", e);
       if (isForbidden(e)) return deny(e);
-      setErr({ title: t("err.failed"), text: errDetail(e) });
+      setErr({ title: t("err.failed"), text: userErrorText(e, tw("tryAgain")) });
     } finally {
       setBusy(false);
     }
@@ -289,7 +307,27 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
                   ) : null}
                 </>
               ) : null}
-              <Field label={t("note")} value={note} onChange={editNote} max={NOTE_MAX} required multiline rows={4} hint={t("noteHelp")} error={shown.note} readOnly={busy} />
+              {act === "valid_rework" ? (
+                <div className={`opx-field${shown.rework ? " has-error" : ""}`} role="group" aria-labelledby={`${visId}-rw`} aria-describedby={`${visId}-rwh${shown.rework ? ` ${visId}-rwe` : ""}`}>
+                  <span className="opx-field__cap" id={`${visId}-rw`}>
+                    {tw("reworkDeadline")}
+                    <i aria-hidden="true">*</i>
+                  </span>
+                  <div className="crm-dt" data-only={shown.rework && rwDate && !rwTime ? "time" : shown.rework && rwTime && !rwDate ? "date" : undefined}>
+                    <DatePicker value={rwDate} onChange={(v) => (setRwDate(v), onDirty(true))} placeholder={tw("date")} ariaLabel={tw("date")} min={rwDays.min} max={rwDays.max} disabled={busy} />
+                    <TimePicker value={rwTime} onChange={(v) => (setRwTime(v), onDirty(true))} placeholder={tw("time")} ariaLabel={tw("time")} disabled={busy} step={15} />
+                  </div>
+                  <span className="opx-field__meta">
+                    <small id={`${visId}-rwh`}>{tw("reworkHint", { days: REWORK_MAX_DAYS })}</small>
+                  </span>
+                  {shown.rework ? (
+                    <p className="opx-ferr" id={`${visId}-rwe`} role="alert">
+                      {shown.rework}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+              <Field label={t("note")} value={note} onChange={editNote} max={NOTE_MAX} required multiline rows={4} hint={act === "valid_rework" ? tw("reworkNote") : act === "invalid" ? tw("invalidNote") : t("noteHelp")} error={shown.note} readOnly={busy} />
               <fieldset className="opx-choice">
                 <legend>{tc("attach")}</legend>
                 {evidence.length ? (
@@ -333,6 +371,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
                 <p className="opx-choice__hint">{t("fileHint")}</p>
               </fieldset>
               {danger ? <Note tone="warn">{t("refundNote")}</Note> : null}
+              {act ? <Note tone="info">{tw("notTransfer")}</Note> : null}
               {err ? (
                 <Note tone="bad">
                   <b>{err.title}</b>

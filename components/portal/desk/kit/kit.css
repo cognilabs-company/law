@@ -126,7 +126,7 @@ html[data-theme="dark"] .dx--win{
 .dx-side__ic{display:grid;place-items:center;width:18px;height:18px;color:var(--x-acc)}
 .dx-side__ic svg{width:16px;height:16px}
 .dx-side__dot{flex:none;width:10px;height:10px;border-radius:50%}
-.dx-side__l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx-side__l{flex:1;min-width:0;line-height:1.25;overflow-wrap:break-word}
 .dx-side__n{flex:none;font-size:.86em;color:var(--x-ink3);font-variant-numeric:tabular-nums}
 .dx-side__foot{padding:8px 10px;border-top:1px solid var(--x-sep)}
 
@@ -157,8 +157,11 @@ html[data-theme="dark"] .dx--mac .dx-side__i:hover{background:rgba(255,255,255,.
 .dx--mac:not(.dx--side) .dx-tb{padding-left:84px}
 .dx--mac .dx-tb__title{display:flex;flex-direction:column;min-width:0;margin-right:auto;line-height:1.15}
 .dx--mac .dx-tb__title h1{margin:0;overflow:hidden;font-size:15px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-.dx--mac .dx-tb__title small{overflow:hidden;font-size:11px;color:var(--x-ink2);text-overflow:ellipsis;white-space:nowrap}
+.dx--mac .dx-tb__title small{font-size:11px;color:var(--x-ink2);overflow-wrap:break-word}
 .dx--mac .dx-tb__tools{display:flex;align-items:center;gap:6px}
+/* a full toolbar: the search box gives way before the title is cut */
+.dx--mac .dx-tb :is(.dx-tb__tools:has(.dx-search),.dx-search){flex-shrink:100;min-width:0}
+.dx--mac .dx-tb .dx-search{flex-basis:250px;min-width:110px}
 .dx-tb__nav{display:flex;gap:2px}
 .dx-tb__navb{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--x-ink2);cursor:default}
 .dx-tb__navb svg{width:16px;height:16px}
@@ -168,7 +171,7 @@ html[data-theme="dark"] .dx--mac .dx-side__i:hover{background:rgba(255,255,255,.
 .dx--win .dx-tb{flex:none;padding:18px 28px 8px}
 .dx--win .dx-tb__head{display:flex;align-items:center;gap:12px;min-height:40px}
 .dx--win .dx-tb__title{display:flex;flex-direction:column;min-width:0;margin-right:auto}
-.dx--win .dx-tb__title h1{margin:0;overflow:hidden;font-family:"Segoe UI Variable Display","Segoe UI",var(--x-font);font-size:28px;font-weight:600;line-height:36px;text-overflow:ellipsis;white-space:nowrap}
+.dx--win .dx-tb__title h1{margin:0;font-family:"Segoe UI Variable Display","Segoe UI",var(--x-font);font-size:28px;font-weight:600;line-height:36px;overflow-wrap:break-word}
 .dx--win .dx-tb__title small{font-size:12px;color:var(--x-ink2)}
 .dx--win .dx-tb__end{display:flex;align-items:center;gap:8px}
 .dx--win .dx-tb__cmd{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:10px;min-height:40px}
@@ -235,7 +238,8 @@ html[data-theme="dark"] .dx--mac .dx-seg button.is-on{background:rgba(255,255,25
 .dx--win .dx-seg--sm button{height:32px}
 
 /* search */
-.dx-search{display:flex;align-items:center;gap:6px;width:200px;min-width:0;color:var(--x-ink3)}
+/* 250px: the longest hint ("Xizmat, ADV raqam yoki mijoz") whole */
+.dx-search{display:flex;align-items:center;gap:6px;width:250px;min-width:0;color:var(--x-ink3)}
 .dx-search--wide{width:100%}
 .dx-search svg{width:14px;height:14px}
 .dx-search input{flex:1;min-width:0;border:0;background:none;color:var(--x-ink);font:inherit;outline:none}
@@ -361,7 +365,7 @@ html[data-theme="dark"] .dx--mac .dx-group__b{background:rgba(255,255,255,.04)}
 .dx-row__lead{display:grid;place-items:center;flex:none}
 .dx-row__lead svg{width:16px;height:16px}
 .dx-row__t{display:flex;flex-direction:column;flex:1;min-width:0}
-.dx-row__t b{overflow:hidden;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+.dx-row__t b{font-weight:500;line-height:1.3;overflow-wrap:break-word}
 .dx-row__t small{overflow:hidden;font-size:.88em;color:var(--x-ink2);text-overflow:ellipsis;white-space:nowrap}
 .dx-row__meta{flex:none;font-size:.86em;color:var(--x-ink3);font-variant-numeric:tabular-nums}
 .dx-row__end{display:flex;align-items:center;gap:6px;flex:none}

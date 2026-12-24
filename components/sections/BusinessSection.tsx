@@ -39,7 +39,7 @@ export default function BusinessSection() {
           <div className="split">
             <div>
               <span className="kick">{t("kicker")}</span>
-              <h2 className="h2">{t("title")}</h2>
+              <h1 className="h2">{t("title")}</h1>
               <p className="lead">{t("lead")}</p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 26 }}>
                 <Link href="/contact" className="btn btn--pri">

@@ -12,6 +12,7 @@ import ScrollCue from "@/components/ui/ScrollCue";
 import { IconBriefcase, IconFileText, IconChat, IconCard, IconClock, IconUsers, IconLock } from "@/components/icons";
 import { statusLabel, regionLabel } from "@/lib/labels";
 import "./clientPhone.css";
+import IntakeLauncher from "@/components/lawyerAi/IntakeLauncher";
 
 const fmtNum = (n: number, locale: string) => fmtInt(n, locale);
 
@@ -76,6 +77,7 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
             </div>
           </div>
           {d.client.notes ? <p className="cdet__notes">{d.client.notes}</p> : null}
+          {d.type !== "manual" && d.client.id ? <IntakeLauncher context={{ client_id: d.client.id }} title={d.client.name} /> : null}
           <div className="cdet__stats">
             <span><IconBriefcase />{t("cases", { n: d.cases.length })}</span>
             <span><IconFileText />{t("orders", { n: d.orders.length })}</span>
@@ -102,7 +104,7 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
                 {d.timeline.map((x) => (
                   <li key={`${x.type}-${x.id}`}>
                     <b>{t.has(`types.${x.type}`) ? t(`types.${x.type}`) : x.type}: {x.title || "—"}</b>
-                    <span>{[x.status, fmt(x.updatedAt || x.createdAt)].filter(Boolean).join(" · ")}</span>
+                    <span>{[statusLabel(tc, x.status), fmt(x.updatedAt || x.createdAt)].filter(Boolean).join(" · ")}</span>
                   </li>
                 ))}
               </ul>

@@ -453,7 +453,8 @@ html[data-theme="dark"] .lxai__empty h2 {
 @media (max-width: 860px) {
   .lxai__badge { display: none }
 }
-@media (pointer: coarse) {
+/* No Enter key to name on a touch screen or in a phone's width. */
+@media (hover: none), (pointer: coarse), (max-width: 640px) {
   .lxai__keys { display: none }
 }
 @media (prefers-reduced-motion: reduce) {

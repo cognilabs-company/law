@@ -15,7 +15,7 @@ import { useMinuteNow, useSupportHours, useSupportLabels } from "@/components/su
 import { useMyChats } from "@/components/support/useMyChats";
 import { SUPPORT_PHONE, SUPPORT_TEL } from "@/components/support/contact";
 import { IconAlert, IconArrowRight, IconBolt, IconCard, IconChat, IconCheckDouble, IconClock, IconFileText, IconHeadset, IconPhone, IconPlus, IconRefresh, IconSend, IconSparkle, IconVideo } from "@/components/icons";
-import { Avatar, Banner, Btn, Dialog, Empty, Field, Loading, Search, Spinner, Tag, TextArea, Toggle, useOs, useToast, type Tone } from "../kit/kit";
+import { Avatar, Banner, Btn, Dialog, Empty, Field, Loading, Search, Spinner, Tag, TextArea, Toggle, useNarrowNav, useOs, useToast, type Tone } from "../kit/kit";
 import type { NativeProps } from "../native";
 import "./support.css";
 
@@ -51,6 +51,7 @@ export default function SupportApp({ route, openApp }: NativeProps) {
   const t = useTranslations("support");
   const d = useTranslations("portal.desk.support");
   const os = useOs();
+  const nav = useNarrowNav();
   const locale = useLocale();
   const { session } = useAuth();
   const me = session?.id ?? "";
@@ -102,7 +103,8 @@ export default function SupportApp({ route, openApp }: NativeProps) {
   const status = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s);
 
   return (
-    <div className={`dx dx--${os} dx--side dx-app--support`} data-os={os}>
+    <div className={`dx dx--${os} dx--side dx-app--support`} data-os={os} {...nav.root}>
+      {nav.button}
       <aside className="dx-side dxs-side" aria-label={t("chats.title")}>
         <div className="dx-side__drag" aria-hidden />
         <div className="dxs-side__head">

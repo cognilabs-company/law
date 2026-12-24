@@ -2,7 +2,11 @@
    monitoring, department head, sales scripts, realtime call AI. They reuse
    the CEO sheet (.ceo-sheet/.ceo-sec/.ceo-figs/.ceo-table) and add only
    what that page does not have. */
+/* One column that never grows past the screen: with a third tab (TH AI
+   Agent) the max-content tab row widened the whole CEO sheet on phones. */
+.ceo{grid-template-columns:minmax(0,1fr)}
 .ex-tabs{display:flex;gap:4px;margin:0 0 14px;padding:4px;border-radius:999px;background:var(--dk-surface-2, #F1F5FA);width:max-content;max-width:100%}
+@media (max-width:560px){.ex-tabs{flex-wrap:wrap;border-radius:18px}}
 .ex-tab{padding:7px 16px;border-radius:999px;font-size:.86rem;font-weight:700;color:var(--gray);text-decoration:none;white-space:nowrap}
 .ex-tab:hover{color:var(--ink)}
 .ex-tab.is-on{background:var(--dk-surface, #fff);color:var(--ink);box-shadow:0 1px 3px rgba(11,31,69,.12)}

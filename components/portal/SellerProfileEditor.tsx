@@ -40,6 +40,7 @@ import RatingBreakdown from "@/components/marketplace/RatingBreakdown";
 import IdentityVerify from "@/components/portal/IdentityVerify";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
+import SttPrefsCard from "@/components/portal/SttPrefsCard";
 import AccountAudit from "@/components/portal/AccountAudit";
 import AccountDataCard from "@/components/portal/AccountDataCard";
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
@@ -51,6 +52,7 @@ import { IconEye, IconInfo, IconUser, IconShieldCheck, IconBriefcase, IconClock,
 import ExperiencePanel from "./ExperiencePanel";
 import AchievementsPanel from "./AchievementsPanel";
 import AdvocatePracticePanel from "./AdvocatePracticePanel";
+import DutySettingsCard from "../sos/DutySettingsCard";
 import { verificationStatusOf as practiceStatus } from "@/lib/services/advocatePractice";
 import ProfileServices from "./ProfileServices";
 import OfficeLocationCard from "./OfficeLocationCard";
@@ -535,6 +537,8 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     ),
     work: (
       <div className="cprofile__stack">
+        {/* Duty, SOS and the practice areas (contract 2026-12-21 §3). */}
+        <DutySettingsCard role={isAdvocate ? "advocate" : "lawyer"} />
         {pPrice}
         {pHours}
         <OfficeLocationCard />
@@ -554,7 +558,12 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
         <AccountDataCard supportHref={`/portal/${session?.role === "advocate" ? "advocate" : "lawyer"}/support`} />
       </div>
     ),
-    notifications: <NotificationPrefsCard />,
+    notifications: (
+      <div className="cprofile__stack">
+        <NotificationPrefsCard />
+        <SttPrefsCard />
+      </div>
+    ),
   };
   const items: TabItem<SellerTab>[] = SELLER_TABS.map((k) => {
     const Icon = TAB_ICON[k];

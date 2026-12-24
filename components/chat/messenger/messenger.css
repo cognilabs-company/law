@@ -67,6 +67,21 @@ html[data-theme="dark"] .mxr {
 .pbody__in:has(> .mx) > .giftn { display: none }
 body:has(.mx[data-open]) :is(.robot-edge-zone, .ains__launch) { display: none }
 
+/* A phone held sideways: the list of chats needs more height than the screen
+   has under the page header, so the page scrolls. */
+@media (max-width: 899px) and (max-height: 520px) {
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) { overflow-y: auto }
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) .pbody__in { height: auto }
+  .mx:not(.mx--standalone):not([data-open]) { flex: none; height: 460px }
+}
+
+/* and a short laptop window, where one chat of the list was in view */
+@media (min-width: 900px) and (max-height: 640px) {
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) { overflow-y: auto }
+  .pbody:has(.mx:not(.mx--standalone):not([data-open])) .pbody__in { height: auto }
+  .mx:not(.mx--standalone):not([data-open]) { flex: none; height: 460px }
+}
+
 /* Full screen: the room route that notifications and boards link to. */
 body:has(.mx--standalone) { overflow: hidden; padding-bottom: 0 }
 body:has(.mx--standalone) .bar,
@@ -516,12 +531,12 @@ html[data-theme="dark"] .mxm__bub { box-shadow: none }
 .mxm--me .sattach__dlbtn { background: rgba(255, 255, 255, .18); color: #fff }
 .mxm--me .sattach__dlbtn:hover:not(:disabled) { background: rgba(255, 255, 255, .3) }
 .mxm--me .sattach__ph { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); color: rgba(255, 255, 255, .85) }
-.mxm--me .vnote--bub { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .3) }
+.mxm--me .vnote--bub { background: rgba(6, 26, 74, .16); border-color: rgba(255, 255, 255, .3) }
 .mxm--me .vnote--bub .vnote__btn { background: #fff; color: var(--b700) }
 .mxm--me .vnote--bub .vnote__row--rest i { background: rgba(255, 255, 255, .45) }
 .mxm--me .vnote--bub .vnote__row--done i { background: linear-gradient(180deg, #FFFFFF, #CFF3F9) }
 .mxm--me .vnote--bub .vnote__cursor { background: #fff }
-.mxm--me .vnote--bub .vnote__time { color: rgba(255, 255, 255, .9) }
+.mxm--me .vnote--bub .vnote__time { color: #fff }
 .mxm__bub .sattach { margin-bottom: 2px }
 .mxm__bub .sattach--img { min-width: min(240px, 60vw) }
 .sattach__ph { gap: 8px; align-content: center }
@@ -907,7 +922,7 @@ html[data-theme="dark"] .mxm__bub { box-shadow: none }
   opacity: .8;
 }
 .vnote__rate:hover, .vnote__rate[data-on] { opacity: 1; background: color-mix(in srgb, currentColor 18%, transparent) }
-.mxm--me .vnote__rate { color: #fff }
+.mxm--me .vnote--bub .vnote__rate { background: rgba(6, 26, 74, .22); color: #fff; opacity: 1 }
 
 /* A call notice ("Video qo'ng'iroq boshlandi"): the words and the camera in
    the bubble's own colour, the time on the same line — it used to be a
@@ -919,3 +934,29 @@ html[data-theme="dark"] .mxm__bub { box-shadow: none }
 .mxm__bub--call .mxm__text { display: inline-flex; min-width: 0 }
 /* the time never breaks ("20:4 / 6" on a phone); the words wrap instead */
 .mxm__bub--call .mxm__meta { float: none; flex: none; margin: 1px 0 0; white-space: nowrap }
+
+/* A phone on its side has some 300px of height: the open conversation takes
+   the whole screen there (its header has the way back), and the field keeps
+   to a few lines so the words above it stay in view. */
+@media (max-height: 520px) and (max-width: 900px) {
+  .mx[data-open]:not(.mx--standalone) { position: fixed; inset: 0; z-index: 90; width: auto; height: auto; grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0 }
+  .mx[data-open] .mx__list { display: none }
+  .mx[data-open] .mxr--embedded .mxr__back { display: grid }
+}
+@media (max-height: 520px) {
+  .mxr__bar textarea { max-height: 84px }
+}
+/* the voice player in a bubble on the narrowest phones: the time keeps its place */
+@media (max-width: 360px) {
+  .mxm__bub .vnote--bub { gap: 6px; padding-right: 6px }
+  .mxm__bub .vnote--bub .vnote__wave { min-width: 40px; overflow: hidden }
+}
+/* about 1024px: the list stays beside the room, which is then as narrow as a phone */
+@media (min-width: 900px) and (max-width: 1100px) {
+  .mxr--embedded .mxm { max-width: 92% }
+  .mxr--embedded .mxm__acts { position: absolute; bottom: calc(100% + 4px); align-self: auto; z-index: 5 }
+  .mxr--embedded .mxm--me .mxm__acts { right: 0 }
+  .mxr--embedded .mxm--them .mxm__acts { left: 0 }
+  .mxr--embedded .mxm__bub .vnote--bub .vnote__wave { min-width: 40px; overflow: hidden }
+  .mxr--embedded .mxr__bar[data-dict] .mxe { display: none }
+}

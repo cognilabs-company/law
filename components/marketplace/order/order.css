@@ -10,6 +10,7 @@
 
 .mod .mod-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
   padding: 16px 20px 20px;
@@ -22,6 +23,7 @@
 }
 .mod .mod-head__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -32,6 +34,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  margin-inline-start: auto;
 }
 .mod .mod-head__main {
   display: flex;
@@ -425,6 +428,68 @@
   height: 140px;
 }
 
+/* By the room the page really gets: with the cabinet sidebar open, a
+   900–1100px window left the main column 230–320px wide and squeezed every
+   card in it (cut buttons, overlapping step tiles). Below ~800px of page the
+   order takes the one-column layout of a narrow window, as the client page
+   does (orderDetail1920.css, container odx). */
+.sx.mod[data-view="seller"] {
+  container: modx / inline-size;
+}
+/* A 320px phone: the header's rows shrink to the page instead of pushing it
+   past the screen edge; the tools and the stage counter wrap under their
+   row, kept at its right. */
+.sx.mod[data-view="seller"] .mod-head {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sx.mod[data-view="seller"] :is(.mod-head__bar, .mod-head__progress-top) {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.sx.mod[data-view="seller"] :is(.mod-head__tools, .mod-head__progress-top > b) {
+  margin-left: auto;
+}
+/* …and the five stage names stay whole words (no "Buyurtm / a"): one line,
+   a size smaller, centred under their dot. */
+@container modx (max-width: 340px) {
+  .mod .mod-rail__label {
+    max-width: none;
+    font-size: 11px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+/* The rating window is 2 hours now: "Mijoz baholashi uchun 1 soat 26 daqiqa"
+   is wider than a phone's header, so the pill wraps instead of running out. */
+.sx.mod[data-view="seller"] .mod-head .mko-rc {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  border-radius: 13px;
+  line-height: 1.35;
+}
+@container modx (max-width: 799.98px) {
+  .mod .mod__grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mod .mod__aside {
+    display: contents;
+  }
+  .mod .mod__actions {
+    order: -1;
+  }
+  .mod .mod__main {
+    order: 0;
+  }
+  .mod .mod__facts {
+    order: 1;
+  }
+}
+
 @media (max-width: 899.98px) {
   .mod .mod__grid {
     display: flex;
@@ -628,4 +693,21 @@
 .mod .mod-assign .mcr-meta span {
   color: var(--sx-ink-2);
   font-size: 13px;
+}
+
+@media (max-width: 359px) {
+  .mod .mod-rail__label {
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Dark theme: the studio kit's main button is dark words on light blue; on an
+   order it stands beside the cabinet's own, so it takes their blue and white. */
+html[data-theme="dark"] .portal.lx .sx.mod :not(.mod-start__acts, .mod-actions__list) > .sx-btn--primary:not(:disabled, [aria-disabled="true"]) {
+  background: var(--lx-blue);
+  color: #fff;
+}
+html[data-theme="dark"] .portal.lx .sx.mod :not(.mod-start__acts, .mod-actions__list) > .sx-btn--primary:not(:disabled, [aria-disabled="true"]):hover {
+  background: var(--lx-blue-h);
 }

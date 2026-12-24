@@ -14,7 +14,7 @@ export function canSeeCeoPlatform(session: { isPrimarySuperadmin?: boolean; perm
   return session.isPrimarySuperadmin === true || permissionsOf(session).includes("executive.analytics.view");
 }
 
-export default function CeoTabs({ current }: { current: "business" | "platform" }) {
+export default function CeoTabs({ current }: { current: "business" | "platform" | "agent" }) {
   const t = useTranslations("exec.ceo.tabs");
   const { session } = useAuth();
   if (!canSeeCeoPlatform(session)) return null;
@@ -25,6 +25,9 @@ export default function CeoTabs({ current }: { current: "business" | "platform" 
       </Link>
       <Link href="/admin/ceo/platform" className={`ex-tab${current === "platform" ? " is-on" : ""}`} aria-current={current === "platform" ? "page" : undefined}>
         {t("platform")}
+      </Link>
+      <Link href="/admin/ceo/agent" className={`ex-tab${current === "agent" ? " is-on" : ""}`} aria-current={current === "agent" ? "page" : undefined}>
+        {t("agent")}
       </Link>
     </nav>
   );

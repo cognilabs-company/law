@@ -20,17 +20,24 @@ export function sellerTypeLabel(t: TFn, type: string): string {
 const SPEC_AREAS: readonly (readonly [RegExp, string])[] = [
   [/^(labou?r|employ|mehnat)/, "labor"],
   [/^(family|oila|marriage|divorce|aliment)/, "family"],
-  [/^(civil|fuqarolik)/, "civil"],
-  [/^(criminal|jinoy)/, "criminal"],
+  [/^(civil|fuqarolik|фуқаро|граждан)/, "civil"],
+  [/^(criminal|jinoy|жиноя|уголов)/, "criminal"],
   [/^(real-?estate|property|housing|ko.?chmas|uy-joy)/, "realEstate"],
   [/^(tax|soliq)/, "tax"],
   [/^(admin|ma.?muriy)/, "administrative"],
   [/^(ip|intellectual|brand|patent)([-_]|$)/, "ip"],
   [/^(migration|immigration|visa)/, "migration"],
-  [/^(econom|business|corporate|biznes|iqtisod)/, "economic"],
+  [/^(econom|business|corporate|biznes|iqtisod|иқтисод|эконом)/, "economic"],
   [/^(inherit|meros)/, "meros"],
   [/^(consumer|iste.?molchi)/, "zarar-va-istemolchi-huquqlari"],
 ];
+
+// The area key ("criminal", "civil", …) a specialization belongs to, whatever
+// language the backend wrote it in ("Jinoyat huquqi" → "criminal"); "" if none.
+export function specArea(value: string): string {
+  const k = value.trim().toLowerCase();
+  return SPEC_AREAS.find(([re]) => re.test(k))?.[1] ?? "";
+}
 
 export function specLabel(te: TFn, value: string): string {
   const k = value.trim().toLowerCase();

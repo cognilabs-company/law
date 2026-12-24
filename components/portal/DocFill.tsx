@@ -1,6 +1,7 @@
 "use client";
 
 import "./builder1920.css";
+import "./docLive.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { previewDocumentRequest, getServiceTemplateSourceFile, requestServiceDocumentLawyerGated, type DocLawyerFlow, type DocPaymentGate, type DocumentPreview, type DocumentRequest, type ServiceDocumentFields } from "@/lib/services/backend";
@@ -757,6 +758,44 @@ export default function DocFill({
     el.focus({ preventScroll: true });
     scrollIntoPane(name);
   }, [jumpTick, scrollIntoPane]);
+  // On a phone the keyboard covers the lower half of the screen without the
+  // page getting any shorter. The builder then takes only the part still
+  // seen (docLive.css), so the document's line and its question stay in view
+  // together above the keyboard.
+  const root = useRef<HTMLDivElement>(null);
+  const activeRef = useRef("");
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let raf = 0;
+    const fit = () => {
+      const el = root.current;
+      if (!el) return;
+      const under = window.innerHeight - vv.height - vv.offsetTop;
+      const on = vv.scale < 1.05 && window.innerHeight - vv.height > 120;
+      const was = el.hasAttribute("data-kb");
+      el.toggleAttribute("data-kb", on);
+      el.style.setProperty("--df-kb", on ? `${Math.max(0, Math.round(under))}px` : "0px");
+      el.style.setProperty("--df-vt", on ? `${Math.round(vv.offsetTop)}px` : "0px");
+      if (on === was) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (!activeRef.current) return;
+        scrollIntoPane(activeRef.current);
+        setNavTick((n) => n + 1);
+      });
+    };
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      cancelAnimationFrame(raf);
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+    };
+  }, [scrollIntoPane]);
 
   function submit() {
     setTouched(true);
@@ -1064,6 +1103,7 @@ export default function DocFill({
     };
     return (
       <div
+        ref={root}
         className={`deditor deditor--fill${rightOpen ? "" : " deditor--rightClosed"}`}
         style={{ "--deditor-rw": `${RIGHT_W}px` } as CSSProperties}
       >

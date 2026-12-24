@@ -26,8 +26,9 @@
 .dxk-row.is-on,.dxk-row.is-on+.dxk-row{box-shadow:none}
 .dxk-row.is-on{background:var(--x-side-sel)}
 .dxk-row__t{display:flex;flex-direction:column;min-width:0}
-.dxk-row__t b{overflow:hidden;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-.dxk-row__t small,.dxk-row__when small{overflow:hidden;font-size:.9em;color:var(--x-ink2);text-overflow:ellipsis;white-space:nowrap}
+.dxk-row__t b{font-weight:600;line-height:1.3;overflow-wrap:break-word}
+.dxk-row__t small{font-size:.9em;color:var(--x-ink2);overflow-wrap:break-word}
+.dxk-row__when small{overflow:hidden;font-size:.9em;color:var(--x-ink2);text-overflow:ellipsis;white-space:nowrap}
 .dxk-row__when{display:flex;flex-direction:column;align-items:flex-end;min-width:80px}
 .dxk-row__when time{font-variant-numeric:tabular-nums}
 
@@ -50,8 +51,21 @@
 .dxk-cell{display:flex;align-items:center;gap:10px;min-width:0}
 .dx-table__r .dxk-cell>span:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0}
 .dx-table__r .dxk-cell>span:last-child>*{max-width:100%}
-.dxk-cell b{overflow:hidden;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.dxk-cell b{font-weight:600;line-height:1.3;white-space:normal;overflow-wrap:break-word}
 .dxk-cell small{overflow:hidden;font-size:.88em;color:var(--x-ink2);text-overflow:ellipsis;white-space:nowrap}
+
+/* The table in a smaller window: "Join" is the last column and fell outside.
+   The columns come closer, then each meeting takes two lines. */
+@container dxwin (max-width:1079px){
+  .dx--win .dxk-body :is(.dx-table__h,.dx-table__r){grid-template-columns:minmax(0,1fr) 100px 78px 118px 128px!important;column-gap:8px}
+  .dx--win .dxk-body .dx-table__r{padding-block:6px}
+  .dx--win .dxk-body .dx-table__r>span:nth-child(2){white-space:normal}
+}
+@container dxwin (max-width:760px){
+  .dx--win .dxk-body .dx-table__h{display:none}
+  .dx--win .dxk-body .dx-table__r{grid-template-columns:auto auto minmax(0,1fr) auto!important;gap:8px 12px;padding-block:10px}
+  .dx--win .dxk-body .dx-table__r>span:first-child{grid-column:1/-1}
+}
 
 /* The invitation. */
 .dxk-pick{display:flex;flex-direction:column;gap:8px}

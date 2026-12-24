@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { getIdentity, identityStart, identityVerifyDemo, isIdentityPending, type IdentityProvider, type IdentityStatus } from "@/lib/services/backend";
-import { errDetail, isDemoUnavailable, isProviderUnavailable, isRateLimited, retryAfterSec } from "@/lib/http";
+import { ApiError, errDetail, isDemoUnavailable, isProviderUnavailable, isRateLimited, retryAfterSec } from "@/lib/http";
 import { fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { IconExternal, IconRefresh, IconShieldCheck } from "@/components/icons";
 import { Banner, Btn, Field, Group, Input, SettingRow, Spinner, Tag } from "../../kit/kit";
+import MyIdStart from "@/components/identity/MyIdStart";
+import { isMyIdTest, readMyIdBinding } from "@/lib/myid";
+import { useAuth } from "@/lib/auth";
 
 // Proving who the client is with MyID or OneID, as a settings group: the
 // two providers to choose from, the code step when the provider answers
@@ -19,7 +23,14 @@ const provName = (p: IdentityProvider | null) => (p === "myid" ? "MyID" : "OneID
 export default function Identity({ say }: { say: (m: string, tone?: "err") => void }) {
   const t = useTranslations("portal.client.identity");
   const tc = useTranslations("common");
+  const tm = useTranslations("myid");
+  const router = useRouter();
+  const { session } = useAuth();
+  const owner = session?.id ?? "";
   const [cur, setCur] = useState<IdentityStatus | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  // A MyID check this tab started and has not finished: it can be resumed.
+  const [resumable, setResumable] = useState(false);
   const [tick, setTick] = useState(0);
   const [prov, setProv] = useState<IdentityProvider | null>(null);
   const [flow, setFlow] = useState<{ state: string; provider: IdentityProvider } | null>(null);
@@ -27,21 +38,28 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
   const [code, setCode] = useState("");
   const [codeErr, setCodeErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [myIdForm, setMyIdForm] = useState(false);
   const wait = useOtpTimer();
   const waiting = wait.resendIn > 0;
   useEffect(() => {
     let alive = true;
     getIdentity()
-      .then((x) => alive && setCur(x))
-      .catch(() => alive && setCur(null));
+      .then((x) => alive && (setCur(x), setFailed(false)))
+      // 404 = no checks yet; any other failure is said as one.
+      .catch((e: unknown) => alive && (setCur(null), setFailed(!(e instanceof ApiError && e.status === 404))))
+      .finally(() => alive && setResumable(!!owner && !!readMyIdBinding(owner)));
     return () => {
       alive = false;
     };
-  }, [tick]);
+  }, [tick, owner]);
   const errMsg = (e: unknown) => (isProviderUnavailable(e) || isDemoUnavailable(e) ? tc("identityUnavailable") : isRateLimited(e) ? errDetail(e) || tc("rateLimited") : t("error"));
 
   async function start(p: IdentityProvider) {
     if (busy) return;
+    if (p === "myid") {
+      setMyIdForm(true);
+      return;
+    }
     setBusy(true);
     setProv(p);
     try {
@@ -85,12 +103,24 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
 
   return (
     <Group title={t("title")} footer={cur?.verified ? undefined : t("noBiometrics")}>
-      {cur === undefined ? (
+      {myIdForm ? (
+        <div className="dxcz-myid">
+          <MyIdStart onCancel={() => (setMyIdForm(false), recheck())} />
+        </div>
+      ) : cur === undefined ? (
         <Spinner small />
+      ) : failed ? (
+        <Banner tone="err" action={<Btn small icon={<IconRefresh />} onClick={recheck}>{tm("retry")}</Btn>}>
+          {tm("loadFailed")}
+        </Banner>
       ) : cur?.verified ? (
-        <SettingRow icon={<IconShieldCheck />} title={t("verified")} desc={cur.fullName ? `${cur.fullName}${cur.pinfl ? ` · ${cur.pinfl}` : ""}` : undefined}>
-          <Tag tone="ok">{provName((cur.provider as IdentityProvider) || null)}</Tag>
-        </SettingRow>
+        <>
+          <SettingRow icon={<IconShieldCheck />} title={isMyIdTest(cur.environment) ? tm("sandboxVerified") : t("verified")} desc={cur.fullName || undefined}>
+            {isMyIdTest(cur.environment) ? <Tag tone="warn">{tm("testTag")}</Tag> : <Tag tone="ok">{provName((cur.provider as IdentityProvider) || null)}</Tag>}
+          </SettingRow>
+          {isMyIdTest(cur.environment) ? <Banner tone="warn">{tm("sandbox")}</Banner> : null}
+          {cur.provider !== "myid" ? <Btn kind="primary" onClick={() => setMyIdForm(true)}>{tm("title")}</Btn> : null}
+        </>
       ) : flow ? (
         <div className="dxcz-id">
           <p className="dxcs-lead">{t("codeHint", { provider: provName(prov) })}</p>
@@ -113,6 +143,14 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
               {away ? t("redirecting", { provider: provName(prov) }) : t("pending")}
             </Banner>
           ) : null}
+          {resumable && isIdentityPending(cur) ? (
+            <SettingRow icon={<IconShieldCheck />} title={tm("activeTitle")}>
+              <Btn kind="primary" small onClick={() => router.push("/identity/myid")}>
+                {tm("resume")}
+              </Btn>
+            </SettingRow>
+          ) : null}
+          {cur?.provider === "myid" && (cur.status === "review_required" || cur.status === "failed" || cur.status === "expired") ? <Banner tone="warn">{tm(`last.${cur.status}`)}</Banner> : null}
           {waiting ? <small className="dx-field__h">{t("retryIn", { time: fmtClock(wait.resendIn) })}</small> : null}
           <SettingRow icon={<IconShieldCheck />} title={`MyID · ${t("primary")}`} desc={t("myidSub")}>
             <Btn kind="primary" small icon={<IconExternal />} busy={busy && prov === "myid"} disabled={busy || waiting} onClick={() => void start("myid")}>

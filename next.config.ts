@@ -44,7 +44,9 @@ function mediapipeVersion(): string {
 // app/api/backend/[...path]/route.ts proxies to BACKEND_ORIGIN server-side, so
 // there are no cross-origin CORS/private-network problems with the LAN backend.
 const nextConfig: NextConfig = {
-  env: { HERO_IMAGES: heroImages(), MEDIAPIPE_VERSION: mediapipeVersion() },
+  // NEXT_PUBLIC_E2E always has a value here, so a build without it drops the
+  // browser tests' stand-ins (lib/phone/media.ts) instead of carrying them.
+  env: { HERO_IMAGES: heroImages(), MEDIAPIPE_VERSION: mediapipeVersion(), NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E === "1" ? "1" : "" },
   // 75 stays the default for every existing image; the landing's large photos
   // ask for 90, because smooth blue gradients band at lower qualities.
   images: { qualities: [75, 90] },
@@ -58,6 +60,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   async headers() {
     return [
+      { source: "/:locale(uz|ru|en)/identity/myid", headers: [{ key: "Cache-Control", value: "no-store, private" }, { key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }] },
       { source: "/mediapipe/wasm/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/mediapipe/models/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/meeting-bg/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },

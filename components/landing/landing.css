@@ -29,7 +29,7 @@ html[data-lh-hero] body:has(.lhome) .fab {
   pointer-events: none;
 }
 
-@media (min-aspect-ratio: 1/1) and (min-width: 1000px) {
+@media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 721px) {
   body:has(.lhome) .ckc {
     left: auto;
     right: 24px;
@@ -56,17 +56,6 @@ html[data-lh-hero] body:has(.lhome) .fab {
     font-size: 0;
   }
 }
-/* Long Russian menu labels ran the actions off the edge just above the burger's breakpoint. */
-@media (min-width: 981px) and (max-width: 1180px) {
-  body:has(.lhome) .bar__in { gap: 10px; }
-  body:has(.lhome) .nav { gap: 0; }
-  body:has(.lhome) .nav a {
-    padding-inline: 7px;
-    font-size: 0.8rem;
-  }
-  body:has(.lhome) .bar__act { gap: 5px; }
-}
-
 /* The burger lines are dark in dark theme, which is unreadable over the hero. */
 body:has(.lhome) .bar:not(.on) .burg i,
 body:has(.lhome) .bar:not(.on) .burg i::before,
@@ -75,8 +64,10 @@ body:has(.lhome) .bar:not(.on) .burg i::after { background: #fff; }
 .lhome {
   /* Fluid unit: 15px on a small phone, 16px on a laptop, 26px on a 4K screen. */
   --lh-u: clamp(15px, 0.34vw + 11.1px, 26px);
-  --lh-gutter: clamp(16px, 3.1vw, 96px);
-  --lh-max: min(100%, calc(var(--lh-u) * 118));
+  /* The header's own edges (--wrap and --pad), so every section starts and
+     ends where the logo and the last button do, on any screen. */
+  --lh-gutter: max(var(--pad), calc((100vw - var(--wrap)) / 2 + var(--pad)));
+  --lh-max: 100%;
   --lh-sec: clamp(64px, 9vw, 240px);
 
   /* Brand: navy and the azure of the "Go" in the wordmark, plus cobalt. */

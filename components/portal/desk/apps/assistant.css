@@ -4,8 +4,8 @@
 .dxa-case label{font-weight:600}
 .dxa-case textarea{flex:1;min-height:160px;padding:12px;border:0;border-radius:var(--x-r2);background:var(--x-bg2);color:var(--x-ink);font:inherit;line-height:1.55;resize:none;outline:none;box-shadow:inset 0 0 0 1px var(--x-sep);user-select:text}
 .dxa-case textarea:focus{box-shadow:inset 0 0 0 1px var(--x-acc),0 0 0 3px color-mix(in srgb,var(--x-acc) 25%,transparent)}
-.dxa-case footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.dxa-case footer small{color:var(--x-ink3)}
+.dxa-case footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.dxa-case footer small{flex:1 1 130px;color:var(--x-ink3)}
 .dxa-disc,.dxa-pii{margin:0;font-size:.82em;line-height:1.4;color:var(--x-ink3)}
 .dxa-out{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:16px 18px}
 .dxa-run{display:flex;flex-direction:column;gap:8px;padding:14px 16px}

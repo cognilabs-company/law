@@ -6,11 +6,22 @@ import ChatWidget from "./chat/ChatWidget";
 import { IconChatDots } from "./icons";
 import { OPEN_CHAT } from "@/lib/chatBus";
 import { useDialogFocus } from "@/lib/useDialogFocus";
+import { useClearSpot } from "@/lib/clearSpot";
+
+// .fab in globals.css: a 60px circle 24px from the corner, or moved aside.
+const FAB_SPOTS = () => {
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const top = window.innerHeight - 84;
+  const at = (left: number) => ({ left, top, right: Math.min(vw, left + 60), bottom: top + 60 });
+  return [at(vw - 84), at(vw - Math.min(30, Math.max(14, vw * 0.026)))];
+};
 
 export default function AIChatDock() {
   const t = useTranslations("chat");
   const [open, setOpen] = useState(false);
   const dock = useRef<HTMLDivElement>(null);
+  const fab = useRef<HTMLButtonElement>(null);
+  const aside = useClearSpot(fab, FAB_SPOTS) === 1;
   // Not modal (the page stays usable beside it), so no Tab trap: the
   // keyboard lands in the chat on open and goes back to the button on close.
   useDialogFocus(open, dock, { trap: false });
@@ -42,7 +53,8 @@ export default function AIChatDock() {
   return (
     <>
       <button
-        className="fab"
+        ref={fab}
+        className={`fab${aside ? " is-aside" : ""}`}
         type="button"
         onClick={() => setOpen(true)}
       >

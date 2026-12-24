@@ -34,7 +34,9 @@ import WorkFilterBar, { inPeriod, useStoredFilters, type Period } from "./WorkFi
 import { matchesSearch } from "@/lib/searchText";
 import { aiId, aiSeg } from "@/lib/ai/ids";
 import { useAiSelection } from "@/lib/ai/registry";
-import { useAiReveal } from "@/lib/guide/targets";
+import { revealTarget, useAiReveal } from "@/lib/guide/targets";
+import { useAgentQuery } from "@/lib/agent/useAgentQuery";
+import { useAgentFilters } from "@/lib/agent/selection";
 
 const AI = "advocate.document-requests";
 const itemAiId = (id: string) => (id ? aiId(`${AI}.item`, id) : undefined);
@@ -191,6 +193,19 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
     if (!has(visible)) resetF();
     setTab(next);
   });
+  // ?focus= from an agent link: once every list is here, the reveal above
+  // opens the tab that holds it (and clears a filter that hides it).
+  const [focusId, setFocusId] = useState("");
+  useAgentQuery(["focus"], (sp) => setFocusId((sp.get("focus") ?? "").trim()));
+  const listsReady = [pool, assigned, progress, done].every((r) => r.status !== "loading");
+  useEffect(() => {
+    if (!focusId || !listsReady) return;
+    const id = itemAiId(focusId);
+    /* eslint-disable-next-line react-hooks/set-state-in-effect -- applied once per agent link */
+    setFocusId("");
+    if (id) void revealTarget(id);
+  }, [focusId, listsReady]);
+  useAgentFilters({ tab: tab === "pool" ? "" : tab, q: f.q.trim(), flow: f.flow, doc_type: f.docType, period: f.period });
   const activeRows = tab === "assigned" ? assignedShown : tab === "progress" ? progressShown : tab === "done" ? doneShown : [];
   const listEmpty = !(tab === "pool" ? poolShown.length : activeRows.length);
   const activeStatus = tab === "assigned" ? assigned.status : tab === "progress" ? progress.status : tab === "done" ? done.status : pool.status;

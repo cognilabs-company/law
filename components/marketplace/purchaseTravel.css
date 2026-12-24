@@ -1,0 +1,27 @@
+/* Travel in the purchase dialog (contract 2026-12-15 §4): yes or no, the
+   region, the costs rule and its acknowledgement; each error sits under its
+   own field, in the error colour, with its icon. */
+.mk-travel{display:grid;gap:12px;min-width:0}
+.mk-seg.mk-seg--two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mk-travel__field{display:grid;gap:6px;min-width:0}
+.mk-travel__note{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border-radius:12px;background:var(--dk-tint-warn,#FFF4DE);color:var(--ink);font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.mk-travel__note > svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--dk-txt-warn,#A86B00)}
+.mk-travel__err{display:flex;align-items:flex-start;gap:7px;margin:0;color:var(--dk-txt-err,#B42318);font-size:.82rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.mk-travel__err > svg{flex:none;width:15px;height:15px;margin-top:1px}
+.mk-travel .cbx + .mk-travel__err{margin-top:-4px}
+/* a finger needs room */
+@media (pointer:coarse){
+  .mk-travel label.cbx__row{min-height:40px;padding-block:9px;box-sizing:border-box}
+  .mk-buy .mk-att__bar .mk-chip{min-height:40px}
+}
+/* the cabinet's dialog: sentence-case labels and its own tones */
+:where(html:has(.portal.lx)) .mk-buy .mk-travel .mk-in > span{font-size:.92rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--lx-ink)}
+:where(html:has(.portal.lx)) .mk-buy .mk-travel__note{background:var(--lx-warn-bg);color:var(--lx-ink)}
+:where(html:has(.portal.lx)) .mk-buy .mk-travel__note > svg{color:var(--lx-warn)}
+:where(html:has(.portal.lx)) .mk-buy .mk-travel__err{color:var(--lx-err)}
+/* The attachment counters (0/20) at full strength: at 70% opacity they read
+   under 4.5:1 on the chip. */
+.mk-buy .mk-att__bar .mk-chip small{opacity:1;color:#475569}
+html[data-theme="dark"] .mk-buy .mk-att__bar .mk-chip small{color:#a4b4cc}
+/* Dark, under the pointer: the shell's hover blue leaves white text at 4.3:1. */
+html[data-theme="dark"] .mk-buy__send{--lx-blue-h:#286DE8}

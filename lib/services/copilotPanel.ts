@@ -1,6 +1,7 @@
 import { ApiError, aiQuotaOf, asArr, asDict, asNum, asStr, http, isAborted, type Dict } from "@/lib/http";
 import { aiFeedback } from "@/lib/services/backend";
 import { newRequestId, type CopilotMode } from "@/lib/services/aiCopilot";
+import { LEGAL_STREAM_TIMEOUT_MS, LegalStreamError, looksLegal, normLegalExtras, streamLegal, type LegalDepth, type LegalExtras, type LegalLive } from "@/lib/services/legalResearch";
 import { aiRouteFor, aiSafePath, legacyAiRoute } from "@/lib/aiPages";
 import type { Role } from "@/lib/auth";
 
@@ -240,6 +241,11 @@ export type CopilotReply = {
   providerError: string;
   limited: boolean;
   partial: boolean;
+  // The legal AI's additions (route, research summary, cited sources,
+  // verification): null when the answer carried none of them.
+  legal: LegalExtras | null;
+  // false when the server says not to ask for a rating (feedback.ask).
+  askRating: boolean;
 };
 
 const LIMITED = new Set(["openai_text_fallback", "fallback", "local_navigation"]);
@@ -260,7 +266,7 @@ function normHighlight(v: unknown): CopilotHighlight | null {
   return target ? { target, style: asStr(h.style).trim() || "red_pulse" } : null;
 }
 
-export function normCopilotReply(raw: unknown, requestId: string, sessionId: string): CopilotReply {
+export function normCopilotReply(raw: unknown, requestId: string, sessionId: string, live?: LegalLive | null): CopilotReply {
   const d = asDict(raw);
   const nav = asDict(d.navigation);
   const navRoute = asStr(nav.route ?? nav.url).trim();
@@ -285,7 +291,8 @@ export function normCopilotReply(raw: unknown, requestId: string, sessionId: str
     requestId: asStr(d.request_id) || requestId,
     sessionId: asStr(d.session_id) || sessionId,
     intent,
-    answer: asStr(d.answer ?? d.message ?? d.text),
+    // A final frame without the text keeps what was already streamed.
+    answer: asStr(d.answer ?? d.message ?? d.text).trim() ? asStr(d.answer ?? d.message ?? d.text) : (live?.text ?? ""),
     confidence: conf,
     navigation,
     highlight: normHighlight(d.highlight),
@@ -307,7 +314,10 @@ export function normCopilotReply(raw: unknown, requestId: string, sessionId: str
         };
       })
       .filter((a) => a.id && (a.title || a.content)),
+    // Legal-source cards (n / act / article) are shown by the legal block,
+    // with their citation numbers; only the navigator's page cards stay here.
     sources: asArr(d.sources)
+      .filter((x) => !looksLegal(x))
       .map((x) => {
         const s = asDict(x);
         return { type: asStr(s.type ?? s.kind), id: asStr(s.id ?? s.page_id), title: asStr(s.title ?? s.label ?? s.name), route: asStr(s.route ?? s.url) };
@@ -318,6 +328,8 @@ export function normCopilotReply(raw: unknown, requestId: string, sessionId: str
     providerError: asStr(meta.provider_error),
     limited: isLimitedProvider(provider),
     partial: toolResults.some((t) => !t.ok),
+    legal: normLegalExtras(d, live),
+    askRating: asDict(d.feedback).ask !== false,
   };
 }
 
@@ -351,10 +363,15 @@ export type CopilotAskInput = {
   page: { route: string; pageId: string; title: string; context?: CopilotPageContext };
   requestId?: string;
   timeoutMs?: number;
+  // Research depth for the legal AI (normal, deep, extended, auto). Omitted
+  // = the backend's previous behaviour.
+  depth?: LegalDepth;
+  // How long a standard question waits for the first streamed frame.
+  firstWaitMs?: number;
 };
 
-export async function askCopilotFull(input: CopilotAskInput, signal?: AbortSignal): Promise<CopilotReply> {
-  const requestId = input.requestId || newCopilotId();
+// The AiAssistantRequest body, the same for the JSON and the streamed endpoint.
+export function copilotAskBody(input: CopilotAskInput, requestId: string): Dict {
   const type = input.entity?.id ? copilotEntityType(input.entity.type) : null;
   const body: Dict = {
     message: input.message,
@@ -368,12 +385,97 @@ export async function askCopilotFull(input: CopilotAskInput, signal?: AbortSigna
     current_page: { route: input.page.route, page_id: input.page.pageId, title: input.page.title, context: sanitizeCopilotContext(input.page.context) },
   };
   if (type === "secure_chat" && input.entity) body.room_id = input.entity.id;
+  if (input.depth) body.depth = input.depth;
+  return body;
+}
+
+export async function askCopilotFull(input: CopilotAskInput, signal?: AbortSignal): Promise<CopilotReply> {
+  const requestId = input.requestId || newCopilotId();
+  const body = copilotAskBody(input, requestId);
   const raw = await withTimeout(
     (s) => http("/api/ai/assistant", { method: "POST", body: JSON.stringify(body), signal: s }),
     signal,
     Math.max(60_000, input.timeoutMs ?? COPILOT_TIMEOUT_MS),
   );
   return normCopilotReply(raw, requestId, input.sessionId);
+}
+
+// A server that has no stream route answers FastAPI's plain 404/405
+// {"detail":"Not Found"}; a 404 with a code (an order or case not found)
+// is a real answer and is not asked again.
+export function streamRouteMissing(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return false;
+  if (e.status === 405) return true;
+  return e.status === 404 && !e.code && /^not found$/i.test(asStr(e.data.detail).trim());
+}
+
+export const STREAM_FIRST_WAIT_MS = 15_000;
+
+// Once the stream route answered "not here", this page load asks the JSON
+// endpoint directly instead of paying a 404 per question.
+let streamMissing = false;
+export function resetCopilotStream(): void {
+  streamMissing = false;
+}
+
+// The live endpoint (POST /api/ai/assistant/stream). Progress, sources and
+// text arrive through onLive while the research runs; the promise resolves
+// with the final answer from the `done` frame. A server without the stream
+// route (404/405 before anything arrived) is asked the old single-answer way
+// instead, without the depth it may not know. Never retried automatically
+// once text has been shown.
+export async function streamCopilotFull(input: CopilotAskInput, onLive: (live: LegalLive) => void, signal?: AbortSignal): Promise<CopilotReply> {
+  const requestId = input.requestId || newCopilotId();
+  const full = () => askCopilotFull({ ...input, requestId, depth: undefined }, signal);
+  if (streamMissing) return full();
+  const body = copilotAskBody(input, requestId);
+  const simple = !input.depth || input.depth === "normal";
+  // A proxy that holds the stream back would leave a plain question silent:
+  // with nothing heard for a while it is asked the single-answer way. Deeper
+  // research is only waited for, never swapped for a shallower answer.
+  const first = new AbortController();
+  let heard = false;
+  let silent = false;
+  const relay = () => first.abort();
+  signal?.addEventListener("abort", relay, { once: true });
+  const wait = simple
+    ? setTimeout(() => {
+        if (heard) return;
+        silent = true;
+        first.abort();
+      }, input.firstWaitMs ?? STREAM_FIRST_WAIT_MS)
+    : undefined;
+  try {
+    if (signal?.aborted) throw new ApiError(0, "aborted");
+    const out = await withTimeout(
+      (s) =>
+        streamLegal(
+          body,
+          (live) => {
+            heard = true;
+            onLive(live);
+          },
+          s,
+        ),
+      first.signal,
+      Math.max(LEGAL_STREAM_TIMEOUT_MS, input.timeoutMs ?? 0),
+    );
+    return normCopilotReply(out.response, requestId, input.sessionId, out.live);
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    if (streamRouteMissing(e)) {
+      streamMissing = true;
+      return full();
+    }
+    if (silent) return full();
+    // The connection failed before a single word: the same request, by the
+    // same id, once by the plain way.
+    if (simple && !heard && e instanceof ApiError && e.status === 0 && e.detail === "network_error") return full();
+    throw e;
+  } finally {
+    clearTimeout(wait);
+    signal?.removeEventListener("abort", relay);
+  }
 }
 
 export type CopilotExecuteStatus = "saved" | "confirmation_required" | "not_executed";
@@ -442,10 +544,16 @@ export async function listCopilotDrafts(entity: { type: string; id: string } | n
     .filter((a) => a.id || a.title);
 }
 
-export type CopilotErrorKind = "aborted" | "timeout" | "network" | "auth" | "role" | "notFound" | "mode" | "content" | "quota" | "rate" | "server" | "other";
+export type CopilotErrorKind = "aborted" | "timeout" | "network" | "auth" | "role" | "notFound" | "mode" | "content" | "quota" | "rate" | "server" | "depth" | "interrupted" | "other";
 
 export function copilotErrorKind(e: unknown): CopilotErrorKind {
   if (isAborted(e)) return "aborted";
+  if (e instanceof LegalStreamError) {
+    if (/quota|limit_exceeded|ai_limit/i.test(e.code) && !/rate/i.test(e.code)) return "quota";
+    if (/rate/i.test(e.code)) return "rate";
+    if (/timeout/i.test(e.code)) return "timeout";
+    return "interrupted";
+  }
   if (!(e instanceof ApiError)) return "other";
   if (e.status === 0) return e.detail === "timeout" ? "timeout" : "network";
   if (e.status === 401) return "auth";
@@ -457,6 +565,8 @@ export function copilotErrorKind(e: unknown): CopilotErrorKind {
     const s = `${e.code ?? ""} ${e.detail ?? ""}`;
     if (/ai_mode_invalid/.test(s)) return "mode";
     if (/ai_action_content_required/.test(s)) return "content";
+    // Pydantic's list detail names the field: [{loc: ["body", "depth"], …}].
+    if (/depth/i.test(s) || /"depth"/.test(JSON.stringify(e.data.detail ?? ""))) return "depth";
     return "other";
   }
   if (e.status >= 500) return "server";

@@ -7,6 +7,7 @@ import { IconAlert, IconArrowRight, IconPhone, IconRefresh } from "@/components/
 import { shortDateTime } from "@/lib/date";
 import { callEnded, crmCan, isFinalStatus, listLeadCalls, type CrmCall, type CrmMeta } from "@/lib/services/crm";
 import { useNow } from "@/lib/crm/useCrm";
+import { WEB_PHONE } from "@/lib/phone/usePhone";
 import CrmFrame from "./CrmFrame";
 import { Empty, WhenChip, useCrmError } from "./bits";
 import { useLeadFeed } from "./useLeadFeed";
@@ -27,6 +28,7 @@ export default function CrmCallsPage(): ReactElement {
 function Board({ meta }: { meta: CrmMeta }): ReactElement {
   const t = useTranslations("crm.callsPage");
   const tc = useTranslations("crm.calls");
+  const ttel = useTranslations("crm.tel");
   const locale = useLocale();
   const now = useNow();
   const crmErr = useCrmError();
@@ -57,7 +59,7 @@ function Board({ meta }: { meta: CrmMeta }): ReactElement {
         ) : null}
         <p className="crm-telline" data-on={tel.enabled || undefined} style={{ flex: 1 }}>
           <IconPhone aria-hidden="true" />
-          <span>{tel.enabled ? tc("telOn") : tc("telOff")}</span>
+          <span>{tel.enabled ? (tel.provider === WEB_PHONE ? ttel("onWeb") : tc("telOn")) : tc("telOff")}</span>
           {tel.recordingConsentRequired ? <em>{t("consent")}</em> : null}
         </p>
       </div>

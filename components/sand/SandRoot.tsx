@@ -171,8 +171,9 @@ export default function SandRoot({ children, word }: Props) {
       dprQ.addEventListener("change", onDpr);
     };
     watchDpr();
-    const seen = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
+    const seen = new IntersectionObserver((entries) => {
+      // Several changes can arrive at once, oldest first: the last one is now.
+      inView = entries[entries.length - 1].isIntersecting;
       sync();
     });
     seen.observe(root);

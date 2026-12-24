@@ -22,6 +22,12 @@ const syncHandlers = new Set<() => void>();
 let everConnected = false;
 let connection = 0;
 const seenOn = new Map<string, number>();
+// The last events, numbered. The socket opens from the root layout, before a
+// slow device has loaded the page's own code: what came in between is read
+// from here on mount instead of being lost.
+const RECENT = 40;
+const recent: { n: number; ev: UserEvent }[] = [];
+let count = 0;
 
 export function userSocketUrl(tok: string): string {
   return `${backendOrigin("ws")}/ws/users/me?token=${encodeURIComponent(tok)}`;
@@ -88,6 +94,8 @@ function open() {
       return;
     }
     if (mine) seenOn.set(ev.event, mine);
+    recent.push({ n: ++count, ev });
+    if (recent.length > RECENT) recent.shift();
     for (const h of handlers) {
       try { h(ev); } catch { /* one bad handler must not break the rest */ }
     }
@@ -124,6 +132,7 @@ export function disconnectUserSocket(): void {
   ping = null;
   everConnected = false;
   seenOn.clear();
+  recent.length = 0;
   if (ws) { const old = ws; ws = null; old.close(); }
   setState("offline");
 }
@@ -151,6 +160,8 @@ export function sendUserEvent(e: UserEvent): boolean {
 
 export const userSocketConnection = () => connection;
 export const userSocketSeen = (name: string) => seenOn.get(name) ?? 0;
+export const userEventCount = () => count;
+export const userEventsSince = (n: number): UserEvent[] => recent.filter((r) => r.n > n).map((r) => r.ev);
 
 // Reconnect promptly when the tab comes back / network returns.
 if (typeof window !== "undefined") {

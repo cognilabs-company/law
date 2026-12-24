@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { canMakeCalls, isExternalSeller, sessionRoles, useAuth } from "@/lib/auth";
 import { subscribeUserEvents } from "@/lib/userSocket";
@@ -12,9 +12,10 @@ import CallRoom from "@/components/chat/CallRoom";
 import DeskCall from "../call/DeskCall";
 import { getLawyerClients, getUrgentRequest, isLegacyReaction, listAssignedUrgentRequests, listLawyers, listMyUrgentRequests, listSecureChats, mergeSecureRoom, normSecureRoom, type SecureRoom, type UrgentRequest } from "@/lib/services/backend";
 import { IconAlert, IconChat, IconCheck, IconClock, IconClose, IconCopy, IconLock, IconMic, IconMoreHorizontal, IconPaperclip, IconPhone, IconReply, IconSend, IconShieldCheck, IconSparkle, IconTag, IconTrash, IconUsers, IconVideo } from "@/components/icons";
-import { Avatar, Btn, Dialog, Empty, Loading, Search, Spinner, TextArea, useConfirm, useHost, useOs, useToast } from "../../kit/kit";
+import { Avatar, Btn, Dialog, Empty, Loading, Search, Spinner, TextArea, useConfirm, useHost, useNarrowNav, useOs, useToast } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import Attachment from "./Attachment";
+import { DictateButton, DictationMirror, DictationPanel, DictationStrip, useDictation } from "@/components/chat/messenger/Dictation";
 import { useChat, type ChatError, type ChatMsg } from "./useChat";
 import "./messages.css";
 import { SECURE_UPLOAD_ACCEPT, secureUploadProblem, type SecureUploadProblem } from "@/lib/secureUpload";
@@ -58,6 +59,7 @@ export default function MessagesApp({ base, route, onRoute, openApp, tell, pip }
   const d = useTranslations("portal.desk.messages");
   const locale = useLocale();
   const os = useOs();
+  const nav = useNarrowNav();
   const { session } = useAuth();
   const me = session?.id ?? "";
   const role = session?.role ?? "";
@@ -252,7 +254,8 @@ export default function MessagesApp({ base, route, onRoute, openApp, tell, pip }
   );
 
   return (
-    <div className={`dx dx--${os} dx--side dx-app--messages`} data-os={os}>
+    <div className={`dx dx--${os} dx--side dx-app--messages`} data-os={os} {...nav.root}>
+      {pip ? null : nav.button}
       {pip ? null : list}
       <main className="dx-main">
         {sel ? (
@@ -385,12 +388,24 @@ function Conversation({ roomId, room, title, urgentId, service, workId, join, pi
     const h = setTimeout(() => setFlash(""), 1600);
     return () => clearTimeout(h);
   }, [flash]);
-  useEffect(() => {
+  const fit = useCallback(() => {
     const el = field.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [text]);
+  }, []);
+  useEffect(fit, [fit, text]);
+  // Live dictation, as in the chat itself: only for accounts it is open to.
+  const dict = useDictation({
+    userId: session?.id,
+    text,
+    setText,
+    inputRef: field,
+    resize: fit,
+    onVoiceFallback: canRecordVoice() ? () => void chat.voice(reply) : undefined,
+    scope: roomId,
+    disabled: chat.finished || chat.denied || !!call,
+  });
 
   const who = (m: ChatMsg) => m.sender?.name.trim() || t("unknownSender");
   const role = (m: ChatMsg) => {
@@ -425,7 +440,18 @@ function Conversation({ roomId, room, title, urgentId, service, workId, join, pi
     setText("");
     setReply(null);
   }
+  // The panel and the strip take room from the conversation: its last words
+  // stay in view.
+  const dictOpen = dict.panel || dict.active;
+  useEffect(() => {
+    if (dictOpen) body.current?.scrollTo({ top: body.current.scrollHeight });
+  }, [dictOpen]);
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Dictated text is never sent on its own.
+    if (dict.active) {
+      if (e.key === "Enter") e.preventDefault();
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       send();
@@ -626,6 +652,12 @@ function Conversation({ roomId, room, title, urgentId, service, workId, join, pi
               </button>
             </div>
           ) : null}
+          {chat.rec.on ? null : (
+            <>
+              <DictationPanel d={dict} />
+              <DictationStrip d={dict} />
+            </>
+          )}
           {chat.rec.on ? (
             <div className="dxm-rec" role="status">
               <i aria-hidden />
@@ -637,13 +669,17 @@ function Conversation({ roomId, room, title, urgentId, service, workId, join, pi
             </div>
           ) : (
             <div className="dxm-bar">
-              <button type="button" className="dxm-cb" onClick={() => file.current?.click()} aria-label={t("attachFile")} title={t("attachFile")}>
+              <button type="button" className="dxm-cb" disabled={dict.active} onClick={() => file.current?.click()} aria-label={t("attachFile")} title={t("attachFile")}>
                 <IconPaperclip />
               </button>
               <input ref={file} type="file" accept={SECURE_UPLOAD_ACCEPT} hidden onChange={(e) => pickFile(e.target.files)} />
-              <textarea ref={field} className="dxm-field" rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder={t("placeholder")} aria-label={t("placeholder")} maxLength={4000} />
-              {text.trim() ? (
-                <button type="button" className="dxm-cb dxm-cb--send" onClick={send} aria-label={t("send")} title={t("send")}>
+              <span className="mxr__field" data-live={dict.active ? "" : undefined}>
+                <textarea ref={field} className="dxm-field" rows={1} readOnly={dict.active} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder={dict.active ? t("dictListening") : t("placeholder")} aria-label={t("placeholder")} maxLength={4000} />
+                <DictationMirror d={dict} inputRef={field} />
+              </span>
+              <DictateButton d={dict} className="dxm-cb" />
+              {text.trim() || dict.active ? (
+                <button type="button" className="dxm-cb dxm-cb--send" disabled={dict.active} onClick={send} aria-label={t("send")} title={t("send")}>
                   <IconSend />
                 </button>
               ) : canRecordVoice() ? (

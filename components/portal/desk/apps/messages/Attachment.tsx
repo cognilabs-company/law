@@ -7,6 +7,7 @@ import { getSecureMessageFile } from "@/lib/services/backend";
 import { fetchAndDeliver } from "@/lib/download";
 import { isMachineFileName } from "@/lib/chatFilter";
 import ChatFilePreview, { canPreviewFile } from "@/components/chat/ChatFilePreview";
+import { VoiceTranscriptBox } from "@/components/chat/messenger/VoiceTranscript";
 import { IconDownload, IconFileText, IconPause, IconPlay } from "@/components/icons";
 import { Btn, Dialog, Spinner } from "../../kit/kit";
 import type { ChatMsg } from "./useChat";
@@ -66,39 +67,43 @@ function Voice({ roomId, msg }: { roomId: string; msg: ChatMsg }) {
     else a.pause();
   };
   return (
-    <span className="dxm-voice">
-      <button type="button" className="dxm-voice__b" onClick={toggle} disabled={!url} aria-label={on ? t("voicePause") : t("voicePlay")}>
-        {!url && !err ? <Spinner small /> : on ? <IconPause /> : <IconPlay />}
-      </button>
-      <input
-        type="range"
-        min={0}
-        max={len || 1}
-        step={0.1}
-        value={pos}
-        disabled={!len}
-        aria-label={t("voiceSeek")}
-        style={{ "--p": `${len ? (pos / len) * 100 : 0}%` } as React.CSSProperties}
-        onChange={(e) => {
-          const a = audio.current;
-          if (a) a.currentTime = Number(e.target.value);
-        }}
-      />
-      <time>{err ? t("attachFailed") : clock(on || pos ? pos : len)}</time>
-      {url ? (
-        <audio
-          ref={audio}
-          src={url}
-          preload="metadata"
-          onPlay={() => setOn(true)}
-          onPause={() => setOn(false)}
-          onEnded={() => (setOn(false), setPos(0))}
-          onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setLen(e.currentTarget.duration)}
-          onDurationChange={(e) => Number.isFinite(e.currentTarget.duration) && setLen(e.currentTarget.duration)}
+    <>
+      <span className="dxm-voice" data-err={err || undefined}>
+        <button type="button" className="dxm-voice__b" onClick={toggle} disabled={!url} aria-label={on ? t("voicePause") : t("voicePlay")}>
+          {!url && !err ? <Spinner small /> : on ? <IconPause /> : <IconPlay />}
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={len || 1}
+          step={0.1}
+          value={pos}
+          disabled={!len}
+          aria-label={t("voiceSeek")}
+          style={{ "--p": `${len ? (pos / len) * 100 : 0}%` } as React.CSSProperties}
+          onChange={(e) => {
+            const a = audio.current;
+            if (a) a.currentTime = Number(e.target.value);
+          }}
         />
-      ) : null}
-    </span>
+        <time>{err ? t("attachLoadFailed") : clock(on || pos ? pos : len)}</time>
+        {url ? (
+          <audio
+            ref={audio}
+            src={url}
+            preload="metadata"
+            onPlay={() => setOn(true)}
+            onPause={() => setOn(false)}
+            onEnded={() => (setOn(false), setPos(0))}
+            onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
+            onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setLen(e.currentTarget.duration)}
+            onDurationChange={(e) => Number.isFinite(e.currentTarget.duration) && setLen(e.currentTarget.duration)}
+          />
+        ) : null}
+      </span>
+      {/* Sent and playable: the server can turn it into text (CHAT_LIVE_STT). */}
+      {url && msg.id && !msg.pending && !msg.failed ? <VoiceTranscriptBox roomId={roomId} messageId={msg.id} /> : null}
+    </>
   );
 }
 
@@ -128,7 +133,7 @@ function Photo({ roomId, msg, name, onBroken }: { roomId: string; msg: ChatMsg; 
           <img src={url} alt={name} onError={onBroken} />
         </button>
       ) : (
-        <span className="dxm-photo__ph">{err ? t("attachFailed") : msg.pending ? t("attachSending") : <Spinner small />}</span>
+        <span className="dxm-photo__ph">{err ? t("attachLoadFailed") : msg.pending ? t("attachSending") : <Spinner small />}</span>
       )}
       {open && url ? createPortal(<Dialog
         open
@@ -175,7 +180,7 @@ function Doc({ roomId, msg, name }: { roomId: string; msg: ChatMsg; name: string
         </span>
         <span className="dxm-doc__t">
           <b>{name}</b>
-          <small>{err ? t("attachFailed") : msg.pending ? t("attachSending") : [ext, fmtSize(msg.file?.size || 0)].filter(Boolean).join(" · ")}</small>
+          <small>{err ? t("attachLoadFailed") : msg.pending ? t("attachSending") : [ext, fmtSize(msg.file?.size || 0)].filter(Boolean).join(" · ")}</small>
         </span>
       </button>
       <button type="button" className="dxm-doc__dl" onClick={() => void save()} disabled={busy || msg.pending} aria-label={t("attachDownload")} title={t("attachDownload")}>

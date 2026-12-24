@@ -36,6 +36,7 @@ import type { Role } from "@/lib/auth";
 import { getRoleNavState, isPathHidden, subscribeRoleNav } from "@/lib/roleNav";
 import { copilotRoute, type CopilotActionPreview, type CopilotEntityRef, type CopilotHighlight } from "@/lib/services/copilotPanel";
 import type { CopilotActionOutcome, CopilotFeedback, CopilotTurn } from "./store";
+import { DirectNotice, LegalBlock, ResearchProgress } from "./LegalResearch";
 
 const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -93,17 +94,31 @@ function parseBlocks(text: string): Block[] {
   return out;
 }
 
+// "[1]" in a legal answer is a citation: it carries the look of the numbered
+// source cards below, and never breaks away from its brackets.
+function cited(s: string, at: number): ReactNode[] {
+  return s.split(/(\[(?:\d{1,3}|W\d{1,3})\])/g).map((x, i) =>
+    i % 2 ? (
+      <span key={`${at}-${i}`} className="cpl-cite">
+        {x}
+      </span>
+    ) : (
+      x
+    ),
+  );
+}
+
 function inline(s: string): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /\*\*([^*]+?)\*\*|__([^_]+?)__/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
-    if (m.index > last) out.push(s.slice(last, m.index));
-    out.push(<strong key={m.index}>{m[1] ?? m[2]}</strong>);
+    if (m.index > last) out.push(...cited(s.slice(last, m.index), last));
+    out.push(<strong key={m.index}>{cited(m[1] ?? m[2], m.index)}</strong>);
     last = m.index + m[0].length;
   }
-  if (last < s.length) out.push(s.slice(last));
+  if (last < s.length) out.push(...cited(s.slice(last), last));
   return out;
 }
 
@@ -202,13 +217,13 @@ function ActionCard({ action, outcome, related, route, base, onSave, onGo, onDra
       ) : null}
       {action.content ? (
         <>
-          <div className={`cpl-act__pv${more || !long ? " is-open" : ""}`}>{action.content}</div>
-          {long ? (
-            <button type="button" className="cpl-link" aria-expanded={more} onClick={() => setMore((v) => !v)} data-ai-id={`${base}.more`}>
-              <ChevronDownIcon {...ICON} size={14} className={more ? "cpl-rot" : undefined} />
-              {more ? t("action.less") : t("action.more")}
-            </button>
-          ) : null}
+            <div className={`cpl-act__pv${more || !long ? " is-open" : ""}`}>{action.content}</div>
+            {long ? (
+              <button type="button" className="cpl-link" aria-expanded={more} onClick={() => setMore((v) => !v)} data-ai-id={`${base}.more`}>
+                <ChevronDownIcon {...ICON} size={14} className={more ? "cpl-rot" : undefined} />
+                {more ? t("action.less") : t("action.more")}
+              </button>
+            ) : null}
         </>
       ) : null}
       <footer className="cpl-act__f">
@@ -428,18 +443,38 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
     <article className="cpl-turn" data-status={turn.status}>
       <p className="cpl-me">{turn.ask}</p>
       {turn.status === "sending" ? (
-        <div className="cpl-wait">
-          <span className="cpl-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
+        <div className="cpl-ai cpl-ai--live">
+          <span className="cpl-ai__av" aria-hidden="true">
+            <SparklesIcon {...ICON} size={14} />
           </span>
-          <span>{t("thinking")}</span>
+          <div className="cpl-ai__body">
+            <ResearchProgress live={turn.live ?? null} startedAt={turn.startedAt} base={base} />
+            {turn.live?.text.trim() ? (
+              <div className="cpl-stream" aria-busy="true">
+                <CopilotText text={turn.live.text} />
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : turn.status === "failed" || turn.status === "canceled" ? (
+        <>
+        {turn.live?.text.trim() ? (
+          <div className="cpl-ai cpl-ai--partial">
+            <span className="cpl-ai__av" aria-hidden="true">
+              <SparklesIcon {...ICON} size={14} />
+            </span>
+            <div className="cpl-ai__body">
+              <span className="cpl-tag cpl-tag--warn">{t("incomplete")}</span>
+              <CopilotText text={turn.live.text} />
+            </div>
+          </div>
+        ) : null}
         <div className={`cpl-err${turn.status === "canceled" ? " cpl-err--soft" : ""}`} role={turn.status === "failed" ? "alert" : undefined}>
           {turn.status === "failed" ? <CircleAlertIcon {...ICON} /> : <InfoIcon {...ICON} />}
-          <span>{t(`err.${turn.error ?? "other"}`)}</span>
+          <span>
+            {t(`err.${turn.error ?? "other"}`)}
+            {turn.status === "failed" && turn.failNote ? <small className="cpl-err__more">{turn.failNote}</small> : null}
+          </span>
           {turn.error !== "role" && !denied ? (
             <button type="button" onClick={() => onRetry(turn)} disabled={busy} data-ai-id={`copilot.turn.${index}.retry`}>
               <RotateCcwIcon {...ICON} size={14} />
@@ -447,6 +482,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
             </button>
           ) : null}
         </div>
+        </>
       ) : reply ? (
         <div className={`cpl-ai cpl-ai--${reply.intent}`} data-provider={reply.provider || undefined}>
           <span className="cpl-ai__av" aria-hidden="true">
@@ -459,6 +495,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
                 <span>{t("limited")}</span>
               </p>
             ) : null}
+            {reply.legal?.route === "direct" || reply.legal?.state === "sourceless" ? <DirectNotice /> : null}
             {reply.answer.trim() ? <CopilotText text={reply.answer} /> : <p className="cpl-text cpl-text--empty">{t("emptyAnswer")}</p>}
             {reply.answer.trim() ? <AiLabel compact /> : null}
             {reply.partial ? (
@@ -497,6 +534,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
                   );
                 })
               : null}
+            {reply.legal ? <LegalBlock legal={reply.legal} live={turn.live} base={base} /> : null}
             {sources.length ? (
               <div className="cpl-src">
                 <span className="cpl-src__t">{t("basedOn")}</span>
@@ -529,11 +567,13 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
                       <small>{x.ok ? t("tool.ok") : x.status ? t("tool.failedCode", { code: x.status }) : t("tool.failed")}</small>
                     </li>
                   ))}
+                  {/* The app's own score, said to be no measure of accuracy;
+                      never a percentage (§12.4). */}
                   {reply.confidence !== null ? <li className="cpl-det__conf">{t("confidence", { value: Math.round(reply.confidence * 100) })}</li> : null}
                 </ul>
               </details>
             ) : null}
-            <Feedback key={reply.requestId} sent={turn.feedback} base={`${base}.feedback`} onRate={(fb) => onRate(turn, fb)} />
+            {reply.askRating ? <Feedback key={reply.requestId} sent={turn.feedback} base={`${base}.feedback`} onRate={(fb) => onRate(turn, fb)} /> : null}
           </div>
         </div>
       ) : null}

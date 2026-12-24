@@ -40,6 +40,7 @@ import {
   IconTag,
 } from "@/components/icons";
 import MarketWatcher from "@/components/marketplace/MarketWatcher";
+import ThAgentCallWatcher from "@/components/thAgent/CallWatcher";
 import ContextMenu, { type MenuItem } from "./ContextMenu";
 import DeskWindow, { MIN_H, MIN_W, boxOf, type Area, type Box, type Snap, type Win } from "./DeskWindow";
 import Wallpaper, { wallpapersOf, type WallpaperId } from "./Wallpaper";
@@ -59,8 +60,13 @@ import { KitMenu, KitOs } from "./kit/kit";
 import type { FromDesk, ToDesk } from "@/lib/deskBridge";
 
 const AiSystemAssistant = dynamic(() => import("../AiSystemAssistant"), { ssr: false });
+const AgentHost = dynamic(() => import("@/components/agent/AgentHost"), { ssr: false });
 
 type IconSize = "lg" | "md" | "sm";
+// A word this long does not fit an icon's width at the usual text size.
+const longWord = (s: string) => s.split(/\s+/).some((w) => w.length > 10);
+// …and with three words or more, which took a third line at the smallest size.
+const wideName = (s: string) => s.trim().split(/\s+/).length > 2 && s.length > 16;
 type Sort = "default" | "name" | "type";
 type Saved = { wallpaper: WallpaperId; icons: IconSize; sort: Sort; pinned: string[]; wins: Omit<Win, "id" | "z" | "tick">[] };
 type Item = { kind: "app"; id: string; app: DeskApp } | { kind: "folder"; id: FolderId; apps: DeskApp[] } | { kind: "link"; id: string; sc: Shortcut; app: DeskApp };
@@ -960,7 +966,14 @@ export default function DesktopShell({ os, role, apps: navApps, name, isAdmin, o
       }}
     >
       <MarketWatcher role={role} />
+      {/* An open agent window tells its own news; one already there keeps its typed text. */}
+      <ThAgentCallWatcher
+        quiet={wins.some((w) => w.kind === "app" && w.key === "thAgent" && !w.min)}
+        openAt={(href) => openApp("thAgent", false, wins.some((w) => w.kind === "app" && w.key === "thAgent") ? "" : href)}
+      />
       <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role={role} launcher="none" />
+      {/* The desk has no corner robot: the agent pilot gets its own button. */}
+      {role === "client" ? null : <AgentHost role={role} launcher="always" onOpen={() => setAiOpen(false)} onGuide={() => setAiOpen(true)} />}
       <Wallpaper id={wallpaper} />
 
       <div
@@ -1023,7 +1036,9 @@ export default function DesktopShell({ os, role, apps: navApps, name, isAdmin, o
                 {it.kind === "folder" ? <FolderTile apps={it.apps} size={icons} /> : <AppTile app={it.app} size={icons} />}
                 {it.kind === "link" ? <i className="wd-icon__sc" aria-hidden /> : null}
                 {badge(it.kind === "app" ? badgeOf(it.app.key) : it.kind === "folder" ? folderBadge(it.id) : 0)}
-                <span className="wd-icon__l">{label}</span>
+                <span className="wd-icon__l" data-long={longWord(label) || undefined} data-wide={wideName(label) || undefined}>
+                  <span>{label}</span>
+                </span>
               </button>
             );
           })}
@@ -1601,7 +1616,7 @@ function Explorer({
               title={a.locked ? t("props.locked") : a.label}
             >
               <AppTile app={a} size="lg" />
-              <span className="wd-icon__l">{a.label}</span>
+              <span className="wd-icon__l" data-long={longWord(a.label) || undefined} data-wide={wideName(a.label) || undefined}>{a.label}</span>
             </button>
           ))}
         </div>

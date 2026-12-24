@@ -3,7 +3,7 @@
 .dxs2-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;align-items:center;gap:14px;padding:14px 16px}
 .dxs2-top>div{display:flex;flex-direction:column;min-width:0}
 .dxs2-top small{font-size:.84em;color:var(--x-ink2)}
-.dxs2-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dxs2-top b{overflow-wrap:break-word}
 .dxs2-auto{display:flex;align-items:center;gap:10px}
 .dxs2-auto span{display:flex;flex-direction:column}
 .dxs2-auto small{max-width:160px}

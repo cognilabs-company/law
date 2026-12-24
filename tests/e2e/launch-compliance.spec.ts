@@ -117,12 +117,13 @@ const QUOTE = (period: string) =>
 
 test("subscription: the terms come before any payment, renewal is the user's choice, refund rules are linked", async ({ page }) => {
   const payments: Record<string, unknown>[] = [];
+  await page.route("https://pay.example/**", (r) => r.fulfill({ contentType: "text/html", body: "<h1>Checkout</h1>" }));
   const mock = await mockBackend(
     page,
     await signIn(page, CLIENT, {
       "/subscription-plans": [PRO],
       "/subscription-plans/p-pro/quote": (_b: unknown, url: URL) => QUOTE(url.searchParams.get("billing_period") ?? "monthly"),
-      "POST /payments": (b: unknown) => (payments.push(b as Record<string, unknown>), { id: "pay-1", status: "pending", amount: 99000, currency: "UZS", payment_url: "https://pay.example/1" }),
+      "POST /subscription-plans/p-pro/purchase": (b: unknown) => (payments.push(b as Record<string, unknown>), { payment_id: "pay-1", status: "pending_payment", amount: 99000, currency: "UZS", payment_url: "https://pay.example/1" }),
     }),
   );
   await page.goto("/ru/portal/client/subscription");
@@ -132,7 +133,7 @@ test("subscription: the terms come before any payment, renewal is the user's cho
   await expect(dlg).toBeVisible();
   // Nothing is charged before the terms are accepted.
   expect(payments).toHaveLength(0);
-  await expect(dlg).toContainText("Tezkor Himoya AI Pro");
+  await expect(dlg).toContainText(PRO.name);
   await expect(dlg.locator(".pterms__now")).toContainText(/99[\s  ]000 сум/);
   await expect(dlg).toContainText("Tezkor Himoya не добавляет к ней никаких сборов");
   const renew = dlg.getByRole("checkbox", { name: "Продлевать автоматически" });
@@ -145,9 +146,12 @@ test("subscription: the terms come before any payment, renewal is the user's cho
   await shots(page, "account", "subscription-terms-ru", ".pterms");
   await dlg.getByRole("button", { name: /Оплатить 99[\s  ]000 сум/ }).click();
   await expect.poll(() => payments.length).toBe(1);
-  expect(payments[0]).toMatchObject({ amount: 99000, target_type: "subscription_plan", target_id: "p-pro" });
-  // The renewal choice is kept as the auto-pay setting (no subscription yet).
-  expect(await page.evaluate(() => localStorage.getItem("lexgo_autopay_u-client"))).toBe("1");
+  // The plan's own purchase endpoint (contract 2026-11-23) prices it on the
+  // server and is told the renewal choice; the generic POST /payments is not used.
+  expect(payments[0]).toMatchObject({ billing_period: "monthly", currency: "UZS", auto_renew: true });
+  expect("amount" in payments[0]).toBe(false);
+  expect(mock.count("POST", /^\/payments$/)).toBe(0);
+  await expect(page).toHaveURL("https://pay.example/1");
   expect(mock.refused).toEqual([]);
 });
 

@@ -264,3 +264,13 @@ export const NavChevron = (p: P) => (
     <path d="M7 10l5 5 5-5" />
   </svg>
 );
+
+// SOS prices: the emergency light, so it no longer shares the plans' crown.
+export const NavSos = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M7 18v-6a5 5 0 0 1 10 0v6" />
+    <path d="M5.5 21.5h13a1 1 0 0 0 1-1v-.5a2 2 0 0 0-2-2h-11a2 2 0 0 0-2 2v.5a1 1 0 0 0 1 1z" />
+    <path d="M12 2.5v1.5M4.2 5.2l1.1 1.1M19.8 5.2l-1.1 1.1M2.5 12H4M20 12h1.5" />
+    <path d="M12 12v3" />
+  </svg>
+);

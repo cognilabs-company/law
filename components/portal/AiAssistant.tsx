@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import AiLabel from "@/components/ui/AiLabel";
+import SandLayer from "@/components/sand/SandLayer";
 import { askAiAssistant } from "@/lib/services/backend";
+import { excerpt, mdPlain, mdText } from "@/lib/agentAnswer";
 import "@/components/portal/dash/seller1920.css";
 import "@/components/portal/pdf1920.css";
 import { notify } from "@/lib/toast";
@@ -80,8 +82,11 @@ export default function AiAssistant() {
   const current = runs.find((r) => r.id === shown) ?? null;
   const toolName = (k: Tool) => (k === "free" ? t("answer") : t(`tools.${k}`));
 
+  // Set at once, unlike the state: two quick clicks must not pay for two answers.
+  const running = useRef(false);
   async function run(tool: Tool) {
-    if (busy || !ready) return;
+    if (running.current || !ready) return;
+    running.current = true;
     setBusy(true);
     setActive(tool);
     const isFree = tool === "free";
@@ -90,7 +95,9 @@ export default function AiAssistant() {
     let answer = "";
     let failed = false;
     try {
-      answer = await askAiAssistant(prompt, context);
+      answer = mdText(await askAiAssistant(prompt, context));
+      // An empty reply is a failed run, not an empty answer card.
+      if (!answer) throw new Error("empty");
     } catch {
       failed = true;
       answer = t("failed");
@@ -103,6 +110,7 @@ export default function AiAssistant() {
       return next;
     });
     setShown(r.id);
+    running.current = false;
     setBusy(false);
     requestAnimationFrame(() => answerRef.current?.focus());
   }
@@ -160,8 +168,20 @@ export default function AiAssistant() {
     <div className="aiw asist lxp-aiw">
       <div className="aiw__main">
         <section className="lx-card lxp-main aiw__ws" data-ai-target="ai-chat:input" data-ai-label={t("caseLabel")}>
-          <header className="lxs-h">
-            <span className="lxs-h__ic aiw__ico" aria-hidden="true"><IconSparkle /></span>
+          <header className="lxs-h aiw__hero">
+            {/* The AI's sand: a ring while it waits, a vortex while it works
+                (components/sand/SandLayer.tsx). The sparkle shows only if the
+                sand cannot run at all. */}
+            <SandLayer
+              shape={busy ? "vortex" : "ring"}
+              anchor=".aiw__spot"
+              style={busy ? "vortex" : "explode"}
+              prefetch={["ring", "vortex"]}
+              tune={{ maxTier: 0, gain: 0.6, facing: true, grainPx: 0.7 }}
+            />
+            <span className="aiw__spot" aria-hidden="true">
+              <span className="lxs-h__ic aiw__ico"><IconSparkle /></span>
+            </span>
             <div className="lxs-h__t">
               <h2>{t("title")}</h2>
               <small>{t("subtitle")}</small>
@@ -281,7 +301,7 @@ export default function AiAssistant() {
                     <b>{toolName(r.tool)}</b>
                     <small className="sx-num">{timeOnly(r.at, locale)}</small>
                   </span>
-                  <span className="aiw__runp">{r.answer.slice(0, 120)}</span>
+                  <span className="aiw__runp">{excerpt(mdPlain(r.answer), 120)}</span>
                 </button>
               </li>
             ))}
