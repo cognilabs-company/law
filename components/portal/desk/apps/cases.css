@@ -5,8 +5,8 @@
 .dxs-scroll{flex:1;min-height:0;overflow:auto;padding:6px 8px}
 .dxs-row{display:flex;flex-direction:column;gap:3px;padding:10px 12px;cursor:default;outline:none}
 .dxs-row__top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.dxs-row__top b{min-width:0;overflow:hidden;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-.dxs-row>small{overflow:hidden;font-size:.88em;color:var(--x-ink2);text-overflow:ellipsis;white-space:nowrap}
+.dxs-row__top b{min-width:0;font-weight:600;line-height:1.3;overflow-wrap:break-word}
+.dxs-row>small{font-size:.88em;color:var(--x-ink2);line-height:1.35;overflow-wrap:break-word}
 .dxs-row__next{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.86em;color:var(--x-ink2)}
 .dxs-row__next span{display:inline-flex;align-items:center;gap:4px}
 .dxs-row__next svg{width:12px;height:12px}

@@ -60,6 +60,10 @@
   .dx.dx--win .dx-tb__cmd{margin-top:4px}
   .dx.dx--win .dx-tb__cmd .dx-tool:has(svg)>span{display:none}
   .dx .dx-tb .dx-search{flex:1 1 120px;width:auto}
+  .dx.dx--mac .dx-tb__title :is(h1,small){white-space:normal}
+  /* a week in a narrow window: the hour of an event whole */
+  .dx .dxc-ev{padding-inline:4px 1px}
+  .dx .dxc-ev small{font-size:10px;letter-spacing:-.02em}
   /* list over detail: the list alone until something is chosen */
   .dx .dx-main :is(.dxs-body,.dxk-body,.dxd-body,.dxo-body,.dxv-body,.dxn-body,.dxu-body,.dxm-body,.dxp){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,42%) minmax(0,1fr)}
   .dx .dx-main :is(.dxs-body,.dxk-body,.dxd-body,.dxo-body,.dxv-body,.dxn-body,.dxu-body,.dxm-body,.dxp)>:first-child{border-right:0;border-bottom:1px solid var(--x-sep)}

@@ -5,7 +5,7 @@
 .dxv-scroll{flex:1;min-height:0;overflow:auto;padding:6px 8px}
 .dxv-row{display:flex;flex-direction:column;gap:6px;padding:11px 12px;cursor:default;outline:none}
 .dxv-row__top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.dxv-row__top b{min-width:0;overflow:hidden;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.dxv-row__top b{min-width:0;font-weight:600;line-height:1.3;overflow-wrap:break-word}
 .dxv-row__top em{flex:none;font-style:normal;font-size:.9em;font-weight:600;color:var(--x-ink2);font-variant-numeric:tabular-nums}
 .dxv-row__tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .dxv-row__tags svg{width:11px;height:11px}
