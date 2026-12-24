@@ -20620,6 +20620,7 @@ html[data-theme="dark"] .wd{--wd-glass:rgba(28,32,44,.78);--wd-glass2:rgba(36,41
 .wd-icon .wd-icon__l{max-width:calc(100% + 9px)}
 .wd-icon .wd-icon__l[data-long]{font-size:.68rem;letter-spacing:-.02em}
 .wd-icons--sm .wd-icon__l[data-long]{font-size:.6rem}
+.wd--mac .wd-icons--sm .wd-icon__l[data-long]{font-size:.58rem;letter-spacing:-.03em}
 .wd--mac .wd-icons--sm .wd-icon.is-on .wd-icon__l[data-long]{padding:0}
 .wd-icons--sm .wd-icon__l{font-size:.68rem}
 .wd-icon.is-locked .wd-tile{filter:grayscale(.55) brightness(.92)}
