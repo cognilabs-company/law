@@ -14240,6 +14240,8 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
   .uf--market{container:ufm / inline-size}
   @container ufm (max-width:1479px){.uf--market .uf-card .dsel__btn{padding:12px 8px 12px 11px;gap:6px;font-size:.82rem}.uf--market .uf-card .dsel__cv{width:18px;height:18px}}
   @container ufm (max-width:1329px){.uf--market .uf-card{grid-template-columns:repeat(4,minmax(0,1fr))}.uf--market .uf-card .dsel__btn{font-size:.88rem}}
+  /* "Advocates and lawyers" is the longest value of the three languages */
+  @container ufm (max-width:1599px){html[lang="en"] .uf--market .uf-card .dsel__btn{padding:12px 6px 12px 10px;gap:4px;font-size:.78rem}}
 }
 @media (max-width:900px){
   .uf-bar{display:flex;align-items:center;gap:10px;min-width:0}
