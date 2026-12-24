@@ -259,3 +259,26 @@ for (const { loc, settings, title } of SHOTS ? LOCALES : []) {
     }
   }
 }
+
+test("the notice stays low and readable on every MacBook window, the home page included", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockBackend(page, PUBLIC, { cookieChoice: false });
+  for (const path of ["/uz", "/ru", "/uz/lawyers"]) {
+    await page.goto(path);
+    await expect(banner(page)).toBeVisible();
+    for (const [width, height] of [[980, 497], [1024, 745], [1147, 534], [1280, 720], [1280, 745], [1440, 789], [1470, 745], [1470, 840], [1512, 861], [1728, 1000], [1728, 1001], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      const b = await banner(page).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const t = el.querySelector(".ckc__p")!.getBoundingClientRect();
+        return { share: (r.width * r.height) / (innerWidth * innerHeight), text: t.width, cut: el.scrollHeight - el.clientHeight, out: r.right > innerWidth || r.left < 0 || r.top < 0 };
+      });
+      const at = `${path} ${width}x${height}`;
+      expect(b.share, at).toBeLessThan(0.3);
+      expect(b.text, at).toBeGreaterThan(300);
+      expect(b.cut, at).toBeLessThanOrEqual(1);
+      expect(b.out, at).toBe(false);
+    }
+  }
+});

@@ -29,7 +29,8 @@ html[data-lh-hero] body:has(.lhome) .fab {
   pointer-events: none;
 }
 
-@media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 721px) {
+/* Up to 1000px high the notice is a strip along the bottom (cookieConsent.css). */
+@media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 1001px) {
   body:has(.lhome) .ckc {
     left: auto;
     right: 24px;
