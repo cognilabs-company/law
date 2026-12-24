@@ -26,7 +26,9 @@
   --s2:0 10px 30px -12px rgba(11,31,69,.22);
   --s3:0 28px 70px -24px rgba(11,31,69,.35);
   --sblue:0 14px 34px -12px rgba(22,104,240,.55);
-  --wrap:1720px; --pad:clamp(16px,4.2vw,60px);
+  /* one page width for the header, the pages and the footer; it grows on
+     screens past 2000px so they are not left half empty */
+  --wrap:clamp(1720px,86vw,2600px); --pad:clamp(16px,4.2vw,60px);
   --sec:clamp(56px,7.5vw,104px);
   --fd:var(--font-onest),"Onest",system-ui,sans-serif;
   --fb:var(--font-inter),"Inter",system-ui,-apple-system,sans-serif;
@@ -514,7 +516,7 @@ html:not([data-theme="dark"]) .bar.on{--logo-blue:#1668F0;--logo-light:block;--l
 .role li::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--cy);vertical-align:middle;margin-right:8px}
 
 /* ── FAQ ── */
-.faq{display:grid;gap:10px;max-width:840px}
+.faq{display:grid;gap:10px}
 .faq details{background:var(--dk-surface, #fff);border-radius:var(--rl);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden;transition:.2s}
 .faq details[open]{box-shadow:inset 0 0 0 1.5px var(--b300);background:var(--b50)}
 .faq summary{padding:19px 54px 19px 22px;cursor:pointer;font-weight:600;font-size:.98rem;position:relative;list-style:none;letter-spacing:-.01em}
@@ -852,6 +854,7 @@ main > .sec:first-child{padding-top:calc(70px + clamp(40px,5vw,64px))}
 .ctable .yes{color:var(--ok)}
 .ctable .no{color:var(--gray2)}
 .ctable__wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:560px){.ctable{font-size:.8rem}.ctable thead th{font-size:.78rem}.ctable th,.ctable td{padding:11px 7px}.ctable th:first-child,.ctable td:first-child{padding-left:12px}}
 
 /* ═══════════════ TIMELINE ═══════════════ */
 .tl{display:grid;gap:0;margin-top:22px}
@@ -1699,7 +1702,7 @@ html[data-theme="dark"] .fmgr__btn--upload{color:#06281B}
 .faqi__p{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.3,.9,.4,1)}
 .faqi.open .faqi__p{grid-template-rows:1fr}
 .faqi__p>div{overflow:hidden}
-.faqi__p p{margin:0;padding:0 22px 21px;font-size:.91rem;color:var(--gray);line-height:1.62}
+.faqi__p p{margin:0;max-width:96ch;padding:0 22px 21px;font-size:.91rem;color:var(--gray);line-height:1.62}
 @media (prefers-reduced-motion:reduce){.faqi__p{transition:none}}
 
 /* ═══════════════ SALES FUNNEL ═══════════════ */
@@ -7319,6 +7322,7 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
 .ftab[aria-selected=true]{color:var(--dk-acc-strong, var(--b700))}
 .ftab[aria-selected=true]::after{transform:scaleX(1)}
 .ftab[aria-selected=true] svg{transform:scale(1.06)}
+@media (max-width:640px){.ftab{padding-inline:11px;gap:6px;font-size:.86rem}}
 .ftab:focus-visible{outline:2px solid var(--focus);outline-offset:-4px;border-radius:12px}
 @media (prefers-reduced-motion:reduce){
   .ftab::after,.ftab svg{transition:none}
@@ -14229,6 +14233,14 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 @media (min-width:1281px){.uf-card{gap:12px;padding:16px}.uf-card .dsel__btn{padding:12px 10px 12px 13px;font-size:.88rem}.uf-card .dsel__cv{width:22px;height:22px}}
 @media (min-width:901px) and (max-width:1280px){.uf--market .uf-card{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1281px){.uf--market .uf-card{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}}
+/* The specialist filters by the room they have, not by the window: one row
+   while every value fits whole, then four in a row. (Only above 900px: a
+   container would trap the phone's fixed sheet.) */
+@media (min-width:901px){
+  .uf--market{container:ufm / inline-size}
+  @container ufm (max-width:1479px){.uf--market .uf-card .dsel__btn{padding:12px 8px 12px 11px;gap:6px;font-size:.82rem}.uf--market .uf-card .dsel__cv{width:18px;height:18px}}
+  @container ufm (max-width:1259px){.uf--market .uf-card{grid-template-columns:repeat(4,minmax(0,1fr))}.uf--market .uf-card .dsel__btn{font-size:.88rem}}
+}
 @media (max-width:900px){
   .uf-bar{display:flex;align-items:center;gap:10px;min-width:0}
   .uf-bar .uf-search{flex:1}
@@ -21600,6 +21612,29 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .tabbar{background:color-mix(in srgb,var(--dk-surface,#fff) 97%,transparent)}
 .bar.on{background:color-mix(in srgb,var(--dk-bg,#fff) 99%,transparent)}
 @media (max-width:360px){.tb{padding-inline:3px}}
+/* short windows: less air above the page's first block */
+@media (max-height:640px){
+  :root{--sec:clamp(36px,5vw,60px)}
+  main > .sec:first-child,.mk-sec{padding-top:98px}
+}
+@media (max-height:560px){main > .sec:first-child,.mk-sec{padding-top:80px}}
+/* ... and the search of the directory, the sign-up fields stay in the first view */
+@media (max-height:640px) and (min-width:761px){
+  .mk-hero{padding-block:24px}
+  .mk-hero__in{gap:10px}
+  .mk-hero__t{font-size:clamp(1.6rem,2.7vw,2.2rem)}
+  .rf__ico{width:40px;height:40px;border-radius:13px;margin-bottom:10px}
+  .rf__ico svg{width:20px;height:20px}
+}
+@media (max-height:560px) and (min-width:761px){
+  .mk-hero{padding-block:18px}
+  .mk-hero .mk-kick,.rf__ico{display:none}
+  .mk-hero__l{font-size:.88rem;line-height:1.45}
+  .mk-search{min-height:52px;margin-top:0}
+}
+/* a page shorter than the window still ends with the footer at its bottom */
+body:has(> .ftr):not(:has(.portal)):not(:has(.lhome)){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body:has(> .ftr):not(:has(.portal)):not(:has(.lhome)) > main{flex:1 0 auto;width:100%;min-width:0}
 /* the burger is a <button>: without this the browser drew its own grey frame */
 .burg{border:0;padding:0}
 html[data-theme="dark"] .bar.on .burg i{background:var(--dk-acc-strong,#8DB8FF)}

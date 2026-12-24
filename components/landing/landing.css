@@ -64,8 +64,10 @@ body:has(.lhome) .bar:not(.on) .burg i::after { background: #fff; }
 .lhome {
   /* Fluid unit: 15px on a small phone, 16px on a laptop, 26px on a 4K screen. */
   --lh-u: clamp(15px, 0.34vw + 11.1px, 26px);
-  --lh-gutter: clamp(16px, 3.1vw, 96px);
-  --lh-max: min(100%, calc(var(--lh-u) * 118));
+  /* The header's own edges (--wrap and --pad), so every section starts and
+     ends where the logo and the last button do, on any screen. */
+  --lh-gutter: max(var(--pad), calc((100vw - var(--wrap)) / 2 + var(--pad)));
+  --lh-max: 100%;
   --lh-sec: clamp(64px, 9vw, 240px);
 
   /* Brand: navy and the azure of the "Go" in the wordmark, plus cobalt. */

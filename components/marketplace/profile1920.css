@@ -66,56 +66,76 @@ html[data-theme="dark"] .portal.lx .mk-prof .ccp-top .cpl-launch:hover{backgroun
 .portal.lx .mk-prof .ccp-top .cpl-launch:hover .cpl-launch__ic{transform:none}
 .portal.lx .mk-prof .ccp-top .cpl-launch__t{overflow:visible;text-overflow:clip}
 
+/* The public page (/lawyers/[id]) has no cabinet shell around it, so the head
+   and its skeleton had no styles there at all; .lxp-pub brings the tokens. */
+.lxp-pub{
+  --lx-blue:#1668F0;--lx-blue-tint:#EFF4FE;--lx-card:#FFFFFF;--lx-line:#E4EBF5;--lx-line-2:#ECF0F7;--lx-chip:#F2F6FC;
+  --lx-ink:#0A1526;--lx-gray:#4F5F75;--lx-gray2:#5D6E84;--lx-ok:#0E7A55;
+}
+html[data-theme="dark"] .lxp-pub{
+  --lx-blue:#1F66E5;--lx-blue-tint:rgba(96,165,250,.14);--lx-card:#121C31;--lx-line:#26365A;--lx-line-2:#22314F;--lx-chip:#18253E;
+  --lx-ink:#E7EEF8;--lx-gray:#A5B4C8;--lx-gray2:#8494AB;--lx-ok:#4ADE9F;
+}
+
+.lxp-pub .cx-tag{font-size:.78rem;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--lx-chip);color:var(--lx-ink)}
+.lxp-pub .cx-pill--ok{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--lx-ok) 12%,transparent);color:var(--lx-ok);font-size:.78rem;font-weight:600}
+.lxp-pub .cx-skel{border-radius:24px;background:var(--lx-chip)}
+
 /* ── the head: the dashboard's specialist card ── */
-.portal.lx .mk-prof .mk-prof__hero.lxp-hero{
+:is(.portal.lx,.lxp-pub) .mk-prof .mk-prof__hero.lxp-hero{
   position:relative;overflow:visible;isolation:auto;
   display:grid;grid-template-columns:clamp(150px,16vw,208px) minmax(0,1fr);gap:24px;align-items:stretch;
   padding:24px;border-radius:24px;background:var(--lx-card);color:var(--lx-ink);
   border:1px solid var(--lx-line-2);box-shadow:none;animation:none;
 }
-html[data-theme="dark"] .portal.lx .mk-prof .mk-prof__hero.lxp-hero{border-color:var(--lx-line)}
-.portal.lx .lxp-hero__ph{
+html[data-theme="dark"] :is(.portal.lx,.lxp-pub) .mk-prof .mk-prof__hero.lxp-hero{border-color:var(--lx-line)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__ph{
   display:grid;place-items:center;min-height:208px;border-radius:16px;
   border:1px dashed #BFCBDD;background:linear-gradient(160deg,var(--lx-chip),var(--lx-blue-tint));
 }
-html[data-theme="dark"] .portal.lx .lxp-hero__ph{border-color:#2C3D60}
-.portal.lx .lxp-hero__av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--lx-blue);color:#fff;font-size:1.6rem;font-weight:700;letter-spacing:.01em}
-html[data-theme="dark"] .portal.lx .lxp-hero__av{background:var(--lx-blue)}
-.portal.lx .lxp-hero__main{display:grid;gap:12px;align-content:start;min-width:0}
-.portal.lx .mk-prof .mk-prof__name.lxp-hero__name{
+html[data-theme="dark"] :is(.portal.lx,.lxp-pub) .lxp-hero__ph{border-color:#2C3D60}
+:is(.portal.lx,.lxp-pub) .lxp-hero__av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--lx-blue);color:#fff;font-size:1.6rem;font-weight:700;letter-spacing:.01em}
+html[data-theme="dark"] :is(.portal.lx,.lxp-pub) .lxp-hero__av{background:var(--lx-blue)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__main{display:grid;gap:12px;align-content:start;min-width:0}
+:is(.portal.lx,.lxp-pub) .mk-prof .mk-prof__name.lxp-hero__name{
   margin:0;font-family:var(--fd);font-size:clamp(1.4rem,1.8vw,1.75rem);font-weight:700;letter-spacing:-.015em;line-height:1.2;
   color:var(--lx-ink);overflow-wrap:anywhere;word-break:normal;
 }
-.portal.lx .lxp-hero__role{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.95rem;color:var(--lx-gray);margin-top:-4px}
-.portal.lx .lxp-hero__role .vbadge{font-size:.86rem}
-.portal.lx .lxp-hero__on i{width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 2px 0 3px}
-.portal.lx .mk-prof .lxp-hero__ad.mk-card__ad{
+:is(.portal.lx,.lxp-pub) .lxp-hero__role{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.95rem;color:var(--lx-gray);margin-top:-4px}
+:is(.portal.lx,.lxp-pub) .lxp-hero__role .vbadge{font-size:.86rem}
+:is(.portal.lx,.lxp-pub) .lxp-hero__on i{width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 2px 0 3px}
+:is(.portal.lx,.lxp-pub) .mk-prof .lxp-hero__ad.mk-card__ad{
   position:static;display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;
   background:var(--lx-chip);color:var(--lx-gray);font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;box-shadow:none;
 }
-.portal.lx .lxp-hero__tags{display:flex;flex-wrap:wrap;gap:6px}
-.portal.lx .lxp-hero__bio{margin:0;max-width:78ch;font-size:.95rem;line-height:1.6;color:var(--lx-gray)}
-.portal.lx .lxp-hero__geo{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.88rem;color:var(--lx-gray)}
-.portal.lx .lxp-hero__geo span{display:inline-flex;align-items:center;gap:6px;min-width:0}
-.portal.lx .lxp-hero__geo svg{width:16px;height:16px;flex:none;color:var(--lx-gray2)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__tags{display:flex;flex-wrap:wrap;gap:6px}
+:is(.portal.lx,.lxp-pub) .lxp-hero__bio{margin:0;max-width:78ch;font-size:.95rem;line-height:1.6;color:var(--lx-gray)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__geo{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.88rem;color:var(--lx-gray)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__geo span{display:inline-flex;align-items:center;gap:6px;min-width:0}
+:is(.portal.lx,.lxp-pub) .lxp-hero__geo svg{width:16px;height:16px;flex:none;color:var(--lx-gray2)}
 /* the numbers: chip tiles, label over value (1b's .sp-facts) — one row where
    they fit, else three or two per row, never one left alone on a row */
-.portal.lx .lxp-hero__main{container:lxph / inline-size}
-.portal.lx .lxp-hero__facts{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:10px;margin:4px 0 0}
-@container lxph (max-width:759px){
-  .portal.lx .lxp-hero__facts{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .portal.lx .lxp-hero__facts > div:last-child:nth-child(3n+1){grid-column:1 / -1}
-  .portal.lx .lxp-hero__facts > div:last-child:nth-child(3n+2){grid-column:span 2}
+:is(.portal.lx,.lxp-pub) .lxp-hero__main{container:lxph / inline-size}
+:is(.portal.lx,.lxp-pub) .lxp-hero__facts{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:10px;margin:4px 0 0}
+@container lxph (max-width:799px){
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts > div:last-child:nth-child(3n+1){grid-column:1 / -1}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts > div:last-child:nth-child(3n+2){grid-column:span 2}
 }
 @container lxph (max-width:439px){
-  .portal.lx .lxp-hero__facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .portal.lx .lxp-hero__facts > div:last-child:is(:nth-child(3n+1),:nth-child(3n+2)){grid-column:auto}
-  .portal.lx .lxp-hero__facts > div:last-child:nth-child(odd){grid-column:1 / -1}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts > div:last-child:is(:nth-child(3n+1),:nth-child(3n+2)){grid-column:auto}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts > div:last-child:nth-child(odd){grid-column:1 / -1}
 }
-.portal.lx .lxp-hero__facts > div{display:grid;gap:3px;align-content:start;min-width:0;padding:12px 14px;border-radius:12px;background:var(--lx-chip)}
-.portal.lx .lxp-hero__facts dt{font-size:.78rem;font-weight:500;line-height:1.3;color:var(--lx-gray)}
-.portal.lx .lxp-hero__facts dd{margin:0;font-family:var(--fd);font-size:1.16rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;color:var(--lx-ink);overflow-wrap:anywhere}
-.portal.lx .lxp-hero__facts dd.lxp-hero__sub{font-family:inherit;font-size:.74rem;font-weight:500;letter-spacing:0;color:var(--lx-gray2)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__facts > div{display:grid;gap:3px;align-content:start;min-width:0;padding:12px 14px;border-radius:12px;background:var(--lx-chip)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__facts dt{font-size:.78rem;font-weight:500;line-height:1.3;color:var(--lx-gray)}
+:is(.portal.lx,.lxp-pub) .lxp-hero__facts dd{margin:0;font-family:var(--fd);font-size:1.16rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;color:var(--lx-ink);overflow-wrap:anywhere}
+:is(.portal.lx,.lxp-pub) .lxp-hero__facts dd.lxp-hero__sub{font-family:inherit;font-size:.74rem;font-weight:500;letter-spacing:0;color:var(--lx-gray2)}
+/* "Hali baholanmagan" is one long word: it never breaks inside a tile */
+@container lxph (max-width:979px){
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts > div{padding-inline:10px}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts dd:not(.lxp-hero__sub){font-size:.92rem}
+}
 
 /* ── the body: two columns of cards ── */
 .portal.lx .mk-prof .mk-prof__body{grid-template-columns:minmax(0,1fr) 360px;gap:24px}
@@ -227,11 +247,11 @@ html[data-theme="dark"] .portal.lx .mk-prof .mk-stars svg{fill:#2E4268}
 .portal.lx .mk-prof .mk-empty.lxp-state .mk-buy__acts{margin-top:10px;gap:10px}
 :is(.portal.lx, :where(html:has(.portal.lx)) .pks) .lxp-state--err .lxp-state__ic{background:var(--lx-err-bg);color:var(--lx-err)}
 /* loading: the dashboard's skeleton blocks in the page's shape */
-.portal.lx .lxp-skel{display:grid;gap:24px}
-.portal.lx .lxp-skel__hero{display:block;height:248px;border-radius:24px}
-.portal.lx .lxp-skel__body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
-.portal.lx .lxp-skel__body > i{display:block;height:420px;border-radius:24px}
-.portal.lx .lxp-skel__body > i + i{height:240px}
+:is(.portal.lx,.lxp-pub) .lxp-skel{display:grid;gap:24px}
+:is(.portal.lx,.lxp-pub) .lxp-skel__hero{display:block;height:248px;border-radius:24px}
+:is(.portal.lx,.lxp-pub) .lxp-skel__body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+:is(.portal.lx,.lxp-pub) .lxp-skel__body > i{display:block;height:420px;border-radius:24px}
+:is(.portal.lx,.lxp-pub) .lxp-skel__body > i + i{height:240px}
 
 /* the side column: the buy card, the guarantees, the second opinion */
 .portal.lx .mk-prof .mk-side{gap:24px;top:16px}
@@ -553,31 +573,31 @@ html[data-theme="dark"] .portal.lx .lxp-pk .pkg__tier:hover{border-color:#3A4E75
 
 /* ═══ by the width the page gets ═══ */
 @media (max-width:1100px){
-  .portal.lx .mk-prof .mk-prof__body,.portal.lx .lxp-skel__body{grid-template-columns:minmax(0,1fr)}
+  .portal.lx .mk-prof .mk-prof__body,:is(.portal.lx,.lxp-pub) .lxp-skel__body{grid-template-columns:minmax(0,1fr)}
   .portal.lx .mk-prof .mk-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
 }
 @media (max-width:900px){
   .portal.lx .mk-prof .mk-panel,.portal.lx .mk-prof .rbd{padding:20px;border-radius:20px}
-  .portal.lx .mk-prof .mk-prof__hero.lxp-hero{padding:20px;border-radius:20px}
+  :is(.portal.lx,.lxp-pub) .mk-prof .mk-prof__hero.lxp-hero{padding:20px;border-radius:20px}
 }
 @media (max-width:700px){
   /* the photo slot shrinks to the initials circle beside the name */
-  .portal.lx .mk-prof .mk-prof__hero.lxp-hero{grid-template-columns:minmax(0,1fr);gap:14px}
-  .portal.lx .lxp-hero__ph{justify-self:start;min-height:0;padding:0;border:0;background:none}
-  .portal.lx .lxp-hero__av{width:64px;height:64px;font-size:1.2rem}
+  :is(.portal.lx,.lxp-pub) .mk-prof .mk-prof__hero.lxp-hero{grid-template-columns:minmax(0,1fr);gap:14px}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__ph{justify-self:start;min-height:0;padding:0;border:0;background:none}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__av{width:64px;height:64px;font-size:1.2rem}
 }
 @media (max-width:560px){
   .portal.lx .mk.mk-prof{gap:16px}
   .portal.lx .mk-prof .mk-prof__main,.portal.lx .mk-prof .mk-side{gap:16px}
   .portal.lx .mk-prof .mk-panel,.portal.lx .mk-prof .rbd,.portal.lx .mk-prof .mk-side__card,.portal.lx .mk-prof .mk-safe,.portal.lx .mk-prof .sxo-entry.sxo-entry--side{padding:16px;border-radius:18px}
-  .portal.lx .mk-prof .mk-prof__hero.lxp-hero{padding:16px;border-radius:18px}
-  .portal.lx .lxp-hero__facts > div{padding:10px 12px}
+  :is(.portal.lx,.lxp-pub) .mk-prof .mk-prof__hero.lxp-hero{padding:16px;border-radius:18px}
+  :is(.portal.lx,.lxp-pub) .lxp-hero__facts > div{padding:10px 12px}
   .portal.lx .mk-prof .mk-svc{padding:14px}
   .portal.lx .mk-prof .mk-svc .mk-svc__end{width:auto;min-width:0;padding:12px 0 0;border-top:1px solid var(--lx-line)}
   .portal.lx .mk-prof .mk-svc.is-on .mk-svc__end{border-top-color:#C7D6EC}
   html[data-theme="dark"] .portal.lx .mk-prof .mk-svc.is-on .mk-svc__end{border-top-color:#2E4268}
   .portal.lx .mk-prof .mk-ach .mk-ach__item,.portal.lx .mk-prof .mk-review{padding:14px}
-  .portal.lx .lxp-skel__hero{height:200px}
+  :is(.portal.lx,.lxp-pub) .lxp-skel__hero{height:200px}
   /* the dialogs */
   :where(html:has(.portal.lx)) :is(.mk-buy,.pks) > .lxp-steps.mk-steps{padding-bottom:22px}
   :where(html:has(.portal.lx)) :is(.mk-buy,.pks) > .lxp-steps.mk-steps > li{gap:0}

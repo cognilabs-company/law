@@ -15,7 +15,7 @@ export default async function Page({ params }: Props) {
   setRequestLocale(locale);
   return (
     <section className="sec mk-sec">
-      <div className="wrap">
+      <div className="wrap lxp-pub">
         <SellerProfile userId={decodeURIComponent(id)} variant="public" />
       </div>
     </section>
