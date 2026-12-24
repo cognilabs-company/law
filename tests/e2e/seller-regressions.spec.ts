@@ -61,7 +61,12 @@ test("an unpaid order's chat starts no call: the buttons stay, dimmed, and say w
   await locked.first().click({ force: true });
   await expect(page.locator(".ntf__t")).toContainText("Qo‘ng‘iroq hozircha yopiq");
   expect(mock.calls.filter((c) => c.method === "POST" && c.path === "/secure-chats/r1/calls")).toHaveLength(0);
-  await expect(page.locator('.mxr__acts a[href$="/portal/advocate/marketplace-orders/' + ORDER_ID + '"]')).toBeVisible();
+  // The way to the order: in the details beside the chat when there is room
+  // for them, otherwise an icon in the chat's header. One of the two, always.
+  const toOrder = (box: string) => page.locator(`${box} a[href$="/portal/advocate/marketplace-orders/${ORDER_ID}"]`);
+  await expect(toOrder(".mx__info")).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect(toOrder(".mxr__acts")).toBeVisible();
 });
 
 test("a call already running in the room can be joined from the chat header", async ({ page }) => {

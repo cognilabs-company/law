@@ -181,8 +181,8 @@ test("a seller sees their rating and what it is made of; unrated reads as such",
   // The dashboard's rating card reads "not rated" and links to the
   // breakdown, which lives on the profile's work tab (LexGo 1920 design).
   await page.goto("/uz/portal/advocate");
-  await expect(page.locator(".lxs-rate").getByText("Hali baholanmagan")).toBeVisible();
-  await page.locator(".lxs-rate__more").click();
+  await expect(page.locator(".sh-rate").getByText("Hali baholanmagan")).toBeVisible();
+  await page.locator("section:has(.sh-rate) .sh-all").click();
   await expect(page).toHaveURL(/\/portal\/advocate\/profile\?tab=work/);
   const card = page.locator(".rbd");
   await expect(card.getByText("Hali baholanmagan")).toBeVisible();

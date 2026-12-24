@@ -23,12 +23,12 @@ test("an open chat shows the last message and the message field in a short windo
   await expect(page.getByRole("textbox", { name: "Xabar yozing…" })).toBeInViewport({ ratio: 0.95 });
 });
 
-test("beside an open sidebar the number cards stand two in a row, and four when there is room", async ({ page }) => {
-  await page.setViewportSize({ width: 1147, height: 700 });
-  await open(page, "/tasks");
-  const cards = page.locator(".lxs-kpis > *");
-  await expect(cards).toHaveCount(4);
-  const rows = async () => new Set((await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top))))).size;
+test("the task board stands two columns in a row on a tablet, and four when there is room", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await open(page, "/tasks", { "/tasks/me": { items: [{ id: "t1", title: "Da'vo arizasini tayyorlash", status: "todo", priority: "high", due_at: "2026-12-30T10:00:00Z", assignee_user_id: "u-adv", created_at: "2026-12-20T10:00:00Z" }] } });
+  const columns = page.locator(".pipe--tasks > *");
+  await expect(columns).toHaveCount(4);
+  const rows = async () => new Set((await columns.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top))))).size;
   await expect.poll(rows).toBe(2);
   await page.setViewportSize({ width: 1470, height: 745 });
   await expect.poll(rows).toBe(1);
