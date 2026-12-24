@@ -125,8 +125,8 @@
 .sh .lxs-month__w{padding-bottom:2px;font-size:.72rem}
 .sh .lxs-month__d{height:30px;font-size:.82rem;border-radius:8px}
 .sh .lxs-month__d i{bottom:3px}
-.sh .lxs-seg{padding:3px;border-radius:9px}
-.sh .lxs-seg button{height:auto;min-height:28px;padding:3px 2px;border-radius:7px;font-size:.76rem}
+.sh .lxs-seg{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:9px}
+.sh .lxs-seg button{flex:1 1 auto;width:auto;height:auto;min-height:28px;padding:3px 6px;border-radius:7px;font-size:.76rem;letter-spacing:-.01em;white-space:nowrap}
 .sh-due,.sh-todo{list-style:none;margin:0;padding:0;display:grid}
 .sh-due li + li,.sh-todo li + li{border-top:1px solid var(--lx-line-2)}
 .sh-due a{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:7px 0;color:var(--lx-ink);text-decoration:none;font-size:.84rem;line-height:1.35}
