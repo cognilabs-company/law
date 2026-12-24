@@ -356,11 +356,12 @@ html[data-theme="dark"] .portal.lx .plx-course .course__prog{background:#26365A}
   .portal.lx .plx-courses{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container plx (max-width:999px){
+  /* beside the questions the comparison had less than its 480px */
+  .portal.lx .plx-bottom{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-refstat{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-goal.ref__disc{border-left:0;border-top:1px solid var(--lx-line-2)}
 }
 @container plx (max-width:899px){
-  .portal.lx .plx-bottom{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-refhero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art main" "qr qr"}
   .portal.lx .plx-refqr.ref__qr{justify-self:start;grid-auto-flow:column;align-items:center;gap:14px}
   .portal.lx .plx-refqr span{text-align:left}

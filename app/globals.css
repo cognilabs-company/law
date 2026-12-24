@@ -2695,6 +2695,11 @@ body:has(.auth) .fab{display:none}
 .atag--muted{background:var(--dk-surface-2, #EEF2F7);color:var(--gray2)}
 .atag--err{background:var(--dk-tint-err, #FDECEC);color:var(--dk-txt-err, #C0392B)}
 .aitem__r{flex:none;font-family:var(--fd);font-weight:800;font-size:.95rem;color:var(--ink)}
+/* a cabinet row with buttons: they go under the name before it is squeezed
+   (an organisation's long name beside "Панель управления" and "Участники") */
+.portal.lx .aitem:has(> .aitem__r .btn){flex-wrap:wrap}
+.portal.lx .aitem:has(> .aitem__r .btn) > .aitem__m{flex:1 1 200px}
+.portal.lx .aitem:has(> .aitem__r .btn) > .aitem__r{max-width:100%}
 
 /* admin lists scroll inside the panel instead of growing the page */
 .alist{max-height:clamp(240px,46vh,460px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}
@@ -13894,7 +13899,7 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .svst--active i{box-shadow:0 0 0 3px rgba(0,168,112,.18);animation:svPulse 2s ease-in-out infinite}
 .svst--paused{background:var(--dk-tint-warn,#FFF4DE);color:var(--dk-txt-warn,#A86B00)}
 .svst--inactive{background:var(--dk-surface-2,#EEF2F7);color:var(--gray)}
-.svsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--dk-surface-2,#F1F5FB);box-shadow:inset 0 0 0 1px var(--line);transition:opacity .2s}
+.svsw{display:grid;grid-template-columns:repeat(3,minmax(min-content,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--dk-surface-2,#F1F5FB);box-shadow:inset 0 0 0 1px var(--line);transition:opacity .2s}
 .svsw.is-busy{opacity:.6}
 .svsw__o{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:7px 8px;border:0;border-radius:9px;background:transparent;color:var(--gray);font:inherit;font-size:.76rem;font-weight:700;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
 .svsw__o svg{flex:none;width:13px;height:13px}
