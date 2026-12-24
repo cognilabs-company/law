@@ -56,7 +56,7 @@
 /* A short window (a 13-14" MacBook with larger text, a zoomed page, a phone
    on its side): one low strip along the bottom instead of a card that covered
    up to half the page and its main action. */
-@media (max-height:720px) and (min-width:761px){
+@media (max-height:1000px) and (min-width:761px){
   .ckc,body:has(.lhome) .ckc{left:16px;right:16px;bottom:16px;width:auto;max-width:1240px;max-height:calc(100dvh - 32px);margin-inline:auto;
     display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px;padding:12px 14px;border-radius:18px}
   .ckc__top{grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center}
@@ -67,7 +67,7 @@
   .ckc__acts{display:flex;gap:6px;margin:0}
   .ckc__btn{min-height:40px;padding:8px 14px;font-size:.82rem;white-space:nowrap}
 }
-@media (max-height:720px) and (min-width:761px) and (max-width:1020px){
+@media (max-height:1000px) and (min-width:761px) and (max-width:1020px){
   .ckc,body:has(.lhome) .ckc{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 14px}
   .ckc__top{grid-template-columns:minmax(0,1fr)}
   .ckc__ic{display:none}
