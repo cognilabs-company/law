@@ -119,5 +119,9 @@ describe("agent approvals", () => {
     expect(lacksMessageText({ actionType, payload: { draft_id: "d1", content_hash: "h" } })).toBe(true);
     expect(lacksMessageText({ actionType, payload: { content: "Assalomu alaykum" } })).toBe(false);
     expect(lacksMessageText({ actionType: "agent.task.create", payload: {} })).toBe(false);
+    // The text beside the payload counts, and is shown with the details.
+    const beside = normApproval({ id: "a", action_type: actionType, payload_hash: "h", payload: { message: "" }, client_message: { body_text: "Hujjatlarni yuboring" } });
+    expect(lacksMessageText(beside)).toBe(false);
+    expect(approvalFields(beside)).toContainEqual({ key: "message", value: "Hujjatlarni yuboring", kind: "text" });
   });
 });
