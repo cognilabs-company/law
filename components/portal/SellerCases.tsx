@@ -9,7 +9,7 @@ import { getMyCases, getLawyerClients, type BackendCase } from "@/lib/services/b
 import { useResource } from "@/lib/useResource";
 import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import CaseManageModal from "@/components/portal/CaseManageModal";
-import { IconClose, IconFileText, IconMapPin, IconUser } from "@/components/icons";
+import { IconChevronRight, IconClose, IconFileText, IconUser } from "@/components/icons";
 import { statusLabel } from "@/lib/labels";
 import { shortDateTime } from "@/lib/date";
 import { aiId, aiSeg } from "@/lib/ai/ids";
@@ -18,6 +18,7 @@ import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
 import { useAgentFilters, useAgentSelection } from "@/lib/agent/selection";
 
 const ITEM_AI = "advocate.cases.item";
+const TONE: Record<string, string> = { active: "go", in_progress: "go", new: "go", paused: "warn", won: "ok", completed: "ok", lost: "bad" };
 
 // Seller-side cases (lawyer / advocate). Shows the client's name as the
 // primary label — never a raw case id/number. ?q= (the cabinet header's
@@ -100,11 +101,7 @@ function CasesList({ ns }: { ns: string }) {
   const emptyTitle = t.has("empty") ? t("empty") : t("emptyTitle");
 
   return (
-    <div className="ppanel" data-ai-target={cases.data.length ? undefined : "cases:list"}>
-      <div className="ppanel__h">
-        <b>{t("title")}</b>
-        <span className="advmuted">{t("count", { n: shown.length })}</span>
-      </div>
+    <div className="pp" data-ai-target={cases.data.length ? undefined : "cases:list"}>
       {agentClient ? (
         <div className="agt-chips" role="group" aria-label={ta("filter.label")} data-ai-id="advocate.cases.agent-filters">
           <span className="agt-chip">
@@ -117,7 +114,7 @@ function CasesList({ ns }: { ns: string }) {
         </div>
       ) : null}
       {q ? (
-        <p className="advmuted">
+        <p className="pp-note">
           {tx("findSeller", { q })} · <Link href={path}>{tx("clear")}</Link>
         </p>
       ) : null}
@@ -130,26 +127,22 @@ function CasesList({ ns }: { ns: string }) {
       ) : !shown.length ? (
         <EmptyState icon={<IconFileText />} title={emptyTitle} text={t("emptyText")} />
       ) : (
-        <div className="pcards" data-ai-target="cases:list" data-ai-label={t("title")}>
+        <div className="pl" data-ai-target="cases:list" data-ai-label={t("title")}>
           {shown.map((c) => {
             const name = clientName(c);
             const primary = name || c.caseType || c.title || t("title");
-            const meta = [name ? c.caseType : "", statusLabel(tcm, c.stage), c.nextAction, c.deadlineAt ? shortDateTime(c.deadlineAt, locale) : ""].filter(Boolean).join(" · ");
+            const meta = [name ? c.caseType : "", statusLabel(tcm, c.stage), c.nextAction].filter(Boolean).join(" · ");
             return (
-              <button className="pcase pcase--btn" key={c.id} type="button" onClick={() => setTarget({ ...c, clientName: name })} data-ai-id={c.id ? aiId(ITEM_AI, c.id) : undefined}>
-                <div className="pcase__h">
-                  <span className="pcase__client">
-                    <IconUser />
-                    {primary}
-                  </span>
-                  <span className="advmuted">{statusLabel(tcm, c.status)}</span>
-                </div>
-                {meta ? (
-                  <small>
-                    <IconMapPin />
-                    {meta}
-                  </small>
-                ) : null}
+              <button className="pl-row pl-row--case" key={c.id} type="button" onClick={() => setTarget({ ...c, clientName: name })} data-ai-id={c.id ? aiId(ITEM_AI, c.id) : undefined}>
+                <span className="pl-m">
+                  <b className="pl-t">{primary}</b>
+                  {meta ? <span className="pl-s">{meta}</span> : null}
+                </span>
+                <span className="pl-end">
+                  <span className="pl-st" data-tone={TONE[c.status] ?? undefined}>{statusLabel(tcm, c.status)}</span>
+                  <span className="pl-date">{c.deadlineAt ? shortDateTime(c.deadlineAt, locale) : ""}</span>
+                  <IconChevronRight className="pl-go" aria-hidden="true" />
+                </span>
               </button>
             );
           })}

@@ -65,7 +65,7 @@ export default function SellerServicesPage({ role }: { role: "lawyer" | "advocat
   const fallback = role === "lawyer" ? <LegacyServicePicker /> : <PendingLock role={role} />;
   if (session?.accountStatus === "pending") return fallback;
   return (
-    <Suspense fallback={<div className="svm" aria-busy="true"><div className="svm__hero is-skel" /></div>}>
+    <Suspense fallback={<div className="pskel" aria-busy="true"><div className="pskel__row" /><div className="pskel__row" /></div>}>
       <SellerTabs role={role} fallback={fallback} />
     </Suspense>
   );

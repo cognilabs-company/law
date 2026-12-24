@@ -22,7 +22,7 @@ import {
   type PromoOutcome,
   type ServiceScope,
 } from "@/lib/services/sellerServices";
-import { IconArrowRight, IconBriefcase, IconClock, IconMegaphone } from "@/components/icons";
+import { IconArrowRight, IconClock, IconMegaphone } from "@/components/icons";
 import PromoteModal from "./PromoteModal";
 import { promotionCheckoutSignal } from "@/lib/services/promotions";
 import { som } from "./bits";
@@ -133,7 +133,7 @@ export default function PromoteServicesSection({ role, onData }: { role: "lawyer
   const rows = data.items.filter((x) => x.status === "active" && x.service.isActive);
 
   return (
-    <div className="ppanel svps" style={{ marginTop: 18 }} data-ai-target="promotion:services">
+    <div className="ppanel svps" data-ai-target="promotion:services">
       <div className="ppanel__h">
         <b>{tp("servicesTitle")}</b>
         <Link href={`/portal/${role}/services`} className="svps__all">
@@ -141,23 +141,19 @@ export default function PromoteServicesSection({ role, onData }: { role: "lawyer
           <IconArrowRight aria-hidden="true" />
         </Link>
       </div>
-      <p className="ppanel__note">{tp("servicesLead")}</p>
       {rows.length ? (
-        <ul className="svps__list">
+        <ul className="pl">
           {rows.map((x) => {
             const own = x.ownPromotion;
             const wait = own ? null : (pending[pendingPromoKey(ME, x.id)] ?? null);
             return (
-              <li key={x.id} className={`svps__row${own ? " is-live" : ""}`}>
-                <span className="svps__ic" aria-hidden="true">
-                  <IconBriefcase />
-                </span>
-                <span className="svps__m">
-                  <b>{x.service.name}</b>
-                  <small>
+              <li key={x.id} className="pl-row pl-row--keep">
+                <span className="pl-m">
+                  <b className="pl-t">{x.service.name}</b>
+                  <span className="pl-s">
                     {som(x.effectivePrice)} {t("card.som")}
                     {x.service.categoryTitle ? ` · ${x.service.categoryTitle}` : ""}
-                  </small>
+                  </span>
                 </span>
                 {own ? (
                   <span className="svps__chip svps__chip--live">
@@ -170,7 +166,7 @@ export default function PromoteServicesSection({ role, onData }: { role: "lawyer
                     {t("card.pending")}
                   </span>
                 ) : denied ? null : (
-                  <button type="button" className="btn btn--grad btn--sm" onClick={() => setPromote(x)}>
+                  <button type="button" className="btn btn--line btn--sm" onClick={() => setPromote(x)}>
                     <IconMegaphone aria-hidden="true" />
                     {t("card.promote")}
                   </button>

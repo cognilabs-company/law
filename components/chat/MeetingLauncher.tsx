@@ -26,12 +26,11 @@ import ListPager, { usePaged } from "@/components/ui/ListPager";
 import Tabs, { tabDomId, useTabMemory } from "@/components/ui/Tabs";
 import IconButton from "@/components/ui/IconButton";
 import InlineAlert from "@/components/ui/InlineAlert";
-import ScrollCue from "@/components/ui/ScrollCue";
 import { CountBadge, StatusBadge } from "@/components/ui/Badge";
 import MiniCalendar, { type MiniCalEvent } from "@/components/portal/MiniCalendar";
 import "@/components/portal/dash/seller1920.css";
 import "@/components/portal/pdf1920.css";
-import { IconVideo, IconClock, IconRefresh, IconUsers, IconUser, IconCalendar, IconPlus, IconMoreHorizontal, IconPhone, IconClipboardCheck, IconSearch, IconChevronRight, IconChevronDown } from "@/components/icons";
+import { IconVideo, IconClock, IconRefresh, IconUsers, IconUser, IconCalendar, IconPlus, IconPhone, IconClipboardCheck, IconSearch, IconChevronRight, IconChevronDown } from "@/components/icons";
 import { regionLabel, humanize, statusMap, statusSpecOf, type StatusMap, type StatusTone, type StatusToneRule } from "@/lib/labels";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { can } from "@/lib/permissions";
@@ -1130,161 +1129,72 @@ export default function MeetingLauncher({ rich = false }: { rich?: boolean }) {
     </div>
   );
 
-  const tableRow = (c: HistoryItem, i: number) => {
+  const meetingRow = (c: HistoryItem) => {
     const mine = c.callerUserId === session?.id;
     const join = joinControl(c, c.status === "joined" || mine ? t("rejoin") : t("join"));
+    const isToday = todayItems.some((x) => x.callId === c.callId);
     return (
-      <tr key={c.callId}>
-        <td>{i + 1}</td>
-        <td>
-          <b>{c.title || t("untitled")}</b>
-          <div className="advmuted" style={{ fontSize: ".78rem" }}>{mine ? t("hostedByYou") : t("hostedBy", { name: c.callerName || tc("someone") })}</div>
-        </td>
-        <td>
-          <span className="tavstack">
-            <span className="tavatar" style={{ background: "var(--grad)" }}>{(c.callerName || "?").slice(0, 2).toUpperCase()}</span>
+      <li className="pl-row pl-row--av" key={c.callId}>
+        <span className="pl-av" aria-hidden="true">{c.callType === "audio" ? <IconPhone /> : <IconVideo />}</span>
+        <div className="pl-m">
+          <b className="pl-t">{c.title || t("untitled")}</b>
+          <span className="pl-s">
+            {[isToday && c.startedAt ? `${t("todayShort")}, ${timeOnly(c.startedAt, locale)}` : c.startedAt ? when(c.startedAt) : "", durationOf(c), t(`formatLabel.${c.callType}`), mine ? t("hostedByYou") : t("hostedBy", { name: c.callerName || tc("someone") })]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
-        </td>
-        <td>{c.startedAt ? when(c.startedAt) : "—"}</td>
-        <td>{durationOf(c) || "—"}</td>
-        <td>
-          <span className="fmticon">
-            {c.callType === "audio" ? <IconPhone /> : <IconVideo />}
-            {t(`formatLabel.${c.callType}`)}
-          </span>
-        </td>
-        <td><StatusBadge status={c.callStatus} map={callMap} size="sm" /></td>
-        <td>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            {join ?? (copilotOn ? null : (
-              <span style={{ display: "inline-flex", color: "var(--gray2)" }}><IconMoreHorizontal /></span>
-            ))}
-            {copilotOn ? (
-              <CopilotLauncher
-                surface="lawyer_meeting"
-                variant="icon"
-                entity={{ type: "secure_chat", id: c.roomId, title: c.title || t("untitled") }}
-                title={[t(`formatLabel.${c.callType}`), c.startedAt ? when(c.startedAt) : ""].filter(Boolean).join(" · ")}
-                label={tcp("seller.aboutMeeting", { title: c.title || t("untitled") })}
-                context={{ call_status: c.callStatus || undefined, call_type: c.callType }}
-                prompt={LIVE.has(c.callStatus) ? tcp("prompt.meetingAgenda") : tcp("prompt.meetingSummary")}
-                aiId={`copilot.launcher.lawyer_meeting.${c.callId}`}
-              />
-            ) : null}
-          </span>
-        </td>
-      </tr>
+        </div>
+        <div className="pl-end">
+          <StatusBadge status={c.callStatus} map={callMap} size="sm" />
+          {join}
+          {copilotOn ? (
+            <CopilotLauncher
+              surface="lawyer_meeting"
+              variant="icon"
+              entity={{ type: "secure_chat", id: c.roomId, title: c.title || t("untitled") }}
+              title={[t(`formatLabel.${c.callType}`), c.startedAt ? when(c.startedAt) : ""].filter(Boolean).join(" · ")}
+              label={tcp("seller.aboutMeeting", { title: c.title || t("untitled") })}
+              context={{ call_status: c.callStatus || undefined, call_type: c.callType }}
+              prompt={LIVE.has(c.callStatus) ? tcp("prompt.meetingAgenda") : tcp("prompt.meetingSummary")}
+              aiId={`copilot.launcher.lawyer_meeting.${c.callId}`}
+            />
+          ) : null}
+        </div>
+      </li>
     );
   };
 
+  // One list — live and coming meetings first, today's marked with the hour —
+  // and the month beside it. The numbers and the second "today" list said the
+  // same thing three times (redesign of 2026-12-24).
   return (
-    <div className="mlaunch lxp mlp">
-      {/* Rebuilt in the dashboard's language (owner's PDF 2026-11-27, K6):
-          the numbers as KPI tiles, today's and all meetings on the left, the
-          calendar and the rule on the right. */}
-      {history !== null && !histErr ? (
-        <div className="lxs-kpis lxp-kpis">
-          <div className="lxs-kpi lxs-kpi--pri is-static">
-            <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconVideo /></span></span>
-            <span className="lxs-kpi__l">{t("statLive")}</span>
-            <b className="lxs-kpi__v sx-num">{live.length}</b>
-          </div>
-          <div className="lxs-kpi is-static">
-            <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconCalendar /></span></span>
-            <span className="lxs-kpi__l">{t("statToday")}</span>
-            <b className="lxs-kpi__v sx-num">{todayItems.length}</b>
-          </div>
-          <div className="lxs-kpi is-static">
-            <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconClock /></span></span>
-            <span className="lxs-kpi__l">{t("statEnded")}</span>
-            <b className="lxs-kpi__v sx-num">{ended.length}</b>
-          </div>
-          <div className="lxs-kpi is-static">
-            <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconUsers /></span></span>
-            <span className="lxs-kpi__l">{t("statTotal")}</span>
-            <b className="lxs-kpi__v sx-num">{effectiveHistory.length}</b>
-          </div>
-        </div>
-      ) : null}
-      {canHost ? createForm : null}
-      <div className="lxs-grid lxp-grid">
-        <div className="lxs-col">
-        <div className="lx-card lxp-main" data-ai-target="meetings:today">
-          <div className="ppanel__h">
-            <b className="ppanel__t"><span className="pico"><IconCalendar /></span>{t("todayAgenda")}</b>
-            {copilotHero ? <CopilotLauncher surface="lawyer_meeting" context={{ label: t("title"), live: live.length, today: todayItems.length }} /> : null}
-          </div>
-          {history === null ? (
-            <Skeleton rows={2} />
-          ) : histErr ? (
-            <ErrorState compact error={histErr.error} />
-          ) : !todayItems.length ? (
-            <p className="advmuted">{t("todayEmpty")}</p>
-          ) : (
-            <div className="magenda">
-              {todayItems.map((c) => (
-                <div className="magenda__row" key={c.callId}>
-                  <span className="magenda__t">{timeOnly(c.startedAt, locale)}</span>
-                  <div className="magenda__m">
-                    <b>{c.title || t("untitled")}</b>
-                    <span>{statusOf(c.callStatus)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-      <div className="lx-card lxp-main" data-ai-target="seller:meeting-list">
-        <div className="ppanel__h">
-          <b className="ppanel__t"><span className="pico"><IconClock /></span>{t("history")}</b>
-          <button type="button" className="btn btn--line btn--sm" onClick={reloadHistory} disabled={history === null} aria-disabled={refreshing || undefined} aria-busy={refreshing || undefined}>
-            <IconRefresh />{t("refresh")}
-          </button>
-        </div>
-        {historyBody ??
-          (effectiveHistory.length ? (
-            <>
-              <ScrollCue className="ptable__wrap">
-                <table className="ptable">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>{t("col.name")}</th>
-                      <th>{t("col.participants")}</th>
-                      <th>{t("col.date")}</th>
-                      <th>{t("col.duration")}</th>
-                      <th>{t("col.format")}</th>
-                      <th>{t("col.status")}</th>
-                      <th>{t("col.actions")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...live, ...minePager.visible].map((c, i) => tableRow(c, i))}
-                  </tbody>
-                </table>
-              </ScrollCue>
-              {moreButton(minePager.rest, minePager.more)}
-            </>
-          ) : (
-            emptyHistory
-          ))}
+    <div className="mlaunch pp mlp">
+      <div className="pp-bar" data-ai-target="meetings:today">
+        <p className="pp-note">{history === null || histErr ? t("todayAgenda") : todayItems.length ? t("todayCount", { n: todayItems.length }) : t("todayEmpty")}</p>
+        <span className="pp-bar__sp" />
+        {copilotHero ? <CopilotLauncher surface="lawyer_meeting" context={{ label: t("title"), live: live.length, today: todayItems.length }} /> : null}
+        <button type="button" className="so-icon" onClick={reloadHistory} disabled={history === null} aria-disabled={refreshing || undefined} aria-busy={refreshing || undefined} aria-label={t("refresh")} title={t("refresh")}>
+          <IconRefresh aria-hidden="true" />
+        </button>
       </div>
+      {canHost ? createForm : null}
+      <div className="mlp-grid">
+        <div className="pp" data-ai-target="seller:meeting-list">
+          {historyBody ??
+            (effectiveHistory.length ? (
+              <>
+                <ul className="pl" aria-label={t("history")}>{[...live, ...minePager.visible].map(meetingRow)}</ul>
+                {moreButton(minePager.rest, minePager.more)}
+              </>
+            ) : (
+              emptyHistory
+            ))}
         </div>
-        <aside className="lxs-col">
-        <div className="lx-card lxp-rail">
-          <div className="ppanel__h">
-            <b className="ppanel__t"><span className="pico"><IconCalendar /></span>{t("calendar")}</b>
+        <aside className="pp">
+          <div className="pp-card">
+            {history === null ? <Skeleton rows={3} /> : histErr ? <ErrorState compact error={histErr.error} /> : <MiniCalendar events={calEvents} />}
           </div>
-          {history === null ? (
-            <Skeleton rows={3} />
-          ) : histErr ? (
-            <ErrorState compact error={histErr.error} />
-          ) : (
-            <MiniCalendar events={calEvents} />
-          )}
-        </div>
-          {externalNote ? <div className="lx-card lxp-rail mext">{externalNote}</div> : null}
+          {externalNote ? <div className="pp-note mext">{externalNote}</div> : null}
         </aside>
       </div>
     </div>

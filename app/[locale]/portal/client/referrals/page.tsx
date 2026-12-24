@@ -1,11 +1,11 @@
 "use client";
 
 import "@/components/portal/plans1920.css";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Check, CircleCheck, Copy, Hourglass, Share2, UserPlus, Users } from "lucide-react";
 import { getMyReferral } from "@/lib/services/backend";
-import { httpBlob } from "@/lib/http";
+import { useQrSrc } from "@/lib/useQrSrc";
 import { useResourceOne } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
 import { Skeleton, ErrorState } from "@/components/portal/DataState";
@@ -18,36 +18,6 @@ const som = (n: number) => fmtUzs(n);
 const mArt = (name: string) => ({ "--art": `url(/img/xizmatlar/${name}.webp)` }) as CSSProperties;
 const dPlate = (name: string) => ({ "--img": `url(/img/doc-catalog/${name}.webp)` }) as CSSProperties;
 const STEP_ART = ["Referal_ulashish", "Referal_qoshilish", "Referal_bonus"] as const;
-
-// Referral QR image: a data:/https URL is used as is; a backend-relative path
-// is an authed route, fetched with the token as a blob. null = nothing to show.
-function useQrSrc(qrUrl: string): string | null {
-  const [src, setSrc] = useState<{ key: string; url: string | null } | null>(null);
-  const direct = /^(data:image\/|https:\/\/)/i.test(qrUrl);
-  useEffect(() => {
-    if (!qrUrl || direct) return;
-    let alive = true;
-    let objectUrl = "";
-    httpBlob(qrUrl.startsWith("/") ? qrUrl : `/${qrUrl}`, { headers: { Accept: "image/*" } })
-      .then((b) => {
-        if (!alive) return;
-        if (!b.type.startsWith("image/")) {
-          setSrc({ key: qrUrl, url: null });
-          return;
-        }
-        objectUrl = URL.createObjectURL(b);
-        setSrc({ key: qrUrl, url: objectUrl });
-      })
-      .catch(() => alive && setSrc({ key: qrUrl, url: null }));
-    return () => {
-      alive = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [qrUrl, direct]);
-  if (!qrUrl) return null;
-  if (direct) return qrUrl;
-  return src?.key === qrUrl ? src.url : null;
-}
 
 const fmtDate = (s: string, locale: string) => {
   if (!s) return "";

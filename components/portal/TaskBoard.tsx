@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type CSSProperties } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { listMyTasks, updateTaskStatus, createTask, updateTask, deleteTask, type WorkTask } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { notify } from "@/lib/toast";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
-import ScrollCue from "@/components/ui/ScrollCue";
 import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
@@ -103,7 +102,6 @@ export default function TaskBoard() {
     return by;
   }, [res.data, q, caseFilter]);
   const shownStages: Stage[] = onlyStage ? [onlyStage] : hideDone ? STAGES.filter((s) => s !== "done") : [...STAGES];
-  const overdueCount = res.data.filter((x) => !!x.dueDate && x.dueDate.slice(0, 10) < today() && stageOf(x.status) !== "done").length;
   const shownCount = shownStages.reduce((n, s) => n + cols[s].length, 0);
   useAiField("advocate.tasks.search.input", { get: () => q, set: setQ, sensitive: true });
   useAiField("advocate.tasks.filters.show", {
@@ -211,30 +209,8 @@ export default function TaskBoard() {
   }
 
   return (
-    <div className="lxp tboard" data-ai-target={res.data.length ? undefined : "tasks:board"}>
-      {/* Rebuilt in the dashboard's language (owner's PDF 2026-11-27, K3):
-          the stages as KPI tiles, the board in its own card. */}
-      <div className="lxs-kpis lxp-kpis">
-        {STAGES.map((s, i) => (
-          <button key={s} type="button" className={`lxs-kpi tboard__kpi tboard__kpi--${s}${i === 0 ? " lxs-kpi--pri" : ""}`} onClick={() => { if (s === "done") setHideDone(false); document.getElementById(`tcol-${s}`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); }}>
-            <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><i className="tboard__dot" /></span></span>
-            <span className="lxs-kpi__l">{t(`stages.${s}`)}</span>
-            <b className="lxs-kpi__v sx-num">{cols[s].length}</b>
-            <span className="lxs-kpi__note">
-              {s === "todo" && overdueCount ? <><IconAlert />{t("overdue")}: {overdueCount}</> : s === "done" ? t("count", { n: res.data.length, open: res.data.filter((x) => stageOf(x.status) !== "done").length }) : t(`stageNote.${s}`)}
-            </span>
-          </button>
-        ))}
-      </div>
-      <section className="lx-card lxp-main tboard__card" aria-labelledby="tboard-h">
-        <div className="lxs-h">
-          <span className="lxs-h__ic"><IconClipboardCheck /></span>
-          <div className="lxs-h__t">
-            <h2 id="tboard-h">{t("title")}</h2>
-            <small>{t("lead")}</small>
-          </div>
-          {readOnly ? null : <button className="btn btn--pri btn--sm" type="button" onClick={() => setEditing("new")} data-ai-target="button:new-task" data-ai-id="advocate.tasks.add"><IconPlus />{t("add")}</button>}
-        </div>
+    <div className="pp tboard" data-ai-target={res.data.length ? undefined : "tasks:board"}>
+      <div className="tboard__bar">
       <FilterBar
         className="wfb"
         fields={[
@@ -257,6 +233,8 @@ export default function TaskBoard() {
         aiTarget="tasks:filters"
         aiLabel={tfb("title")}
       />
+      {readOnly ? null : <button className="btn btn--pri" type="button" onClick={() => setEditing("new")} data-ai-target="button:new-task" data-ai-id="advocate.tasks.add"><IconPlus />{t("add")}</button>}
+      </div>
       {onlyStage || caseFilter ? (
         <div className="agt-chips" role="group" aria-label={ta("filter.label")}>
           <span className="agt-chip" data-ai-id="advocate.tasks.filters.agent">
@@ -275,7 +253,7 @@ export default function TaskBoard() {
       ) : !res.data.length ? (
         <EmptyState icon={<IconClipboardCheck />} title={t("empty")} text={t("emptyText")} />
       ) : (
-        <ScrollCue arrows hostClassName="pipe-host" className="pipe pipe--tasks" data-ai-target="tasks:board" data-ai-label={t("title")}>
+        <div className="pipe pipe--tasks" style={{ "--cols": shownStages.length } as CSSProperties} data-ai-target="tasks:board" data-ai-label={t("title")}>
           {shownStages.map((s) => {
             const si = STAGES.indexOf(s);
             return (
@@ -345,10 +323,9 @@ export default function TaskBoard() {
               </div>
             );
           })}
-        </ScrollCue>
+        </div>
       )}
 
-      </section>
       <TaskModal
         target={readOnly ? null : editing}
         onClose={() => setEditing(null)}

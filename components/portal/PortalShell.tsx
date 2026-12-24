@@ -12,6 +12,8 @@ import "./dash/dash1920.css";
 import "./shell/layers1920.css";
 import "./shell/cabinet1920.css";
 import "./shell/pro.css";
+import "./shell/proPages.css";
+import "./shell/proPages2.css";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, type Role } from "@/lib/auth";
 import { useAiReveal } from "@/lib/guide/targets";

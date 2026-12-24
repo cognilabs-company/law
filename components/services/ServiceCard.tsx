@@ -13,7 +13,7 @@ import {
   type ServiceStatus,
 } from "@/lib/services/sellerServices";
 import { priceCapOf } from "@/lib/services/marketRuntime";
-import { IconAlert, IconClock, IconCoins, IconEdit, IconEye, IconEyeOff, IconLayers, IconLock, IconMegaphone, IconTrash } from "@/components/icons";
+import { IconAlert, IconEdit, IconEyeOff, IconLock, IconMegaphone, IconTrash } from "@/components/icons";
 import { StatusPill, StatusSwitch, som } from "./bits";
 import { PriceModifiers, bandRecommended } from "./PriceField";
 import { useRuntimeConfig } from "./useRuntimeConfig";
@@ -28,7 +28,6 @@ export default function ServiceCard({
   pending,
   busy,
   first,
-  index,
   onStatus,
   onEdit,
   onPromote,
@@ -55,7 +54,6 @@ export default function ServiceCard({
   pending: PendingPromo | null;
   busy: boolean;
   first: boolean;
-  index: number;
   onStatus: (s: ServiceStatus) => void;
   onEdit: () => void;
   onPromote: () => void;
@@ -125,8 +123,7 @@ export default function ServiceCard({
 
   return (
     <article
-      className={`msv msv--${item.status}${own ? " msv--promo" : ""}`}
-      style={{ ["--msv-i" as string]: String(Math.min(index, 10)) }}
+      className="sv-row"
       data-ai-target={first ? "services:card" : undefined}
       aria-label={item.service.name}
       data-ai-id={aiId}
@@ -134,75 +131,62 @@ export default function ServiceCard({
       data-ai-entity-type={aiId ? "service" : undefined}
       data-ai-entity-id={aiId ? item.id : undefined}
     >
-      <div className="msv__top">
-        <span className="msv__cat" title={category}>
-          <IconLayers aria-hidden="true" />
-          <span>{category}</span>
-        </span>
-        <StatusPill status={item.status} />
-      </div>
-
-      {own ? (
-        <span className="msv__rib" title={t("card.promotedHint", { days: own.daysLeft })}>
-          <IconMegaphone aria-hidden="true" />
-          {t("card.promoted", { days: own.daysLeft })}
-        </span>
-      ) : pending ? (
-        <span className="msv__rib msv__rib--wait" title={t("card.pendingHint")}>
-          <IconClock aria-hidden="true" />
-          {t("card.pending")}
-        </span>
-      ) : null}
-
-      <h3 className="msv__t">{item.service.name}</h3>
-
-      <div className="msv__price">
-        <span className="msv__amount">
-          <b>{som(item.effectivePrice)}</b>
-          <small>{t("card.som")}</small>
-        </span>
-        {!item.selectedPrice ? <span className="msv__tag">{t("card.catalogPrice")}</span> : null}
-        {item.priceCapped ? <span className="msv__tag msv__tag--cap" title={t("card.cappedHint", { price: som(item.selectedPrice) })}>{t("card.capped")}</span> : null}
-        {negotiation ? <span className="msv__tag svcfg-neg">{t("config.negotiationChip")}</span> : null}
-      </div>
-      <p className={`msv__band${off ? " is-off" : ""}`}>
-        <IconCoins aria-hidden="true" />
-        <span>{bandText}</span>
-      </p>
-      {band?.modifiers?.length ? <PriceModifiers modifiers={band.modifiers} variant="chips" /> : null}
-
-      {item.experienceNote ? (
-        <p className="msv__note">{item.experienceNote}</p>
-      ) : editable && !readOnly ? (
-        <button type="button" className="msv__addnote" onClick={onEdit}>
-          <IconEdit aria-hidden="true" />
-          {t("card.noteEmpty")}
-        </button>
-      ) : null}
-
-      <p className={`msv__vis${item.visible ? " is-on" : ""}`}>
-        {item.visible ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
-        <span>{item.visible ? t("card.visible") : t("card.hidden", { reasons })}</span>
-      </p>
-
-      {enableLock && !readOnly ? (
-        <p id={lockId} className="svcfg-lock">
-          <IconLock aria-hidden="true" />
-          <span>{enableLock.reason}</span>
-          <button type="button" className="svcfg-lock__btn" onClick={enableLock.onOpen}>
-            {t("rules.lockAction")}
+      <div className="sv-row__m pl-m">
+        <h3 className="pl-t">{item.service.name}</h3>
+        <p className="pl-s">
+          {category}
+          {" · "}
+          <span className={off ? "sv-off" : undefined} style={{ whiteSpace: "normal" }}>{bandText}</span>
+        </p>
+        {item.experienceNote ? (
+          <p className="pl-s sv-note">{item.experienceNote}</p>
+        ) : editable && !readOnly ? (
+          <button type="button" className="sv-link" onClick={onEdit}>
+            {t("card.noteEmpty")}
           </button>
-        </p>
-      ) : null}
-      {statusError ? (
-        <p id={errId} className="svcfg-err" role="alert">
-          <IconAlert aria-hidden="true" />
-          <span>{statusError}</span>
-        </p>
-      ) : null}
+        ) : null}
+        {item.visible ? null : (
+          <p className="pl-warn">
+            <IconEyeOff aria-hidden="true" />
+            <span>{t("card.hidden", { reasons })}</span>
+          </p>
+        )}
+        {band?.modifiers?.length ? <PriceModifiers modifiers={band.modifiers} variant="chips" /> : null}
+        {enableLock && !readOnly ? (
+          <p id={lockId} className="svcfg-lock">
+            <IconLock aria-hidden="true" />
+            <span>{enableLock.reason}</span>
+            <button type="button" className="svcfg-lock__btn" onClick={enableLock.onOpen}>
+              {t("rules.lockAction")}
+            </button>
+          </p>
+        ) : null}
+        {statusError ? (
+          <p id={errId} className="svcfg-err" role="alert">
+            <IconAlert aria-hidden="true" />
+            <span>{statusError}</span>
+          </p>
+        ) : null}
+      </div>
 
-      {readOnly ? null : (
-        <div className="msv__foot">
+      <div className="sv-row__p">
+        <span className="pl-sum">
+          {som(item.effectivePrice)} <small>{t("card.som")}</small>
+        </span>
+        {!item.selectedPrice ? <span className="pl-s">{t("card.catalogPrice")}</span> : null}
+        {item.priceCapped ? <span className="pl-s sv-off" title={t("card.cappedHint", { price: som(item.selectedPrice) })}>{t("card.capped")}</span> : null}
+        {negotiation ? <span className="pl-s">{t("config.negotiationChip")}</span> : null}
+        {own ? (
+          <span className="pl-st" data-tone="go" title={t("card.promotedHint", { days: own.daysLeft })}>{t("card.promoted", { days: own.daysLeft })}</span>
+        ) : pending ? (
+          <span className="pl-st" data-tone="warn" title={t("card.pendingHint")}>{t("card.pending")}</span>
+        ) : null}
+      </div>
+
+      {readOnly ? (
+        <StatusPill status={item.status} />
+      ) : (
+        <div className="sv-row__a">
           <StatusSwitch
             value={item.status}
             busy={busy}
@@ -213,21 +197,14 @@ export default function ServiceCard({
             lockActive={enableLock ? enableLock.reason : undefined}
             describedBy={describedBy || undefined}
           />
-          <div className="msv__acts">
+          <div className="sv-row__b">
             {/* A catalog service the admins switched off cannot be edited,
-                and only an active, not-yet-promoted service can be promoted
-                (the ribbon above already tells a live or waiting promotion):
+                and only an active, not-yet-promoted service can be promoted:
                 a locked action is not rendered at all. */}
-            {editable ? (
-              <button type="button" className="btn btn--line btn--sm msv__edit" onClick={onEdit} data-ai-id={sub("edit")}>
-                <IconEdit aria-hidden="true" />
-                {t("card.edit")}
-              </button>
-            ) : null}
             {canPromote && !noPromote ? (
               <button
                 type="button"
-                className="btn btn--sm msv__promo"
+                className="btn btn--line btn--sm"
                 onClick={onPromote}
                 data-ai-target={first ? "button:promote-service" : undefined}
                 data-ai-id={sub("promote")}
@@ -236,7 +213,12 @@ export default function ServiceCard({
                 {t("card.promote")}
               </button>
             ) : null}
-            <button type="button" className="msv__del" onClick={onRemove} aria-label={t("card.remove")} title={t("card.remove")}>
+            {editable ? (
+              <button type="button" className="so-icon" onClick={onEdit} aria-label={t("card.edit")} title={t("card.edit")} data-ai-id={sub("edit")}>
+                <IconEdit aria-hidden="true" />
+              </button>
+            ) : null}
+            <button type="button" className="so-icon so-icon--bad" onClick={onRemove} aria-label={t("card.remove")} title={t("card.remove")}>
               <IconTrash aria-hidden="true" />
             </button>
           </div>

@@ -156,7 +156,7 @@ export default function FileManager() {
   }, [reloadKey]);
 
   const [filter, setFilter] = useState<Filter>("all");
-  const [view, setView] = useState<View>("grid");
+  const [view, setView] = useState<View>("list");
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [menuFor, setMenuFor] = useState<string | null>(null);

@@ -709,7 +709,7 @@ export default function SupportHub({ role, ticketId }: { role: Role; ticketId?: 
   // ways to reach a person as its "Xizmatlar" arches, then every chat.
   return (
     <div className="sup sup--hub cx" ref={rootRef}>
-      {ongoing.length ? (
+      {client && ongoing.length ? (
         <section className="lx-card cx-works supcont" aria-labelledby="supcont-title" data-ai-id="support.tickets.ongoing" data-ai-type="list" data-ai-label={t("hub.ongoing")}>
           <div className="cx-works__h supcont__h">
             <h2 id="supcont-title" className="cx-h3">
@@ -784,17 +784,19 @@ export default function SupportHub({ role, ticketId }: { role: Role; ticketId?: 
           {/* The dashboard's arches: navy, a dome top, the drawing in a white
               circle, the name and one line; the whole arch is the action. */}
           <ul className="cx-svcs__grid supways__grid">
-            <li>
-              <button type="button" className="cx-svc supway" onClick={() => openInstructor()}>
-                <span className="cx-svc__247" title={t("channels.ai.hint")}>
-                  <span aria-hidden="true">24/7</span>
-                  <span className="sr-only">{t("channels.ai.hint")}</span>
-                </span>
-                <span className="cx-svc__ic" style={art("suniy-intelekt")} aria-hidden="true" />
-                <b className="cx-svc__t">{t("channels.ai.title")}</b>
-                <span className="cx-svc__s">{t("channels.ai.sub")}</span>
-              </button>
-            </li>
+            {client ? (
+              <li>
+                <button type="button" className="cx-svc supway" onClick={() => openInstructor()}>
+                  <span className="cx-svc__247" title={t("channels.ai.hint")}>
+                    <span aria-hidden="true">24/7</span>
+                    <span className="sr-only">{t("channels.ai.hint")}</span>
+                  </span>
+                  <span className="cx-svc__ic" style={art("suniy-intelekt")} aria-hidden="true" />
+                  <b className="cx-svc__t">{t("channels.ai.title")}</b>
+                  <span className="cx-svc__s">{t("channels.ai.sub")}</span>
+                </button>
+              </li>
+            ) : null}
             <li>
               <button type="button" className="cx-svc supway" onClick={() => startChat(false)} data-ai-target="button:operator-support" data-ai-id="support.operator-handoff.button">
                 <span className="cx-svc__ic" style={art("Operator")} aria-hidden="true" />

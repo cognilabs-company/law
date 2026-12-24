@@ -162,8 +162,7 @@ export default function CalendarPanel({ ns }: { ns: string }) {
     return m;
   }, [items]);
   const upcoming = useMemo(() => {
-    const nowIso = new Date().toISOString();
-    return [...items].filter((e) => e.startsAt >= nowIso || dayKey(e.startsAt) >= todayKey).sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 8);
+    return [...items].filter((e) => dayKey(e.startsAt) > todayKey).sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 6);
   }, [items, todayKey]);
 
   // The week of the selected day, Monday first.
@@ -431,66 +430,32 @@ export default function CalendarPanel({ ns }: { ns: string }) {
     </div>
   );
 
-  const weekNow = (() => {
-    const d = new Date();
-    const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 7);
-    return [iso(mon.getFullYear(), mon.getMonth(), mon.getDate()), iso(sun.getFullYear(), sun.getMonth(), sun.getDate())];
-  })();
-  const weekCount = items.filter((x) => { const k = dayKey(x.startsAt); return k >= weekNow[0] && k < weekNow[1]; }).length;
-  const soonDeadlines = items.filter((x) => /deadline/.test(x.type) && dayKey(x.startsAt) >= todayKey && dayKey(x.startsAt) < weekNow[1]).length;
-  const openTasks = tasks.status === "ready" ? tasks.data.filter((x) => x.status !== "done").length : 0;
-  const todayCount = (byDay.get(todayKey) ?? []).length;
-
-  // Rebuilt in the dashboard's language (owner's PDF 2026-11-27, K2): the
-  // day's numbers on top, the calendar in its own card, the day and the
-  // upcoming items with the quick actions in the right column.
+  // One line of tools, the calendar, then the chosen day and what comes next
+  // in the right column (redesign of 2026-12-24).
   return (
     <div className="lxp calp">
-      <div className="lxs-kpis lxp-kpis">
-        <button type="button" className="lxs-kpi lxs-kpi--pri" onClick={goToday}>
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconCalendar /></span></span>
-          <span className="lxs-kpi__l">{tc("kpiToday")}</span>
-          <b className="lxs-kpi__v sx-num">{todayCount}</b>
-          <span className="lxs-kpi__note">{fmtDate(todayKey, locale)}</span>
-        </button>
-        <button type="button" className="lxs-kpi" onClick={() => { goToday(); setMode("week"); }}>
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconClock /></span></span>
-          <span className="lxs-kpi__l">{tc("kpiWeek")}</span>
-          <b className="lxs-kpi__v sx-num">{weekCount}</b>
-          <span className="lxs-kpi__note">{tc("kpiWeekNote")}</span>
-        </button>
-        <div className="lxs-kpi is-static">
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconBell /></span></span>
-          <span className="lxs-kpi__l">{tc("kpiDeadlines")}</span>
-          <b className="lxs-kpi__v sx-num">{soonDeadlines}</b>
-          <span className="lxs-kpi__note">{tc("kpiDeadlinesNote")}</span>
+      <div className="calp-bar">
+        <div className="lxs-seg calp-seg" role="tablist" aria-label={tc("view")} data-ai-target="calendar:view">
+          <button type="button" role="tab" className={mode === "month" ? "on" : ""} aria-selected={mode === "month"} onClick={() => setMode("month")}>{tc("month")}</button>
+          <button type="button" role="tab" className={mode === "week" ? "on" : ""} aria-selected={mode === "week"} onClick={() => setMode("week")}>{tc("week")}</button>
+          <button type="button" role="tab" className={mode === "list" ? "on" : ""} aria-selected={mode === "list"} onClick={() => setMode("list")}>{tc("list")}</button>
         </div>
-        <Link className="lxs-kpi" href={ns.includes("lawyer") ? "/portal/lawyer/tasks" : "/portal/advocate/tasks"}>
-          <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><IconClipboardCheck /></span></span>
-          <span className="lxs-kpi__l">{tc("kpiTasks")}</span>
-          <b className="lxs-kpi__v sx-num">{openTasks}</b>
-          <span className="lxs-kpi__note">{tc("openTasks")}</span>
-        </Link>
+        <button className="btn btn--line" type="button" onClick={() => { setCalcRes(null); setCalcOpen(true); }} data-ai-target="button:deadline-calculator">
+          <IconClock />
+          {td("open")}
+        </button>
+        <button className="btn btn--line" type="button" onClick={() => openAdd(undefined, "task")} data-ai-target="button:add-task">
+          <IconClipboardCheck />
+          {tt("add")}
+        </button>
+        <button className="btn btn--pri" type="button" onClick={() => openAdd()} data-ai-target="button:add-event">
+          <IconPlus />
+          {t("add")}
+        </button>
       </div>
 
       <div className="lxs-grid lxp-grid">
-        <section className="lx-card lxp-main calp-main" aria-labelledby="calp-h">
-          <div className="lxs-h">
-            <span className="lxs-h__ic"><IconCalendar /></span>
-            <div className="lxs-h__t">
-              <h2 id="calp-h">{t("title")}</h2>
-            </div>
-            <div className="lxs-seg calp-seg" role="tablist" aria-label={tc("view")} data-ai-target="calendar:view">
-              <button type="button" role="tab" className={mode === "month" ? "on" : ""} aria-selected={mode === "month"} onClick={() => setMode("month")}>{tc("month")}</button>
-              <button type="button" role="tab" className={mode === "week" ? "on" : ""} aria-selected={mode === "week"} onClick={() => setMode("week")}>{tc("week")}</button>
-              <button type="button" role="tab" className={mode === "list" ? "on" : ""} aria-selected={mode === "list"} onClick={() => setMode("list")}>{tc("list")}</button>
-            </div>
-            <button className="btn btn--pri btn--sm" type="button" onClick={() => openAdd()} data-ai-target="button:add-event">
-              <IconPlus />
-              {t("add")}
-            </button>
-          </div>
+        <section className="lx-card lxp-main calp-main" aria-label={t("title")}>
           {agentCase ? (
             <div className="agt-chips" role="group" aria-label={ta("filter.label")} data-ai-id="advocate.calendar.agent-filters">
               <span className="agt-chip">
@@ -569,7 +534,7 @@ export default function CalendarPanel({ ns }: { ns: string }) {
                     <span className="calgrid__n">{c.d}</span>
                     <span className="calgrid__evs">
                       {evs.slice(0, 2).map((ev) => (
-                        <i key={ev.id} className={`calgrid__ev calgrid__ev--${ev.type}`} title={ev.title}><em>{timeOf(ev.startsAt)}</em>{ev.title}</i>
+                        <i key={ev.id} className={`calgrid__ev calgrid__ev--${ev.type}`} title={ev.title}><em>{timeOf(ev.startsAt)}</em> <span className="calgrid__evt">{ev.title}</span><span className="calgrid__evk">{typeLabel(ev.type)}</span></i>
                       ))}
                       {evs.length > 2 ? <i className="calgrid__more">+{evs.length - 2}</i> : null}
                     </span>
@@ -610,19 +575,6 @@ export default function CalendarPanel({ ns }: { ns: string }) {
             ) : (
               <p className="calside__empty">{t("empty")}</p>
             )}
-          </section>
-          <section className="lx-card lxp-rail">
-            <h2 className="lxs-h3">{tc("quick")}</h2>
-            <div className="calp-quick">
-              <button className="calp-q" type="button" onClick={() => openAdd(undefined, "task")} data-ai-target="button:add-task">
-                <span><IconClipboardCheck /></span>
-                <b>{tt("add")}</b>
-              </button>
-              <button className="calp-q" type="button" onClick={() => { setCalcRes(null); setCalcOpen(true); }} data-ai-target="button:deadline-calculator">
-                <span><IconClock /></span>
-                <b>{td("open")}</b>
-              </button>
-            </div>
           </section>
         </aside>
       </div>

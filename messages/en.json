@@ -9193,6 +9193,10 @@
       "roleClient": "Client",
       "roleLawyer": "Lawyer",
       "status": {
+        "first_instance": "First instance",
+        "preparation": "Preparation",
+        "won": "Won",
+        "paused": "On hold",
         "open": "Open",
         "expired": "Expired",
         "cancelled": "Cancelled",
@@ -12480,6 +12484,7 @@
       "memberServices": "Services",
       "manage": "Dashboard",
       "statusMap": {
+        "approved": "Approved",
         "pending": "Under review",
         "verified": "Verified",
         "rejected": "Rejected",
@@ -13210,6 +13215,7 @@
       "noActivityText": "Sign-ins, orders, documents and profile changes are recorded here.","devicesLead":"Each device is one row, even when its Wi-Fi or IP changes. A signed-out device has to sign in again.","lastActive":"Last active: {time}","ipShort":"IP {ip}","legacy":"older sign-in","legacyHint":"A sign-in from before devices were recorded","loginOk":"Sign-in","loginFailed":"Sign-in failed","failedTag":"failed","okTag":"successful","method":{"password":"with password","password_2fa":"with password and 2FA code","2fa":"with a 2FA code","otp":"with an SMS code","sms":"with an SMS code","totp":"with an authenticator","telegram":"via Telegram","register":"at registration","refresh":"session refresh"},"changesN":"{n, plural, one {# change} other {# changes}}","field":"Field","before":"Before","after":"After","empty":"empty","yes":"Yes","no":"No","more":"Load more","loadingMore":"Loading…","outcomeFailed":"failed"
     },
     "clientsTools": {
+      "searchPh": "Name or phone",
       "checkMiss": "Fill in at least one field to check.",
       "phoneLocked": "Phone number opens after payment",
       "lead": "Tezkor Himoya orders and clients you enter yourself share one base — a new order's conflict check runs against it.",
@@ -16611,6 +16617,8 @@
       }
     },
     "meetings": {
+      "todayCount": "Meetings today: {n}",
+      "todayShort": "Today",
       "opensOn": "Opens {date}",
       "scheduledGroup": "Scheduled",
       "liveEmpty": "No meetings are live right now.",

@@ -5321,6 +5321,7 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .calgrid__evs{display:flex;flex-direction:column;gap:3px;min-width:0}
 .calgrid__ev{display:block;font-style:normal;font-size:.7rem;font-weight:600;line-height:1.25;padding:3px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--b100);color:var(--dk-acc-strong, var(--b700))}
 .calgrid__ev em{font-style:normal;font-weight:800;margin-right:4px;opacity:.8}
+.calgrid__evk{display:none}
 .calgrid__ev--hearing{background:var(--dk-tint-warn, #FCEFD6);color:var(--dk-txt-warn, #8A5A00)}
 .calgrid__ev--investigative{background:var(--dk-tint-blue, #E3EEFF);color:var(--dk-acc, var(--b700))}
 .calgrid__ev--meeting{background:var(--dk-tint-ok, #E1F6EE);color:var(--ok)}

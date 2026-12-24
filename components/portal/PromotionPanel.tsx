@@ -26,7 +26,6 @@ import { IconRocket, IconEye, IconSearch, IconTarget, IconChat, IconClock, IconA
 import { PlacementSketch } from "@/components/services/bits";
 import "@/components/portal/dash/seller1920.css";
 import "@/components/portal/pdf1920.css";
-import { TrendingUpIcon } from "lucide-react";
 
 const PROFILE_KEY = pendingPromoKey("profile");
 const ME: ServiceScope = { kind: "me" };
@@ -131,37 +130,14 @@ export default function PromotionPanel() {
         </div>
       ) : null}
 
-      <div className="lxs-kpis lxp-kpis" data-ai-target="promotion:analytics">
-        {[
-          { v: a?.impressions, label: t("impressions"), Icon: IconEye },
-          { v: a?.searchAppearances, label: t("searchAppearances"), Icon: IconSearch },
-          { v: a?.profileClicks, label: t("profileClicks"), Icon: IconTarget },
-          { v: a?.contactRequests, label: t("contactRequests"), Icon: IconChat },
-        ].map((c, k) => (
-          <div className={`lxs-kpi is-static${k === 0 ? " lxs-kpi--pri" : ""}`} key={c.label}>
-            <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><c.Icon /></span></span>
-            <span className="lxs-kpi__l">{c.label}</span>
-            <b className="lxs-kpi__v sx-num">{analytics.status === "loading" ? "…" : som(c.v ?? 0)}</b>
-          </div>
-        ))}
-      </div>
-      <div className="lxs-grid lxp-grid">
-        <section className="lx-card lxp-main" data-ai-target="promotion:packages" aria-labelledby="promop-h">
-          <div className="lxs-h">
-            <span className="lxs-h__ic"><IconRocket /></span>
-            <div className="lxs-h__t">
-              <h2 id="promop-h">{t("title")}</h2>
-              <small>{t("intro")}</small>
-            </div>
-          </div>
-          <p className="promo__boost promop__boost" data-ai-id="promotion.multiplier">
-            <TrendingUpIcon size={18} strokeWidth={1.75} aria-hidden="true" />
-            <span>
-              <b>{t("multiplier")}</b>
-              {maxReach > 1 ? <span className="promo__boostx">{t("multiplierUpTo", { x: maxReach })}</span> : null}
-            </span>
+      <section className="lx-card lxp-main" data-ai-target="promotion:packages" aria-labelledby="promop-h">
+        <div className="promop-h">
+          <h2 className="lxs-h3" id="promop-h">{t("title")}</h2>
+          <p className="pp-note" data-ai-id="promotion.multiplier">
+            {t("boostNote")}
+            {maxReach > 1 ? <b> {t("multiplierUpTo", { x: maxReach })}</b> : null}
           </p>
-          <h3 className="lxs-h3 promop__sub">{t("placesTitle")}</h3>
+        </div>
 
         {/* A checkout waiting for its Click or ATMOS payment (2026-11-21
             contract §1.3): it switches on when the provider confirms. */}
@@ -217,8 +193,10 @@ export default function PromotionPanel() {
             const body = (
               <>
                 <PlacementSketch placement={p.value} />
-                <b>{ts(`promote.${p.title}`)}</b>
-                <span>{ts(`promote.${p.hint}`)}</span>
+                <span className="pl-m">
+                  <b className="pl-t">{ts(`promote.${p.title}`)}</b>
+                  <span className="pl-s">{ts(`promote.${p.hint}`)}</span>
+                </span>
                 {st ? <small className="promo__placest">{placeLine(p.value)}</small> : null}
                 {denied ? null : (
                   <span className="promo__placego">
@@ -239,11 +217,35 @@ export default function PromotionPanel() {
             );
           })}
         </div>
-        <p className="promo__note">{t("boostNote")}</p>
         </section>
-        <aside className="lxs-col">
-          <section className="lx-card lxp-rail">
-            <h2 className="lxs-h3">{t("analyticsTitle")}</h2>
+      {open && !denied ? (
+        <PromoteModal
+          aiId="advocate.promotion.place-modal"
+          startPlacement={open}
+          services={(svc?.items ?? []).filter((x) => x.status === "active" && x.service.isActive && !x.ownPromotion)}
+          profile={svc?.profile ?? null}
+          scope={ME}
+          uid={uid}
+          owner={false}
+          onClose={() => setOpen(null)}
+          onStale={() => setReloadKey((n) => n + 1)}
+          onDenied={(msg) => {
+            setOpen(null);
+            setLapse(null);
+            setDenied(msg);
+          }}
+          onSent={(req) => {
+            if (req.awaitingPayment) toast(ts("toast.promoSent"), { tone: "ok" });
+            setLapse(null);
+            setReloadKey((n) => n + 1);
+          }}
+        />
+      ) : null}
+
+      <PromoteServicesSection role={role} onData={setSvc} />
+
+      <section className="lx-card lxp-main" data-ai-target="promotion:analytics" aria-labelledby="promoa-h">
+        <h2 className="lxs-h3" id="promoa-h">{t("analyticsTitle")}</h2>
         <div className="promo__filters">
           <label>
             <span>{t("filterPlacement")}</span>
@@ -275,36 +277,21 @@ export default function PromotionPanel() {
           </label>
         </div>
         {rangeBad ? <p className="promo__ferr" role="alert">{t(rangeBad === "order" ? "filterOrder" : "filterLong")}</p> : null}
-            {rangeBad ? <p className="promo__ferr" role="alert">{t(rangeBad === "order" ? "filterOrder" : "filterLong")}</p> : null}
-          </section>
-        </aside>
+      <div className="lxs-kpis lxp-kpis">
+        {[
+          { v: a?.impressions, label: t("impressions"), Icon: IconEye },
+          { v: a?.searchAppearances, label: t("searchAppearances"), Icon: IconSearch },
+          { v: a?.profileClicks, label: t("profileClicks"), Icon: IconTarget },
+          { v: a?.contactRequests, label: t("contactRequests"), Icon: IconChat },
+        ].map((c, k) => (
+          <div className={`lxs-kpi is-static${k === 0 ? " lxs-kpi--pri" : ""}`} key={c.label}>
+            <span className="lxs-kpi__top"><span className="lxs-kpi__ic"><c.Icon /></span></span>
+            <span className="lxs-kpi__l">{c.label}</span>
+            <b className="lxs-kpi__v sx-num">{analytics.status === "loading" ? "…" : som(c.v ?? 0)}</b>
+          </div>
+        ))}
       </div>
-
-      {open && !denied ? (
-        <PromoteModal
-          aiId="advocate.promotion.place-modal"
-          startPlacement={open}
-          services={(svc?.items ?? []).filter((x) => x.status === "active" && x.service.isActive && !x.ownPromotion)}
-          profile={svc?.profile ?? null}
-          scope={ME}
-          uid={uid}
-          owner={false}
-          onClose={() => setOpen(null)}
-          onStale={() => setReloadKey((n) => n + 1)}
-          onDenied={(msg) => {
-            setOpen(null);
-            setLapse(null);
-            setDenied(msg);
-          }}
-          onSent={(req) => {
-            if (req.awaitingPayment) toast(ts("toast.promoSent"), { tone: "ok" });
-            setLapse(null);
-            setReloadKey((n) => n + 1);
-          }}
-        />
-      ) : null}
-
-      <PromoteServicesSection role={role} onData={setSvc} />
+      </section>
     </div>
   );
 }

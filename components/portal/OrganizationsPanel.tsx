@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { regionLabel, statusLabel } from "@/lib/labels";
 import {
   listOrganizations,
   createOrganization,
@@ -26,6 +27,8 @@ import OrgInvitations from "./OrgInvitations";
 export default function OrganizationsPanel() {
   const t = useTranslations("portal.org");
   const ts = useTranslations("portal.org.statusMap");
+  const te = useTranslations("enums");
+  const tcm = useTranslations("portal.common");
   const [key, reload] = useReload();
   const orgs = useResource(listOrganizations, [key]);
   const { session } = useAuth();
@@ -108,25 +111,22 @@ export default function OrganizationsPanel() {
     <>
     <OrgInvitations onAccepted={reload} />
     <div
-      className="ppanel"
+      className="pp"
       data-ai-target={mine.length ? undefined : "organization:list"}
       data-ai-id={mine.length ? undefined : "organization.list"}
       data-ai-type={mine.length ? undefined : "list"}
       data-ai-label={mine.length ? undefined : t("title")}
     >
-      <div className="ppanel__h">
-        <b>{t("title")}</b>
-        <span className="ahdr">
-          <span className="advmuted">{mine.length}</span>
-          {createDenied ? null : (
-            <button className="btn btn--pri btn--sm" type="button" onClick={() => setCreateOpen(true)} data-ai-target="button:create-organization" data-ai-id="organization.create">
-              <IconPlus />
-              {t("create")}
-            </button>
-          )}
-        </span>
+      <div className="pp-bar">
+        <p className="pp-note">{t("lead")}</p>
+        <span className="pp-bar__sp" />
+        {createDenied ? null : (
+          <button className="btn btn--pri" type="button" onClick={() => setCreateOpen(true)} data-ai-target="button:create-organization" data-ai-id="organization.create">
+            <IconPlus />
+            {t("create")}
+          </button>
+        )}
       </div>
-      <p className="advmuted" style={{ marginBottom: 16 }}>{t("lead")}</p>
 
       {orgs.status === "loading" ? (
         <Skeleton rows={3} />
@@ -135,9 +135,10 @@ export default function OrganizationsPanel() {
       ) : !mine.length ? (
         <EmptyState icon={<IconBuilding />} title={t("empty")} text={t("emptyText")} />
       ) : (
-        <div className="alist" data-ai-target="organization:list" data-ai-label={t("title")} data-ai-id="organization.list" data-ai-type="list">
-          {mine.map((o, i) => (
+        <div className="pl" data-ai-target="organization:list" data-ai-label={t("title")} data-ai-id="organization.list" data-ai-type="list">
+          {mine.map((o) => (
             <div
+              className="pl-row"
               key={o.id}
               data-ai-id={o.id ? aiId("organization.item", o.id) : undefined}
               data-ai-type="list_item"
@@ -145,26 +146,25 @@ export default function OrganizationsPanel() {
               data-ai-entity-id={o.id || undefined}
               data-ai-label={o.name || t("title")}
             >
-              <AdminItem
-                index={i + 1}
-                title={o.name}
-                meta={[o.region, o.inn].filter(Boolean).join(" · ")}
-                tags={[{ label: ts.has(o.verificationStatus) ? ts(o.verificationStatus) : o.verificationStatus || t("pending"), tone: o.verificationStatus === "verified" ? "ok" : "muted" }]}
-                right={
-                  <span className="ahdr">
-                    {o.ownerUserId === me ? (
-                      <Link className="btn btn--pri btn--sm" href={`/portal/advocate/organization/${encodeURIComponent(o.id)}`} data-ai-id={o.id ? aiId("organization.item", o.id, "manage") : undefined}>
-                        <IconChartBar />
-                        {t("manage")}
-                      </Link>
-                    ) : null}
-                    <button className="btn btn--soft btn--sm" type="button" onClick={() => setMembersOrg(o)} data-ai-id={o.id ? aiId("organization.item", o.id, "members") : undefined}>
-                      <IconUsers />
-                      {t("members")}
-                    </button>
-                  </span>
-                }
-              />
+              <div className="pl-m">
+                <b className="pl-t">{o.name}</b>
+                <span className="pl-s">{[regionLabel(te, o.region), o.inn].filter(Boolean).join(" · ")}</span>
+              </div>
+              <div className="pl-end">
+                <span className="pl-st" data-tone={["verified", "approved"].includes(o.verificationStatus) ? "ok" : o.verificationStatus === "rejected" ? "bad" : "warn"}>
+                  {o.verificationStatus ? (ts.has(o.verificationStatus) ? ts(o.verificationStatus) : statusLabel(tcm, o.verificationStatus)) : t("pending")}
+                </span>
+                <button className="btn btn--line btn--sm" type="button" onClick={() => setMembersOrg(o)} data-ai-id={o.id ? aiId("organization.item", o.id, "members") : undefined}>
+                  <IconUsers />
+                  {t("members")}
+                </button>
+                {o.ownerUserId === me ? (
+                  <Link className="btn btn--pri btn--sm" href={`/portal/advocate/organization/${encodeURIComponent(o.id)}`} data-ai-id={o.id ? aiId("organization.item", o.id, "manage") : undefined}>
+                    <IconChartBar />
+                    {t("manage")}
+                  </Link>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>

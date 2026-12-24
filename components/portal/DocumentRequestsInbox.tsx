@@ -29,7 +29,7 @@ import CopilotLauncher from "@/components/copilot/CopilotLauncher";
 import { useCopilotAvailable } from "@/components/copilot/store";
 import { statusLabel } from "@/lib/labels";
 import { shortDateTime } from "@/lib/date";
-import { IconFileText, IconUser, IconPhone, IconCheck, IconClock, IconEye, IconDownload, IconUpload, IconAlert, IconTag, IconLock, IconLayers, IconInbox, IconBriefcase, IconClipboardCheck } from "@/components/icons";
+import { IconChevronRight, IconFileText, IconUser, IconPhone, IconCheck, IconClock, IconEye, IconDownload, IconUpload, IconAlert, IconTag, IconLock, IconLayers, IconClipboardCheck } from "@/components/icons";
 import WorkFilterBar, { inPeriod, useStoredFilters, type Period } from "./WorkFilterBar";
 import { matchesSearch } from "@/lib/searchText";
 import { aiId, aiSeg } from "@/lib/ai/ids";
@@ -250,32 +250,25 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
 
   return (
     <div
-      className="ppanel"
+      className="pp"
       data-ai-target={(tab === "pool" ? poolShown.length : activeRows.length) ? undefined : "list:document-requests"}
       data-ai-id={listEmpty ? `${AI}.list` : undefined}
       data-ai-type={listEmpty ? "list" : undefined}
       data-ai-label={listEmpty ? t("title") : undefined}
     >
-      <div className="ppanel__h">
-        <b>{t("title")}</b>
+      <div className="pp-bar">
+        <div className="pp-tabs" role="tablist" aria-label={t("title")} data-ai-target="document-requests:tabs" data-ai-id={`${AI}.tabs`}>
+          <button type="button" role="tab" aria-selected={view === "pool"} onClick={() => setView("pool")} data-ai-id={`${AI}.tab.pool`}>
+            {t("tabNewRequests")}
+            <span>{poolShown.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={view === "mine"} onClick={() => setView("mine")} data-ai-id={`${AI}.tab.assigned`}>
+            {t("tabAssigned")}
+            <span>{assignedShown.length}</span>
+          </button>
+        </div>
+        <span className="pp-bar__sp" />
         <CopilotLauncher surface="lawyer_document_request" context={{ label: t("title"), tab }} />
-      </div>
-
-      {/* Its own class, not just .docb__tabs: that one is the document
-          builder's mobile-only form/document switcher and is display:none
-          from 980px up — reusing it hid this whole tab strip on every
-          desktop, which is the call-center advocate's actual device. */}
-      <div className="docb__tabs dreq__tabs" role="tablist" aria-label={t("title")} data-ai-target="document-requests:tabs" data-ai-id={`${AI}.tabs`}>
-        <button type="button" role="tab" aria-selected={view === "pool"} className={view === "pool" ? "on" : ""} onClick={() => setView("pool")} data-ai-id={`${AI}.tab.pool`}>
-          <IconInbox aria-hidden="true" />
-          {t("tabNewRequests")}
-          <span className="docb__tabn">{poolShown.length}</span>
-        </button>
-        <button type="button" role="tab" aria-selected={view === "mine"} className={view === "mine" ? "on" : ""} onClick={() => setView("mine")} data-ai-id={`${AI}.tab.assigned`}>
-          <IconBriefcase aria-hidden="true" />
-          {t("tabAssigned")}
-          <span className="docb__tabn">{assignedShown.length}</span>
-        </button>
       </div>
 
       <WorkFilterBar
@@ -321,7 +314,7 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
         ) : !poolShown.length ? (
           filteredEmpty
         ) : (
-          <div className="pcards" data-ai-target="list:document-requests" data-ai-label={t("title")} data-ai-id={`${AI}.list`} data-ai-type="list">
+          <div className="pl" data-ai-target="list:document-requests" data-ai-label={t("title")} data-ai-id={`${AI}.list`} data-ai-type="list">
             {poolShown.map((p) => (
               <PoolCard key={p.id} item={p} ns={ns} tcm={tcm} onClaimed={(r) => onClaimed(p.id, r)} onTaken={() => setGone((s) => new Set(s).add(p.id))} />
             ))}
@@ -336,7 +329,7 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
       ) : !activeRows.length ? (
         filteredEmpty
       ) : (
-        <div className="pcards" data-ai-target="list:document-requests" data-ai-label={t("title")} data-ai-id={`${AI}.list`} data-ai-type="list">
+        <div className="pl" data-ai-target="list:document-requests" data-ai-label={t("title")} data-ai-id={`${AI}.list`} data-ai-type="list">
           {activeRows.map((r) => {
             const locked = POOL_FLOW_STATUSES.has(r.status) && !r.canOpenEditor && r.status !== "completed";
             // can_open_editor=false: the card is shown for reading only — a
@@ -351,27 +344,12 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
             };
             const body = (
               <>
-                <div className="pcase__h">
-                  <b className="pcase__ttl">{r.title || r.clientName || t("title")}</b>
-                  <span className="advmuted">{statusLabel(tcm, r.status || r.request.status, "docStatus")}</span>
-                </div>
-                {r.clientName ? (
-                  <small>
-                    <IconUser />
-                    {r.clientName}
-                  </small>
-                ) : null}
-                <FlowBadge flow={r.flow} />
-                {/* What the client asked for, in their own words when they
-                    wrote their own — the backend says which it was. */}
-                {r.requestedDocumentType ? (
-                  <span className={`dtag${r.requestedDocumentTypeIsCustom ? " dtag--own" : ""}`}>
-                    <IconTag />
-                    {r.requestedDocumentType}
+                <span className="pl-m">
+                  <b className="pl-t">{r.title || r.clientName || t("title")}</b>
+                  <span className="pl-s">
+                    {[r.title ? r.clientName : "", r.flow && tf.has(`flow.${r.flow}`) ? tf(`flow.${r.flow}`) : "", r.requestedDocumentType].filter(Boolean).join(" · ")}
                   </span>
-                ) : null}
-                {r.need ? <p>{r.need}</p> : null}
-                {r.createdAt ? <small>{shortDateTime(r.createdAt, locale)}</small> : null}
+                  {r.need ? <span className="pl-s">{r.need}</span> : null}
                 {/* §15 L600 "can_open_editor=false bo'lsa ... editor_block_reason
                     ko'rsatsin". The row was already inert, but the only
                     explanation was a `title` tooltip — invisible on touch,
@@ -384,20 +362,26 @@ export default function DocumentRequestsInbox({ ns, basePath }: { ns: string; ba
                     the LIST payload that backend.ts normalises, so the
                     per-record wording is shown in the workspace instead —
                     see DocumentEditorWorkspace's block panel. */}
-                {locked ? (
-                  <span className="pcase__lock">
-                    <IconLock />
-                    {r.canClaim ? t("needClaimLead") : t("editorBlockedCard")}
-                  </span>
-                ) : null}
+                  {locked ? (
+                    <span className="pl-warn">
+                      <IconLock />
+                      {r.canClaim ? t("needClaimLead") : t("editorBlockedCard")}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="pl-end">
+                  <span className="pl-st" data-tone={r.status === "completed" ? "ok" : r.status === "claimed" ? "go" : undefined}>{statusLabel(tcm, r.status || r.request.status, "docStatus")}</span>
+                  {r.createdAt ? <span className="pl-date">{shortDateTime(r.createdAt, locale)}</span> : null}
+                  {locked ? null : <IconChevronRight className="pl-go" aria-hidden="true" />}
+                </span>
               </>
             );
             return locked ? (
-              <div key={r.id} className="pcase pcase--locked" {...attrs}>
+              <div key={r.id} className="pl-row" {...attrs}>
                 {body}
               </div>
             ) : (
-              <button key={r.id} className="pcase pcase--btn" type="button" onClick={() => openRecord(r)} {...attrs}>
+              <button key={r.id} className="pl-row" type="button" onClick={() => openRecord(r)} {...attrs}>
                 {body}
               </button>
             );

@@ -10,7 +10,7 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/admin/Modal";
 import ClientDetailModal from "@/components/portal/ClientDetailModal";
 import { initials } from "@/lib/lawyers";
-import { IconUsers, IconAlert, IconPlus, IconShieldCheck, IconLock, IconSearch, IconClose } from "@/components/icons";
+import { IconUsers, IconAlert, IconPlus, IconShieldCheck, IconLock, IconSearch, IconChevronRight, IconClose } from "@/components/icons";
 import { aiId, aiSeg } from "@/lib/ai/ids";
 import { useAiModal } from "@/lib/ai/registry";
 import { useAiReveal } from "@/lib/guide/targets";
@@ -67,31 +67,28 @@ export default function ClientsPanel({ ns }: { ns: string }) {
   return (
     <>
       <div
-        className="ppanel"
+        className="pp"
         data-ai-target={res.data.length ? undefined : "seller:client-list"}
         data-ai-id={res.data.length ? undefined : "advocate.clients"}
         data-ai-type={res.data.length ? undefined : "list"}
         data-ai-label={res.data.length ? undefined : t("title")}
       >
-        <div className="ppanel__h">
-          <b>{t("title")}</b>
-          <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="btn btn--soft btn--sm" type="button" onClick={() => setCheckOpen(true)} data-ai-target="button:conflict-check" data-ai-id="advocate.clients.conflict-check"><IconShieldCheck />{tc("checkCta")}</button>
-            <button className="btn btn--pri btn--sm" type="button" onClick={() => setOpen(true)} data-ai-target="button:add-client" data-ai-id="advocate.clients.add"><IconPlus />{tc("addCta")}</button>
-          </span>
-        </div>
-        <p className="ppanel__note">{tc("lead")}</p>
-        {q ? (
-          <div className="agt-chips" role="group" aria-label={ta("filter.label")} data-ai-id="advocate.clients.agent-filters">
-            <span className="agt-chip">
+        <div className="pp-bar">
+          {res.data.length ? (
+            <label className="pp-search">
               <IconSearch aria-hidden="true" />
-              <span>{`«${q}»`}</span>
-              <button type="button" onClick={clearQ} aria-label={`${ta("filter.clear")}: ${q}`} title={ta("filter.clear")}>
-                <IconClose aria-hidden="true" />
-              </button>
-            </span>
-          </div>
-        ) : null}
+              <input type="search" value={q} maxLength={SEARCH_MAX} onChange={(e) => (e.target.value ? setQ(e.target.value) : clearQ())} placeholder={tc("searchPh")} aria-label={tc("searchPh")} data-ai-id="advocate.clients.search" />
+              {q ? (
+                <button type="button" onClick={clearQ} aria-label={ta("filter.clear")} title={ta("filter.clear")}>
+                  <IconClose aria-hidden="true" />
+                </button>
+              ) : null}
+            </label>
+          ) : null}
+          <span className="pp-bar__sp" />
+          <button className="btn btn--line" type="button" onClick={() => setCheckOpen(true)} data-ai-target="button:conflict-check" data-ai-id="advocate.clients.conflict-check"><IconShieldCheck />{tc("checkCta")}</button>
+          <button className="btn btn--pri" type="button" onClick={() => setOpen(true)} data-ai-target="button:add-client" data-ai-id="advocate.clients.add"><IconPlus />{tc("addCta")}</button>
+        </div>
 
         {res.status === "loading" ? (
           <Skeleton rows={3} />
@@ -102,10 +99,10 @@ export default function ClientsPanel({ ns }: { ns: string }) {
         ) : !clients.length ? (
           <EmptyState icon={<IconSearch />} title={ta("filter.none")} text={ta("filter.noneText")} action={{ label: ta("filter.clear"), onClick: clearQ }} />
         ) : (
-          <div className="pclients" data-ai-target="seller:client-list" data-ai-label={t("title")} data-ai-id="advocate.clients" data-ai-type="list">
+          <div className="pl" data-ai-target="seller:client-list" data-ai-label={t("title")} data-ai-id="advocate.clients" data-ai-type="list">
             {clients.map((c) => (
               <div
-                className="pclient pclient--btn"
+                className="pl-row pl-row--av"
                 key={c.id}
                 role="button"
                 tabIndex={0}
@@ -118,10 +115,10 @@ export default function ClientsPanel({ ns }: { ns: string }) {
                 data-ai-label={[t("casesCount", { n: c.casesCount }), c.hasConflict ? t("conflict") : ""].filter(Boolean).join(" · ")}
                 data-ai-private
               >
-                <span className="pclient__av">{initials(c.name || "?")}</span>
-                <div className="pclient__m">
-                  <b>{c.name || "—"}</b>
-                  <span>
+                <span className="pl-av" aria-hidden="true">{initials(c.name || "?")}</span>
+                <div className="pl-m">
+                  <b className="pl-t">{c.name || "—"}</b>
+                  <span className="pl-s">
                     {phoneLocked(c, c.ordersCount > 0) ? (
                       <>
                         <em className="pclient__lock" data-ai-id={c.id ? `${aiId("advocate.clients.item", c.id)}.phone-locked` : undefined}>
@@ -136,16 +133,16 @@ export default function ClientsPanel({ ns }: { ns: string }) {
                       .join(" · ")}
                   </span>
                   {c.hasConflict ? (
-                    <em className="pclient__conflict">
+                    <em className="pl-warn">
                       <IconAlert />
                       {t("conflictAlert")}
                     </em>
                   ) : null}
                 </div>
-                {c.activeCaseIds.length ? (
-                  <span className="pclient__badge pclient__badge--ok">{t("activeCases", { n: c.activeCaseIds.length })}</span>
-                ) : null}
-                {c.hasConflict ? <span className="pclient__badge pclient__badge--warn">{t("conflict")}</span> : null}
+                <span className="pl-end">
+                  {c.activeCaseIds.length ? <span className="pl-st" data-tone="go">{t("activeCases", { n: c.activeCaseIds.length })}</span> : null}
+                  <IconChevronRight className="pl-go" aria-hidden="true" />
+                </span>
               </div>
             ))}
           </div>

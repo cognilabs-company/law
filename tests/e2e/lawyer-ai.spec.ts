@@ -284,7 +284,7 @@ test("case window: asking for questions does not save the case around it", async
   const mock = await open(page, "/uz/portal/advocate/cases", {
     "/lawyers/me/cases": { cases: [{ id: "c1", title: "Mehnat nizosi", case_type: "labor", status: "active", stage: "preparation", client_user_id: "u-client" }] },
   });
-  await page.locator(".pcase").first().click();
+  await page.locator(".pl-row").first().click();
   await page.locator(".lai-intake-entry").getByRole("button", { name: "Savollar" }).click();
   await page.getByRole("button", { name: "Savollarni olish" }).click();
   await page.locator(".lai-q").getByRole("radio", { name: "Ha" }).click();

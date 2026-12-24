@@ -9199,6 +9199,10 @@
       "roleClient": "Mijoz",
       "roleLawyer": "Yurist",
       "status": {
+        "first_instance": "Birinchi instansiya",
+        "preparation": "Tayyorgarlik",
+        "won": "Yutilgan",
+        "paused": "To'xtatib turilgan",
         "open": "Ochiq",
         "expired": "Muddati o'tdi",
         "cancelled": "Bekor qilindi",
@@ -12486,6 +12490,7 @@
       "memberServices": "Xizmatlar",
       "manage": "Boshqaruv paneli",
       "statusMap": {
+        "approved": "Tasdiqlangan",
         "pending": "Tekshiruvda",
         "verified": "Tasdiqlangan",
         "rejected": "Rad etilgan",
@@ -13216,6 +13221,7 @@
       "noActivityText": "Kirish, buyurtma, hujjat va profil o'zgarishlari shu yerda yoziladi.","devicesLead":"Har bir qurilma bitta qatorda — Wi-Fi yoki IP o'zgarsa ham. Chiqarilgan qurilmada hisobga qayta kirish kerak bo'ladi.","lastActive":"Oxirgi faollik: {time}","ipShort":"IP {ip}","legacy":"eski kirish","legacyHint":"Qurilma belgisi saqlanishidan oldingi kirish","loginOk":"Kirish","loginFailed":"Kirish amalga oshmadi","failedTag":"muvaffaqiyatsiz","okTag":"muvaffaqiyatli","method":{"password":"parol bilan","password_2fa":"parol va 2FA kod bilan","2fa":"2FA kod bilan","otp":"SMS kod bilan","sms":"SMS kod bilan","totp":"autentifikator bilan","telegram":"Telegram orqali","register":"ro'yxatdan o'tishda","refresh":"seans yangilanishi"},"changesN":"{n} ta o'zgarish","field":"Maydon","before":"Avval","after":"Keyin","empty":"bo'sh","yes":"Ha","no":"Yo'q","more":"Yana yuklash","loadingMore":"Yuklanmoqda…","outcomeFailed":"bajarilmadi"
     },
     "clientsTools": {
+      "searchPh": "Ism yoki telefon",
       "checkMiss": "Tekshirish uchun kamida bitta maydonni to'ldiring.",
       "phoneLocked": "Telefon to'lovdan keyin ochiladi",
       "lead": "Tezkor Himoya buyurtmalari va o'zingiz kiritgan mijozlar bir bazada — yangi buyurtmada manfaatlar to'qnashuvi shu baza bo'yicha tekshiriladi.",
@@ -16617,6 +16623,8 @@
       }
     },
     "meetings": {
+      "todayCount": "Bugun {n} ta uchrashuv",
+      "todayShort": "Bugun",
       "opensOn": "{date} da ochiladi",
       "scheduledGroup": "Rejalashtirilgan",
       "liveEmpty": "Hozir faol uchrashuv yo'q.",

@@ -1,5 +1,5 @@
-import ClientReferrals from "@/app/[locale]/portal/client/referrals/page";
+import SellerReferrals from "@/components/portal/SellerReferrals";
 
 export default function Page() {
-  return <ClientReferrals />;
+  return <SellerReferrals />;
 }

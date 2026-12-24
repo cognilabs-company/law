@@ -411,10 +411,9 @@ export default function ServiceManager({
     if (loading || !load.error) {
       return (
         <div className="svm" aria-busy="true">
-          <div className="svm__hero is-skel" />
-          <div className="svm__grid">
+          <div className="pskel">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="msv is-skel" />
+              <div key={i} className="pskel__row" />
             ))}
           </div>
         </div>
@@ -478,42 +477,29 @@ export default function ServiceManager({
 
   return (
     <div className="svm">
-      <section className="svm__hero" data-ai-target="services:summary" data-ai-id={`${aiBase}.summary`} data-ai-type="section" data-ai-label={t("kicker")}>
-        <div className="svm__hero-t">
-          <h2 className="svm__title">{title ?? t("title")}</h2>
-          <p className="svm__lead">{owner ? t("leadOwner") : t("lead")}</p>
-        </div>
-        {readOnly && (owner || noPromote) ? null : (
-          <div className="svm__hero-a">
-            {readOnly ? null : (
-              <button type="button" className="btn btn--grad" onClick={() => setDialog({ kind: "add" })} data-ai-target="button:add-service" data-ai-id={`${aiBase}.add`}>
-                <IconPlus aria-hidden="true" />
-                {t("add")}
-              </button>
-            )}
-            {owner || noPromote ? null : (
-              <Link href={`/portal/${role}/promotion`} className="btn btn--glass btn--sm">
-                <IconRocket aria-hidden="true" />
-                {t("promoteProfile")}
-              </Link>
-            )}
-          </div>
-        )}
-        <ul className="svm__stats">
-          {stats.map(({ k, Icon, v }) => (
-            <li key={k} className={`svm__stat svm__stat--${k}`}>
-              <Icon aria-hidden="true" />
-              <b>{v}</b>
-              <span>{t(`stats.${k}`)}</span>
-              {k === "promoted" && waiting ? (
-                <em className="svm__swait">
-                  <IconClock aria-hidden="true" />
-                  {t("stats.waiting", { n: waiting })}
-                </em>
-              ) : null}
+      <section className="pp-bar sv-bar" data-ai-target="services:summary" data-ai-id={`${aiBase}.summary`} data-ai-type="section" data-ai-label={t("kicker")}>
+        {title ? <h2 className="sv-bar__t">{title}</h2> : null}
+        <ul className="sv-stats">
+          {stats.map(({ k, v }) => (
+            <li key={k} data-k={k}>
+              <b>{v}</b> {t(`stats.${k}`)}
+              {k === "promoted" && waiting ? <em>{t("stats.waiting", { n: waiting })}</em> : null}
             </li>
           ))}
         </ul>
+        <span className="pp-bar__sp" />
+        {owner || noPromote ? null : (
+          <Link href={`/portal/${role}/promotion`} className="btn btn--line">
+            <IconRocket aria-hidden="true" />
+            {t("promoteProfile")}
+          </Link>
+        )}
+        {readOnly ? null : (
+          <button type="button" className="btn btn--pri" onClick={() => setDialog({ kind: "add" })} data-ai-target="button:add-service" data-ai-id={`${aiBase}.add`}>
+            <IconPlus aria-hidden="true" />
+            {t("add")}
+          </button>
+        )}
       </section>
 
       {self ? <RulesBanner gate={gate} aiBase={aiBase} onOpen={() => openRulesDrawer()} onRetry={() => void refreshRulesGate({ force: true })} /> : null}
@@ -544,8 +530,6 @@ export default function ServiceManager({
           </div>
         </div>
       ) : null}
-      {self && !embedded ? <LocationShareCard role={role} /> : null}
-
       {items.length ? (
         <>
           <FilterBar
@@ -575,13 +559,12 @@ export default function ServiceManager({
             }
           />
 
-          <div className="svm__grid" aria-busy={dim || undefined} data-ai-target="services:list" data-ai-id={`${aiBase}.list`} data-ai-type="list" data-ai-label={t("kicker")}>
+          <div className="pl sv-list" aria-busy={dim || undefined} data-ai-target="services:list" data-ai-id={`${aiBase}.list`} data-ai-type="list" data-ai-label={t("kicker")}>
             {shown.map((x, i) => (
               <ServiceCard
                 key={x.id}
                 aiId={x.id ? aiId(aiCard, x.id) : undefined}
                 item={x}
-                index={i}
                 first={i === 0}
                 profile={data.profile}
                 sellerId={sellerId}
@@ -631,6 +614,8 @@ export default function ServiceManager({
           )}
         </div>
       )}
+
+      {self && !embedded ? <LocationShareCard role={role} /> : null}
 
       {dialog?.kind === "add" || dialog?.kind === "edit" ? (
         <ServiceFormModal
