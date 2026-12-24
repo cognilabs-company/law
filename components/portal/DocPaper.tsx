@@ -124,16 +124,24 @@ export default function DocPaper({
 
   // Bring the active field's first spot into view inside this pane only —
   // scrollIntoView would also scroll the page and the form column with it.
-  useEffect(() => {
-    if (!active) return;
-    const el = spots.current.get(`${active}#0`);
+  // It is kept in the pane's middle: a spot left on the last visible line is
+  // in view, yet nobody finds it there. A long answer is followed by its end,
+  // where the writing is.
+  const reveal = useCallback((name: string) => {
+    const el = spots.current.get(`${name}#0`);
     const box = pane.current;
     if (!el || !box) return;
     const er = el.getBoundingClientRect();
     const br = box.getBoundingClientRect();
-    if (er.top >= br.top + 16 && er.bottom <= br.bottom - 16) return;
-    box.scrollTo({ top: box.scrollTop + (er.top - br.top) - br.height / 2 + er.height / 2, behavior: "smooth" });
-  }, [active, navTick]);
+    if (!br.height) return;
+    const long = er.height > br.height * 0.6;
+    if (long ? er.bottom <= br.bottom - 16 && er.bottom >= br.top + br.height / 2 : er.top >= br.top + br.height * 0.12 && er.bottom <= br.top + br.height * 0.72) return;
+    const top = long ? er.bottom - br.bottom + 24 : er.top - br.top - br.height * 0.42 + er.height / 2;
+    box.scrollTo({ top: box.scrollTop + top, behavior: "smooth" });
+  }, []);
+  useEffect(() => {
+    if (active) reveal(active);
+  }, [active, navTick, reveal]);
 
   // Every occurrence of a field turning its settled colour — yellow once
   // filled, blue while still blank, its own [Label] text turning white to
@@ -295,6 +303,8 @@ export default function DocPaper({
     const current = values[active] ?? "";
     if (current === knownContent.current) return;
     knownContent.current = current;
+    // An answer that grows pushes its own spot down or off the pane.
+    reveal(active);
     cancelArrival.current();
     cancelArrival.current = () => {};
     const bandEl = band.current;
@@ -306,7 +316,7 @@ export default function DocPaper({
       target.style.boxShadow = ring;
       if (fg) target.style.color = fg;
     }
-  }, [active, values]);
+  }, [active, values, reveal]);
 
   // A blank field renders the same way in both modes — `[Label]` in a
   // clickable chip, wired into the same `spots` map the scroll/arrival
