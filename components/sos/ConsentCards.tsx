@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, Headset, ShieldCheck } from "lucide-react";
 import { notify } from "@/lib/toast";
 import { isAborted, logApiError } from "@/lib/http";
-import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
+import { onUserSocketResync, subscribeUserEvents, userEventCount, userEventsSince } from "@/lib/userSocket";
 import {
   CONSENT_EVENT,
   consentPending,
@@ -145,17 +145,11 @@ export default function ConsentCards({ items, reload, compact = false, onHide }:
 
 // The user socket opens from the root layout, the watcher with the cabinet:
 // a request that arrives in between still arms it on mount.
-let earlyConsent = false;
-let consentListening = false;
+let consentSeen = 0;
 const isConsentEvent = (ev: { event: string; notification?: unknown }) => {
   const inner = ev.notification && typeof ev.notification === "object" ? (ev.notification as { data?: { event?: string } }).data?.event : "";
   return ev.event === CONSENT_EVENT || inner === CONSENT_EVENT;
 };
-if (typeof window !== "undefined") {
-  subscribeUserEvents((ev) => {
-    if (!consentListening && isConsentEvent(ev)) earlyConsent = true;
-  });
-}
 
 // Mounted in the client cabinet: shows a request wherever the client is, as
 // soon as assist.consent arrives. The SOS page draws the same cards inline.
@@ -170,21 +164,17 @@ export function ConsentWatcher({ skip }: { skip: boolean }) {
   // one is open) arms the watcher; a new request unfolds the card.
   useEffect(() => {
     if (skip) return;
-    consentListening = true;
-    if (earlyConsent) {
-      earlyConsent = false;
-      void Promise.resolve().then(() => setArmed(true));
-    }
+    const early = userEventsSince(consentSeen).some(isConsentEvent);
+    consentSeen = userEventCount();
+    if (early) void Promise.resolve().then(() => setArmed(true));
     const off = subscribeUserEvents((ev) => {
+      consentSeen = userEventCount();
       if (isConsentEvent(ev)) {
         setArmed(true);
         setFolded(false);
       }
     });
-    return () => {
-      consentListening = false;
-      off();
-    };
+    return off;
   }, [skip]);
   const { items, reload } = useConsents(armed && !skip);
   const pending = items.filter((c) => consentPending(c));
