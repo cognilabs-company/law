@@ -38,7 +38,7 @@ async function openRoom(page: Page, routes: Routes, locale = "uz"): Promise<Mock
   const mock = await mockBackend(page, await signIn(page, CLIENT, { ...CHAT, ...routes }));
   await page.route(/\/secure-chats\/ra\/messages\/v\d\/file/, (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: wav() }));
   await page.goto(`/${locale}/portal/client/messages`);
-  await page.locator(".mx-list__rows > li").first().click();
+  await page.locator(".mx-list__rows > li:not([aria-hidden])").first().click();
   await expect(page.locator(".vnote--bub")).toHaveCount(2);
   return mock;
 }

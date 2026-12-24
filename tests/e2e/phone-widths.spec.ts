@@ -70,6 +70,10 @@ async function faults(page: Page): Promise<string[]> {
   });
 }
 
+// Crossing into the phone layout plays the panel's entrance again: it is
+// measured where it comes to rest, not on its way there.
+const settled = (page: Page) => page.evaluate(() => Promise.allSettled([...document.querySelectorAll(".thp-panel")].flatMap((el) => el.getAnimations()).map((a) => a.finished)).then(() => undefined));
+
 for (const locale of ["uz", "ru", "en"]) {
   test(`${locale}: every state of the phone at 15 widths`, async ({ page, context }) => {
     const bad: string[] = [];
@@ -78,6 +82,7 @@ for (const locale of ["uz", "ru", "en"]) {
         await on.setViewportSize({ width, height: width < 700 ? 720 : 900 });
         await on.mouse.move(2, 2);
         await on.waitForTimeout(90);
+        await settled(on);
         bad.push(...(await faults(on)).map((f) => `${state} @${width}: ${f}`));
         if (SHOTS && [320, 1024, 1440].includes(width)) await on.screenshot({ path: `${SHOTS}/${locale}-${THEME}-${state}-${width}.png` });
       }
@@ -180,6 +185,7 @@ test("the open phone fits short and narrow screens", async ({ page }) => {
   for (const [width, height] of [[1470, 745], [1280, 720], [844, 390], [568, 320], [390, 844], [320, 568]]) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(150);
+    await settled(page);
     const bad = await page.evaluate(() => {
       const out: string[] = [];
       const panel = (document.querySelector(".thp-panel") as Element).getBoundingClientRect();

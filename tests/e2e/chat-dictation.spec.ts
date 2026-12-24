@@ -71,7 +71,7 @@ async function openChat(page: Page, extra: Routes = PREFS_ON): Promise<Mock> {
 }
 async function gotoRoom(page: Page, locale = "uz") {
   await page.goto(`/${locale}/portal/client/messages`);
-  await page.locator(".mx-list__rows > li").first().click();
+  await page.locator(".mx-list__rows > li:not([aria-hidden])").first().click();
   await expect(page.locator(".mxr__bar textarea")).toBeVisible();
 }
 async function press(page: Page) {

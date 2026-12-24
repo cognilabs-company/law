@@ -41,7 +41,7 @@ test("a voice message is recorded, listened to, and sent as a voice file", async
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: "v1", sender_user_id: "u-client", message_type: "voice", meta: { file_name: "voice.webm", mime_type: "audio/webm", size: 4096, download_url: "/secure-chats/ra/messages/v1/file", duration_seconds: 2 }, created_at: new Date().toISOString() }) });
   });
   await page.goto("/ru/portal/client/messages");
-  await page.locator(".mx-list__rows > li").first().click();
+  await page.locator(".mx-list__rows > li:not([aria-hidden])").first().click();
   await expect(page.getByText("Ovozli xabar yuboring").last()).toBeVisible();
   await page.getByRole("button", { name: "Голосовое сообщение" }).click();
   const bar = page.getByRole("group", { name: "Голосовое сообщение" });
