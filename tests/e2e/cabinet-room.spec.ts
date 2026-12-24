@@ -34,6 +34,18 @@ test("beside an open sidebar the number cards stand two in a row, and four when 
   await expect.poll(rows).toBe(1);
 });
 
+test("every column of the task board is within the page on a tablet and a sideways phone", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const task = { id: "t1", title: "Da'vo arizasini tayyorlash", status: "todo", priority: "high", due_at: "2026-12-30T10:00:00Z", assignee_user_id: "u-adv", created_at: "2026-12-20T10:00:00Z" };
+  await open(page, "/tasks", { "/tasks/me": { items: [task] } });
+  const columns = page.locator(".pipe--tasks > *");
+  await expect(columns.first()).toBeVisible();
+  for (const width of [600, 768, 844, 900, 980]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect.poll(() => columns.evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > innerWidth).length), { message: `at ${width}` }).toBe(0);
+  }
+});
+
 test("in a small desktop window the sidebar opens over the content and closes after a pick or Esc", async ({ page }) => {
   await page.setViewportSize({ width: 1470, height: 860 });
   await page.addInitScript(() => {

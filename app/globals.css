@@ -800,6 +800,8 @@ main > .sec:first-child{padding-top:calc(70px + clamp(40px,5vw,64px))}
 .dsel__val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a cabinet filter: the chosen value reads whole in its narrow column */
 .portal.lx .uf-card .uf-fld:not(.uf-fld--search) .dsel__val{white-space:normal;overflow:visible;text-overflow:clip}
+/* just above the phone layout a one-word Russian value pushed the arrow out of the field */
+@media (min-width:901px){@container lxbody (max-width:599px){.portal.lx .uf-card .uf-fld:not(.uf-fld--search) .dsel__btn{gap:4px;font-size:.86rem}.portal.lx .uf-card .uf-fld:not(.uf-fld--search) .dsel__cv{width:18px;height:18px}}}
 .dsel__cv{width:8px;height:8px;border-right:2px solid var(--b500);border-bottom:2px solid var(--b500);
   transform:rotate(45deg);transition:transform .22s;flex:none;margin-bottom:3px}
 .dsel[data-open="true"] .dsel__cv{transform:rotate(-135deg);margin-bottom:-2px}
@@ -5397,6 +5399,7 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .pident__chips span.miss{color:var(--gray2);border-style:dashed}
 .pident__chips span.miss svg{stroke:var(--gray2)}
 .pkv--cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
+@container lxbody (max-width:640px){.pkv--cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pkv--cols .pkv__i{padding:12px 14px;border-radius:12px;background:var(--dk-surface-2, #f7fafe);min-width:0}
 .pkv--cols .pkv__i b{display:block;font-size:.95rem;line-height:1.4;word-break:break-word;white-space:pre-line}
 .pkv--cols .pkv__i--wide{grid-column:1 / -1}
@@ -21504,7 +21507,9 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 @media (max-width:1100px){.pipe--tasks{grid-template-columns:repeat(4,minmax(240px,1fr))}}
 /* four stages need ~1020px of page: two by two before that, instead of a board
    that hides its last stage; a phone swipes them */
-@container lxbody (min-width:537px) and (max-width:1019px){.pipe--tasks{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:visible}}
+/* .pbody: stronger than the shell's four 264px columns at 900px and less, which
+   ran off the page once the sideways scroll was off */
+@container lxbody (min-width:537px) and (max-width:1019px){.portal.lx .pbody .pipe--tasks{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:visible}}
 
 /* ── AI workspace (owner's PDF 2026-11-27, K4) ───────────────────────── */
 .aiw{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}

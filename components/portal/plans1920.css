@@ -122,7 +122,7 @@ html[data-theme="dark"] .splan.plx-plan.splan--sel,html[data-theme="dark"] .spla
 .portal.lx .plx-intent{padding:24px}
 /* the overview: the tariff (its picture), the next charge, the card; the
    auto-pay switch in a chip strip under them */
-.portal.lx .plx-acct{display:grid;gap:0;padding:0;overflow:hidden}
+.portal.lx .plx-acct{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;overflow:hidden}
 .portal.lx .plx-acct__top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0}
 .portal.lx .plx-acct__cell{display:flex;align-items:center;gap:14px;min-width:0;padding:22px 24px;background:none;border-radius:0;box-shadow:none}
 .portal.lx .plx-acct__cell + .plx-acct__cell{border-left:1px solid var(--lx-line-2)}
@@ -150,7 +150,7 @@ html[data-theme="dark"] .portal.lx .plx-acct .apay__sw{background:#3A4E75}
 .portal.lx .plx-acct .apay__tg[aria-checked="true"] .apay__state{color:var(--lx-link)}
 .portal.lx .plx-acct .apay__local{color:var(--lx-gray)}
 .portal.lx .plx-acct__sub{padding-left:56px;font-size:.84rem;line-height:1.45;color:var(--lx-gray)}
-.portal.lx .plx-acct__bind{flex:none;white-space:nowrap}
+.portal.lx .plx-acct__bind{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal}
 .portal.lx .plx-acct__bind svg{width:16px;height:16px}
 .portal.lx .plx-acct .apay__note{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--lx-card);color:var(--lx-gray);font-size:.84rem}
 .portal.lx .plx-acct .apay__note svg{stroke:var(--lx-gray2)}
@@ -350,14 +350,14 @@ html[data-theme="dark"] .portal.lx .plx-course .course__prog{background:#26365A}
 
 /* ── by the width the page actually gets ─────────────────── */
 @container plx (max-width:1079px){
+  /* beside the questions the comparison had less room than its text needs */
+  .portal.lx .plx-bottom{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-layout{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-side{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
   .portal.lx .plx-side__cta{grid-column:1 / -1;justify-self:start;width:auto}
   .portal.lx .plx-courses{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container plx (max-width:999px){
-  /* beside the questions the comparison had less than its 480px */
-  .portal.lx .plx-bottom{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-refstat{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-goal.ref__disc{border-left:0;border-top:1px solid var(--lx-line-2)}
 }
@@ -408,6 +408,14 @@ html[data-theme="dark"] .portal.lx .plx-course .course__prog{background:#26365A}
   .portal.lx .plx-acct__sub{padding-left:0}
   .portal.lx .plx-bottom > .ppanel{padding:18px 16px}
   .portal.lx .plx-side{padding:18px 16px}
+}
+/* small phone: a reward of 1 250 000 and the Russian labels were wider than a third of the card */
+@container plx (max-width:379px){
+  .portal.lx .plx-kpis.ref__stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .portal.lx .plx-kpis .ref__stat--reward{grid-column:1 / -1}
+  .portal.lx .plx-inv{grid-template-areas:"av m m" "av sum sum" "av pill pill"}
+  .portal.lx .plx-kpis .ref__stat + .ref__stat--reward{border-left:0;border-top:1px solid var(--lx-line-2)}
+  html[data-theme="dark"] .portal.lx .plx-kpis .ref__stat + .ref__stat--reward{border-top-color:var(--lx-line)}
 }
 @container plx (max-width:479px){
   .portal.lx .plx-courses{grid-template-columns:minmax(0,1fr)}
