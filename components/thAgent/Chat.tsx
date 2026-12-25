@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import CheckBox from "@/components/CheckBox";
 import { IconArrowUp, IconClose, IconExternal, IconMic, IconPhone, IconSparkle, IconSquare } from "@/components/icons";
 import type { BackendOrder } from "@/lib/services/backend";
-import { type Command, type Decision, type Reply, errKey, errText, safeDestination, useData, useHold, write } from "./model";
+import { type Command, type Decision, type Reply, errKey, errText, orderOf, safeDestination, useData, useHold, write } from "./model";
 import { startVoice, type Voice } from "./voice";
 import { REPORT_CALL_EVENT } from "./interview";
 import { Head, Lines } from "./bits";
@@ -74,6 +74,8 @@ function Preview({ tour, role, close }: { tour: Tour; role: string; close: () =>
     </section>
   );
 }
+
+const justNow = (a: Decision) => Date.parse(a.requested_at || "") > Date.now() - 180_000;
 
 // One conversation per order (contract 2026-12-22): the page keeps it mounted
 // while other tabs or cases are open, so the typed draft, the conversation id
@@ -197,11 +199,12 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
       // Unsent text is kept so nothing has to be typed again.
       setMessage(text);
       // The answer was lost, not necessarily the request: show a change that
-      // is already waiting before the same thing is asked twice.
+      // is already waiting before the same thing is asked twice. Asked in the
+      // general chat it may still name a case, so there its time decides.
       const k = errKey(err);
       if (k === "down" || k === "generic") {
         const list = await http<{ items?: Decision[] }>("/agent/approvals?status=pending&limit=20").catch(() => undefined);
-        const own = (list?.items ?? []).filter((a) => a.action_type === PLANNER && (a.order_id || "") === order);
+        const own = (list?.items ?? []).filter((a) => a.action_type === PLANNER && (order ? orderOf(a) === order : justNow(a)));
         if (addCards(own)) add(t("foundWaiting"), "system");
       }
     } finally {

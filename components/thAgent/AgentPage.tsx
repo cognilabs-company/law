@@ -146,6 +146,10 @@ function Workspace({ token, role }: { token: string; role: string }) {
   if (q.status === 403 || q.status === 404) {
     return <div className="tha"><EmptyState icon={<IconLock />} title={t("gate.pilotTitle")} text={t("gate.pilotText")} action={{ label: t("gate.toOrders"), href: `/portal/${role}/marketplace-orders` }} /></div>;
   }
+  // Switched off on the server: no retry, it would answer the same.
+  if (q.error === "off") {
+    return <div className="tha"><EmptyState icon={<IconLock />} title={t("gate.offTitle")} text={t("gate.offText")} action={{ label: t("gate.toOrders"), href: `/portal/${role}/marketplace-orders` }} /></div>;
+  }
   if (!q.data) return <div className="tha"><Wait {...q} /></div>;
   const p = q.data;
   const picked = orders?.find((o) => o.id === order);
@@ -157,7 +161,7 @@ function Workspace({ token, role }: { token: string; role: string }) {
 
   let panel;
   if (tab === "chat") panel = null;
-  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} aim={aim} intake={p.permissions.intake} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
+  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} aim={aim} intake={p.permissions.intake} calls={p.permissions.client_calls !== false} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
   else if (tab === "memory") panel = <Memory key={order} order={order} orders={orders} autoMemory={p.permissions.auto_memory} aim={aim} onSource={(id, note) => void go(id, "memory", { key: `note:${note}` })} />;
   else if (tab === "approvals") panel = <Approvals inbox={inbox} orders={orders} order={order} />;
   else if (tab === "schedule") panel = <SchedulePanel />;

@@ -163,20 +163,20 @@ test("a clarification keeps the conversation, then one approval books and only e
   expect(mock.refused).toEqual([]);
 });
 
-test("a conflict found on approval stops the booking and asks for a fresh decision", async ({ page }) => {
+test("a conflict found on approval stops the booking and says the time is taken", async ({ page }) => {
+  const failed = { status: "approved", execution_state: "failed", result: { error: "calendar_busy" } };
   let taken = false;
   const mock = await open(page, ADVOCATE_S, pro({
     "POST /agent/chat": waiting(["ap-pl-1"]),
-    "/agent/approvals/ap-pl-1": () => (taken ? plannerEvent({ payload_hash: "hash-new", payload: { ...plannerEvent().payload, conflicts: [{ title: "Sud majlisi" }], suggested_at: tkAt(1, "16:30") } }) : plannerEvent()),
-    "POST /agent/approvals/ap-pl-1/decision": () => ((taken = true), { status: 409, json: { detail: "calendar conflict" } }),
+    "/agent/approvals/ap-pl-1": () => plannerEvent(taken ? failed : {}),
+    "POST /agent/approvals/ap-pl-1/decision": () => ((taken = true), plannerEvent(failed)),
   }), AGENT);
   await box(page).fill("Ertaga 15:00 ga uchrashuv");
   await box(page).press("Enter");
   const card = page.locator(".tha-change");
   await card.getByRole("button", { name: "Tasdiqlash", exact: true }).click();
-  await expect(card).toContainText("Bu vaqtda boshqa uchrashuv bor: Sud majlisi.");
-  await expect(card).toContainText("16:30");
-  await expect(card).toContainText("qayta qaror qiling");
+  await expect(card).toContainText("Bajarilmadi: bu vaqt band. Boshqa vaqt ayting.");
+  await expect(card.getByRole("button", { name: "Tasdiqlash", exact: true })).toHaveCount(0);
   await page.waitForTimeout(1500);
   expect(mock.count("POST", /decision$/)).toBe(1);
 });
@@ -235,11 +235,12 @@ test("a permission change names the global switch even inside an order, and can 
 });
 
 test("a lost answer is looked up, never sent again", async ({ page }) => {
-  const mock = await open(page, ADVOCATE_S, pro({ "POST /agent/chat": { status: 502, json: { detail: "gateway" } }, "/agent/approvals": { items: [plannerEvent({ order_id: null })] } }), AGENT);
+  const mock = await open(page, ADVOCATE_S, pro({ "POST /agent/chat": { status: 502, json: { detail: "gateway" } }, "/agent/approvals": { items: [plannerEvent({ requested_at: new Date().toISOString() }), plannerEvent({ id: "ap-old", requested_at: new Date(Date.now() - 3600_000).toISOString() })] } }), AGENT);
   await box(page).fill("Ertaga 15:00 ga uchrashuv");
   await box(page).press("Enter");
   await expect(page.locator(".tha-change")).toContainText("Malika Namunova bilan uchrashuv");
   await expect(page.locator(".tha-log")).toContainText("tasdiq kutayotgan so'rov bor");
+  await expect(page.locator(".tha-change")).toHaveCount(1);
   await expect(box(page)).toHaveValue("Ertaga 15:00 ga uchrashuv");
   expect(mock.count("POST", /\/agent\/chat$/)).toBe(1);
 });

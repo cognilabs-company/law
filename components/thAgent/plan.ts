@@ -156,7 +156,7 @@ export type Outcome = "pending" | "running" | "applied" | "rejected" | "expired"
 const OUTCOMES: Record<string, Outcome> = {
   pending: "pending",
   approved: "running", executing: "running", running: "running", queued: "running", processing: "running",
-  executed: "applied",
+  executed: "applied", done: "applied",
   rejected: "rejected", declined: "rejected",
   expired: "expired",
   failed: "failed", cancelled: "failed", canceled: "failed", error: "failed", stale: "failed", revoked: "failed", superseded: "failed",
@@ -165,8 +165,16 @@ export function outcomeOf(d: unknown): Outcome {
   const o = obj(d);
   const status = OUTCOMES[str(o?.status).toLowerCase()] ?? "unknown";
   if (status !== "running") return status;
-  const run = str(o?.execution_status ?? obj(o?.execution)?.status).toLowerCase();
+  // A failed execution keeps the status "approved": only execution_state says it.
+  const run = str(o?.execution_state).toLowerCase();
   return run ? (OUTCOMES[run] ?? "running") : status;
+}
+
+// Why an approved change was not carried out, as a key under thAgent.change.why.
+const WHY = new Set(["calendar_busy", "profile_changed", "planner_stopped", "payload_changed", "task_scope_changed", "task_command_stopped"]);
+export function failedWhy(d: unknown): string {
+  const code = str(obj(obj(d)?.result)?.error);
+  return WHY.has(code) ? code : "";
 }
 
 export type ApprovalRef = { id: string; type: string };

@@ -4,6 +4,7 @@ import {
   alertOf,
   clientActions,
   interviewEventOf,
+  alertTab,
   originalQuestion,
   proActions,
   proCallActions,
@@ -47,6 +48,13 @@ describe("professional interview actions", () => {
     expect(proCallActions({ id: "c", state: "connected" }, true)).toEqual(["takeover", "hangup"]);
     expect(proCallActions({ id: "c", state: "ringing" }, false)).toEqual([]);
     expect(proCallActions({ id: "c", state: "ended" }, false)).toEqual([]);
+    // Taken over: whoever is not in the room cannot rejoin it.
+    expect(proCallActions({ id: "c", state: "human" }, false)).toEqual([]);
+    expect(proCallActions({ id: "c", state: "human" }, true)).toEqual(["hangup"]);
+  });
+  it("hands a live talk over through the room, never by cutting the call", () => {
+    expect(proActions(iv({ app_call: { id: "c", state: "connected" } }), NOW)).toEqual(["cancel_call"]);
+    expect(proActions(iv({ state: "human", app_call: { id: "c", state: "human" } }), NOW)).toEqual([]);
   });
 });
 
@@ -135,17 +143,25 @@ describe("notifications", () => {
 });
 
 describe("review and messages", () => {
-  it("shows the client's original question, or their last message", () => {
-    expect(originalQuestion(iv({ client_question: " Sudga beraymi? " }))).toBe("Sudga beraymi?");
-    expect(originalQuestion(iv({ messages: [{ role: "client", text: "birinchi" }, { role: "agent", text: "javob" }, { role: "client", text: "ikkinchi" }] }))).toBe("ikkinchi");
+  it("shows the question that raised the legal point, or the last answer", () => {
+    const said = [{ question: "a?", text: "birinchi", kind: "question" }, { question: "b?", text: " Sudga beraymi? ", kind: "legal" }, { question: "c?", text: "oxirgi", kind: "question" }];
+    expect(originalQuestion(iv({ answers: said }))).toBe("Sudga beraymi?");
+    expect(originalQuestion(iv({ answers: [said[0], said[2]] }))).toBe("oxirgi");
     expect(originalQuestion(iv())).toBe("");
   });
-  it("never shows the same agent reply twice", () => {
-    const lines = recentLines(iv({ last_reply: "Keyinroq yuborasiz.", messages: [{ role: "client", text: "Hujjatni qachon?" }, { role: "agent", text: "Keyinroq yuborasiz." }, { role: "agent", text: "Keyinroq yuborasiz." }, { role: "client", text: "Rahmat" }] }));
-    expect(lines).toEqual([{ text: "Hujjatni qachon?", mine: true }, { text: "Rahmat", mine: true }]);
+  it("tells who wrote a line by the sender's account, and never repeats a reply", () => {
+    const messages = [{ sender_user_id: "u-c", text: "Hujjatni qachon?" }, { sender_user_id: "u-pro", text: "Keyinroq yuborasiz." }, { sender_user_id: "u-pro", text: "Yana savol bormi?" }, { sender_user_id: "u-c", text: "Rahmat" }];
+    const want = [{ text: "Hujjatni qachon?", mine: true }, { text: "Yana savol bormi?", mine: false }, { text: "Rahmat", mine: true }];
+    const item = iv({ last_reply: "Keyinroq yuborasiz.", messages });
+    // The client's page and the professional's agree on whose line it is.
+    expect(recentLines(item, (id) => id === "u-c")).toEqual(want);
+    expect(recentLines(item, (id) => id !== "u-pro")).toEqual(want);
+  });
+  it("opens the approvals for what waits for a decision", () => {
+    expect(["legal_reply", "sensitive_document", "contact", "missed"].map(alertTab)).toEqual(["approvals", "approvals", "case", "case"]);
   });
   it("reads task changes: null due_at completes, a timestamp moves", () => {
-    expect(taskChanges({ changes: [{ task_id: "t1", title: "Ariza", previous_due_at: "2026-12-21T09:00:00Z", due_at: null }, { task_id: "t2", title: "Shartnoma", previous_due_at: "2026-12-21T12:00:00Z", due_at: "2026-12-22T10:30:00+05:00" }] })).toEqual([
+    expect(taskChanges({ changes: [{ task_id: "t1", title: "Ariza", previous_due: "2026-12-21T09:00:00Z", due_at: null }, { task_id: "t2", title: "Shartnoma", previous_due: "2026-12-21T12:00:00Z", due_at: "2026-12-22T10:30:00+05:00" }] })).toEqual([
       { task_id: "t1", title: "Ariza", previous: "2026-12-21T09:00:00Z", due_at: null, complete: true },
       { task_id: "t2", title: "Shartnoma", previous: "2026-12-21T12:00:00Z", due_at: "2026-12-22T10:30:00+05:00", complete: false },
     ]);

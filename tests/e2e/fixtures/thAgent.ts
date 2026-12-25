@@ -149,11 +149,13 @@ export const proReview = (order = AGENT_ORDER, over: Record<string, unknown> = {
   kind: "legal",
   room_id: "room-77",
   question: "Ish beruvchi sizni qachon va qanday shaklda ishdan bo'shatdi?",
-  client_question: "Ish beruvchi menga oxirgi ikki oylik maoshni to'lamasa, uni sudga berishim mumkinmi?",
   draft: "Ha, mumkin. Avval ish beruvchiga yozma talabnoma yuborasiz, 10 kun ichida javob bo'lmasa, fuqarolik ishlari bo'yicha sudga da'vo arizasi beriladi. Hujjatlaringizni tekshirib, aniq yo'lni aytaman.",
   summary: "Mijoz 2023-yildan omborchi bo'lib ishlagan, ogohlantirishsiz bo'shatilgan.",
   disclosure: "",
-  answers: [{ question: "Qaysi tashkilotda ishlagansiz?", text: "«Ipak yo'li» MChJ, omborchi lavozimida." }],
+  answers: [
+    { question: "Qaysi tashkilotda ishlagansiz?", text: "«Ipak yo'li» MChJ, omborchi lavozimida.", kind: "question", source: "panel", at: iso(30) },
+    { question: "Ish beruvchi sizni qachon va qanday shaklda ishdan bo'shatdi?", text: "Ish beruvchi menga oxirgi ikki oylik maoshni to'lamasa, uni sudga berishim mumkinmi?", kind: "legal", source: "panel", at: iso(5) },
+  ],
   messages: [],
   app_call: null,
   ...over,
@@ -237,7 +239,7 @@ export const plannerEvent = (over: Record<string, unknown> = {}) => ({
   risk: "medium",
   payload_hash: "hash-pl-1",
   expires_at: ahead(9),
-  payload: { type: "event", title: "Malika Namunova bilan uchrashuv", start: tkAt(1, "15:00"), end: tkAt(1, "16:00"), duration_minutes: 60, order_id: AGENT_ORDER, conflicts: [] },
+  payload: { type: "event", title: "Malika Namunova bilan uchrashuv", starts_at: tkAt(1, "15:00"), minutes: 60, order_id: AGENT_ORDER },
   ...over,
 });
 export const plannerPermission = (over: Record<string, unknown> = {}) => ({

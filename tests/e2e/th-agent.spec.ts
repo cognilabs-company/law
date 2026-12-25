@@ -89,7 +89,7 @@ test("professional: an edited client message is saved, re-reviewed, then approve
     "POST /agent/approvals/ap-1/decision": (b: Record<string, unknown>) => {
       decisions.push(b);
       if (b.payload_hash !== hash) return { status: 409, json: { detail: "stale" } };
-      return { status: "approved" };
+      return agentApproval({ status: "executed", execution_state: "done", result: {} });
     },
   }), "/uz/portal/advocate/agent");
   await page.getByRole("tab", { name: "Tasdiqlar" }).click();
@@ -104,9 +104,28 @@ test("professional: an edited client message is saved, re-reviewed, then approve
   await expect(text).toHaveValue(/iltimos/);
   await page.getByRole("button", { name: "Tasdiqlash va yuborish" }).click();
   await expect.poll(() => decisions.length).toBe(1);
+  await expect(page.locator(".ntf")).toContainText("Tasdiqlandi");
   expect(edits[0]).toMatchObject({ payload_hash: "hash-1" });
   expect(decisions[0]).toMatchObject({ decision: "approve", channel: "in_app", payload_hash: "hash-2" });
   expect(mock.refused).toEqual([]);
+});
+
+// The server answers 200 and "approved" also when it could not carry the
+// decision out; only execution_state and result.error say so.
+test("professional: an approval that was not carried out never reads as done", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro({
+    "POST /agent/approvals/ap-1/decision": () => agentApproval({ status: "approved", execution_state: "failed", result: { error: "payload_changed" } }),
+  }), "/uz/portal/advocate/agent");
+  await page.getByRole("tab", { name: "Tasdiqlar" }).click();
+  await page.locator(".tha-appr__open").first().click();
+  await page.getByRole("button", { name: "Tasdiqlash va yuborish" }).click();
+  await expect(page.locator(".ntf")).toContainText("Bajarilmadi: ma'lumot o'zgargan.");
+});
+
+test("professional: an agent switched off on the server says so, with no retry", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro({ "/agent/assistant/profile": { status: 409, json: { detail: { code: "agent_core_required" } } } }), "/uz/portal/advocate/agent");
+  await expect(page.getByText("TH AI Agent vaqtincha o'chirilgan")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".tha").getByRole("button", { name: "Qayta urinish" })).toHaveCount(0);
 });
 
 test("professional: a stale approval is refused and the latest version is shown", async ({ page }) => {
