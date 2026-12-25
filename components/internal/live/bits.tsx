@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { ApiError, isCodeLike, isForbidden } from "@/lib/http";
+import { ApiError, HTTP_REASON, isCodeLike, isForbidden } from "@/lib/http";
 import { humanize } from "@/lib/labels";
 import { IconArrowRight, IconCheck } from "@/components/icons";
 import Modal from "@/components/admin/Modal";
@@ -76,9 +76,6 @@ export function ObjectLink({ href, children, className }: { href: string; childr
     </Link>
   );
 }
-
-// A bare HTTP reason ("Not Found") says nothing to the reader.
-const HTTP_REASON = /^(not found|forbidden|unauthorized|bad request|method not allowed|internal server error|bad gateway|service unavailable|gateway timeout)\.?$/i;
 
 // The backend's own words for a refused request (a 409 status move, a 422
 // field, a 403 scope), so the user sees why — not a generic failure.

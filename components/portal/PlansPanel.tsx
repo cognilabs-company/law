@@ -896,7 +896,6 @@ function AutopayCard({
                 <span className="apay__sw" aria-hidden />
                 <span>
                   {t("toggle")} · <span className="apay__state">{enabled ? t("on") : t("off")}</span>
-                  {state.source === "local" ? <><br /><span className="apay__local">{t("localNote")}</span></> : null}
                 </span>
               </button>
               <small className="plx-acct__sub">{t("sub")}</small>

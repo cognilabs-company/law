@@ -163,13 +163,16 @@ export function errorCode(e: unknown): string {
   return "";
 }
 
+// A bare HTTP reason ("Not Found") tells the reader nothing.
+export const HTTP_REASON = /^(not found|forbidden|unauthorized|bad request|method not allowed|internal server error|bad gateway|service unavailable|gateway timeout)\.?$/i;
+
 // The server's own error text ('' when there is none, when it is only a
-// code, or when the request never reached the server). 429s carry the
+// code or a bare HTTP reason, or when the request never reached the server). 429s carry the
 // cooldown/lock wording, so callers show `errDetail(e) || tc("rateLimited")`.
 // Codes go through errorCode() / lib/errorText's errorText instead.
 export function errDetail(e: unknown): string {
   if (!(e instanceof ApiError) || !e.detail || e.detail === "network_error" || e.detail === "aborted") return "";
-  if (isCodeLike(e.detail)) return "";
+  if (isCodeLike(e.detail) || HTTP_REASON.test(e.detail.trim())) return "";
   // Uzbek-only server wording → the UI locale (lib/apiMessage).
   return localizeApiDetail(e.detail);
 }

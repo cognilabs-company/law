@@ -243,5 +243,5 @@
   .pl-row.pl-row--keep > .pl-end{justify-content:space-between}
 }
 .portal.lx.lx--pro.lx--pro .plx-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
-.portal.lx.lx--pro.lx--pro .plx-head__t{flex:1 1 320px;margin:0}
+.portal.lx.lx--pro.lx--pro .plx-head__t{flex:1 1 auto;margin:0}
 .portal.lx.lx--pro.lx--pro .agap__row .agap__fields{box-shadow:none;border-radius:0}
