@@ -178,10 +178,10 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
 
 type Side = { name: string; title: string; body: string };
 const AROUND = 2;
-function Compare({ a, b }: { a: Side; b: Side }) {
+export function Compare({ a, b }: { a: Side; b: Side }) {
   const t = useTranslations("ws.docs");
   const [all, setAll] = useState(false);
-  const rows = useMemo(() => sideBySide(`${a.title}\n${a.body}`, `${b.title}\n${b.body}`), [a.title, a.body, b.title, b.body]);
+  const rows = useMemo(() => sideBySide(...([a, b].map((s) => (s.title ? `${s.title}\n${s.body}` : s.body)) as [string, string])), [a.title, a.body, b.title, b.body]);
   const changed = rows.filter((r) => !r.same).length;
   // Long unchanged stretches are folded until asked for.
   const near = useMemo(() => {

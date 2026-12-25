@@ -143,6 +143,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // S14: one "documents" entry; the settings are a tab of the templates page.
       { href: "/admin/document-settings", key: "documentSettings", Icon: NavTemplates, perm: "templates.manage", hidden: true },
       { href: "/admin/document-templates", key: "templateEditor", Icon: NavTemplates, perm: "templates.manage", hidden: true },
+      // How the AI talks to clients (contract 2026-12-21 §8): read by
+      // marketing, its rules approved by a developer.
+      { href: "/admin/marketing-inbox", key: "marketingInbox", Icon: NavSupport, perm: ["workspace.marketing", "workspace.developer"] },
       { href: "/admin/ads", key: "ads", Icon: NavAds, perm: "ads.manage" },
       // Discounts on ads and plans (Studio MP09), listed with a way in.
       { href: "/admin/promotions", key: "promotions", Icon: NavAds, perm: ["ads.manage", "subscriptions.manage"] },

@@ -155,3 +155,16 @@
 .ws-step .ws-req li{background:var(--lx-card)}
 .ws-star{display:inline-flex;align-items:center;gap:4px;margin-left:8px}
 .ws-star svg{width:14px;height:14px;color:var(--lx-warn)}
+/* ── marketing's view of the AI's conversations ── */
+.ws-chans{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.ws-chans li{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 14px;border-radius:99px;border:1px solid var(--lx-line-2);background:var(--lx-card);color:var(--lx-ink);font-size:.84rem}
+.ws-chans b{font-weight:600}
+.ws-chans span{color:var(--lx-gray)}
+.ws-chans svg{width:16px;height:16px;color:var(--lx-gray2)}
+.ws-chans [data-on="true"] svg{color:var(--lx-ok)}
+.ws-msgs{list-style:none;display:grid;gap:10px;margin:0;padding:0}
+.ws-msgs li{display:grid;gap:3px;justify-self:start;max-width:min(100%,640px);padding:12px 14px;border-radius:14px;background:var(--lx-chip);color:var(--lx-ink)}
+.ws-msgs [data-from="client"]{justify-self:end;background:var(--lx-blue-tint)}
+.ws-msgs b{font-size:.78rem;color:var(--lx-gray)}
+.ws-msgs p{margin:0;font-size:.9rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ws-msgs small{font-size:.76rem;color:var(--lx-gray)}
