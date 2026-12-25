@@ -21776,4 +21776,5 @@ html[data-theme="dark"] .bar.on .burg i::before,html[data-theme="dark"] .bar.on 
 /* Lawyers directory banner: one blue, no aurora behind it. */
 .mk-hero{background:#1251BD}
 .mk-hero__glow{display:none}
+.mk-hero__stats span,.mk-hero__ex>span{color:rgba(255,255,255,.9)}
 .mk-hero__hl{background:none;color:#C4DEFF}
