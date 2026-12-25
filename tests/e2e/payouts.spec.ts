@@ -51,14 +51,14 @@ test("call center: pay a stage with a transfer number; recover a refunded payout
   expect(await q.innerText()).not.toMatch(/po-1|u-adv|[0-9a-f]{8}-[0-9a-f]{4}-/);
   await shot(page, "queue");
   await q.getByRole("button", { name: "To'landi deb belgilash" }).first().click();
-  const dlg = page.getByRole("dialog", { name: "Payout to'landi" });
+  const dlg = page.getByRole("dialog", { name: "O'tkazma bajarildi" });
   await dlg.getByRole("button", { name: "To'landi" }).click();
   await expect(dlg.getByText("Tranzaksiya raqamini kiriting.")).toBeVisible();
   expect(st.paid).toHaveLength(0);
   await dlg.getByRole("textbox", { name: /Tranzaksiya raqami/ }).fill("  TRX-9001 ");
   await shot(page, "paid-dialog");
   await dlg.getByRole("button", { name: "To'landi" }).click();
-  await expect(page.getByText("Payout to'langan deb belgilandi.")).toBeVisible();
+  await expect(page.getByText("O'tkazma to'langan deb belgilandi.")).toBeVisible();
   expect(st.paid[0]).toEqual({ transaction_reference: "TRX-9001", evidence_ids: [], note: "" });
   // The paid one leaves the waiting list.
   await expect(q.locator(".pyq__row")).toHaveCount(2);

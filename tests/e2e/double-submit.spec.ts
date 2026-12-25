@@ -51,7 +51,7 @@ test("a payout is marked paid once; its button is gone right after", async ({ pa
   );
   await page.goto("/uz/admin/call-center?tab=payouts");
   await page.getByRole("button", { name: "To'landi deb belgilash" }).click();
-  const dlg = page.getByRole("dialog", { name: "Payout to'landi" });
+  const dlg = page.getByRole("dialog", { name: "O'tkazma bajarildi" });
   await dlg.getByRole("textbox", { name: /Tranzaksiya raqami/ }).fill("TRX-1");
   await doubleClick(dlg.getByRole("button", { name: "To'landi" }));
   await expect.poll(() => paid.length).toBe(1);
