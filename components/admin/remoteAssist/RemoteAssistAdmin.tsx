@@ -141,7 +141,7 @@ export default function RemoteAssistAdmin() {
             </div>
           ))}
         </dl>
-        {mon.state === "error" ? <p className="raa-muted">{t("admin.monitoringFailed")}</p> : null}
+        {mon.state === "error" && list?.state === "ready" ? <p className="raa-muted">{t("admin.monitoringFailed")}</p> : null}
       </section>
 
       {m?.sessions.length ? (

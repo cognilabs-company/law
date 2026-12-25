@@ -71,9 +71,7 @@
 .prm-open svg { width: 14px; height: 14px; transition: transform .15s; }
 .prm-open:hover svg { transform: translateX(3px); }
 
-.prm-rules { display: flex; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--prm-acc-soft); }
-.prm-rules__ico { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--prm-card); color: var(--prm-acc-ink); }
-.prm-rules__ico svg { width: 16px; height: 16px; }
+.prm-rules { margin-top: 12px; }
 .prm-rules b { font-size: .9rem; color: var(--ink); }
 .prm-rules ul { display: grid; gap: 4px; margin: 6px 0 0; padding-left: 18px; font-size: .82rem; line-height: 1.45; color: var(--ink); }
 
@@ -110,5 +108,5 @@
 @media (prefers-reduced-motion: reduce) { .prm-sk { animation: none; } }
 .prm-hero__acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .prm-hero__acts .btn svg { width: 15px; height: 15px; }
-.prm-howbox > summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--b600); }
+.prm-howbox > summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--prm-acc-ink); }
 .prm-howbox[open] > summary { margin-bottom: 10px; }

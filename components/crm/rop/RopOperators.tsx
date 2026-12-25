@@ -68,6 +68,7 @@ function Operators({ meta }: { meta: CrmMeta }): ReactElement {
   }, [ops, q, sort]);
   const total = (ops ?? []).reduce((s, o) => s + o.activeLeads, 0);
   const max = Math.max(1, ...rows.map((o) => o.activeLeads));
+  const busiest = (ops ?? []).reduce<CrmOperator | null>((top, o) => (o.activeLeads > (top?.activeLeads ?? 0) ? o : top), null);
   const avg = ops?.length ? total / ops.length : 0;
 
   return (
@@ -76,13 +77,13 @@ function Operators({ meta }: { meta: CrmMeta }): ReactElement {
         <Stat Icon={Users} label={t("count")} value={ops ? fmtNum(ops.length, locale) : "…"} />
         <Stat Icon={UserCog} label={t("active")} value={ops ? fmtNum(total, locale) : "…"} />
         <Stat Icon={Columns3} label={t("average")} value={ops ? fmtNum(avg, locale, 1) : "…"} />
-        <Stat Icon={ArrowUpRight} label={t("busiest")} value={rows[0] && sort === "load" ? rows[0].name : ops ? "—" : "…"} small />
+        <Stat Icon={ArrowUpRight} label={t("busiest")} value={busiest ? busiest.name : ops ? "—" : "…"} small />
       </div>
       <section className="rop-card" aria-labelledby="rop-ops-h">
         <div className="rop-card__h">
           <h2 id="rop-ops-h" className="rop-h2"><Users aria-hidden="true" />{t("title")}</h2>
           <div className="rop-toolbar__sp">
-            <label className="lx-search" style={{ width: "min(320px, 100%)" }}>
+            <label className="lx-search" style={{ width: 260, maxWidth: "100%" }}>
               <Search aria-hidden="true" />
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} aria-label={t("search")} />
             </label>

@@ -34,6 +34,7 @@ import { notify } from "@/lib/toast";
 import { fmtUzs, fmtUzsShort } from "@/lib/money";
 import LineChart from "@/components/admin/LineChart";
 import Modal from "@/components/admin/Modal";
+import { ErrorState } from "@/components/portal/DataState";
 import StatDrillModal, { type Drill, type DrillSection, type DrillRow } from "@/components/admin/StatDrillModal";
 import DashFilterBar, { useDashFilter } from "@/components/admin/DashFilterBar";
 import { CountUp, Donut, Gauge, Legend, Meter, SegmentBar, type Slice, type Tone } from "@/components/admin/overview/viz";
@@ -204,8 +205,10 @@ export default function AdminOverview() {
 
   // Sample figures only when the toggle asks for them; an empty platform says so.
   const loaded = ceo.status !== "loading" && qual.status !== "loading" && dash.status !== "loading";
-  const allEmpty = loaded && (!dash.data || isAdminDashboardEmpty(dash.data.data)) && (!ceo.data || isCeoEmpty(ceo.data.data)) && (!qual.data || isQualityEmpty(qual.data.data));
+  const anyRead = Boolean(dash.data || ceo.data || qual.data);
+  const allEmpty = loaded && anyRead && (!dash.data || isAdminDashboardEmpty(dash.data.data)) && (!ceo.data || isCeoEmpty(ceo.data.data)) && (!qual.data || isQualityEmpty(qual.data.data));
   const demo = demoForced;
+  const allFailed = !demo && [ceo, qual, dash].every((r) => r.status === "error");
   const view = useMemo(() => {
     const today = dash.data?.today ?? ceo.data?.today ?? todayIso();
     if (!demo) return { d: dash.data?.data ?? null, c: ceo.data?.data ?? null, q: qual.data?.data ?? null, today };
@@ -430,7 +433,6 @@ export default function AdminOverview() {
       <div className="aov-top">
         <div className="aov-top__t">
           <h2>{t("hi", { name: session?.name ?? "" })}</h2>
-          <p>{tc("sub")}</p>
         </div>
         <div className="aov-top__meta">
           {asOf ? <span className="aov-asof">{tb("asOf", { time: shortDateTime(asOf, locale) })}</span> : null}
@@ -490,6 +492,9 @@ export default function AdminOverview() {
         </ul>
       </section>
 
+      {allFailed ? (
+        <div className="ppanel"><ErrorState onRetry={retry} /></div>
+      ) : (<>
       <div className="aov-grid aov-grid--hero" data-ai-target="overview:charts">
         <Panel text={panelText} onRetry={retry} id="revenue" ai="revenue" Icon={IconTrendingUp} tone="blue" title={tc("revenue")} action={drillRevenue} state={stateOf(ceo)} className="aov-rev">
           <div className="aov-rev__head">
@@ -673,6 +678,7 @@ export default function AdminOverview() {
           </div>
         </Panel>
       </div>
+      </>)}
 
       <StatDrillModal drill={drill} onClose={() => setDrill(null)} />
     </div>

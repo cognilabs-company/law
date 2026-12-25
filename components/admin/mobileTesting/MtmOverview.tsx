@@ -85,7 +85,7 @@ export default function MtmOverview({ initialDate, initialUsage }: { initialDate
           </span>
           <span className="mtm-date__txt">
             <small>{t("selectedDate")}</small>
-            <b data-testid="mtm-date">{shownDate ? fmtDate(shownDate, locale) : dash.status === "error" ? t("none") : t("loadingShort")}</b>
+            <b data-testid="mtm-date">{shownDate ? fmtDate(shownDate, locale) : dash.status === "error" ? (today ? fmtDate(today, locale) : t("none")) : t("loadingShort")}</b>
             <small className="mtm-date__tz">{t("dayIn", { tz: t("tzName") })}</small>
           </span>
           <div className="mtm-date__pick">
@@ -97,7 +97,7 @@ export default function MtmOverview({ initialDate, initialUsage }: { initialDate
             </button>
           ) : null}
         </div>
-        <LiveBar online={online} at={list.at || dash.at} refreshing={dash.refreshing || list.refreshing} failed={dash.refreshFailed || list.refreshFailed} onRefresh={refetch} />
+        {dash.status === "error" ? null : <LiveBar online={online} at={list.at || dash.at} refreshing={dash.refreshing || list.refreshing} failed={dash.refreshFailed || list.refreshFailed} onRefresh={refetch} />}
       </section>
 
       {dash.status === "loading" ? (

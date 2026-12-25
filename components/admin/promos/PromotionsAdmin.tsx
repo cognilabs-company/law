@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import Modal from "@/components/admin/Modal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import IconButton from "@/components/ui/IconButton";
-import { IconArrowRight, IconCalendar, IconCrown, IconHistory, IconInfo, IconMegaphone, IconPause, IconPlay, IconPlus, IconRefresh, IconTag } from "@/components/icons";
+import { IconArrowRight, IconCalendar, IconCrown, IconHistory, IconMegaphone, IconPause, IconPlay, IconPlus, IconRefresh, IconTag } from "@/components/icons";
 import { fmtUzs } from "@/lib/money";
 import { dateOnly } from "@/lib/date";
 import { notify, toast } from "@/lib/toast";
@@ -127,16 +127,7 @@ export default function PromotionsAdmin(): ReactElement {
     <div className="ppanel prm">
       <header className="prm-hero">
         <h2 className="sr-only">{t("title")}</h2>
-        <div className="prm-hero__acts">
-          <IconButton label={t("refresh")} icon={<IconRefresh />} tipAlign="end" onClick={() => setReload((n) => n + 1)} />
-          {newHref ? (
-            <Link href={newHref} className="btn btn--pri btn--sm" data-ai-target="button:new-promotion">
-              <IconPlus aria-hidden="true" />
-              {t("new")}
-            </Link>
-          ) : null}
-        </div>
-        <dl className="prm-meta">
+        {state === "error" || state === "forbidden" ? null : <dl className="prm-meta">
           <div data-tone="ok">
             <dt>{t("kpi.running")}</dt>
             <dd>{rows ? count(["running", "open", "live"]) : "—"}</dd>
@@ -153,18 +144,7 @@ export default function PromotionsAdmin(): ReactElement {
             <dt>{t("kpi.ended")}</dt>
             <dd>{rows ? count(["ended", "exhausted"]) : "—"}</dd>
           </div>
-        </dl>
-        <details className="prm-howbox">
-          <summary>{t("howTitle")}</summary>
-        <ol className="prm-how" aria-label={t("howTitle")}>
-          {(["how1", "how2", "how3"] as const).map((k, i) => (
-            <li key={k}>
-              <span aria-hidden="true">{i + 1}</span>
-              {t(k)}
-            </li>
-          ))}
-        </ol>
-        </details>
+        </dl>}
       </header>
 
       <section className="prm-sec" aria-labelledby="prm-list">
@@ -178,6 +158,15 @@ export default function PromotionsAdmin(): ReactElement {
               </button>
             ))}
           </div>
+        <div className="prm-hero__acts">
+          <IconButton label={t("refresh")} icon={<IconRefresh />} tipAlign="end" onClick={() => setReload((n) => n + 1)} />
+          {newHref ? (
+            <Link href={newHref} className="btn btn--pri btn--sm" data-ai-target="button:new-promotion">
+              <IconPlus aria-hidden="true" />
+              {t("new")}
+            </Link>
+          ) : null}
+        </div>
         </div>
 
         {state === "loading" ? (
@@ -209,19 +198,25 @@ export default function PromotionsAdmin(): ReactElement {
         )}
       </section>
 
-      <aside className="prm-rules" aria-labelledby="prm-rules-t">
-        <span className="prm-rules__ico" aria-hidden="true">
-          <IconInfo />
-        </span>
-        <div>
-          <b id="prm-rules-t">{t("rulesTitle")}</b>
+      <details className="prm-howbox">
+        <summary>{t("howTitle")}</summary>
+        <ol className="prm-how" aria-label={t("howTitle")}>
+          {(["how1", "how2", "how3"] as const).map((k, i) => (
+            <li key={k}>
+              <span aria-hidden="true">{i + 1}</span>
+              {t(k)}
+            </li>
+          ))}
+        </ol>
+        <div className="prm-rules">
+          <b>{t("rulesTitle")}</b>
           <ul>
             {(["rule1", "rule2", "rule3", "rule4"] as const).map((k) => (
               <li key={k}>{t(k)}</li>
             ))}
           </ul>
         </div>
-      </aside>
+      </details>
 
       {acting ? (
         <PauseDialog
