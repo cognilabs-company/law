@@ -126,13 +126,7 @@ export default function PromotionsAdmin(): ReactElement {
   return (
     <div className="ppanel prm">
       <header className="prm-hero">
-        <span className="prm-hero__ico" aria-hidden="true">
-          <IconTag />
-        </span>
-        <div className="prm-hero__txt">
-          <h2>{t("title")}</h2>
-          <p>{t("lead")}</p>
-        </div>
+        <h2 className="sr-only">{t("title")}</h2>
         <div className="prm-hero__acts">
           <IconButton label={t("refresh")} icon={<IconRefresh />} tipAlign="end" onClick={() => setReload((n) => n + 1)} />
           {newHref ? (
@@ -160,6 +154,8 @@ export default function PromotionsAdmin(): ReactElement {
             <dd>{rows ? count(["ended", "exhausted"]) : "—"}</dd>
           </div>
         </dl>
+        <details className="prm-howbox">
+          <summary>{t("howTitle")}</summary>
         <ol className="prm-how" aria-label={t("howTitle")}>
           {(["how1", "how2", "how3"] as const).map((k, i) => (
             <li key={k}>
@@ -168,6 +164,7 @@ export default function PromotionsAdmin(): ReactElement {
             </li>
           ))}
         </ol>
+        </details>
       </header>
 
       <section className="prm-sec" aria-labelledby="prm-list">

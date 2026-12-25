@@ -1,5 +1,6 @@
 "use client";
 
+import "./rop.css";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight, Columns3, Search, UserCog, Users } from "lucide-react";
@@ -132,7 +133,7 @@ function Operators({ meta }: { meta: CrmMeta }): ReactElement {
 
 function Stat({ Icon, label, value, small }: { Icon: typeof Users; label: string; value: string; small?: boolean }): ReactElement {
   return (
-    <div className="rop-kpi" style={{ minHeight: 140 }}>
+    <div className="rop-kpi">
       <span className="rop-kpi__top"><span className="rop-kpi__ic"><Icon /></span></span>
       <span className="rop-kpi__l">{label}</span>
       <b className="rop-kpi__v" style={small ? { fontSize: "1.2rem", overflowWrap: "anywhere" } : undefined}>{value}</b>

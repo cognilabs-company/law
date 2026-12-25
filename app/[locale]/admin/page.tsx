@@ -202,10 +202,10 @@ export default function AdminOverview() {
     }
   }
 
-  // Demo fallback: forced by the toggle, or when every real number is zero.
+  // Sample figures only when the toggle asks for them; an empty platform says so.
   const loaded = ceo.status !== "loading" && qual.status !== "loading" && dash.status !== "loading";
   const allEmpty = loaded && (!dash.data || isAdminDashboardEmpty(dash.data.data)) && (!ceo.data || isCeoEmpty(ceo.data.data)) && (!qual.data || isQualityEmpty(qual.data.data));
-  const demo = demoForced || allEmpty;
+  const demo = demoForced;
   const view = useMemo(() => {
     const today = dash.data?.today ?? ceo.data?.today ?? todayIso();
     if (!demo) return { d: dash.data?.data ?? null, c: ceo.data?.data ?? null, q: qual.data?.data ?? null, today };
@@ -459,8 +459,8 @@ export default function AdminOverview() {
       </Modal>
 
       <DashFilterBar value={filter} onChange={setFilter} demoForced={demoForced} onDemoForced={(on) => { setDemoForced(on); notify.info(td(on ? "demo.enabled" : "demo.disabled"), { id: "aov-demo" }); }} note={isFiltered(filter) ? td("filter.regionNote") : undefined} />
-      {demo && loaded ? (
-        <p className="bhnote" role="status"><IconInfo />{demoForced ? td("demo.forced") : td("demo.banner")}</p>
+      {loaded && (demo || allEmpty) ? (
+        <p className="bhnote" role="status"><IconInfo />{demo ? td("demo.forced") : td("demo.banner")}</p>
       ) : null}
 
       <section className="aov-attn" aria-labelledby="aov-attn" data-ai-target="overview:kpis" data-ai-id="admin.dashboard.kpis" data-ai-type="section" data-ai-label={tb("attention")}>

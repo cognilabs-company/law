@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
 import DatePicker from "@/components/DatePicker";
 import ListPager from "@/components/ui/ListPager";
-import { Archive, CalendarRange, ClipboardList, Inbox, Plus, RotateCcw, User, X } from "lucide-react";
+import { Archive, ClipboardList, Inbox, Plus, RotateCcw, User, X } from "lucide-react";
 import { isAborted } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
@@ -31,7 +31,7 @@ import {
   type TaskPeriodField,
   type TaskStatus,
 } from "@/lib/services/taskManagement";
-import { Deadline, Handoff, STATUS_ICON, STROKE, StatusActions, StatusPill, TodayDate, useTaskText } from "./parts";
+import { Deadline, Handoff, STATUS_ICON, STROKE, StatusActions, StatusPill, useTaskText } from "./parts";
 import { TaskKpis, TaskProgress, useTaskStats } from "./TaskStats";
 import TaskDetail from "./TaskDetail";
 import TaskForm, { type TaskFormMode } from "./TaskForm";
@@ -459,24 +459,11 @@ export default function TeamTasksPage() {
       <header className="ttk-top">
         <div className="ttk-top__t">
           <h1>{t("title")}</h1>
-          <p>{t("lead")}</p>
         </div>
-        <div className="ttk-top__acts">
-          <TodayDate />
-          {createBtn}
-        </div>
+        {createBtn ? <div className="ttk-top__acts">{createBtn}</div> : null}
       </header>
 
-      <section className="ttk-period" aria-labelledby="ttk-period-h">
-        <span className="ttk-period__ic" aria-hidden>
-          <CalendarRange strokeWidth={STROKE} />
-        </span>
-        <div className="ttk-period__t">
-          <p id="ttk-period-h" className="ttk-period__h">
-            {t("period.label")}
-          </p>
-          <p className="ttk-period__hint">{from || to ? t(`period.hintBy.${legacyPeriod ? "deadline" : periodField}`) : t("period.hintOff")}</p>
-        </div>
+      <section className="ttk-period" aria-label={t("period.label")}>
         <div className="ttk-period__chips" role="group" aria-label={t("period.quick")}>
           <button type="button" className={!from && !to ? "ttk-preset is-on" : "ttk-preset"} onClick={() => (setFrom(""), setTo(""))}>
             {t("period.all")}

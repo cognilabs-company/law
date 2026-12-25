@@ -285,9 +285,7 @@ html[data-theme="dark"] .sx-dev-body {
   gap: 16px;
   padding: 22px;
   border-radius: 22px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--rp-acc) 16%, transparent), transparent 60%),
-    var(--rp-card);
+  background: var(--rp-card);
   box-shadow: inset 0 0 0 1px var(--rp-line), 0 14px 34px -26px rgba(11, 31, 69, 0.45);
 }
 .rp-cat-hero > div {

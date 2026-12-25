@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
 import { IconAlert, IconBolt, IconCheck, IconClose, IconLock, IconRefresh } from "@/components/icons";
 import { ApiError, errDetail, isAborted, isForbidden, logApiError } from "@/lib/http";
-import { shortDateTime, timeOnly } from "@/lib/date";
+import { fmtPct, shortDateTime, timeOnly } from "@/lib/date";
 import { humanizeSlug } from "@/lib/lawyers";
 import Select from "@/components/Select";
 import DatePicker from "@/components/DatePicker";
@@ -94,7 +94,7 @@ function Trend({ items, label }: { items: MonHistory["items"]; label: string }):
 
 const GB = 1024 ** 3;
 const bytes = (n: number) => (n >= GB ? `${(n / GB).toFixed(1)} GB` : `${Math.round(n / 1024 ** 2)} MB`);
-const pct = (n: number | null) => (n === null ? "" : `${Math.round(n * 10) / 10}%`);
+const pct = (n: number | null, locale: string) => (n === null ? "" : fmtPct(n, locale));
 
 type Load = { status: "loading" } | { status: "forbidden" } | { status: "error" } | { status: "ready"; data: MonOverview; at: number };
 
@@ -273,7 +273,7 @@ function IntegrationDetail({ itg, onClose, history, edges }: { itg: MonIntegrati
         {d.uptimePercent !== null || okShare !== null ? (
           <div>
             <dt>{t("col.uptime")}</dt>
-            <dd>{d.uptimePercent !== null ? `${d.uptimePercent}%` : t("uptimeLoaded", { n: okShare ?? 0, count: past.length })}</dd>
+            <dd>{d.uptimePercent !== null ? fmtPct(d.uptimePercent, locale) : t("uptimeLoaded", { n: okShare ?? 0, count: past.length })}</dd>
           </div>
         ) : null}
         {d.lastSuccessAt ? (
@@ -557,7 +557,7 @@ export default function MonitoringPage(): ReactElement {
               {THRESHOLD_KEYS.map((k) => (
                 <div key={k}>
                   <dt>{t(`limit.${k}`)}</dt>
-                  <dd>{lim[k] === null ? none : pct(lim[k])}</dd>
+                  <dd>{lim[k] === null ? none : pct(lim[k], locale)}</dd>
                 </div>
               ))}
             </dl>
@@ -589,10 +589,10 @@ export default function MonitoringPage(): ReactElement {
       ))}
 
       <div className="mon-cards">
-        <Meter label={t("cpu")} value={(pct(o.system.cpuPercent) || none)} sub={o.system.cpuCount ? t("cores", { n: o.system.cpuCount }) : undefined} tone={toneAt(o.system.cpuPercent, lim?.cpu)} />
-        <Meter label={t("memory")} value={(pct(o.system.memoryPercent) || none)} sub={o.system.memoryTotal ? `${bytes(o.system.memoryUsed)} / ${bytes(o.system.memoryTotal)}` : undefined} tone={toneAt(o.system.memoryPercent, lim?.memory)} />
-        <Meter label={t("disk")} value={(pct(o.system.diskPercent) || none)} sub={o.system.diskTotal ? `${bytes(o.system.diskUsed)} / ${bytes(o.system.diskTotal)}` : undefined} tone={toneAt(o.system.diskPercent, lim?.disk)} />
-        <Meter label={t("requests")} value={String(o.requests.events)} sub={t("errors", { n: o.requests.errors, rate: (pct(o.requests.errorRate) || none) })} tone={toneAt(o.requests.errorRate, lim?.errors)} />
+        <Meter label={t("cpu")} value={(pct(o.system.cpuPercent, locale) || none)} sub={o.system.cpuCount ? t("cores", { n: o.system.cpuCount }) : undefined} tone={toneAt(o.system.cpuPercent, lim?.cpu)} />
+        <Meter label={t("memory")} value={(pct(o.system.memoryPercent, locale) || none)} sub={o.system.memoryTotal ? `${bytes(o.system.memoryUsed)} / ${bytes(o.system.memoryTotal)}` : undefined} tone={toneAt(o.system.memoryPercent, lim?.memory)} />
+        <Meter label={t("disk")} value={(pct(o.system.diskPercent, locale) || none)} sub={o.system.diskTotal ? `${bytes(o.system.diskUsed)} / ${bytes(o.system.diskTotal)}` : undefined} tone={toneAt(o.system.diskPercent, lim?.disk)} />
+        <Meter label={t("requests")} value={String(o.requests.events)} sub={t("errors", { n: o.requests.errors, rate: (pct(o.requests.errorRate, locale) || none) })} tone={toneAt(o.requests.errorRate, lim?.errors)} />
         <Meter label={t("users")} value={String(o.users.active)} sub={[x.usersToday !== null ? t("usersToday", { n: x.usersToday }) : "", t("usersTotal", { n: o.users.total })].filter(Boolean).join(" · ")} />
         <Meter label={t("realtime")} value={String(o.realtime.sockets)} sub={t("realtimeSub", { online: o.realtime.online, channels: o.realtime.channels })} />
         {x.rps !== null ? <Meter label={t("rps")} value={String(Math.round(x.rps * 10) / 10)} sub={x.status4xx !== null || x.status5xx !== null ? t("statusCodes", { c4: x.status4xx ?? 0, c5: x.status5xx ?? 0 }) : undefined} tone={x.status5xx ? "warn" : "ok"} /> : null}
@@ -682,7 +682,7 @@ export default function MonitoringPage(): ReactElement {
             {history.items.map((h) => (
               <li key={h.id} data-type={h.type}>
                 <time>{h.at ? shortDateTime(h.at, locale) : none}</time>
-                <span>{h.type === "incident" ? h.title || t("incident") : t("snapshotRow", { cpu: (pct(h.cpuPercent) || none), memory: (pct(h.memoryPercent) || none) })}</span>
+                <span>{h.type === "incident" ? h.title || t("incident") : t("snapshotRow", { cpu: (pct(h.cpuPercent, locale) || none), memory: (pct(h.memoryPercent, locale) || none) })}</span>
               </li>
             ))}
           </ol>

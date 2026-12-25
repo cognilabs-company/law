@@ -287,9 +287,7 @@ html[data-theme="dark"] .sx .sx-mon-pulse[data-on] {
   min-width: 0;
   border: 1px solid var(--sx-line);
   border-radius: 16px;
-  background:
-    radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--hue-3, var(--sx-accent-soft)) 75%, transparent), transparent 62%),
-    var(--sx-surface);
+  background: var(--sx-surface);
   box-shadow: var(--mon-card-shadow);
 }
 .sx .sx-mon-card {
@@ -1034,19 +1032,19 @@ html[data-theme="dark"] .sx .sx-mon-tip {
   z-index: 1;
   min-width: 3px;
   border-radius: 5px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sx-accent) 85%, white), var(--sx-accent));
+  background: var(--sx-accent);
   transform-origin: left center;
   animation: sx-grow-x 600ms var(--sx-ease) 120ms backwards;
 }
 .sx .sx-mon-lane__seg[data-live] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--mon-live) 80%, white), var(--mon-live));
+  background: var(--mon-live);
   box-shadow: 0 0 8px color-mix(in srgb, var(--mon-live) 55%, transparent);
 }
 html[data-theme="dark"] .sx .sx-mon-lane__seg {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sx-accent) 80%, var(--sx-ink)), var(--sx-accent));
+  background: var(--sx-accent);
 }
 html[data-theme="dark"] .sx .sx-mon-lane__seg[data-live] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--mon-live) 80%, var(--sx-ink)), var(--mon-live));
+  background: var(--mon-live);
 }
 .sx .sx-mon-lane__seg[data-short] {
   opacity: .45;

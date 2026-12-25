@@ -29,7 +29,8 @@ export default function AdminRetention() {
   const fkey = `${filter.region}|${filter.from}|${filter.to}`;
   const res = useResourceOne(() => getRetentionData(filter), [fkey]);
   const loaded = res.status !== "loading";
-  const demo = demoForced || (loaded && (!res.data || isRetentionEmpty(res.data)));
+  const demo = demoForced;
+  const empty = loaded && !!res.data && isRetentionEmpty(res.data);
   const d = useMemo(() => (demo ? demoRetention(todayIso()) : res.data ?? EMPTY), [demo, res.data]);
   const [drill, setDrill] = useState<Drill | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,7 +75,7 @@ export default function AdminRetention() {
       <div className="ppanel">
         <div className="ppanel__h"><b>{t("title")}</b></div>
         <DashFilterBar value={filter} onChange={setFilter} demoForced={demoForced} onDemoForced={setDemoForced} note={isFiltered(filter) ? td("filter.regionNote") : undefined} compact />
-        {demo && loaded ? <p className="bhnote" role="status"><IconInfo />{demoForced ? td("demo.forced") : td("demo.banner")}</p> : null}
+        {loaded && (demo || empty) ? <p className="bhnote" role="status"><IconInfo />{demo ? td("demo.forced") : td("demo.banner")}</p> : null}
         {!loaded ? (
           <Skeleton rows={3} />
         ) : (

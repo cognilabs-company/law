@@ -653,8 +653,8 @@
   height: 34px;
   border-radius: 11px;
   color: #fff;
-  background: linear-gradient(135deg, #1668f0 0%, #06b6d4 100%);
-  box-shadow: 0 6px 16px -8px color-mix(in srgb, #1668f0 70%, transparent);
+  background: var(--b600, #1668f0);
+  box-shadow: none;
 }
 
 .ccx .ccx-disc[data-state="closed"] .ccx-disc__ico {
@@ -803,7 +803,7 @@
   bottom: 0;
   width: 2px;
   border-radius: 2px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sx-accent) 45%, transparent), color-mix(in srgb, #06b6d4 25%, transparent));
+  background: color-mix(in srgb, var(--sx-accent) 45%, transparent);
 }
 
 .ccx .ccx-hist__dot {
@@ -811,7 +811,7 @@
   height: 14px;
   margin-top: 3px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1668f0, #06b6d4);
+  background: #1668f0;
   box-shadow: 0 0 0 3px var(--sx-surface);
 }
 

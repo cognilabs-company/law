@@ -45,7 +45,7 @@ html[data-theme="dark"] .sx-k2fo__row[data-type="percent"] {
 }
 .sx-k2fo__row:not([data-mode="shared"]) {
   border-color: color-mix(in srgb, var(--fo) 40%, var(--sx-line));
-  background: linear-gradient(90deg, var(--fo-soft), var(--sx-surface) 70%);
+  background: var(--fo-soft);
 }
 .sx-k2fo__row[data-missing] {
   --fo: var(--sx-danger);
@@ -333,7 +333,7 @@ html[data-theme="dark"] .sx-k2fo__pending {
   padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--sx-accent) 32%, var(--sx-line));
   border-radius: var(--sx-r-lg);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sx-accent-soft) 80%, var(--sx-surface)), var(--sx-surface));
+  background: var(--sx-surface);
 }
 .sx-k2t__head {
   display: flex;

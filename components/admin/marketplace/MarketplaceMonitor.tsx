@@ -157,30 +157,7 @@ export default function MarketplaceMonitor() {
   return (
     <div className="mkm">
       <section className="mkm-hero">
-        <div className="mkm-hero__glow" aria-hidden />
-        <div className="mkm-hero__grid" aria-hidden />
-        <div className="mkm-hero__top">
-          <div className="mkm-hero__txt">
-            <span className="mkm-hero__eyebrow">
-              <i className={`mkm-live${overview.failed ? " is-off" : ""}`} aria-hidden />
-              {t("eyebrow")}
-              {overview.updatedAt ? <em>{t("updated", { time: timeOnly(new Date(overview.updatedAt).toISOString(), locale) })}</em> : null}
-            </span>
-            <h2 className="mkm-hero__t">{t("title")}</h2>
-            <p className="mkm-hero__l">{t("lead")}</p>
-          </div>
-          <div className={`mkm-rev${overview.changing ? " is-busy" : ""}`} aria-live="polite" data-ai-target="marketplace:revenue">
-            <span className="mkm-rev__l">{t("revenue")}</span>
-            <b className="mkm-rev__v">
-              {stats ? fmtUzs(stats.revenuePaid) : "—"}
-              <small>{te("currency")}</small>
-            </b>
-            <span className="mkm-rev__s">{stats ? t("revenueSub", { n: stats.paidOrders }) : " "}</span>
-            <span className="mkm-rev__scope" title={scopeText}>
-              {scopeText}
-            </span>
-          </div>
-        </div>
+        <h2 className="sr-only">{t("title")}</h2>
         <div className="mkm-hero__bar">
           <div className="mkm-tabs" role="tablist" aria-label={t("tabsAria")} data-ai-target="marketplace:tabs" data-ai-id="admin.marketplace.tabs">
             {TABS.map((k) => {
@@ -211,10 +188,29 @@ export default function MarketplaceMonitor() {
               );
             })}
           </div>
+          {overview.updatedAt ? (
+            <span className="mkm-hero__at">
+              <i className={`mkm-live${overview.failed ? " is-off" : ""}`} aria-hidden />
+              {t("updated", { time: timeOnly(new Date(overview.updatedAt).toISOString(), locale) })}
+            </span>
+          ) : null}
           <button type="button" className="mkm-refresh" onClick={refresh} aria-label={t("refresh")} title={t("refresh")} disabled={busy}>
             <IconRefresh className={busy ? "mkm-spin" : undefined} aria-hidden />
           </button>
         </div>
+        {stats || !overview.failed ? (
+          <div className={`mkm-rev${overview.changing ? " is-busy" : ""}`} aria-live="polite" data-ai-target="marketplace:revenue">
+            <span className="mkm-rev__l">{t("revenue")}</span>
+            <b className="mkm-rev__v">
+              {stats ? fmtUzs(stats.revenuePaid) : "—"}
+              <small>{te("currency")}</small>
+            </b>
+            <span className="mkm-rev__s">{stats ? t("revenueSub", { n: stats.paidOrders }) : " "}</span>
+            <span className="mkm-rev__scope" title={scopeText}>
+              {scopeText}
+            </span>
+          </div>
+        ) : null}
       </section>
 
       <MkmFilterBar tab={tab} value={f} onChange={patch} q={qInput} onQ={setQInput} onReset={resetAll} count={listTotal} />

@@ -287,11 +287,7 @@ export function MtmFrame({ children, lead }: { children: ReactNode; lead?: React
   return (
     <div className="mtm">
       <header className="mtm-hero">
-        <div className="mtm-hero__txt">
-          <span className="mtm-hero__kick">{t("kicker")}</span>
-          <h2 className="mtm-hero__h">{t("title")}</h2>
-          <p className="mtm-hero__p">{lead ?? t("lead")}</p>
-        </div>
+        <h2 className="sr-only">{t("title")}</h2>
         <nav className="mtm-tabs" aria-label={t("tabsLabel")}>
           {TABS.map((x) => (
             <Link key={x.key} href={x.href} className="mtm-tab" aria-current={on(x.href) ? "page" : undefined}>
@@ -299,6 +295,7 @@ export function MtmFrame({ children, lead }: { children: ReactNode; lead?: React
             </Link>
           ))}
         </nav>
+        {lead ? <p className="mtm-hero__p">{lead}</p> : null}
       </header>
       {children}
     </div>

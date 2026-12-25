@@ -129,13 +129,13 @@ html[data-theme="dark"] .crm-nav a[aria-current="page"] { color: var(--crm-acc-s
 .crm-kbd kbd { margin-left: auto; padding: 4px 7px; border-radius: 8px; background: var(--crm-soft); font: 600 .7rem/1 var(--fb); color: var(--crm-muted); box-shadow: inset 0 0 0 1px var(--crm-line); }
 
 /* ---- buttons: the admin's pill buttons (.btn--pri / .btn--line) ---- */
-.crm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 17px; border: 0; border-radius: var(--pill, 999px); background: var(--crm-card); color: var(--crm-ink); font: 600 .87rem/1.1 var(--fb); box-shadow: inset 0 0 0 1.5px var(--crm-line); cursor: pointer; text-decoration: none; white-space: nowrap; transition: transform .12s, box-shadow .15s, background .15s, color .15s; }
+.crm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 17px; border: 0; border-radius: 12px; background: var(--crm-card); color: var(--crm-ink); font: 600 .87rem/1.1 var(--fb); box-shadow: inset 0 0 0 1.5px var(--crm-line); cursor: pointer; text-decoration: none; white-space: nowrap; transition: transform .12s, box-shadow .15s, background .15s, color .15s; }
 .crm-btn:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--b400, #4d8dff); color: var(--crm-acc-strong); }
 .crm-btn:active:not(:disabled) { transform: translateY(1px); }
 .crm-btn:disabled { opacity: .5; cursor: not-allowed; }
 .crm-btn svg { width: 16px; height: 16px; flex: none; }
-.crm-btn--pri { background: var(--b600, #1668f0); color: #fff; box-shadow: 0 10px 24px -14px rgb(22 104 240 / 70%); }
-.crm-btn--pri:hover:not(:disabled) { background: var(--b700, #0b57c9); color: #fff; box-shadow: 0 14px 30px -14px rgb(22 104 240 / 75%); }
+.crm-btn--pri { background: var(--b600, #1668f0); color: #fff; box-shadow: none; }
+.crm-btn--pri:hover:not(:disabled) { background: var(--b700, #0b57c9); color: #fff; box-shadow: none; }
 .crm-btn--danger { background: #dc2626; color: #fff; box-shadow: none; }
 .crm-btn--danger:hover:not(:disabled) { background: #b91c1c; color: #fff; box-shadow: none; }
 .crm-btn--ghost { background: transparent; box-shadow: none; color: var(--crm-muted); }
@@ -164,7 +164,7 @@ html[data-theme="dark"] .crm-nav a[aria-current="page"] { color: var(--crm-acc-s
 .crm-sk { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--crm-soft) 0%, color-mix(in srgb, var(--crm-line) 70%, var(--crm-soft)) 50%, var(--crm-soft) 100%); background-size: 200% 100%; animation: crm-shimmer 1.3s linear infinite; }
 .crm-sk--block { height: 120px; border-radius: 16px; }
 .crm-empty { display: grid; justify-items: center; gap: 10px; padding: 34px 18px; text-align: center; }
-.crm-empty__art { position: relative; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 28px; background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--crm-cyan) 30%, transparent), transparent 70%), var(--crm-soft); color: var(--crm-acc); }
+.crm-empty__art { position: relative; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 28px; background: var(--crm-soft); color: var(--crm-acc); }
 .crm-empty__art svg { width: 34px; height: 34px; }
 .crm-empty__art::after { content: ""; position: absolute; inset: -6px; border-radius: 32px; border: 1.5px dashed color-mix(in srgb, var(--crm-acc) 30%, transparent); }
 .crm-empty b { font: 800 1rem/1.3 var(--fd); }
@@ -185,7 +185,7 @@ html[data-theme="dark"] .crm-nav a[aria-current="page"] { color: var(--crm-acc-s
 .crm-banner--info svg { color: var(--crm-acc); }
 
 /* ---- slide-over sheet / dialog content ---- */
-.crm-pop { --crm-acc: var(--b600, #1668f0); --crm-cyan: #06b6d4; --crm-grad: linear-gradient(135deg, var(--crm-acc), var(--crm-cyan)); --crm-card: var(--dk-surface, #fff); --crm-soft: var(--dk-surface-2, #f4f7fd); --crm-line: var(--line, #e3e8f2); --crm-ink: var(--ink, #0b1b3a); --crm-muted: var(--gray, #64748b); --crm-ok: #16a34a; --crm-warn: #d97706; --crm-bad: #dc2626; --crm-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 14px 34px -22px rgb(15 23 42 / 26%); display: grid; gap: 14px; color: var(--crm-ink); font-family: var(--fb); }
+.crm-pop { --crm-acc: var(--b600, #1668f0); --crm-cyan: #06b6d4; --crm-grad: var(--crm-acc); --crm-card: var(--dk-surface, #fff); --crm-soft: var(--dk-surface-2, #f4f7fd); --crm-line: var(--line, #e3e8f2); --crm-ink: var(--ink, #0b1b3a); --crm-muted: var(--gray, #64748b); --crm-ok: #16a34a; --crm-warn: #d97706; --crm-bad: #dc2626; --crm-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 14px 34px -22px rgb(15 23 42 / 26%); display: grid; gap: 14px; color: var(--crm-ink); font-family: var(--fb); }
 html[data-theme="dark"] .crm-pop { --crm-acc: var(--dk-acc, #6ea8ff); --crm-cyan: #22d3ee; --crm-ok: #4ade80; --crm-warn: #fbbf24; --crm-bad: #f87171; }
 .crm-seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--crm-soft); }
 .crm-seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--crm-muted); font: 700 .78rem/1 var(--fb); cursor: pointer; }
@@ -193,7 +193,7 @@ html[data-theme="dark"] .crm-pop { --crm-acc: var(--dk-acc, #6ea8ff); --crm-cyan
 
 /* ---- export tray ---- */
 .crm-tray { position: fixed; right: 18px; bottom: 18px; z-index: 230; display: grid; gap: 8px; width: min(340px, calc(100vw - 24px)); }
-.crm-job { --crm-card: var(--dk-surface, #fff); --crm-line: var(--line, #e3e8f2); --crm-soft: var(--dk-surface-2, #f4f7fd); --crm-acc: var(--b600, #1668f0); --crm-cyan: #06b6d4; --crm-grad: linear-gradient(135deg, var(--crm-acc), var(--crm-cyan)); position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; background: color-mix(in srgb, var(--crm-card) 88%, transparent); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 18px 40px -20px rgb(15 23 42 / 45%), inset 0 0 0 1px var(--crm-line); color: var(--ink); font-family: var(--fb); animation: crm-pop .35s cubic-bezier(.2, .7, .2, 1) both; }
+.crm-job { --crm-card: var(--dk-surface, #fff); --crm-line: var(--line, #e3e8f2); --crm-soft: var(--dk-surface-2, #f4f7fd); --crm-acc: var(--b600, #1668f0); --crm-cyan: #06b6d4; --crm-grad: var(--crm-acc); position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; background: color-mix(in srgb, var(--crm-card) 88%, transparent); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 18px 40px -20px rgb(15 23 42 / 45%), inset 0 0 0 1px var(--crm-line); color: var(--ink); font-family: var(--fb); animation: crm-pop .35s cubic-bezier(.2, .7, .2, 1) both; }
 .crm-job > i { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--crm-grad); color: #fff; font-style: normal; }
 .crm-job > i svg { width: 16px; height: 16px; }
 .crm-job[data-s="failed"] > i, .crm-job[data-s="expired"] > i { background: #94a3b8; }
@@ -381,5 +381,5 @@ html[data-theme="dark"] .crm-picker__new { color: #6ea8ff; }
 @keyframes crm-picker-spin { to { transform: rotate(360deg); } }
 
 /* A sheet's footer is outside .crm-pop: give its CRM buttons the same tokens. */
-.amodal__f:has(.crm-btn) { --crm-acc: var(--b600, #1668f0); --crm-cyan: #06b6d4; --crm-grad: linear-gradient(135deg, var(--crm-acc), var(--crm-cyan)); --crm-card: var(--dk-surface, #fff); --crm-soft: var(--dk-surface-2, #f4f7fd); --crm-line: var(--line, #e3e8f2); --crm-ink: var(--ink, #0b1b3a); --crm-muted: var(--gray, #64748b); --crm-bad: #dc2626; }
+.amodal__f:has(.crm-btn) { --crm-acc: var(--b600, #1668f0); --crm-cyan: #06b6d4; --crm-grad: var(--crm-acc); --crm-card: var(--dk-surface, #fff); --crm-soft: var(--dk-surface-2, #f4f7fd); --crm-line: var(--line, #e3e8f2); --crm-ink: var(--ink, #0b1b3a); --crm-muted: var(--gray, #64748b); --crm-bad: #dc2626; }
 html[data-theme="dark"] .amodal__f:has(.crm-btn) { --crm-acc: var(--dk-acc, #6ea8ff); --crm-cyan: #22d3ee; --crm-bad: #f87171; }

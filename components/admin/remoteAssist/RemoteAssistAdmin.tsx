@@ -125,13 +125,7 @@ export default function RemoteAssistAdmin() {
   return (
     <div className="raa">
       <section className="raa-hero">
-        <span className="raa-hero__ico" aria-hidden="true">
-          <IconMonitor />
-        </span>
-        <div className="raa-hero__txt">
-          <h2>{t("admin.title")}</h2>
-          <p>{t("admin.lead")}</p>
-        </div>
+        <h2 className="sr-only">{t("admin.title")}</h2>
         <button type="button" className="btn btn--line btn--sm raa-hero__re" onClick={() => setReload((n) => n + 1)}>
           <IconRefresh aria-hidden="true" />
           {t("admin.refresh")}

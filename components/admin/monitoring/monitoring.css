@@ -19,8 +19,8 @@
 .mon-incident > span { display: grid; flex: 1; gap: 2px; }
 .mon-incident small { font-size: .76rem; color: var(--gray); }
 .mon-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-.mon-card { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); border-top: 3px solid var(--mon-c, var(--line)); background: var(--dk-surface, #fff); }
-.mon-card__l { font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--gray); }
+.mon-card { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);  background: var(--dk-surface, #fff); }
+.mon-card__l { font-size: .74rem; font-weight: 700; color: var(--gray); }
 .mon-card__v { font-size: 1.35rem; color: var(--ink); }
 .mon-card__s { font-size: .76rem; color: var(--gray); }
 .mon-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -111,4 +111,10 @@
   .mon-sel { min-width: 0; flex: 1; }
   .mon-itg { overflow-x: auto; }
   .mon-hist li { flex-wrap: wrap; gap: 2px 12px; }
+}
+
+/* a phone: two columns of the table stay readable, the filter under the search */
+@media (max-width: 560px) {
+  .mon-itg > * { min-width: 0; }
+  .mon-itg th, .mon-itg td { padding: 8px 6px; }
 }

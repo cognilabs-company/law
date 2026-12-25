@@ -7,7 +7,7 @@
 /* The customer page's head: a surface panel in the admin's look — name,
    code and lifecycle, the contact chips, then the moves. */
 .crm-lhead { position: relative; display: grid; gap: 14px; padding: 18px 20px; border-radius: var(--crm-rl); background: var(--crm-card); color: var(--crm-ink); box-shadow: inset 0 0 0 1.5px var(--crm-line); }
-.crm-lhead::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: var(--crm-rl) var(--crm-rl) 0 0; background: linear-gradient(90deg, var(--crm-acc), var(--crm-cyan)); }
+.crm-lhead::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: var(--crm-rl) var(--crm-rl) 0 0; background: var(--crm-acc); }
 .crm-lhead__top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .crm-lhead__top a { color: var(--crm-acc); font: 700 .8rem/1 var(--fb); text-decoration: none; }
 .crm-lhead h1 { margin: 0; font: 800 1.45rem/1.2 var(--fd); letter-spacing: -.02em; color: var(--crm-ink); overflow-wrap: anywhere; }
@@ -86,7 +86,7 @@
 
 /* ---- AI copilot ---- */
 .crm-ai { position: sticky; top: 12px; display: grid; gap: 12px; max-height: calc(100dvh - 24px); overflow: auto; padding: 0 0 4px; border-radius: 20px; background: var(--crm-card); box-shadow: var(--crm-shadow), inset 0 0 0 1px var(--crm-line); }
-.crm-ai__head { position: sticky; top: 0; z-index: 2; display: grid; gap: 10px; padding: 14px 14px 12px; border-radius: 20px 20px 0 0; background: linear-gradient(160deg, color-mix(in srgb, var(--crm-acc) 14%, var(--crm-card)), var(--crm-card)); border-bottom: 1px solid var(--crm-line); }
+.crm-ai__head { position: sticky; top: 0; z-index: 2; display: grid; gap: 10px; padding: 14px 14px 12px; border-radius: 20px 20px 0 0; background: color-mix(in srgb, var(--crm-acc) 14%, var(--crm-card)); border-bottom: 1px solid var(--crm-line); }
 .crm-ai__title { display: flex; align-items: center; gap: 10px; margin: 0; font: 800 1rem/1.2 var(--fd); }
 .crm-ai__title i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; background: var(--crm-acc-soft); color: var(--crm-acc); font-style: normal; }
 .crm-ai__title svg { width: 16px; height: 16px; }
@@ -225,7 +225,7 @@
 /* The lead at one glance (operators): who, what they need, what to do now,
    where it is — big and first; the rest quieter or one click away. */
 .crm-glance { --sc: var(--crm-acc); position: relative; display: grid; gap: 14px; padding: 16px 18px; border-radius: 22px; background: var(--crm-card); box-shadow: var(--crm-shadow), inset 0 0 0 1px var(--crm-line); min-width: 0; }
-.crm-glance::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: 22px 22px 0 0; background: linear-gradient(90deg, var(--sc), color-mix(in srgb, var(--sc) 40%, var(--crm-cyan))); }
+.crm-glance::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: 22px 22px 0 0; background: var(--sc); }
 .crm-glance__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
 .crm-glance__bar .crm-code { color: var(--crm-muted); font-size: .72rem; }
 .crm-glance__tag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--crm-soft); color: var(--crm-muted); font: 700 .72rem/1 var(--fb); }
