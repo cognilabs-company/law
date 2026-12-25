@@ -77,12 +77,9 @@ export default function InternalDocuments() {
 
   return (
     <div className="wsx-admin ws" data-ai-id="admin.documents">
-      <header className="wsx-ahead ws-head">
-        <span className="wsx-ahead__ic" aria-hidden><FileStack /></span>
-        <div className="wsx-ahead__m">
-          <h1 className="wsx-ahead__t">{t("title")}</h1>
-          <p className="wsx-lead">{t("lead")}</p>
-        </div>
+      <header className="wsx-ahead">
+        <h2 className="sr-only">{t("title")}</h2>
+        <p className="wsx-lead">{t("lead")}</p>
         {docs && add ? <div className="ws-head__acts">{add}</div> : null}
       </header>
       {failed && !docs ? (

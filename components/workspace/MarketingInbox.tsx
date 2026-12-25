@@ -71,14 +71,14 @@ export default function MarketingInbox() {
   const policies = here?.inbox.policies ?? [];
   const write = can("workspace.marketing") ? <button type="button" className="btn btn--pri btn--sm" onClick={() => setWriting(true)}><PenLine />{t("write")}</button> : null;
 
+  const channel = (k: string) => (t.has(`channels.${k}`) ? t(`channels.${k}`) : t("channels.other"));
+  const off = here ? here.inbox.channels.filter((c) => !c.connected) : [];
+
   return (
     <div className="wsx-admin ws" data-ai-id="admin.marketingInbox">
-      <header className="wsx-ahead ws-head">
-        <span className="wsx-ahead__ic" aria-hidden><MessagesSquare /></span>
-        <div className="wsx-ahead__m">
-          <h1 className="wsx-ahead__t">{t("title")}</h1>
-          <p className="wsx-lead">{t("lead")}</p>
-        </div>
+      <header className="wsx-ahead">
+        <h2 className="sr-only">{t("title")}</h2>
+        <p className="wsx-lead">{t("lead")}</p>
         {here && write ? <div className="ws-head__acts">{write}</div> : null}
       </header>
       {spaces && spaces.length > 1 ? <Segmented value={space || null} options={spaces.map((s) => ({ value: s, label: t(`spaces.${s}`) }))} onChange={(s) => { setFailed(""); setSpace(s); }} label={t("spacesLabel")} /> : null}
@@ -86,13 +86,10 @@ export default function MarketingInbox() {
       {!here && !failed ? <WsxSkeleton label={t("loading")} rows={3} /> : null}
       {here && here.inbox.channels.length ? (
         <ul className="ws-chans" aria-label={t("channelsLabel")}>
-          {here.inbox.channels.map((c) => (
-            <li key={c.channel} data-on={c.connected}>
-              {c.connected ? <CircleCheck aria-hidden /> : <CircleDashed aria-hidden />}
-              <b>{t.has(`channels.${c.channel}`) ? t(`channels.${c.channel}`) : t("channels.other")}</b>
-              <span>{t(c.connected ? "on" : "off")}</span>
-            </li>
+          {here.inbox.channels.filter((c) => c.connected).map((c) => (
+            <li key={c.channel} data-on><CircleCheck aria-hidden /><b>{channel(c.channel)}</b></li>
           ))}
+          {off.length ? <li className="ws-chans__off"><CircleDashed aria-hidden /><span>{t("off")}: {off.map((c) => channel(c.channel)).join(", ")}</span></li> : null}
         </ul>
       ) : null}
       {here && !review ? <Segmented value={tab} onChange={setTab} label={t("title")} options={[{ value: "chats", label: t("chats"), count: threads.length }, { value: "rules", label: t("rules"), count: policies.length }]} /> : null}

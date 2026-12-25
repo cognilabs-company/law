@@ -3,9 +3,8 @@
    sizes itself from its own column. */
 .ws{grid-template-columns:minmax(0,1fr)}
 .ws > *{min-width:0;max-width:100%}
-.ws-head{grid-template-columns:auto minmax(0,1fr) auto}
 .ws-head__acts,.ws-edit__acts{display:flex;flex-wrap:wrap;gap:8px}
-.ws-head .btn[aria-pressed="true"]{border-color:var(--lx-blue);color:var(--lx-blue-ink);background:var(--lx-blue-tint)}
+.ws-head__acts .btn[aria-pressed="true"]{border-color:var(--lx-blue);color:var(--lx-blue-ink);background:var(--lx-blue-tint)}
 .ws-span{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;font-size:.84rem;line-height:1.5;color:var(--lx-gray)}
 .ws-span > span:first-child{color:var(--lx-ink);font-weight:600}
 .ws-edit{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;border-radius:16px;background:var(--lx-card);border:1px solid var(--lx-blue);color:var(--lx-ink);font-size:.88rem;line-height:1.45}
@@ -13,13 +12,19 @@
 .ws-sections{display:grid;gap:20px;min-width:0;transition:opacity .15s}
 .ws-sections[aria-busy="true"]{opacity:.55}
 .ws-sections:empty{display:none}
-.ws-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
-.ws-card{display:grid;gap:8px;align-content:start;min-width:0;padding:16px;border-radius:16px;background:var(--lx-chip);color:var(--lx-ink)}
+.ws-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));grid-auto-flow:dense;gap:14px}
+/* a section is its name over its cards, not a card around them */
+.ws-sec{padding:0;border:0;background:none;gap:12px}
+.ws-sec > .cx-h3{font-size:1.05rem}
+.ws-card{display:grid;gap:8px;align-content:start;min-width:0;padding:18px;border-radius:20px;background:var(--lx-card);border:1px solid var(--lx-line-2);color:var(--lx-ink)}
 .ws-card.is-wide{grid-column:1 / -1}
 .ws-card.is-hidden > :not(.ws-card__edit){opacity:.45}
 .ws-card__h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .ws-card__t{margin:0;font-size:.88rem;font-weight:600;line-height:1.4;color:var(--lx-gray);overflow-wrap:anywhere}
-.ws-card__pick{flex:none;width:24px;overflow:hidden;--cbx-bg:var(--lx-chip)}
+.ws-card__pick{flex:none;width:24px;overflow:hidden;--cbx-bg:var(--lx-card);transition:opacity .15s}
+/* picking cards for the export: offered on the card under the mouse, and on
+   every card once one is picked */
+@media (hover:hover){.ws-sections:not(:has(.ws-card__pick input:checked)) .ws-card:not(:hover,:focus-within) .ws-card__pick{opacity:0}}
 .ws-card__v{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0}
 .ws-card__v b{font-family:var(--fd);font-size:1.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
 .ws-card__v span{font-size:.86rem;color:var(--lx-gray)}
@@ -72,9 +77,11 @@
 .ws-req__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 100%}
 .ws-req__acts .dsel{flex:1 1 200px;min-width:0}
 .ws-form{display:grid;gap:14px}
+/* money that waits for a person comes before the statistics */
+.ws-refunds{padding-bottom:0}
+.ws-refunds.is-first{order:-1}
 @container wsxadm (max-width:620px){
-  .ws-head{grid-template-columns:auto minmax(0,1fr)}
-  .ws-head__acts{grid-column:1 / -1}
+  .ws-head__acts{flex:1 1 100%}
   .ws-head__acts .btn{flex:1 1 auto}
 }
 /* ── expenses ── */
@@ -179,6 +186,7 @@
 .ws-chans b{font-weight:600}
 .ws-chans span{color:var(--lx-gray)}
 .ws-chans svg{width:16px;height:16px;color:var(--lx-gray2)}
+.ws-chans .ws-chans__off{border:0;background:none;padding-inline:4px}
 .ws-chans [data-on="true"] svg{color:var(--lx-ok)}
 .ws-msgs{list-style:none;display:grid;gap:10px;margin:0;padding:0}
 .ws-msgs li{display:grid;gap:3px;justify-self:start;max-width:min(100%,640px);padding:12px 14px;border-radius:14px;background:var(--lx-chip);color:var(--lx-ink)}

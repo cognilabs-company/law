@@ -46,13 +46,13 @@ export default function RefundDesk() {
   const reload = () => setTries((n) => n + 1);
   if (failed === "denied") return null;
   return (
-    <section className="wsx-admin ws" id="refunds" aria-label={t("title")} data-ai-id="admin.payments.refunds">
+    <section className={`wsx-admin ws ws-refunds${page?.items.length ? " is-first" : ""}`} id="refunds" aria-label={t("title")} data-ai-id="admin.payments.refunds">
       <div className="wsx-asec">
         <div className="ws-req__h">
           <h2 className="cx-h3">{t("title")}</h2>
           <button type="button" className="btn btn--line btn--sm" onClick={reload}><RotateCcw />{t("refresh")}</button>
         </div>
-        <p className="wsx-note">{t("lead")}</p>
+        {page?.items.length ? <p className="wsx-note">{t("lead")}</p> : null}
         {failed ? <p className="wsx-err" role="alert">{t("failed")}</p> : null}
         {!page && !failed ? <p className="wsx-note" role="status">{t("loading")}</p> : null}
         {page && !page.items.length ? <p className="wsx-note">{t("none")}</p> : null}

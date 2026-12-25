@@ -1002,6 +1002,9 @@ body:has(.plogin) .fab{display:none}
 .psb__link:hover{background:var(--b50);color:var(--dk-acc, var(--b600))}
 .psb__link.on{background:var(--b100);color:var(--dk-acc-strong, var(--b700))}
 .psb__link svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+.psb__prefs{display:flex;align-items:center;gap:8px;padding:0 4px 4px}
+.psb__prefs :is(.thm__menu,.lang__menu){top:auto;bottom:calc(100% + 8px);left:0;right:auto}
+.psb__prefs .btn--glass{min-height:40px;background:var(--b50);color:var(--dk-acc-strong, var(--b700));box-shadow:none}
 .psb__foot{padding:10px;border-top:1px solid var(--line);display:grid;gap:4px}
 .psb__collapse svg{transition:transform .18s ease}
 @media (min-width:901px){
@@ -3594,6 +3597,11 @@ body:has(.auth) .fab{display:none}
 /* The text field draws no ring of its own; the whole pill shows it. */
 .dpick .mpick__btn:has(.mpick__val:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 .dpick .mpick__val::placeholder{color:var(--gray2)}
+.dpick__f{flex:1;min-width:0;display:grid;align-items:center}
+.dpick__f > *{grid-area:1/1;min-width:0}
+.dpick__said{pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:inherit}
+.dpick__f[data-said]:focus-within .dpick__said{visibility:hidden}
+.dpick__f[data-said]:not(:focus-within) .mpick__val{-webkit-text-fill-color:transparent}
 .dpick .mpick__val:disabled{cursor:not-allowed}
 .dpick .mpick__pop{width:264px;max-width:calc(100vw - 32px)}
 .dpick__wd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px}
@@ -13229,8 +13237,10 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .ains__launchT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (min-width:901px){
   .ains__launch{display:none}
-  .ains__launch.ains__launch--always{display:inline-flex;width:auto;height:50px;padding:0 18px 0 8px;border-radius:var(--pill)}
-  .ains__launch--always .ains__launchT{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:.86rem;font-weight:800}
+  /* a round button that covers little of the page; its name opens beside it */
+  .ains__launch.ains__launch--always{display:inline-flex;width:auto;min-width:50px;height:50px;padding:0 8px;gap:0;border-radius:var(--pill)}
+  .ains__launch--always .ains__launchT{position:static;width:auto;height:auto;clip:auto;max-width:0;font-size:.86rem;font-weight:700;transition:max-width .25s ease,padding .25s ease}
+  .ains__launch--always:is(:hover,:focus-visible) .ains__launchT{max-width:280px;padding:0 10px 0 8px}
 }
 .ains{position:fixed;top:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-direction:column;width:min(400px,calc(100vw - 24px));overflow:hidden;border-radius:22px;background:var(--dk-surface, #fff);box-shadow:0 28px 72px -28px rgba(11,31,69,.5),0 0 0 1px var(--dk-bd-neutral, rgba(11,31,69,.08));animation:ainsDock .3s cubic-bezier(.2,.8,.2,1) both}
 .ains:focus{outline:none}
@@ -16198,10 +16208,6 @@ html[data-theme="dark"] .aov-conv__arrow{--c:#38C6F4}
 .psb__glabel2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .psb__gdot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--dk-acc, var(--b600));box-shadow:0 0 0 3px color-mix(in srgb,var(--b600) 18%,transparent);transition:opacity .2s ease}
 .psb__group.is-open .psb__gdot{opacity:0}
-.psb__gpeek{display:inline-flex;flex:none;align-items:center;gap:4px;color:var(--gray2);transition:opacity .2s ease,transform .25s ease}
-.psb__gpeek svg{width:14px;height:14px;flex:none}
-.psb__gbtn:hover .psb__gpeek{color:var(--gray)}
-.psb__group.is-open .psb__gpeek{opacity:0;transform:translateX(6px);pointer-events:none}
 .psb__gchev{width:16px;height:16px;flex:none;color:var(--gray);transform:rotate(-90deg);transition:transform .32s cubic-bezier(.22,1,.36,1)}
 .psb__group.is-open .psb__gchev{transform:none;color:var(--ink)}
 
@@ -20289,9 +20295,9 @@ html:has(.portal--admin) .mtg__strip.scue-x:not([data-more]){-webkit-mask-image:
 .hn-back svg{width:17px;height:17px;transition:transform .15s}
 .hn-back:hover svg{transform:translateX(-2px)}
 /* Admin header: the door into HRM */
-.ptop__hrm{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 11px;border-radius:12px;background:linear-gradient(160deg,#3f76ed,#1b49ae);color:#fff;font-size:.84rem;font-weight:700;letter-spacing:.02em;text-decoration:none;box-shadow:0 8px 18px -10px rgba(24,82,200,.7);transition:transform .15s,box-shadow .15s}
+.ptop__hrm{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 13px 0 11px;border-radius:12px;border:1px solid var(--line);background:var(--dk-surface, #fff);color:var(--ink);font-size:.84rem;font-weight:600;text-decoration:none;transition:border-color .15s,color .15s}
 .ptop__hrm svg{width:18px;height:18px}
-.ptop__hrm:hover{transform:translateY(-1px);box-shadow:0 10px 22px -10px rgba(24,82,200,.85)}
+.ptop__hrm:hover{border-color:var(--b300);color:var(--dk-acc, var(--b600))}
 .ptop__hrm:focus-visible{outline:0;box-shadow:0 0 0 3px var(--b300)}
 @media (max-width:900px){
   .hn-back{width:40px;padding:0;justify-content:center}

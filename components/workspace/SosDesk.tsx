@@ -90,11 +90,8 @@ export default function SosDesk() {
   return (
     <div className="wsx-admin ws" data-ai-id="call_center.sos">
       <header className="wsx-ahead">
-        <span className="wsx-ahead__ic" aria-hidden><Siren /></span>
-        <div className="wsx-ahead__m">
-          <h1 className="wsx-ahead__t">{t("title")}</h1>
-          <p className="wsx-lead">{t("lead")}</p>
-        </div>
+        <h2 className="sr-only">{t("title")}</h2>
+        <p className="wsx-lead">{t("lead")}</p>
       </header>
       {failed && queue ? <div className="wsx-warn wsx-warn--row" role="alert"><span>{t("stale")}</span><button type="button" className="btn btn--line btn--sm" onClick={() => void read()}><RotateCcw />{t("retry")}</button></div> : null}
       {failed && !queue ? <WsxEmpty icon={<CloudOff />} tone="err" title={t(failed === "denied" ? "denied" : "failed")}>{failed === "denied" ? null : <button type="button" className="btn btn--line btn--sm" onClick={() => void read()}><RotateCcw />{t("retry")}</button>}</WsxEmpty> : null}

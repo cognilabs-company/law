@@ -244,11 +244,14 @@ function writeNav(state: Record<string, boolean>) {
 }
 const parseNav = (v: string): Record<string, boolean> => Object.fromEntries(v.split(",").filter(Boolean).map((x) => { const [k, b] = x.split(":"); return [k, b === "1"]; }));
 const MOBILE = "(max-width: 900px)";
-function subscribeMobile(cb: () => void) {
-  const mq = window.matchMedia(MOBILE);
+const PHONE = "(max-width: 560px)";
+const subscribeTo = (query: string) => (cb: () => void) => {
+  const mq = window.matchMedia(query);
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
-}
+};
+const subscribeMobile = subscribeTo(MOBILE);
+const subscribePhone = subscribeTo(PHONE);
 // The overview (/admin) matches only itself; other items also cover their
 // sub-pages. A prefix match on /admin would let any page through by URL.
 const EXACT_NAV = new Set(["/admin/call-center"]);
@@ -286,6 +289,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const navRaw = useSyncExternalStore(subscribeNav, readNav, () => "");
   const navState = useMemo(() => parseNav(navRaw), [navRaw]);
   const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE).matches, () => false);
+  // A phone's bar keeps the page's name readable: theme and language live in its menu.
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -543,11 +548,6 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 >
                   <span className="psb__glabel2" title={t(`groups.${g.group}`)}>{t(`groups.${g.group}`)}</span>
                   {holdsCurrent ? <i className="psb__gdot" aria-hidden="true" /> : null}
-                  <span className="psb__gpeek" aria-hidden="true">
-                    {items.slice(0, 3).map(({ key, Icon }) => (
-                      <Icon key={key} />
-                    ))}
-                  </span>
                   <NavChevron className="psb__gchev" />
                 </button>
                 <div className="psb__gitems" id={id} inert={!expanded}>
@@ -572,6 +572,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           {q && !firstMatch ? <p className="psb__none">{t("navEmpty")}</p> : null}
         </nav>
         <div className="psb__foot">
+          {phone ? (
+            <div className="psb__prefs">
+              <ThemeToggle variant="square" />
+              <LanguageSwitcher />
+            </div>
+          ) : null}
           {staffSession ? null : (
             <Link href={session ? `/portal/${session.role}` : "/portal/client"} className="psb__link">
               <IconGrid />
@@ -604,8 +610,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 room for it, so there it floats at the bottom corner. */}
             <PhoneDock media="(min-width: 561px)" />
             <FeedbackButton />
-            <ThemeToggle variant="square" />
-            <LanguageSwitcher />
+            {phone ? null : (
+              <>
+                <ThemeToggle variant="square" />
+                <LanguageSwitcher />
+              </>
+            )}
             <Link className="ptop__user" href={profileHref} title={session?.name || t("badge")} data-ai-target="header:profile">
               <span className="ptop__av">{initials(session?.name || "A")}</span>
               <span>{session?.name || t("badge")}</span>

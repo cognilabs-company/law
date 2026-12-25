@@ -240,13 +240,14 @@ export default function WorkspaceReports() {
     { key: "source", label: t("source"), hidden: !can.includes("source") || !sources.length, more: true, value: filters.source, onChange: (source) => setFilters({ ...filters, source }), options: [{ value: "", label: t("allSources") }, ...sources.map((k) => ({ value: k, label: wsText(k, locale) }))] },
   ];
 
+  const tabs =
+    spaces && spaces.length > 1 ? (
+      <Segmented value={space || null} options={spaces.map((s) => ({ value: s, label: t(`spaces.${s}`) }))} onChange={(s) => void openSpace(s)} label={t("spacesLabel")} aiId="admin.reports.space" />
+    ) : null;
   const head = (
-    <header className="wsx-ahead ws-head">
-      <span className="wsx-ahead__ic" aria-hidden><ChartNoAxesColumn /></span>
-      <div className="wsx-ahead__m">
-        <h1 className="wsx-ahead__t">{t("title")}</h1>
-        <p className="wsx-lead">{t("lead")}</p>
-      </div>
+    <header className="wsx-ahead">
+      <h2 className="sr-only">{t("title")}</h2>
+      {tabs || <p className="wsx-lead">{t("lead")}</p>}
       {here ? (
         <div className="ws-head__acts">
           <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft(draft ? null : saved)} aria-pressed={!!draft} data-ai-id="admin.reports.customize">
@@ -288,10 +289,6 @@ export default function WorkspaceReports() {
   return (
     <div className="wsx-admin ws" data-ai-id="admin.reports" data-unsaved={dirty}>
       {head}
-      {spaces.length > 1 ? (
-        <Segmented value={space || null} options={spaces.map((s) => ({ value: s, label: t(`spaces.${s}`) }))} onChange={(s) => void openSpace(s)} label={t("spacesLabel")} aiId="admin.reports.space" />
-      ) : null}
-
       <FilterBar
         fields={fields}
         onReset={() => {

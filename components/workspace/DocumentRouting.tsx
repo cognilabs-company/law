@@ -4,7 +4,7 @@ import "@/components/sos/wsos.css";
 import "./workspace.css";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CloudOff, FileCheck2, RotateCcw, Route } from "lucide-react";
+import { CloudOff, FileCheck2, RotateCcw } from "lucide-react";
 import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
 import ListPager, { PAGE_STEP } from "@/components/ui/ListPager";
@@ -45,11 +45,8 @@ export default function DocumentRouting() {
   return (
     <div className="wsx-admin ws" data-ai-id="admin.documentRouting">
       <header className="wsx-ahead">
-        <span className="wsx-ahead__ic" aria-hidden><Route /></span>
-        <div className="wsx-ahead__m">
-          <h1 className="wsx-ahead__t">{t("title")}</h1>
-          <p className="wsx-lead">{t("lead")}</p>
-        </div>
+        <h2 className="sr-only">{t("title")}</h2>
+        <p className="wsx-lead">{t("lead")}</p>
       </header>
       {failed && data ? <div className="wsx-warn wsx-warn--row" role="alert"><span>{t("stale")}</span>{retry}</div> : null}
       {failed && !data ? <WsxEmpty icon={<CloudOff />} tone="err" title={t(failed === "denied" ? "denied" : "failed")}>{failed === "denied" ? null : retry}</WsxEmpty> : null}

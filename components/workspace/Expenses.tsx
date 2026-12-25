@@ -83,12 +83,9 @@ export default function ExpensesPage() {
 
   return (
     <div className="wsx-admin ws" data-ai-id="admin.expenses">
-      <header className="wsx-ahead ws-head">
-        <span className="wsx-ahead__ic" aria-hidden><WalletCards /></span>
-        <div className="wsx-ahead__m">
-          <h1 className="wsx-ahead__t">{t("title")}</h1>
-          <p className="wsx-lead">{t("lead")}</p>
-        </div>
+      <header className="wsx-ahead">
+        <h2 className="sr-only">{t("title")}</h2>
+        <p className="wsx-lead">{t("lead")}</p>
         {data?.manage ? (
           <div className="ws-head__acts">
             <button type="button" className="btn btn--pri btn--sm" onClick={() => setAdding(true)} data-ai-id="admin.expenses.add"><Plus />{t("add")}</button>

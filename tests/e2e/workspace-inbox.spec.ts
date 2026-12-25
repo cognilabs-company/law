@@ -44,7 +44,7 @@ test("marketing reads masked conversations with no id and no reply box, and send
   await expect(box.locator("[data-thread]")).toContainText("Operatorga ulayman", { timeout: 30_000 });
   await expect(box).not.toContainText("7f3a9b21");
   await expect(box.getByRole("textbox")).toHaveCount(0);
-  await expect(box.locator(".ws-chans")).toContainText("Instagramulanmagan");
+  await expect(box.locator(".ws-chans")).toContainText("Ulanmagan: Instagram");
   await page.getByRole("button", { name: "Qoida yozish" }).click();
   const modal = page.locator(".amodal__c");
   await expect(modal.getByRole("textbox")).toHaveValue("Batafsil gapir.\nHazil qilma.");

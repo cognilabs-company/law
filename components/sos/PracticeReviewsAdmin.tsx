@@ -3,7 +3,7 @@
 import "./wsos.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BadgeCheck, CloudOff, RotateCcw, ShieldCheck, UserCheck } from "lucide-react";
+import { BadgeCheck, CloudOff, RotateCcw, UserCheck } from "lucide-react";
 import { ApiError, errDetail, isAborted, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import { useAuth } from "@/lib/auth";
@@ -49,13 +49,8 @@ export default function PracticeReviewsAdmin() {
   return (
     <div className="wsx-admin" data-ai-id="admin.practice-reviews">
       <header className="wsx-ahead">
-        <span className="wsx-ahead__ic" aria-hidden>
-          <ShieldCheck />
-        </span>
-        <div className="wsx-ahead__m">
-          <h1 className="wsx-ahead__t">{t("review.title")}</h1>
-          <p className="wsx-lead">{t("review.lead")}</p>
-        </div>
+        <h2 className="sr-only">{t("review.title")}</h2>
+        <p className="wsx-lead">{t("review.lead")}</p>
       </header>
 
       {load.state === "loading" ? (
@@ -68,7 +63,7 @@ export default function PracticeReviewsAdmin() {
           </button>
         </WsxEmpty>
       ) : (
-        <section className="wsx-asec">
+        <section className="wsx-asec wsx-prv__page">
           <div className="wsx-prv__tabs" role="tablist" aria-label={t("review.title")}>
             {(["pending", "all"] as const).map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={`wsx-chip${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>
