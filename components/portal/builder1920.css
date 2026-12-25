@@ -220,7 +220,7 @@ html[data-theme="dark"] .portal.lx .deditor--fill .deditor__act:hover:not(:disab
 .portal.lx .deditor--fill .deditor__act--primary{background:var(--lx-blue);border-color:var(--lx-blue);color:#fff}
 .portal.lx .deditor--fill .deditor__act--primary:hover:not(:disabled){background:var(--lx-blue-h);border-color:var(--lx-blue-h)}
 /* "Advokatdan yordam": navy, still — red is for status and destructive acts */
-.portal.lx .deditor--fill .deditor__act--help{background:var(--lx-navy);border-color:var(--lx-navy);color:#fff;animation:none}
+.portal.lx .deditor--fill .deditor__act--help{background:var(--lx-blue);border-color:var(--lx-blue);color:#fff;animation:none}
 .portal.lx .deditor--fill .deditor__act--help:hover:not(:disabled){background:#1B2A42;border-color:#1B2A42}
 .portal.lx .deditor--fill .deditor__act--help:focus-visible{outline:3px solid var(--lx-blue);outline-offset:2px}
 html[data-theme="dark"] .portal.lx .deditor--fill .deditor__act--help{background:#E7EEF8;border-color:#E7EEF8;color:#0A1526}

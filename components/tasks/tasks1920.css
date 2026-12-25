@@ -94,7 +94,7 @@ html[data-theme="dark"] :is(.portal.lx .ttk,html:has(.portal.lx) .ttk-scope) :is
 
 /* people: the dashboard's navy initials (blue in dark mode), one ring
    the colour of the card they sit on */
-:is(.portal.lx .ttk,html:has(.portal.lx) .ttk-scope) .ttk-face{background:var(--lx-navy);color:#fff;border:2px solid var(--ttk-ring,var(--lx-chip));font-weight:700}
+:is(.portal.lx .ttk,html:has(.portal.lx) .ttk-scope) .ttk-face{background:var(--lx-blue-tint);color:var(--lx-blue-ink);border:2px solid var(--ttk-ring,var(--lx-chip));font-weight:700}
 html[data-theme="dark"] :is(.portal.lx .ttk,html:has(.portal.lx) .ttk-scope) .ttk-face{background:var(--lx-blue)}
 :is(.portal.lx .ttk,html:has(.portal.lx) .ttk-scope) .ttk-face--more,
 html[data-theme="dark"] :is(.portal.lx .ttk,html:has(.portal.lx) .ttk-scope) .ttk-face--more{background:var(--lx-card);color:var(--lx-ink);box-shadow:inset 0 0 0 1px var(--lx-line)}

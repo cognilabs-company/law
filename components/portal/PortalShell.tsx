@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, ChevronUp, CircleAlert, LogOut, PanelLeftClose } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { ChevronUp, CircleAlert, LogOut, PanelLeftClose } from "lucide-react";
 import "./shell/shell1920.css";
 // The dashboard's own pieces (.cx-empty, .cx-pill, .cx-iconbtn, .cx-h3,
 // .cx-link, .cx-tag, .cx-svc …) on every cabinet page, so a page can be drawn
@@ -51,7 +51,6 @@ import PhoneDock from "@/components/crm/PhoneDock";
 import { LxHeaderProvider, type LxHeader } from "./shell/lxHeader";
 import { useNavBadges } from "./shell/useNavBadges";
 import { useScrollEdges } from "@/lib/useScrollEdges";
-import { weekdayDate } from "@/lib/date";
 import { useRoleNav } from "../RoleNavHost";
 import type { SellerActions } from "@/lib/services/backend";
 import {
@@ -98,7 +97,6 @@ export default function PortalShell({
 }) {
   const t = useTranslations("portal");
   const tx = useTranslations("lxShell");
-  const locale = useLocale();
   const { session, ready, logout } = useAuth();
   // Pages the account's role profile lost (GET /me/navigation) have no row
   // in the sidebar, the mobile drawer or the desktop; RoleRouteGuard blocks
@@ -187,7 +185,6 @@ export default function PortalShell({
   // What a page tells the header (the dashboards greet by name).
   const [header, setHeader] = useState<LxHeader>({});
   const headerTitle = header.path === pathname ? header.title : undefined;
-  const headerNote = header.path === pathname ? header.note : undefined;
   function toggleCollapsed() {
     setCollapsed((c) => {
       const next = !c;
@@ -316,8 +313,6 @@ export default function PortalShell({
     .map((g) => ({ ...g, items: [...g.items, ...(canTeam && g.key === (role === "client" ? "myWork" : "workspace") ? [teamTasks] : [])].filter((n) => nav.includes(n) && !isLocked(role, n.key, limited, actions)) }))
     .filter((g) => g.items.length);
   const dashHref = `/portal/${role}`;
-  const onDash = pathname === dashHref;
-  const today = weekdayDate(new Date(), locale);
   const verified = cabinet.data ? cabinet.data.verification.verified === true : null;
 
   return (
@@ -446,19 +441,6 @@ export default function PortalShell({
                 {open ? <IconClose /> : <IconMenu />}
               </button>
               <div className="lx-top__head">
-                {role === "client" && !onDash ? (
-                  <nav className="lx-top__crumbs" aria-label={tx("breadcrumb")}>
-                    <Link href={dashHref}>{tx("crumbHome")}</Link>
-                    <ChevronRight aria-hidden="true" />
-                    <span aria-current="page">{title}</span>
-                  </nav>
-                ) : role !== "client" ? null : (
-                  <p className="lx-top__meta">
-                    <span>{today}</span>
-                    <span className="lx-top__where"> · {tx("crumbHome")}</span>
-                    {headerNote ? <span> · {headerNote}</span> : null}
-                  </p>
-                )}
                 <h1 data-ai-target="ai-help:current-page">{headerTitle ?? title}</h1>
                 {role !== "client" && !limited ? (
                   <div className="lx-chips">

@@ -273,17 +273,20 @@ export default function ClientDocAnalysis() {
             {fresh.writtenOpinionAmount ? <div className="oquote__row oquote__row--mod"><span>{t("quoteWritten")}</span><span>{som(fresh.writtenOpinionAmount)}</span></div> : null}
             <div className="oquote__row oquote__row--total"><span>{t("quoteTotal")}</span><b>{som(fresh.totalAmount)}</b></div>
           </div>
-        ) : (
-          <button className="btn btn--line btn--full" type="button" style={{ marginBottom: 10 }} onClick={() => getQuote()} disabled={quoting || !pagesOk} data-ai-target="doc-analysis:quote">
-            {quoting ? t("quoting") : t("getQuote")}
-          </button>
-        )}
+        ) : null}
         {quoteFailed ? <p className="docq__err">{t("quoteError")}</p> : null}
 
-        <button className="btn btn--pri btn--full" type="button" onClick={run} disabled={busy || !canRun} data-ai-target="button:doc-analysis-run">
-          <IconSparkle />
-          {busy ? t("analyzing") : t("analyze")}
-        </button>
+        <div className="doca__go">
+          {fresh ? null : (
+            <button className="btn btn--line btn--full" type="button" onClick={() => getQuote()} disabled={quoting || !pagesOk} data-ai-target="doc-analysis:quote">
+              {quoting ? t("quoting") : t("getQuote")}
+            </button>
+          )}
+          <button className="btn btn--pri btn--full" type="button" onClick={run} disabled={busy || !canRun} data-ai-target="button:doc-analysis-run">
+            <IconSparkle />
+            {busy ? t("analyzing") : t("analyze")}
+          </button>
+        </div>
         <p className="intake__hint">{t("hint")}</p>
       </div>
 

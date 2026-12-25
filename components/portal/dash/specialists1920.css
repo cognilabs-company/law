@@ -29,7 +29,7 @@
 .sp-found{font-family:var(--fd);font-size:1.15rem;font-weight:600;margin:0;color:var(--lx-ink)}
 .sp-kind{display:flex;gap:4px;padding:4px;background:var(--lx-card);border:1px solid var(--lx-line);border-radius:12px}
 .sp-kind button{height:38px;padding:0 18px;border:0;border-radius:9px;background:none;color:var(--lx-gray);font-weight:600;font-size:.86rem;cursor:pointer}
-.sp-kind button.on{background:var(--lx-navy);color:#fff}
+.sp-kind button.on{background:var(--lx-blue);color:#fff}
 html[data-theme="dark"] .sp-kind button.on{background:var(--lx-blue)}
 .sp-list{display:grid;gap:16px}
 .sp-card{display:grid;grid-template-columns:220px minmax(0,1fr) minmax(240px,318px);gap:22px;padding:20px!important}
@@ -89,7 +89,15 @@ html[data-theme="dark"] .sp-card__av{background:var(--lx-blue)}
 @container sp (max-width:899px){
   .sp-body{grid-template-columns:minmax(0,1fr)}
   .sp-areas{position:static}
-  .sp-areas ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* no side column any more: the areas are a row of chips over the results */
+  .sp-areas{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;min-width:0}
+  .sp-areas .sp-h{display:none}
+  .sp-areas ul{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+  .sp-areas ul::-webkit-scrollbar{display:none}
+  .sp-areas li{flex:none;min-height:42px;padding:0 14px;border-radius:999px}
+  .sp-areas__cb .cbx__row{min-height:40px}
+  .sp-areas__cb .cbx__tx{white-space:nowrap;font-size:.9rem}
+  .sp-areas__cb .cbx__box{position:absolute;opacity:0;pointer-events:none}
 }
 @container sp (max-width:599px){
   .sp-bar{grid-template-columns:minmax(0,1fr)}
@@ -100,7 +108,8 @@ html[data-theme="dark"] .sp-card__av{background:var(--lx-blue)}
   .sp-bar__q > svg{display:none}
 }
 @container sp (max-width:599px){
-  .sp-areas ul{grid-template-columns:minmax(0,1fr)}
+  /* the chips say the same as the area list box */
+  .sp-bar__sel:has(+ .sp-bar__sel){display:none}
 }
 /* card: photo | details | services while the details keep ~380px; then the
    services go under the details; on a phone everything stacks */

@@ -466,7 +466,6 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       <div className="plans__head cx-head plx-head">
         <div className="plx-head__t">
           <h2 className="psec-h lx-h1">{t("ai.title")}</h2>
-          <p className="plans__sub lx-sub">{t("ai.subtitle")}</p>
         </div>
         {loading || aiPlans.length ? (
           <div className="switch switch--sm plx-seg" role="group" aria-label={t("ai.term")} data-ai-target="plans:period" data-ai-id="pricing.billing" data-ai-type="select">

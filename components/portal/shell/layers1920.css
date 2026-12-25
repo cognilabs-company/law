@@ -42,7 +42,7 @@ html[data-theme="dark"]:has(.portal.lx) body > :not(:has(.portal.lx)){
 :where(html:has(.portal.lx) body > :not(:has(.portal.lx))) .btn--lg{padding:15px 26px;font-size:1rem;border-radius:14px}
 :where(html:has(.portal.lx) body > :not(:has(.portal.lx))) :is(.btn--pri,.btn--grad){background:var(--lx-blue);color:#fff;box-shadow:none;filter:none}
 :where(html:has(.portal.lx) body > :not(:has(.portal.lx))) :is(.btn--pri,.btn--grad):hover:where(:not(:disabled,[aria-disabled="true"])){background:var(--lx-blue-h);box-shadow:none;filter:none}
-:where(html:has(.portal.lx) body > :not(:has(.portal.lx))) .btn--dark{background:var(--lx-navy);color:#fff}
+:where(html:has(.portal.lx) body > :not(:has(.portal.lx))) .btn--dark{background:var(--lx-blue);color:#fff}
 :where(html:has(.portal.lx) body > :not(:has(.portal.lx))) .btn--dark:hover:where(:not(:disabled,[aria-disabled="true"])){background:#1B2A42}
 html[data-theme="dark"] :where(html:has(.portal.lx) body > :not(:has(.portal.lx))) .btn--dark{background:#E7EEF8;color:#0A1526}
 :where(html:has(.portal.lx) body > :not(:has(.portal.lx))) :is(.btn--line,.btn--ghost){background:var(--lx-card);color:var(--lx-ink);box-shadow:none;border:1px solid var(--lx-line)}

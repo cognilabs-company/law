@@ -156,17 +156,16 @@ html[data-theme="dark"] .portal.lx .plx-acct .apay__sw{background:#3A4E75}
 .portal.lx .plx-acct .apay__note svg{stroke:var(--lx-gray2)}
 
 /* the LexGo.AI plans beside "why it is safe" */
-.portal.lx .plx-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin:0}
+.portal.lx .plx-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start;margin:0}
 .portal.lx .plx-main{display:grid;gap:20px;min-width:0;align-content:start}
 .portal.lx .plx-subs .plans__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:18px;margin:0;align-items:stretch}
-.portal.lx .plx-side{display:grid;gap:20px;align-content:start;padding:24px;border-radius:24px;background:var(--lx-card);border:1px solid var(--lx-line-2);box-shadow:none}
-html[data-theme="dark"] .portal.lx .plx-side{border-color:var(--lx-line)}
+.portal.lx .plx-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;align-content:start;padding:0;border:0;background:none;box-shadow:none}
 .portal.lx .plx-side .benefit{display:flex;gap:12px;align-items:flex-start;min-width:0}
 .portal.lx .plx-side .benefit__ico{width:auto;height:auto;margin-top:1px;border-radius:0;background:none;color:var(--lx-blue)}
 .portal.lx .plx-side .benefit__ico svg{width:20px;height:20px}
 .portal.lx .plx-side .benefit b{display:block;margin-bottom:3px;font-size:.94rem;font-weight:600;color:var(--lx-ink)}
 .portal.lx .plx-side .benefit p{margin:0;font-size:.84rem;line-height:1.5;color:var(--lx-gray)}
-.portal.lx .plx-side__cta{white-space:nowrap}
+.portal.lx .plx-side__cta{grid-column:1 / -1;justify-self:start;width:auto;white-space:nowrap}
 .portal.lx .plx-side__cta svg{width:16px;height:16px}
 
 /* comparison + questions */
@@ -186,19 +185,18 @@ html[data-theme="dark"] .portal.lx .plx-faq{border-bottom-color:var(--lx-line)}
 .portal.lx .plx-faq:hover{color:var(--lx-link)}
 .portal.lx .plx-faq svg{width:18px;height:18px;flex:none;stroke:currentColor;color:var(--lx-gray2)}
 
-/* the gift tariff: the dashboard's navy gift banner as a card */
+/* the gift tariff, a card like the other plans */
 .portal.lx .splan.plx-giftcard{
   display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:24px;
-  background:var(--lx-promo);color:#fff;border:0;border-radius:24px;box-shadow:none;transform:none;
+  background:var(--lx-card);color:var(--lx-ink);border:0;border-radius:24px;box-shadow:none;transform:none;
 }
-html[data-theme="dark"] .portal.lx .splan.plx-giftcard{box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
-.portal.lx .plx-giftcard__art{width:92px;height:92px;margin-bottom:18px}
-.portal.lx .plx-giftcard .splan__name{display:block;font-family:var(--fd);font-size:1.3rem;font-weight:700;letter-spacing:-.015em;color:#fff}
+.portal.lx .plx-giftcard__art{width:56px;height:56px;margin-bottom:18px}
+.portal.lx .plx-giftcard .splan__name{display:block;font-family:var(--fd);font-size:1.3rem;font-weight:700;letter-spacing:-.015em;color:var(--lx-ink)}
 /* .cx-gift p grows (flex:1) in the dashboard's banner; here the list does */
-.portal.lx .plx-giftcard .splan__total{flex:none;margin:6px 0 0;font-size:.88rem;line-height:1.5;color:#C9D4E3}
+.portal.lx .plx-giftcard .splan__total{flex:none;margin:6px 0 0;font-size:.88rem;line-height:1.5;color:var(--lx-gray)}
 .portal.lx .plx-giftcard .splan__feats{display:grid;gap:10px;flex:1;align-content:start;width:100%;margin:16px 0 20px;padding:0;list-style:none}
-.portal.lx .plx-giftcard .splan__feats li{display:flex;gap:9px;align-items:flex-start;font-size:.9rem;line-height:1.45;color:#C9D4E3}
-.portal.lx .plx-giftcard .splan__feats svg{width:16px;height:16px;flex:none;margin-top:2px;stroke:#fff;stroke-width:2.6}
+.portal.lx .plx-giftcard .splan__feats li{display:flex;gap:9px;align-items:flex-start;font-size:.9rem;line-height:1.45;color:var(--lx-gray)}
+.portal.lx .plx-giftcard .splan__feats svg{width:16px;height:16px;flex:none;margin-top:2px;stroke:var(--lx-blue);stroke-width:2.6}
 .portal.lx .plx-giftcard .cx-gift__cta{margin-top:auto;height:46px;white-space:nowrap}
 .portal.lx .plx-giftcard .cx-gift__cta svg{width:16px;height:16px}
 
@@ -227,13 +225,13 @@ html[data-theme="dark"] .portal.lx .splan.plx-giftcard{box-shadow:inset 0 0 0 1p
 /* the navy banner: picture, words, the one action */
 .portal.lx .plx-banner{
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"art main cta";
-  align-items:center;gap:16px 24px;padding:24px 28px;border-radius:24px;
+  align-items:center;gap:16px 24px;padding:16px 20px;border-radius:24px;
 }
 .portal.lx .plx-banner--acad{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art main"}
-.portal.lx .plx-banner__art{grid-area:art;width:92px;height:92px}
+.portal.lx .plx-banner__art{grid-area:art;width:56px;height:56px}
 .portal.lx .plx-banner__main{grid-area:main;min-width:0}
-.portal.lx .plx-banner h2{margin:0;font-family:var(--fd);font-size:1.45rem;font-weight:700;letter-spacing:-.015em;line-height:1.25;color:#fff}
-.portal.lx .plx-banner p{margin:8px 0 0;max-width:64ch;font-size:.92rem;line-height:1.6;color:#C9D4E3;flex:none}
+.portal.lx .plx-banner h2{margin:0;font-family:var(--fd);font-size:1.15rem;font-weight:700;letter-spacing:-.015em;line-height:1.25;color:var(--lx-ink)}
+.portal.lx .plx-banner p{margin:4px 0 0;max-width:64ch;font-size:.92rem;line-height:1.5;color:var(--lx-gray);flex:none}
 .portal.lx .plx-banner__cta{grid-area:cta;height:48px;white-space:nowrap}
 .portal.lx .plx-banner__cta svg{width:18px;height:18px}
 /* a gift */
@@ -259,13 +257,12 @@ html[data-theme="dark"] .portal.lx .plx-gift__art{box-shadow:none}
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"art main qr";
   align-items:center;gap:20px 28px;padding:28px;text-align:left;border-radius:24px;
 }
-.portal.lx .plx-refhero__art{grid-area:art;align-self:start;width:104px;height:104px}
+.portal.lx .plx-refhero__art{grid-area:art;align-self:start;width:56px;height:56px}
 .portal.lx .plx-refhero__main{grid-area:main;min-width:0}
-.portal.lx .plx-refhero .ref__title{margin:0;font-family:var(--fd);font-size:1.45rem;font-weight:700;letter-spacing:-.015em;line-height:1.25;color:#fff}
-.portal.lx .plx-refhero .ref__sub{margin:8px 0 0;max-width:66ch;font-size:.92rem;line-height:1.6;color:#C9D4E3;opacity:1}
+.portal.lx .plx-refhero .ref__title{margin:0;font-family:var(--fd);font-size:1.45rem;font-weight:700;letter-spacing:-.015em;line-height:1.25;color:var(--lx-ink)}
+.portal.lx .plx-refhero .ref__sub{margin:6px 0 0;max-width:66ch;font-size:.92rem;line-height:1.5;color:var(--lx-gray);opacity:1}
 /* the code and the link: one tray, white fields, as the dashboard's search */
-.portal.lx .plx-reftray{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:20px;padding:8px;border-radius:18px;background:var(--lx-navy-3)}
-html[data-theme="dark"] .portal.lx .plx-reftray{background:#16243C}
+.portal.lx .plx-reftray{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:20px;padding:8px;border-radius:18px;background:var(--lx-chip)}
 .portal.lx .plx-reftray--wait{height:72px}
 .portal.lx .plx-reftray__code.ref__code{
   display:grid;grid-template-columns:auto auto;grid-template-areas:"l b" "c b";align-items:center;column-gap:16px;row-gap:0;
@@ -282,7 +279,7 @@ html[data-theme="dark"] .portal.lx .plx-reftray{background:#16243C}
 /* the QR on a white plate */
 .portal.lx .plx-refqr.ref__qr{grid-area:qr;display:grid;justify-items:center;gap:8px;margin:0}
 .portal.lx .plx-refqr img{width:132px;height:132px;padding:8px;border-radius:16px;background:#fff}
-.portal.lx .plx-refqr span{max-width:150px;font-size:.78rem;line-height:1.4;text-align:center;color:#C9D4E3;opacity:1}
+.portal.lx .plx-refqr span{max-width:150px;font-size:.78rem;line-height:1.4;text-align:center;color:var(--lx-gray);opacity:1}
 /* the numbers, and the way to the discount */
 .portal.lx .plx-refstat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0;padding:0;overflow:hidden}
 .portal.lx .plx-kpis.ref__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0}
@@ -352,9 +349,6 @@ html[data-theme="dark"] .portal.lx .plx-course .course__prog{background:#26365A}
 @container plx (max-width:1079px){
   /* beside the questions the comparison had less room than its text needs */
   .portal.lx .plx-bottom{grid-template-columns:minmax(0,1fr)}
-  .portal.lx .plx-layout{grid-template-columns:minmax(0,1fr)}
-  .portal.lx .plx-side{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
-  .portal.lx .plx-side__cta{grid-column:1 / -1;justify-self:start;width:auto}
   .portal.lx .plx-courses{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container plx (max-width:999px){
@@ -383,7 +377,8 @@ html[data-theme="dark"] .portal.lx .plx-course .course__prog{background:#26365A}
   .portal.lx .plx-seg{align-self:flex-start}
   .portal.lx .plx-side{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-steps.ref__steps{grid-template-columns:minmax(0,1fr);gap:14px}
-  .portal.lx .plx-step .cx-area__img{aspect-ratio:232 / 120}
+  .portal.lx .plx-step.ref__step{flex-direction:row;align-items:center}
+  .portal.lx .plx-step .cx-area__img{width:92px;flex:none;aspect-ratio:1;max-height:none}
   .portal.lx .plx-bill{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ic m m" "ic sum pill"}
   .portal.lx .plx-bill .cx-pill{justify-self:start}
   .portal.lx .plx-inv{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"av m m" "av sum pill"}
@@ -407,7 +402,6 @@ html[data-theme="dark"] .portal.lx .plx-course .course__prog{background:#26365A}
   .portal.lx .plx-acct .plx-acct__pay{padding:16px}
   .portal.lx .plx-acct__sub{padding-left:0}
   .portal.lx .plx-bottom > .ppanel{padding:18px 16px}
-  .portal.lx .plx-side{padding:18px 16px}
 }
 /* small phone: a reward of 1 250 000 and the Russian labels were wider than a third of the card */
 @container plx (max-width:379px){
@@ -574,10 +568,9 @@ html[data-theme="dark"] .amodal .plx-made__art.gift__done-ic{box-shadow:none}
 .portal.lx .plx-side .plx-acct .apay__tg{font-size:.92rem}
 .portal.lx .plx-side .plx-acct .apay__tg > span:last-child{min-width:0}
 /* one frame, not a card inside a card */
-.portal.lx .plx-side > .plx-acct{border:1px solid var(--lx-line-2);border-radius:18px;box-shadow:none}
-/* the right column lies under the plans when the page is narrower: the account
-   takes the whole line, its three facts side by side */
-@container plx (min-width:700px) and (max-width:1079px){
+.portal.lx .plx-side > .plx-acct{border:1px solid var(--lx-line-2);border-radius:20px;background:var(--lx-card);box-shadow:none}
+/* the account takes the whole line, its three facts side by side */
+@container plx (min-width:700px){
   .portal.lx .plx-side > .plx-acct{grid-column:1 / -1}
   .portal.lx .plx-side .plx-acct__top{grid-template-columns:repeat(3,minmax(0,1fr))}
   .portal.lx .plx-side .plx-acct__cell{border-top:0}

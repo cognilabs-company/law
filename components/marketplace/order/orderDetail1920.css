@@ -78,39 +78,39 @@ html[data-theme="dark"] .portal.lx .sx.mod[data-view="client"] .mod-head__bar .s
 /* the banner: the dashboard's navy feature card */
 .portal.lx .sx.mod[data-view="client"] .mod-head__hero{
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"art titles money" "art lead money";
-  align-items:center;gap:8px 24px;padding:26px 28px;border-radius:24px;background:var(--lx-navy);box-shadow:none;isolation:auto;overflow:visible;color:#fff;
+  align-items:center;gap:8px 24px;padding:18px 20px;border-radius:24px;background:var(--lx-card);box-shadow:none;isolation:auto;overflow:visible;color:var(--lx-ink);
 }
-html[data-theme="dark"] .portal.lx .sx.mod[data-view="client"] .mod-head__hero{background:#0B1830;box-shadow:inset 0 0 0 1px var(--lx-navy-line)}
+html[data-theme="dark"] .portal.lx .sx.mod[data-view="client"] .mod-head__hero{box-shadow:inset 0 0 0 1px var(--lx-line)}
 .portal.lx .sx.mod[data-view="client"] .mod-head__orbs{display:none}
-.portal.lx .sx.mod[data-view="client"] .mod-head__art{grid-area:art;width:88px;height:88px;box-shadow:none}
+.portal.lx .sx.mod[data-view="client"] .mod-head__art{grid-area:art;width:56px;height:56px;box-shadow:none}
 .portal.lx .sx.mod[data-view="client"] .mod-head__main{display:contents}
 .portal.lx .sx.mod[data-view="client"] .mod-head__titles{grid-area:titles;align-self:end;gap:8px;min-width:0}
-.portal.lx .sx.mod[data-view="client"] .mod-head__title{color:#fff;font:700 1.45rem/1.25 var(--fd);letter-spacing:-.015em;text-wrap:pretty}
-.portal.lx .sx.mod[data-view="client"] .mod-head__lead{grid-area:lead;align-self:start;max-width:62ch;margin:0;color:#C9D4E3;font-size:.92rem;line-height:1.6}
+.portal.lx .sx.mod[data-view="client"] .mod-head__title{color:var(--lx-ink);font:700 1.2rem/1.3 var(--fd);letter-spacing:-.015em;text-wrap:pretty}
+.portal.lx .sx.mod[data-view="client"] .mod-head__lead{grid-area:lead;align-self:start;max-width:62ch;margin:0;color:var(--lx-gray);font-size:.92rem;line-height:1.5}
 /* the work number: a quiet chip that still copies itself */
 .portal.lx .sx.mod[data-view="client"] .mod-head__wid{
-  height:26px;padding:0 10px;gap:6px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#C9D4E3;font:600 .76rem/1 var(--fb);letter-spacing:.02em}
-.portal.lx .sx.mod[data-view="client"] .mod-head__wid:hover{border:0;background:rgba(255,255,255,.14)}
-.portal.lx .sx.mod[data-view="client"] .mod-head__wid[data-copied]{border:0;background:rgba(74,222,159,.16);color:#7EE2B8}
+  height:26px;padding:0 10px;gap:6px;border:0;border-radius:999px;background:var(--lx-chip);color:var(--lx-gray);font:600 .76rem/1 var(--fb);letter-spacing:.02em}
+.portal.lx .sx.mod[data-view="client"] .mod-head__wid:hover{border:0;background:var(--lx-blue-tint)}
+.portal.lx .sx.mod[data-view="client"] .mod-head__wid[data-copied]{border:0;background:var(--lx-ok-bg);color:var(--lx-ok)}
 /* the status: the dashboard's pill, in the tones the arches use on navy */
 .portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill{
-  height:26px;padding:0 10px 0 7px;gap:5px;border:0;border-radius:999px;background:rgba(110,168,255,.18);color:#BFD7FF;
+  height:26px;padding:0 10px 0 7px;gap:5px;border:0;border-radius:999px;background:var(--lx-blue-tint);color:var(--lx-blue-ink);
   font:600 .74rem/1 var(--fb);-webkit-backdrop-filter:none;backdrop-filter:none}
 .portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill::before{content:none}
 .portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill > svg{display:block;width:14px;height:14px;color:currentColor}
-.portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill:is([data-phase="pending"],[data-phase="accepting"],[data-phase="review"]){background:rgba(251,193,94,.16);color:#FBC15E}
-.portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill:is([data-phase="completed"],[data-phase="rated"]){background:rgba(74,222,159,.14);color:#7EE2B8}
-.portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill[data-phase="cancelled"]{background:rgba(255,255,255,.1);color:#C9D4E3}
+.portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill:is([data-phase="pending"],[data-phase="accepting"],[data-phase="review"]){background:var(--lx-warn-bg);color:var(--lx-warn)}
+.portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill:is([data-phase="completed"],[data-phase="rated"]){background:var(--lx-ok-bg);color:var(--lx-ok)}
+.portal.lx .sx.mod[data-view="client"] .mod-head__hero .mod-pill[data-phase="cancelled"]{background:var(--lx-chip);color:var(--lx-gray)}
 /* the price: a quiet tile on the navy, as the Tezkor banner's numbers */
 .portal.lx .sx.mod[data-view="client"] .mod-head__money{
   grid-area:money;align-self:center;justify-items:start;gap:4px;min-width:0;padding:16px 20px;border:0;border-radius:16px;
-  background:rgba(255,255,255,.07);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-.portal.lx .sx.mod[data-view="client"] .mod-head__money-label{color:#8494AB;font:600 .7rem/1.3 var(--fb);letter-spacing:.06em;text-transform:uppercase}
-.portal.lx .sx.mod[data-view="client"] .mod-head__price{margin:0;color:#fff;white-space:nowrap}
+  background:var(--lx-chip);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.portal.lx .sx.mod[data-view="client"] .mod-head__money-label{color:var(--lx-gray2);font:600 .7rem/1.3 var(--fb);letter-spacing:.06em;text-transform:uppercase}
+.portal.lx .sx.mod[data-view="client"] .mod-head__price{margin:0;color:var(--lx-ink);white-space:nowrap}
 .portal.lx .sx.mod[data-view="client"] .mod-head__price b{font:800 1.6rem/1.2 var(--fd);letter-spacing:-.02em}
-.portal.lx .sx.mod[data-view="client"] .mod-head__price small{color:#C9D4E3;font-size:.86rem;font-weight:600}
-.portal.lx .sx.mod[data-view="client"] .mod-head__safe{display:inline-flex;align-items:center;gap:6px;margin:2px 0 0;padding:0;border-radius:0;background:none;color:#C9D4E3;font:500 .8rem/1.3 var(--fb)}
-.portal.lx .sx.mod[data-view="client"] .mod-head__safe svg{flex:none;color:#4ADE9F}
+.portal.lx .sx.mod[data-view="client"] .mod-head__price small{color:var(--lx-gray);font-size:.86rem;font-weight:600}
+.portal.lx .sx.mod[data-view="client"] .mod-head__safe{display:inline-flex;align-items:center;gap:6px;margin:2px 0 0;padding:0;border-radius:0;background:none;color:var(--lx-gray);font:500 .8rem/1.3 var(--fb)}
+.portal.lx .sx.mod[data-view="client"] .mod-head__safe svg{flex:none;color:var(--lx-ok)}
 
 /* the stages, the deadline and the lock: one white card */
 .portal.lx .sx.mod[data-view="client"] .mod-head__track{
@@ -261,7 +261,7 @@ html[data-theme="dark"] .odx-empty{border-color:var(--lx-line, #26365A)}
 
 /* ── "Buyurtma haqida": the other side as the dashboard's person row ── */
 .portal.lx .sx.mod[data-view="client"] .mod-facts__who{gap:12px;margin-bottom:14px;padding:14px 16px;border:0;border-radius:16px;background:var(--lx-chip)}
-.portal.lx .sx.mod[data-view="client"] .mod-facts__ava{width:40px;height:40px;border-radius:50%;background:var(--lx-navy);color:#fff;font:700 .8rem/1 var(--fb);letter-spacing:0;box-shadow:none}
+.portal.lx .sx.mod[data-view="client"] .mod-facts__ava{width:40px;height:40px;border-radius:50%;background:var(--lx-blue-tint);color:var(--lx-blue-ink);font:700 .8rem/1 var(--fb);letter-spacing:0;box-shadow:none}
 html[data-theme="dark"] .portal.lx .sx.mod[data-view="client"] .mod-facts__ava{background:var(--lx-blue)}
 .portal.lx .sx.mod[data-view="client"] .mod-facts__who-text dt{color:var(--lx-gray);font:500 .78rem/1.3 var(--fb);letter-spacing:0;text-transform:none}
 .portal.lx .sx.mod[data-view="client"] .mod-facts__who-text dd{color:var(--lx-ink);font:600 .98rem/1.35 var(--fb)}
@@ -386,21 +386,21 @@ html[data-theme="dark"] .portal.lx .sx.mod[data-view="client"] .mck-progress .sx
 
 /* ── the group second opinion: the dashboard's navy banner ── */
 .portal.lx .sx.mod[data-view="client"] .msog{
-  grid-template-columns:auto minmax(0,1fr);gap:20px;padding:24px 72px 24px 24px;border:0;border-radius:24px;background:var(--lx-navy);color:#fff}
-html[data-theme="dark"] .portal.lx .sx.mod[data-view="client"] .msog{background:#0B1830;box-shadow:inset 0 0 0 1px var(--lx-navy-line)}
+  grid-template-columns:auto minmax(0,1fr);gap:20px;padding:24px 72px 24px 24px;border:0;border-radius:24px;background:var(--lx-card);color:var(--lx-ink)}
+html[data-theme="dark"] .portal.lx .sx.mod[data-view="client"] .msog{box-shadow:inset 0 0 0 1px var(--lx-line)}
 .portal.lx .sx.mod[data-view="client"] .msog__mark.odx-art{width:72px;height:72px;border-radius:50%;background:var(--art) center/62% no-repeat,#fff;box-shadow:none;color:inherit}
 .portal.lx .sx.mod[data-view="client"] .msog__body{gap:10px;padding:0}
-.portal.lx .sx.mod[data-view="client"] .msog__kicker{color:#8494AB;font:600 .74rem/1.3 var(--fb);letter-spacing:.06em;text-transform:uppercase}
-.portal.lx .sx.mod[data-view="client"] .msog__title{color:#fff;font:700 1.3rem/1.3 var(--fd);letter-spacing:-.015em}
-.portal.lx .sx.mod[data-view="client"] .msog__desc{color:#C9D4E3;font:400 .92rem/1.6 var(--fb)}
-.portal.lx .sx.mod[data-view="client"] .msog__benefits li{color:#fff;font:500 .88rem/1.45 var(--fb)}
-.portal.lx .sx.mod[data-view="client"] .msog__tick{color:#4ADE9F}
+.portal.lx .sx.mod[data-view="client"] .msog__kicker{color:var(--lx-gray2);font:600 .74rem/1.3 var(--fb);letter-spacing:.06em;text-transform:uppercase}
+.portal.lx .sx.mod[data-view="client"] .msog__title{color:var(--lx-ink);font:700 1.3rem/1.3 var(--fd);letter-spacing:-.015em}
+.portal.lx .sx.mod[data-view="client"] .msog__desc{color:var(--lx-gray);font:400 .92rem/1.6 var(--fb)}
+.portal.lx .sx.mod[data-view="client"] .msog__benefits li{color:var(--lx-ink);font:500 .88rem/1.45 var(--fb)}
+.portal.lx .sx.mod[data-view="client"] .msog__tick{color:var(--lx-ok)}
 .portal.lx .sx.mod[data-view="client"] .msog__acts{margin-top:8px}
 .portal.lx .sx.mod[data-view="client"] .msog__cta.sx-btn--primary,
-.portal.lx .sx.mod[data-view="client"] .msog__cta.sx-btn--primary:not(:disabled,[aria-disabled="true"]){height:48px;padding:0 20px;background:#fff;color:var(--lx-navy)}
-.portal.lx .sx.mod[data-view="client"] .msog__cta.sx-btn--primary:not(:disabled,[aria-disabled="true"]):hover{background:#E9EFF8;color:var(--lx-navy)}
-.portal.lx .sx.mod[data-view="client"] .msog__x{top:16px;right:16px;width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff}
-.portal.lx .sx.mod[data-view="client"] .msog__x:hover{background:rgba(255,255,255,.16);color:#fff}
+.portal.lx .sx.mod[data-view="client"] .msog__cta.sx-btn--primary:not(:disabled,[aria-disabled="true"]){height:48px;padding:0 20px;background:var(--lx-blue);color:#fff}
+.portal.lx .sx.mod[data-view="client"] .msog__cta.sx-btn--primary:not(:disabled,[aria-disabled="true"]):hover{background:var(--lx-blue-h);color:#fff}
+.portal.lx .sx.mod[data-view="client"] .msog__x{top:16px;right:16px;width:40px;height:40px;border:0;border-radius:12px;background:var(--lx-chip);color:var(--lx-ink)}
+.portal.lx .sx.mod[data-view="client"] .msog__x:hover{background:var(--lx-blue-tint);color:var(--lx-ink)}
 
 /* ── "Ikkinchi fikr": the dashboard's specialist cards ──── */
 .portal.lx .sx.mod[data-view="client"] .mso-note{color:var(--lx-gray);font-size:.86rem}
@@ -791,4 +791,14 @@ html:has(.portal.lx) .amodal__c[data-ai-id$=".resolution.dialog"] .mrs-sum span{
   .portal.lx .sx.mod[data-view="client"] .mrs-choice,
   .portal.lx .sx.mod[data-view="client"] .mrs-choice > *{transition:none}
   .portal.lx .sx.mod[data-view="client"] .mrs-choice:hover:not(:disabled){transform:none}
+}
+
+/* the reasons to stay: a phone reads their names, not three paragraphs */
+@media (max-width:640px){
+  .portal.lx .sx.mod .mret__item small{display:none}
+}
+/* one column: what the client bought comes before the reasons to stay */
+@media (max-width:899.98px){
+  .portal.lx .sx.mod[data-view="client"] .mod__main{display:contents}
+  .portal.lx .sx.mod[data-view="client"] .mret{order:2}
 }

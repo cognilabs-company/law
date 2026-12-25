@@ -2,12 +2,9 @@
    components/portal/UrgentAdvocatePanel.tsx drawn in the client dashboard's
    vocabulary (components/portal/dash/ClientHome.tsx + dash1920.css), which
    is the design every cabinet page now follows:
-   - the hero is the dashboard's flat navy feature card, with the dashboard's
-     own "Tezkor Navbatchi Advokat" picture in a white circle;
-   - the services are the dashboard's "Xizmatlar" arches: navy, a dome top,
-     the black line drawing (public/img/xizmatlar) in a white circle, the
-     name and its sentence — plus the facts this page owes the client
-     (format, length, kinds, "darhol") and how the work is delivered;
+   - the services are the dashboard's "Xizmatlar" cards: the black line
+     drawing (public/img/xizmatlar) in a tinted circle, the name and its
+     sentence, plus the facts (format, length, kinds, "darhol");
    - "Mening so'rovlarim" is titled and laid out like "Jarayondagi ishlar";
    - the dialogs (portalled to <body>, outside .portal.lx — see
      shell/layers1920.css for the tokens they now receive) use the same
@@ -20,23 +17,14 @@
 .portal.lx .ua{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;min-width:0;container:ua / inline-size}
 .portal.lx .ua > *{min-width:0}
 
-/* ── hero: the navy feature card ─────────────────────────── */
-.portal.lx .ua__hero{
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"art main meta";
-  align-items:center;gap:18px 24px;padding:24px 28px;overflow:visible;flex-wrap:nowrap;
-}
-.ua__art{
-  grid-area:art;width:88px;height:88px;flex:none;border-radius:50%;
-  background:var(--art) center/62% no-repeat,#fff;
-}
-.portal.lx .ua__heromain{grid-area:main;min-width:0;flex:none}
-.portal.lx .ua__title{margin:0;font-family:var(--fd);font-size:1.45rem;font-weight:700;letter-spacing:-.015em;line-height:1.25;color:#fff}
-.portal.lx .ua__sub{margin:8px 0 0;font-size:.92rem;line-height:1.6;color:#C9D4E3;max-width:62ch}
-/* the three numbers that govern every meeting, as quiet tiles on the navy */
-.portal.lx .ua__meta{grid-area:meta;display:grid;grid-template-columns:repeat(3,minmax(0,auto));gap:10px;margin:0;flex:none;min-width:0}
-.portal.lx .ua__meta div{display:grid;gap:4px;align-content:start;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.07);min-width:0}
-.portal.lx .ua__meta dt{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9AA9BE}
-.portal.lx .ua__meta dd{margin:0;font-size:1rem;font-weight:700;color:#fff;overflow-wrap:anywhere}
+/* ── what every meeting costs and how long it is: one quiet line ── */
+.portal.lx .ua__hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;padding:16px 20px;overflow:visible}
+.portal.lx .ua__heromain{flex:1 1 320px;min-width:0}
+.portal.lx .ua__sub{margin:0;font-size:.92rem;line-height:1.5;color:var(--lx-gray)}
+.portal.lx .ua__meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0;min-width:0}
+.portal.lx .ua__meta div{display:grid;gap:1px;padding:0;background:none;min-width:0}
+.portal.lx .ua__meta dt{font-size:.78rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--lx-gray)}
+.portal.lx .ua__meta dd{margin:0;font-size:.95rem;font-weight:700;color:var(--lx-ink);overflow-wrap:anywhere}
 
 /* ── section head, as the dashboard's "Xizmatlar" ────────── */
 .ua__head{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;margin-bottom:-4px}
@@ -46,50 +34,31 @@
 .portal.lx .ua__headbtn svg{width:16px;height:16px}
 .ua__headn{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--lx-chip);color:var(--lx-ink);font-size:.76rem;font-weight:700;display:inline-grid;place-items:center}
 
-/* ── the services: the dashboard's arches, a size smaller ──
-   Navy, a dome top, the black line drawing in a white circle, the name and
-   its sentence, the facts and how the work is delivered — as before, at
-   ~300px instead of ~400px. The facts are one line of icon + word in the
-   arch's own light ink (a light-blue icon, "Darhol" in amber) instead of
-   the dark pills that sat on it. */
-.portal.lx .ua__grid{display:flex;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:16px}
-.portal.lx .ua__grid > .uacard{flex:1 1 0;min-width:0}
+/* ── the services: plain cards, the drawing on top, the facts under it ── */
+.portal.lx .ua__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
 .portal.lx .uacard{
-  position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;
-  padding:18px 16px 16px;cursor:pointer;color:var(--lx-svc-txt);
-  background:linear-gradient(180deg,var(--lx-svc-a) 0%,var(--lx-svc-b) 100%);border:0;box-shadow:none;
-  border-radius:50% 50% 16px 16px / 76px 76px 16px 16px;
-  transition:transform .18s,box-shadow .18s,filter .18s;
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:0;min-width:0;
+  padding:18px;cursor:pointer;color:var(--lx-ink);background:var(--lx-card);border:1px solid var(--lx-line-2);border-radius:20px;box-shadow:none;
+  transition:border-color .15s,box-shadow .15s;
 }
-html[data-theme="dark"] .portal.lx .uacard{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
-.portal.lx .uacard:hover{transform:translateY(-4px);box-shadow:0 22px 38px -24px rgba(10,47,142,.6);filter:brightness(1.06);border-color:transparent}
-html[data-theme="dark"] .portal.lx .uacard:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 22px 38px -24px rgba(0,0,0,.7)}
+.portal.lx .uacard:hover{border-color:var(--lx-blue);box-shadow:0 14px 28px -22px rgba(10,21,38,.35);transform:none}
 .portal.lx .uacard:focus-visible{outline:3px solid var(--lx-blue);outline-offset:3px}
 /* the service the client last configured, seen behind the dialog */
-.portal.lx .uacard.on{box-shadow:0 0 0 3px var(--lx-bg),0 0 0 5px var(--lx-blue)}
-.uacard__art{
-  width:68px;height:68px;flex:none;border-radius:50%;margin-bottom:12px;
-  background:var(--art) center/62% no-repeat,#fff;transition:background-size .2s ease;
-}
-.portal.lx .uacard:hover .uacard__art{background-size:68%,auto}
-.portal.lx .uacard__t{font-size:.92rem;font-weight:600;line-height:1.3;letter-spacing:-.005em;color:var(--lx-svc-txt)}
-.portal.lx .uacard__d{display:block;margin-top:5px;font-size:.78rem;line-height:1.45;color:var(--lx-svc-sub);overflow:visible;-webkit-line-clamp:unset;line-clamp:unset}
+.portal.lx .uacard.on{border-color:var(--lx-blue)}
+.uacard__art{width:56px;height:56px;flex:none;border-radius:50%;margin-bottom:12px;background:var(--art) center/60% no-repeat,#EAF1FE}
+.portal.lx .uacard__t{font-size:1rem;font-weight:600;line-height:1.3;letter-spacing:-.005em;color:var(--lx-ink)}
+.portal.lx .uacard__d{display:block;margin-top:4px;font-size:.84rem;line-height:1.45;color:var(--lx-gray);overflow:visible;-webkit-line-clamp:unset;line-clamp:unset}
 /* the facts: icon + word, no pills */
-.portal.lx .uacard__f{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:10px}
+.portal.lx .uacard__f{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px}
 .portal.lx .uacard__f:empty{display:none}
-.portal.lx .uacard__f em{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:.74rem;font-weight:600;
-  padding:0;border-radius:0;background:none;color:rgba(255,255,255,.9);white-space:nowrap}
-.portal.lx .uacard__f em svg{width:14px;height:14px;flex:none;color:var(--lx-svc-sub)}
-.portal.lx .uacard__f em.uacard__now,.portal.lx .uacard__f em.uacard__now svg{color:#FBC15E}
-.portal.lx .uacard__f em.uacard__kinds{background:none;color:var(--lx-svc-txt)}
-.portal.lx .uacard .uacard__lock{margin-top:8px;display:inline-flex;align-items:center;gap:5px;padding:0;border-radius:0;
-  font-size:.72rem;font-weight:600;background:none;color:#FBC15E}
-.portal.lx .uacard .uacard__lock svg{width:13px;height:13px;flex:none}
-/* how the work is delivered, on the card's floor */
-.portal.lx .uacard .uacard__how{margin-top:auto;width:100%;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);
-  font-size:.74rem;line-height:1.45;color:rgba(255,255,255,.62)}
-.portal.lx .uacard > :has(+ .uacard__how){margin-bottom:12px}
-.portal.lx .uacard--docs:hover{border-color:transparent}
+.portal.lx .uacard__f em{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:.8rem;font-weight:600;padding:0;border-radius:0;background:none;color:var(--lx-gray);white-space:nowrap}
+.portal.lx .uacard__f em svg{width:15px;height:15px;flex:none;color:var(--lx-gray2)}
+.portal.lx .uacard__f em.uacard__now,.portal.lx .uacard__f em.uacard__now svg{color:var(--lx-ok)}
+.portal.lx .uacard__f em.uacard__kinds{background:none;color:var(--lx-link)}
+.portal.lx .uacard .uacard__lock{margin-top:8px;display:inline-flex;align-items:center;gap:5px;padding:0;border-radius:0;font-size:.8rem;font-weight:600;background:none;color:var(--lx-warn)}
+.portal.lx .uacard .uacard__lock svg{width:14px;height:14px;flex:none}
+/* how the work is delivered: the dialog says it in full */
+.portal.lx .uacard .uacard__how{display:none}
 
 /* ── "Mening so'rovlarim": cards, as "Jarayondagi ishlar" ───
    Two to a row: the picture, the name with its work id and date, and the
@@ -193,15 +162,6 @@ html[data-theme="dark"] :is(.uakind__art,.uaform__art,.uagate__art){box-shadow:n
 .uamore .urate__left{border-radius:999px;background:var(--lx-warn-bg, #FFF3D6);color:var(--lx-warn, #9A5B00)}
 
 /* ── by the width the page actually gets ─────────────────── */
-@container ua (max-width:1139px){
-  .portal.lx .ua__hero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art main" "meta meta"}
-  .portal.lx .ua__meta{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-/* four arches in a row while each keeps ~220px; then two by two */
-@container ua (max-width:979px){
-  .portal.lx .ua__grid{flex-wrap:wrap}
-  .portal.lx .ua__grid > .uacard{flex:0 1 calc((100% - 16px) / 2)}
-}
 /* the requests: two to a row while each keeps ~380px */
 @container ua (max-width:799px){
   .portal.lx .ua__list{grid-template-columns:minmax(0,1fr)}
@@ -209,20 +169,17 @@ html[data-theme="dark"] :is(.uakind__art,.uaform__art,.uagate__art){box-shadow:n
 @container ua (max-width:699px){
   .portal.lx .ua__head{flex-direction:column;align-items:stretch}
   .portal.lx .ua__headbtn{align-self:flex-start}
-  .portal.lx .ua__grid{gap:12px}
-  .portal.lx .ua__grid > .uacard{flex:0 1 calc((100% - 12px) / 2)}
-  .portal.lx .ua__hero{padding:20px}
-  .ua__art{width:72px;height:72px}
+  .portal.lx .ua__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
 @container ua (max-width:519px){
-  .portal.lx .ua__meta{grid-template-columns:minmax(0,1fr)}
-  .portal.lx .ua__meta div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-  .portal.lx .ua__meta dd{text-align:right}
-  .portal.lx .uacard{padding:16px 10px 14px;border-radius:50% 50% 14px 14px / 64px 64px 14px 14px}
-  .uacard__art{width:56px;height:56px;margin-bottom:10px}
-  .portal.lx .uacard__t{font-size:.86rem}
-  .portal.lx .uacard__d{font-size:.74rem}
-  .portal.lx .uacard__f{gap:4px 10px}
+  /* a phone: the three facts are the whole line, the cards their names */
+  .portal.lx .ua__heromain,.portal.lx .uacard__d{display:none}
+  .portal.lx .ua__hero{padding:14px 16px}
+  .portal.lx .ua__meta{display:grid;grid-template-columns:repeat(3,minmax(0,auto));justify-content:space-between;width:100%;gap:12px}
+  .portal.lx .uacard{padding:14px}
+  .uacard__art{width:44px;height:44px;margin-bottom:10px}
+  .portal.lx .uacard__t{font-size:.92rem}
+  .portal.lx .uacard__d{font-size:.78rem}
   .portal.lx .ua__mine{padding:18px 14px}
   .portal.lx .ua__row{padding:14px 12px}
   .ua__rowart{width:40px;height:40px}
@@ -232,7 +189,7 @@ html[data-theme="dark"] :is(.uakind__art,.uaform__art,.uagate__art){box-shadow:n
   .portal.lx .ua__wid,.portal.lx .ua__op{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}
 }
 @container ua (max-width:359px){
-  .portal.lx .ua__grid > .uacard{flex:1 1 100%}
+  .portal.lx .ua__grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:560px){
   .uakind .uakind__c{column-gap:12px;padding:14px}
@@ -257,7 +214,7 @@ html[data-theme="dark"] :is(.uakind__art,.uaform__art,.uagate__art){box-shadow:n
 }
 @media (prefers-reduced-motion:reduce){
   .portal.lx .uacard,.uakind .uakind__c{transition:none}
-  .portal.lx .uacard:hover,.uakind .uakind__c:hover{transform:none}
+  .uakind .uakind__c:hover{transform:none}
 }
 
 /* The direction tree (backend direction_path, 2026-12-06): one chip row per
