@@ -64,9 +64,10 @@ test("admin: providers' readiness, the road to production and the reconciliation
   await expect(cards).toHaveCount(3, { timeout: 20000 });
   await expect(cards.nth(0)).toContainText("Click");
   await expect(cards.nth(0)).toContainText("O'chiq");
-  await expect(cards.nth(2)).toContainText("ATMOS");
-  await expect(cards.nth(2)).toContainText("Sozlangan, tekshirilmagan");
-  await expect(page.getByText("Click va Payme hali yoqilmagan.")).toBeVisible();
+  // Payme is not used any more: whatever the backend still lists goes last.
+  await expect(cards.nth(1)).toContainText("ATMOS");
+  await expect(cards.nth(1)).toContainText("Sozlangan, tekshirilmagan");
+  await expect(page.getByText("Click yoki ATMOS hali yoqilmagan.")).toBeVisible();
   await expect(page.locator(".pmx__reqs li")).toHaveCount(7);
   await expect(page.locator(".pmx__reasons li").first()).toContainText("Provayder tranzaksiya raqami yo'q");
   // The mismatch count is the third KPI tile since the S9 layout (PDF 2026-11-27).
