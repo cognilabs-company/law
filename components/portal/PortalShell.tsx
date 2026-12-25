@@ -45,6 +45,7 @@ const AgentHost = dynamic(() => import("@/components/agent/AgentHost"), { ssr: f
 import { CabinetProvider, useCabinetLoader } from "./SellerCabinet";
 import { ADVOCATE_NAV, CLIENT_NAV, LAWYER_NAV, TITLE_ONLY, groupsFor, type NavItem } from "./portalNav";
 import { useLaiAny } from "@/lib/lawyerAi/useLai";
+import { useThAgentOn } from "@/lib/thAgentCaps";
 import { AccountMenu, HeaderSearch, LangSelect } from "./shell/LxHeaderTools";
 import PhoneDock from "@/components/crm/PhoneDock";
 import { LxHeaderProvider, type LxHeader } from "./shell/lxHeader";
@@ -106,6 +107,9 @@ export default function PortalShell({
   // The Lawyer AI row exists only for the pilot account (404 elsewhere).
   const lawyerAiOn = useLaiAny();
   const pathname = usePathname();
+  // The row stays on the agent's own page, so opening it by address keeps
+  // its name (and its window) while the account is being checked.
+  const thAgentOn = useThAgentOn(pathname) || pathname.startsWith(`/portal/${role}/agent`);
   // Counted here, before the agent's own code has arrived: its "back" needs it.
   useEffect(() => noteHref(`${pathname}${window.location.search}`), [pathname]);
   const router = useRouter();
@@ -248,7 +252,7 @@ export default function PortalShell({
   const baseNav = role === "advocate" ? ADVOCATE_NAV : role === "lawyer" ? LAWYER_NAV : CLIENT_NAV;
   const teamTasks: NavItem = { href: `/portal/${role}/team-tasks`, key: "teamTasks", Icon: IconClipboardCheck };
   const canTeam = can(session, "tasks.view");
-  const nav = (canTeam ? [...baseNav, teamTasks] : baseNav).filter((n) => !hides(n.href) && (n.key !== "lawyerAi" || lawyerAiOn));
+  const nav = (canTeam ? [...baseNav, teamTasks] : baseNav).filter((n) => !hides(n.href) && (n.key !== "lawyerAi" || lawyerAiOn) && (n.key !== "thAgent" || thAgentOn));
   const titleOnly = TITLE_ONLY[role].filter((n) => !hides(n.href));
   const navLabel = (key: string) => tx(`nav.${role}.${key}`);
   // Title lookup spans the title-only routes too, so a page that is not in

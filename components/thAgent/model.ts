@@ -104,7 +104,7 @@ export type Reply = {
   approvals?: unknown;
 };
 
-export type AgentTask = { id: string; title: string; due_at?: string; remind_at?: string; status: string };
+export type AgentTask = { id: string; title: string; due_at?: string | null; remind_at?: string; status: string; reminder_minutes_before?: number | null };
 
 export type Report = {
   active_users: number;

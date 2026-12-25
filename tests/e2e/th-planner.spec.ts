@@ -110,6 +110,8 @@ test("a live voice session stays open behind other tabs, and a dropped one re-re
   // Spoken approvals are never switched on by themselves.
   expect(starts[0]).toMatchObject({ important_voice_approvals: false });
   voice!.send(JSON.stringify({ type: "approval_request", approval_id: "ap-pl-1", summary: "Uchrashuv", voice_allowed: false }));
+  voice!.send(JSON.stringify({ type: "app_confirmation_required", approval_id: "ap-pl-1", reason: "voice_unclear" }));
+  await expect(page.locator(".tha-change")).toHaveCount(1);
   await expect(page.locator(".tha-change")).toContainText("Malika Namunova bilan uchrashuv");
   await page.getByRole("tab", { name: "Vazifalar" }).click();
   await expect(page.locator(".tha-voice--away")).toContainText("Ovozli suhbat davom etmoqda");

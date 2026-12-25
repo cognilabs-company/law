@@ -122,6 +122,7 @@ export function agentRoutes(): Routes {
     "/agent/approvals/ap-2": agentApproval({ id: "ap-2", action_type: "agent.document.package", summary: "Da'vo arizasi paketini tayyorlash", risk: "high", payload_hash: "hash-9", client_message: undefined, payload: { documents: ["Da'vo arizasi", "Ishonchnoma"], order: "MP-10427" } }),
     "/agent/outreach/settings": agentSchedule(),
     "/agent/outreach/calls": { items: [] },
+    "/agent/voice/info": { ws_path: "/ws/agent/voice", callout: true, briefing: true },
     "/agent/tasks": agentTasks(),
     "/agent/reminders": agentReminders(),
     "/agent/ui/contract": { screens: [{ key: "advocate.dashboard" }, { key: "advocate.cases" }, { key: "advocate.clients" }] },

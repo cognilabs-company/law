@@ -122,6 +122,7 @@ html[data-theme="dark"] .tha-tag--high{color:var(--lx-err)}
 .tha-item__t{flex:1 1 200px;min-width:0;display:grid;gap:2px}
 .tha-item__t b{font-size:.94rem;font-weight:600;color:var(--lx-ink);overflow-wrap:anywhere}
 .tha-item__t small{font-size:.8rem;color:var(--lx-gray)}
+.tha-item--edit{padding:0;border:0}.tha-item--edit .tha-new{flex:1 1 100%;min-width:0}
 .tha-item.is-done .tha-item__t b{color:var(--lx-gray);text-decoration:line-through}
 
 /* approvals */

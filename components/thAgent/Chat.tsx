@@ -48,6 +48,7 @@ function Preview({ tour, role, close }: { tour: Tour; role: string; close: () =>
       } else if (n > 40) {
         clearInterval(timer);
         setFailed(true);
+        for (const action_id of command?.payload?.action_ids || []) void write("/agent/ui/results", { run_id: tour.run, action_id, status: "failed", code: "target_not_found" }).catch(() => undefined);
       }
     }, 200);
     return () => clearInterval(timer);
@@ -81,12 +82,13 @@ const justNow = (a: Decision) => Date.parse(a.requested_at || "") > Date.now() -
 // while other tabs or cases are open, so the typed draft, the conversation id
 // and a live microphone survive moving around. `active` is whether it is the
 // one on screen; a voice session behind another tab keeps a bar of its own.
-export function Chat({ order, label, token, role, guidance, voiceApprovals, orders, active, onReturn, onApprovals }: {
+export function Chat({ order, label, token, role, guidance, voice: canSpeak, voiceApprovals, orders, active, onReturn, onApprovals }: {
   order: string;
   label: string;
   token: string;
   role: string;
   guidance: boolean;
+  voice: boolean;
   voiceApprovals: boolean;
   orders?: BackendOrder[];
   active: boolean;
@@ -242,7 +244,11 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
           add(t.has(`outcome.${e.status}`) ? t(`outcome.${e.status}`) : t("decision", { status: e.status || "—" }), "approval");
           pingDesk();
         }
-        if (e.type === "app_confirmation_required") add(t("reviewInApp"), "system");
+        // It cannot be decided by voice: the card is here to decide on.
+        if (e.type === "app_confirmation_required") {
+          add(t("reviewInApp"), "system");
+          if (e.approval_id) addCards([e.approval_id]);
+        }
         if (e.type === "tts_degraded" || e.type === "error") add(t("voiceTrouble"), "system");
         if (e.type === "off" || e.type === "failed") {
           voice.current = null;
@@ -304,7 +310,7 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
           </button>
         </Head>
 
-        {ring && !voiceOn && !order ? (
+        {ring && canSpeak && !voiceOn && !order ? (
           <div className="tha-ring" role="alert">
             <IconPhone aria-hidden="true" />
             <b className="tha-row__grow">{t("ringing")}</b>
@@ -386,9 +392,11 @@ export function Chat({ order, label, token, role, guidance, voiceApprovals, orde
                 }
               }}
             />
-            <button type="button" className="tha-ico" disabled={busy} onClick={() => start()} aria-label={t("voice")} title={t("voice")}>
-              <IconMic />
-            </button>
+            {canSpeak ? (
+              <button type="button" className="tha-ico" disabled={busy} onClick={() => start()} aria-label={t("voice")} title={t("voice")}>
+                <IconMic />
+              </button>
+            ) : null}
             <button type="submit" className="tha-ico tha-ico--pri" disabled={!message.trim() || busy || held} aria-label={t("send")} title={t("send")}>
               <IconArrowUp />
             </button>

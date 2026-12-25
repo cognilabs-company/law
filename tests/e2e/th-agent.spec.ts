@@ -63,6 +63,8 @@ test("professional: chat sends the selected order and continues the conversation
 test("professional: guidance off means no screen contract and no preview", async ({ page }) => {
   const mock = await open(page, ADVOCATE_S, pro({
     "/agent/assistant/profile": agentProfile({ permissions: { ...agentProfile().permissions, screen_guidance: false } }),
+    // The app-wide assistant reads the contract for itself; keep it out.
+    "/agent/voice/info": { status: 404, json: { detail: { code: "agent_voice_disabled" } } },
     "POST /agent/chat": { reply: "Mijozlar sahifasi", run_id: "run-1", conversation_id: "c", ui_render: { web: [{ type: "navigate", href: "/portal/advocate/clients", text: "Mijozlar" }] } },
   }), "/uz/portal/advocate/agent");
   await expect(page.locator(".tha-chat")).toBeVisible({ timeout: 30000 });
@@ -371,4 +373,45 @@ test("cabinet desktop: the taskbar search text is shown whole", async ({ page })
     await expect(text).toBeVisible({ timeout: 60000 });
     expect(await text.evaluate((el) => el.scrollWidth - el.clientWidth), lang).toBeLessThanOrEqual(0);
   }
+});
+
+test("professional: the menu row is for pilot accounts only, and stays when the connection is lost", async ({ page }) => {
+  const row = page.locator('.portal a[href$="/portal/advocate/agent"]');
+  let answer: unknown = { status: 404, json: { detail: { code: "agent_not_in_pilot" } } };
+  const mock = await open(page, ADVOCATE_S, pro({ "/agent/assistant/profile": () => answer }), "/uz/portal/advocate/profile");
+  await expect.poll(() => mock.count("GET", /assistant\/profile$/), { timeout: 20000 }).toBeGreaterThan(0);
+  await expect(page.locator('.portal a[href$="/portal/advocate/assistant"]').first()).toBeVisible();
+  await expect(row).toHaveCount(0);
+  answer = agentRoutes()["/agent/assistant/profile"];
+  await page.reload();
+  await expect(row.first()).toBeVisible({ timeout: 20000 });
+  answer = { status: 503, json: { detail: "down" } };
+  const before = mock.count("GET", /assistant\/profile$/);
+  await page.reload();
+  await expect.poll(() => mock.count("GET", /assistant\/profile$/), { timeout: 20000 }).toBeGreaterThan(before);
+  await expect(row.first()).toBeVisible();
+});
+
+test("professional: no microphone while voice is switched off", async ({ page }) => {
+  const mock = await open(page, ADVOCATE_S, pro({ "/agent/voice/info": { status: 404, json: { detail: { code: "agent_voice_disabled" } } } }), "/uz/portal/advocate/agent");
+  await expect.poll(() => mock.count("GET", /voice\/info$/), { timeout: 20000 }).toBeGreaterThan(0);
+  await expect(page.locator(".tha-compose textarea")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ovozli suhbat" })).toHaveCount(0);
+});
+
+test("professional: a task is edited in place and only the change is sent", async ({ page }) => {
+  const mock = await open(page, ADVOCATE_S, pro({
+    "/agent/tasks": { items: [{ id: "t-9", title: "Talabnoma", due_at: "2031-05-20T06:00:00+00:00", status: "open", reminder_minutes_before: 60 }] },
+    "PATCH /agent/tasks/t-9": (b: unknown) => ({ id: "t-9", status: "open", ...(b as object) }),
+  }), "/uz/portal/advocate/agent");
+  await page.getByRole("tab", { name: "Vazifalar" }).click();
+  await page.getByRole("button", { name: "Tahrirlash: Talabnoma" }).click();
+  const form = page.getByRole("form", { name: "Tahrirlash" });
+  await expect(form.getByText("60 daqiqa oldin eslatish")).toBeVisible();
+  await expect(form.getByRole("button", { name: "Saqlash" })).toBeDisabled();
+  await form.getByLabel("Vazifa").fill("Talabnomani yuborish");
+  await form.getByText("60 daqiqa oldin eslatish").click();
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await expect(form).toHaveCount(0);
+  expect(mock.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([{ title: "Talabnomani yuborish", reminder_minutes_before: null }]);
 });
