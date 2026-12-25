@@ -144,3 +144,14 @@
   .ws-diff__r:not(.is-new) span:last-child,.ws-diff__r span:empty{display:none}
   .ws-diff__r span:last-child,.ws-diff__h b:last-child{border-left:0}
 }
+/* ── operator's SOS desk ── */
+.ws-row--static{cursor:default}
+.ws-row__open{display:grid;gap:4px;justify-items:start;min-width:0;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.ws-row__open b{font-size:.96rem;font-weight:600;line-height:1.35}
+.ws-row__open:focus-visible{outline:3px solid var(--lx-blue);outline-offset:4px;border-radius:6px}
+.ws-row--static .btn{justify-self:start}
+.ws-step{display:grid;gap:12px;padding:16px;border-radius:16px;background:var(--lx-chip);min-width:0}
+.ws-step h3{margin:0}
+.ws-step .ws-req li{background:var(--lx-card)}
+.ws-star{display:inline-flex;align-items:center;gap:4px;margin-left:8px}
+.ws-star svg{width:14px;height:14px;color:var(--lx-warn)}

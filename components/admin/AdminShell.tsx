@@ -109,6 +109,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // The experience record opened from its notification
       // (/admin/call-center/experience/{id}); the console item above
       // matches only itself, so this one lets reviewers in by URL.
+      // Calls for help, taken by an operator and passed to an advocate
+      // (contract 2026-12-21 §4 A). The operators' console opens ?view=sos.
+      { href: "/admin/call-center/sos", key: "sosDesk", Icon: NavSos, perm: "callcenter.access" },
       { href: "/admin/call-center/experience", key: "callCenter", Icon: NavCallCenter, perm: ["marketplace.experience.review"], hidden: true },
       // Platform-wide meeting history (GET /admin/calls — who created it,
       // participants, duration) is a tab inside this same page now, not a

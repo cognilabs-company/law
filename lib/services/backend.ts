@@ -7004,7 +7004,7 @@ function normQuality(v: unknown): CallQualityPolicy | null {
     },
   };
 }
-function normCall(v: unknown): CallSession {
+export function normCall(v: unknown): CallSession {
   const d = asDict(v);
   return {
     id: asStr(d.id),
