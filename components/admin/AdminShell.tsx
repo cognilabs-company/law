@@ -149,6 +149,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // requests and advocate/lawyer approval into one page (role tabs +
       // date filter + stats) — no separate "verifications" nav entry.
       { href: "/admin/register-requests", key: "registerRequests", Icon: NavRegisterRequests, perm: "users.manage" },
+      // 2026-12-21 web guide §3: each chosen practice area is approved or
+      // rejected here — ordinary orders and SOS follow approved areas only.
+      { href: "/admin/practice-reviews", key: "practiceReviews", Icon: NavRegisterRequests, perm: "lawyers.verify" },
       { href: "/admin/reviews", key: "reviews", Icon: NavReviews, perm: "lawyers.verify" },
       // TSK-664399: Click / Payme readiness and provider reconciliation.
       { href: "/admin/payments", key: "payments", Icon: NavPayouts, perm: "payments.manage" },

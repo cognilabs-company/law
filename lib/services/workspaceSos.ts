@@ -362,6 +362,52 @@ export async function saveUrgentDocResult(key: string, input: { revision: number
   return urgentDocItemOf(raw.item ?? raw);
 }
 
+// ── Practice area review (staff with lawyers.verify, §3) ─────────────────
+// GET /workspace/practice/reviews lists every advocate's and lawyer's chosen
+// areas with the review so far; PUT …/{user_id} decides every chosen area as
+// approved or rejected, with the record's revision (409 when it changed, or
+// when the profile / licence is not verified yet). Ordinary orders and SOS
+// reach a professional only for approved areas while on duty.
+export type PracticeReview = {
+  userId: string;
+  name: string;
+  role: ProRole | null;
+  directions: Direction[];
+  approved: Direction[];
+  rejected: Direction[];
+  specialties: string[];
+  onDuty: boolean;
+  sos: boolean;
+  active: boolean;
+  revision: number;
+};
+export function practiceReviewOf(raw: unknown): PracticeReview {
+  const d = asDict(raw);
+  const dirs = (v: unknown) => asArr(v).map((x) => asStr(x)).filter(isDirection);
+  return {
+    userId: firstStr(d, "user_id", "id"),
+    name: firstStr(d, "name", "full_name"),
+    role: proRoleOf(firstStr(d, "role", "seller_type")),
+    directions: dirs(d.directions),
+    approved: dirs(d.approved),
+    rejected: dirs(d.rejected),
+    specialties: asArr(d.specialties).map((x) => asStr(x)).filter(Boolean),
+    onDuty: d.on_duty === true,
+    sos: d.sos === true,
+    active: d.active === true,
+    revision: asNum(d.revision),
+  };
+}
+/** A chosen area with no decision yet. */
+export const reviewPending = (r: PracticeReview) => r.directions.some((x) => !r.approved.includes(x) && !r.rejected.includes(x));
+export async function getPracticeReviews(signal?: AbortSignal): Promise<PracticeReview[]> {
+  return listOf(await http("/workspace/practice/reviews", { signal }), "items").map(practiceReviewOf).filter((r) => r.userId);
+}
+export async function savePracticeReview(userId: string, input: { approved: Direction[]; rejected: Direction[]; revision: number }): Promise<PracticeReview> {
+  const raw = asDict(await http(`/workspace/practice/reviews/${encodeURIComponent(userId)}`, { method: "PUT", body: JSON.stringify(input) }));
+  return practiceReviewOf({ user_id: userId, ...raw });
+}
+
 // ── Consultation and attendance (§4 C) ───────────────────────────────────
 
 export const ATT_DESC_MAX = 5_000;

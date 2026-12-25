@@ -6,6 +6,8 @@ import {
   attendancePriceIssue,
   attendanceStage,
   canCancelAttendance,
+  practiceReviewOf,
+  reviewPending,
   canSupportAttendance,
   cancelIssue,
   consentOf,
@@ -266,5 +268,14 @@ describe("errors (§13)", () => {
     expect(faultOf(new ApiError(422, "bad"))).toBe("invalid");
     expect(faultOf(new ApiError(500, "boom"))).toBe("retry");
     expect(faultOf(new Error("x"))).toBe("retry");
+  });
+});
+
+describe("practice area review (staff, §3)", () => {
+  it("reads the review list and knows what still waits", () => {
+    const r = practiceReviewOf({ user_id: "u1", name: "A", role: "yurist", directions: ["civil", "economic", "bogus"], approved: ["civil"], rejected: [], on_duty: true, revision: 4 });
+    expect(r).toMatchObject({ userId: "u1", role: "lawyer", directions: ["civil", "economic"], approved: ["civil"], rejected: [], onDuty: true, revision: 4 });
+    expect(reviewPending(r)).toBe(true);
+    expect(reviewPending({ ...r, rejected: ["economic"] })).toBe(false);
   });
 });
