@@ -18,6 +18,7 @@ import { hasInternalAccess } from "@/lib/services/internalHrm";
 import dynamic from "next/dynamic";
 import {
   NavOverview,
+  NavReports,
   NavCeo,
   NavLiveOffice,
   NavPipeline,
@@ -70,7 +71,7 @@ type SvgC = ComponentType<{ className?: string }>;
 // perm: one code, or a list where any one code is enough. Codes outside
 // ADMIN_PERMISSIONS (b2b.manage, meetings.manage) only gate the item; they
 // don't grant admin access on their own.
-type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "workspace.sos_prices";
+type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "crm.analytics.global";
 type NavItem = { href: string; key: string; Icon: SvgC; perm?: NavPerm | NavPerm[]; hidden?: boolean };
 // CRM modules grouped per the platform plan. `perm` = the backend permission a
 // page needs; items without a perm (overview, ceo, bootstrap…) are full-admin
@@ -82,6 +83,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin", key: "overview", Icon: NavOverview },
       { href: "/admin/profile", key: "profile", Icon: NavOverview, hidden: true },
       { href: "/admin/ceo", key: "ceo", Icon: NavCeo },
+      // Figures of every department for two periods, with Excel (contract
+      // 2026-12-21 §10): the page lists the departments the server allows.
+      { href: "/admin/reports", key: "reports", Icon: NavReports, perm: ["executive.analytics.view", "crm.analytics.global", "internal_hr.manage", "workspace.expenses", "workspace.approve", "workspace.marketing", "workspace.legal", "workspace.publish", "workspace.developer"] },
       { href: "/admin/live-office", key: "liveOffice", Icon: NavLiveOffice, perm: "users.manage" },
       // Owner's PDF 2026-11-27 (S23): team tasks leave the menu (URL kept).
       { href: "/admin/team-tasks", key: "teamTasks", Icon: NavApprovals, perm: "tasks.view", hidden: true },
