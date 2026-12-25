@@ -181,7 +181,9 @@ const AROUND = 2;
 export function Compare({ a, b }: { a: Side; b: Side }) {
   const t = useTranslations("ws.docs");
   const [all, setAll] = useState(false);
-  const rows = useMemo(() => sideBySide(...([a, b].map((s) => (s.title ? `${s.title}\n${s.body}` : s.body)) as [string, string])), [a.title, a.body, b.title, b.body]);
+  const left = a.title ? `${a.title}\n${a.body}` : a.body;
+  const right = b.title ? `${b.title}\n${b.body}` : b.body;
+  const rows = useMemo(() => sideBySide(left, right), [left, right]);
   const changed = rows.filter((r) => !r.same).length;
   // Long unchanged stretches are folded until asked for.
   const near = useMemo(() => {
