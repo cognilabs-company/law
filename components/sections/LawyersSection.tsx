@@ -21,7 +21,7 @@ import { useScrollEdges } from "@/lib/useScrollEdges";
 import { fmtUzs } from "@/lib/money";
 import { useAuth } from "@/lib/auth";
 import { Link, useRouter } from "@/i18n/navigation";
-import { Skeleton, EmptyState } from "../portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "../portal/DataState";
 import FilterBar, { type FilterField } from "../filters/FilterBar";
 import { IconChevronLeft, IconChevronRight, IconInfo, IconScale, IconShieldCheck, IconStar, IconUsers } from "../icons";
 import { fmtRating } from "@/lib/date";
@@ -432,6 +432,8 @@ export default function LawyersSection({
 
         {res.status === "loading" ? (
           <Skeleton rows={3} />
+        ) : res.status === "error" && !list.length ? (
+          <ErrorState error={res.error} onRetry={res.refresh} />
         ) : !list.length ? (
           <EmptyState
             title={t("empty")}
