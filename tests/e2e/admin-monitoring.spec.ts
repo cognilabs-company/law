@@ -61,14 +61,14 @@ test("monitoring renders backend data and follows realtime events", async ({ pag
   await expect(page.getByRole("button", { name: "Acme SMS" }).first()).toBeVisible();
   // Status colours always come with words.
   await expect(page.getByRole("button", { name: "База данных: Работает" })).toBeVisible();
-  await expect(page.getByText("12.5%")).toBeVisible();
+  await expect(page.getByText("12,5%")).toBeVisible();
   await expect(page.getByText("Database slow")).toBeVisible();
   await expect.poll(() => mock.sockets.some((s) => s.url.includes("/ws/users/me"))).toBe(true);
   const loads = () => mock.count("GET", /^\/admin\/monitoring\/overview$/);
   const before = loads();
 
   await mock.push({ event: "monitoring.metrics", system: { cpu: { load_percent: 71.2, cpu_count: 2 }, memory: { used_percent: 60 }, disk: { used_percent: 80 } } });
-  await expect(page.getByText("71.2%")).toBeVisible();
+  await expect(page.getByText("71,2%")).toBeVisible();
   await mock.push({ event: "monitoring.integration_changed", integration: { key: "database", status: "down", configured: true } });
   await expect(page.getByRole("button", { name: "База данных: Не работает" })).toBeVisible();
   await mock.push({ event: "monitoring.incident", incident: { id: "inc-1", title: "Database is down", integration: "database", severity: "critical" } });
@@ -81,7 +81,7 @@ test("monitoring renders backend data and follows realtime events", async ({ pag
   // Another instance is collecting: keep the data, say so.
   await page.getByRole("button", { name: "Сделать снимок" }).click();
   await expect(page.getByText("Сейчас данные собирает другой сервер")).toBeVisible();
-  await expect(page.getByText("71.2%")).toBeVisible();
+  await expect(page.getByText("71,2%")).toBeVisible();
 
   // A reconnect reloads the overview once.
   await mock.drop();
