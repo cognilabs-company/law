@@ -279,7 +279,10 @@ export default function CallCenterConsole({ con, children }: { con: CcConsole; c
   const { active, tabs, counts, select, find, attach } = con;
   const activeCount = active === "leads" || active === "clients" ? undefined : counts[active];
   // New work across the queues, for the line above the tabs.
-  const waiting = (["urgent", "escalations", "complaints", "mpComplaints", "warranty", "cancellations"] as const).reduce((n, k) => n + (tabs.includes(k) ? (counts[k] ?? 0) : 0), 0);
+  const watched = (["urgent", "escalations", "complaints", "mpComplaints", "warranty", "cancellations"] as const).filter((k) => tabs.includes(k));
+  const waiting = watched.reduce((n, k) => n + (counts[k] ?? 0), 0);
+  // "All clear" only when every queue here has answered.
+  const clear = watched.length > 0 && watched.every((k) => counts[k] !== undefined);
 
   useEffect(() => {
     const list = listRef.current;
@@ -321,10 +324,12 @@ export default function CallCenterConsole({ con, children }: { con: CcConsole; c
           then every queue, grouped by kind of work, each with its count. */}
       <div className="ccon__bar">
         <div className="ccon__top">
-          <p className="ccon__sum" data-calm={waiting ? undefined : ""} role="status">
-            <i aria-hidden="true" />
-            {waiting ? t("waiting", { n: waiting }) : t("calm")}
-          </p>
+          {waiting || clear ? (
+            <p className="ccon__sum" data-calm={waiting ? undefined : ""} role="status">
+              <i aria-hidden="true" />
+              {waiting ? t("waiting", { n: waiting }) : t("calm")}
+            </p>
+          ) : null}
           {/* The search opens the Clients tab: only where that tab exists. */}
           {tabs.includes("clients") ? <SearchBox q={q} setQ={setQ} find={find} select={select} /> : null}
         </div>

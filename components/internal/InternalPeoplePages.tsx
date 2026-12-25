@@ -155,7 +155,8 @@ function Employees() {
   const pages = Math.max(1, Math.ceil(total / size));
   const cur = Math.min(pageNo, pages);
   const shown = sorted.slice((cur - 1) * size, cur * size);
-  const loading = !rows || rows.key !== key;
+  const loading = !error && (!rows || rows.key !== key);
+  const unread = error && !rows && !dir.employees.length;
   const filtered = Boolean(q || status || unitId);
 
   const head = (k: SortKey, text: string) => (
@@ -197,10 +198,10 @@ function Employees() {
         }
       />
       <div className="hrm-stats">
-        <HrmStat icon={IconUsers} tone="blue" label={t("stat.total")} value={stats.total} onClick={() => set({ status: null })} active={!status} />
-        <HrmStat icon={IconCheck} tone="ok" label={t("stat.active")} value={stats.active} onClick={() => set({ status: "active" })} active={status === "active"} />
-        <HrmStat icon={IconBriefcase} tone="violet" label={t("stat.assigned")} value={stats.assigned} />
-        <HrmStat icon={IconBuilding} tone="cyan" label={t("stat.units")} value={stats.units} />
+        <HrmStat icon={IconUsers} tone="blue" label={t("stat.total")} value={unread ? "—" : stats.total} onClick={() => set({ status: null })} active={!status} />
+        <HrmStat icon={IconCheck} tone="ok" label={t("stat.active")} value={unread ? "—" : stats.active} onClick={() => set({ status: "active" })} active={status === "active"} />
+        <HrmStat icon={IconBriefcase} tone="violet" label={t("stat.assigned")} value={unread ? "—" : stats.assigned} />
+        <HrmStat icon={IconBuilding} tone="cyan" label={t("stat.units")} value={error && !dir.units.length ? "—" : stats.units} />
       </div>
       <FilterBar
         search={{ value: search, onChange: setSearch, placeholder: t("searchEmployees"), maxLength: 120 }}

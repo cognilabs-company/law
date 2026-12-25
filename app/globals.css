@@ -1050,14 +1050,14 @@ body:has(.plogin) .fab{display:none}
    ring and large radius, ptable's header row, the st-- status pills, the
    admin drawer — so the HRM reads as part of LexGo rather than a separate
    tool. Every colour comes from the theme tokens (dark mode included). */
-.hrm-page{display:grid;gap:18px;min-width:0}
+.hrm-page{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
 .hrm-kicker{display:block;margin-bottom:6px;font-size:.7rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--dk-acc,var(--b600))}
 
 .hrm-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .hrm-head__t{min-width:0;flex:1 1 280px}
 .hrm-head h2{margin:0;font-family:var(--fd);font-size:clamp(1.2rem,1.8vw,1.45rem);letter-spacing:-.02em;line-height:1.15}
 .hrm-head p{margin:3px 0 0;max-width:86ch;color:var(--gray);font-size:.84rem;line-height:1.45}
-.hrm-head__a{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hrm-head__a{min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 .hrm-panel{min-width:0;padding:20px;border-radius:var(--rl);background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1.5px var(--line)}
 .hrm-panel--flush{padding:0;overflow:hidden}

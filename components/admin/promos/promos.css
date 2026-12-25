@@ -110,3 +110,4 @@
 .prm-hero__acts .btn svg { width: 15px; height: 15px; }
 .prm-howbox > summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--prm-acc-ink); }
 .prm-howbox[open] > summary { margin-bottom: 10px; }
+@media (max-width: 640px) { .prm-sec__h { position: relative; } .prm-sec__h .prm-hero__acts:not(:has(.btn)) { position: absolute; top: -6px; right: 0; } }
