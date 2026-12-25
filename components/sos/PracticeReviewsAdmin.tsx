@@ -20,7 +20,7 @@ type Load = { state: "loading" | "ready" | "missing"; items: PracticeReview[] };
 // revision. Ordinary orders and SOS reach a professional only for approved
 // areas while on duty — until someone decides here, nothing does.
 export default function PracticeReviewsAdmin() {
-  const t = useTranslations("wsos.review");
+  const t = useTranslations("wsos");
   const td = useTranslations("wsos.dir");
   const tc = useTranslations("wsos.common");
   const me = useAuth().session?.id ?? "";
@@ -53,8 +53,8 @@ export default function PracticeReviewsAdmin() {
           <ShieldCheck />
         </span>
         <div className="wsx-ahead__m">
-          <h1 className="wsx-ahead__t">{t("title")}</h1>
-          <p className="wsx-lead">{t("lead")}</p>
+          <h1 className="wsx-ahead__t">{t("review.title")}</h1>
+          <p className="wsx-lead">{t("review.lead")}</p>
         </div>
       </header>
 
@@ -69,16 +69,16 @@ export default function PracticeReviewsAdmin() {
         </WsxEmpty>
       ) : (
         <section className="wsx-asec">
-          <div className="wsx-prv__tabs" role="tablist" aria-label={t("title")}>
+          <div className="wsx-prv__tabs" role="tablist" aria-label={t("review.title")}>
             {(["pending", "all"] as const).map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={`wsx-chip${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>
-                <span>{k === "pending" ? t("tabPending") : t("tabAll")}</span>
+                <span>{k === "pending" ? t("review.tabPending") : t("review.tabAll")}</span>
                 <b className="wsx-prv__n">{k === "pending" ? pending.length : load.items.length}</b>
               </button>
             ))}
           </div>
           {!shown.length ? (
-            <WsxEmpty icon={<BadgeCheck />} title={tab === "pending" ? t("empty") : t("emptyAll")} />
+            <WsxEmpty icon={<BadgeCheck />} title={tab === "pending" ? t("review.empty") : t("review.emptyAll")} />
           ) : (
             <div className="wsx-prv__list">
               {shown.map((r) => (
@@ -93,7 +93,7 @@ export default function PracticeReviewsAdmin() {
 }
 
 function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean; td: (k: string) => string; onSaved: () => void }) {
-  const t = useTranslations("wsos.review");
+  const t = useTranslations("wsos");
   const initial = (d: Direction): Pick => (r.approved.includes(d) ? "approved" : r.rejected.includes(d) ? "rejected" : "");
   const [picks, setPicks] = useState<Record<string, Pick>>(() => Object.fromEntries(r.directions.map((d) => [d, initial(d)])));
   const [busy, setBusy] = useState(false);
@@ -103,7 +103,7 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
 
   async function save() {
     if (busy || !done || self) {
-      if (!done) setErr(t("needAll"));
+      if (!done) setErr(t("review.needAll"));
       return;
     }
     setBusy(true);
@@ -114,13 +114,13 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
         rejected: r.directions.filter((d) => picks[d] === "rejected"),
         revision: r.revision,
       });
-      notify.success(t("saved"));
+      notify.success(t("review.saved"));
       onSaved();
     } catch (e) {
       // 409: the profile changed, or its licence is not verified yet — the
       // backend's own sentence says which; the list is read again.
       const conflict = e instanceof ApiError && e.status === 409;
-      setErr(errDetail(e) || (conflict ? t("conflict") : t("needAll")));
+      setErr(errDetail(e) || (conflict ? t("review.conflict") : t("review.needAll")));
       if (conflict) onSaved();
     } finally {
       setBusy(false);
@@ -136,12 +136,12 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
         <div className="wsx-prv__m">
           <b className="wsx-prv__name">{r.name}</b>
           <span className="wsx-prv__meta">
-            <span className="wsx-pill wsx-pill--gray">{r.role === "lawyer" ? t("lawyer") : t("advocate")}</span>
-            <span className={`wsx-pill ${r.onDuty ? "wsx-pill--ok" : "wsx-pill--gray"}`}>{r.onDuty ? t("onDuty") : t("offDuty")}</span>
-            {r.sos ? <span className="wsx-pill wsx-pill--blue">{t("sos")}</span> : null}
-            {r.active ? <span className="wsx-pill wsx-pill--ok">{t("activeNow")}</span> : null}
+            <span className="wsx-pill wsx-pill--gray">{r.role === "lawyer" ? t("review.lawyer") : t("review.advocate")}</span>
+            <span className={`wsx-pill ${r.onDuty ? "wsx-pill--ok" : "wsx-pill--gray"}`}>{r.onDuty ? t("review.onDuty") : t("review.offDuty")}</span>
+            {r.sos ? <span className="wsx-pill wsx-pill--blue">{t("review.sos")}</span> : null}
+            {r.active ? <span className="wsx-pill wsx-pill--ok">{t("review.activeNow")}</span> : null}
           </span>
-          {r.specialties.length ? <span className="wsx-prv__spec">{t("specialties", { list: r.specialties.join(", ") })}</span> : null}
+          {r.specialties.length ? <span className="wsx-prv__spec">{t("review.specialties", { list: r.specialties.join(", ") })}</span> : null}
         </div>
       </div>
 
@@ -165,7 +165,7 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
                       setPicks((cur) => ({ ...cur, [d]: k }));
                     }}
                   >
-                    {k === "approved" ? t("approve") : t("reject")}
+                    {k === "approved" ? t("review.approve") : t("review.reject")}
                   </button>
                 ))}
               </div>
@@ -174,7 +174,7 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
         })}
       </ul>
 
-      {self ? <p className="wsx-note">{t("self")}</p> : null}
+      {self ? <p className="wsx-note">{t("review.self")}</p> : null}
       {err ? (
         <p className="wsx-err" role="alert">
           {err}
@@ -193,10 +193,10 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
             }}
           >
             <UserCheck />
-            {t("approveAll")}
+            {t("review.approveAll")}
           </button>
           <button type="button" className="btn btn--pri btn--sm" disabled={busy || !changed} aria-busy={busy || undefined} onClick={() => void save()}>
-            {busy ? t("saving") : t("save")}
+            {busy ? t("review.saving") : t("review.save")}
           </button>
         </div>
       )}
