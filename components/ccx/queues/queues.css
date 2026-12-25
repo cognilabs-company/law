@@ -29,7 +29,7 @@
   background: var(--opx-glass);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
   backdrop-filter: blur(24px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
   animation: opx-rise 0.5s var(--opx-ease) both;
 }
 
@@ -131,9 +131,9 @@
 }
 
 .opx-seg button.is-on {
-  background: linear-gradient(120deg, rgba(31, 159, 149, 0.55), rgba(31, 159, 149, 0.3));
+  background: rgba(31, 159, 149, 0.55);
   color: #effffb;
-  box-shadow: 0 8px 22px -12px rgba(60, 220, 200, 0.9), inset 0 0 0 1px rgba(94, 230, 208, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(94, 230, 208, 0.55);
 }
 
 .opx-seg--mode button.is-on {
@@ -219,7 +219,7 @@
   background: var(--opx-card);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 30px 70px -46px rgba(41, 120, 255, 0.6);
+  box-shadow: none;
   animation: opx-rise 0.55s var(--opx-ease) both;
 }
 
@@ -358,7 +358,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--tone);
-  box-shadow: 0 0 8px var(--tone);
+  box-shadow: none;
 }
 
 .opx-lane__rows {
@@ -522,7 +522,7 @@ a.opx-lrow:focus-visible {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
   transition: transform 0.35s var(--opx-spring), border-color 0.25s, box-shadow 0.3s;
   animation: opx-rise 0.5s var(--opx-ease) both;
 }
@@ -535,7 +535,7 @@ a.opx-lrow:focus-visible {
 .opx-famcard.is-on {
   border-color: transparent;
   background: var(--opx-card);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1px rgba(94, 230, 208, 0.35), 0 22px 50px -26px rgba(60, 220, 200, 0.65);
+  box-shadow: 0 0 0 1px rgba(94, 230, 208, 0.35);
 }
 
 .opx-famcard:focus-visible {
@@ -659,7 +659,7 @@ a.opx-lrow:focus-visible {
   border-color: rgba(127, 178, 255, 0.55);
   background: var(--opx-blue-soft);
   color: var(--opx-ink);
-  box-shadow: 0 10px 24px -14px rgba(127, 178, 255, 0.8);
+  box-shadow: none;
 }
 
 .opx-qtab.is-on .opx-i {
@@ -694,7 +694,7 @@ a.opx-lrow:focus-visible {
 
 .opx-qcard:hover {
   border-color: color-mix(in srgb, var(--tone) 40%, transparent);
-  box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--tone) 80%, transparent);
+  box-shadow: none;
   transform: translateY(-2px);
 }
 
@@ -859,14 +859,14 @@ a.opx-lrow:focus-visible {
 
 .opx-qbtn--call {
   border-color: rgba(94, 230, 208, 0.55);
-  background: linear-gradient(120deg, #18a99d, #23c3b4);
-  color: #032623;
-  box-shadow: 0 12px 26px -16px rgba(60, 220, 200, 0.95);
+  background: var(--opx-fill);
+  color: #ffffff;
+  box-shadow: none;
 }
 
 .opx-qbtn--call:hover {
   border-color: rgba(94, 230, 208, 0.85);
-  background: linear-gradient(120deg, #1db3a6, #2ad0c0);
+  background: var(--opx-fill);
 }
 
 .opx-qcard--link {
@@ -992,7 +992,7 @@ html[data-opx-theme="light"] .opx-seg--mode button.is-on {
 
 html[data-opx-theme="light"] .opx-qbtn--call {
   color: #ffffff;
-  background: linear-gradient(120deg, #0e8b80, #12a497);
+  background: var(--opx-fill);
 }
 
 @media (max-width: 1280px) {
@@ -1293,7 +1293,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
     radial-gradient(120% 140% at 0% 0%, rgba(127, 178, 255, 0.09), transparent 55%),
     radial-gradient(90% 140% at 100% 100%, rgba(94, 230, 208, 0.06), transparent 60%),
     var(--opx-glass);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1px rgba(127, 178, 255, 0.04), var(--opx-shadow);
+  box-shadow: 0 0 0 1px rgba(127, 178, 255, 0.04), var(--opx-shadow);
 }
 
 .opx-qhead h2 {
@@ -1333,7 +1333,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 .opx-qhead__sync:hover {
   border-color: color-mix(in srgb, var(--opx-aqua) 40%, transparent);
   background: var(--opx-glass-3);
-  box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--opx-aqua) 70%, transparent);
+  box-shadow: none;
 }
 
 /* Board: the «oldest job» bar glows softly; the icon disc has depth. */
@@ -1357,13 +1357,13 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 }
 
 .opx-board2__do .opx-pbtn {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 18px 40px -22px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  box-shadow: none;
   transition: transform 0.35s var(--opx-spring), box-shadow 0.3s, filter 0.2s;
 }
 
 .opx-board2__do .opx-pbtn:hover {
   filter: brightness(1.05);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 22px 46px -20px color-mix(in srgb, var(--opx-aqua) 95%, transparent);
+  box-shadow: none;
 }
 
 .opx-board2__do .opx-pbtn .opx-i,
@@ -1383,7 +1383,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 18px 40px -32px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.7);
   transition: border-color 0.25s, background 0.25s, box-shadow 0.3s, transform 0.35s var(--opx-spring);
   animation: opx-rise 0.45s var(--opx-ease) both;
 }
@@ -1417,7 +1417,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--tone) 6%, transparent), transparent 70%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 20px 44px -28px color-mix(in srgb, var(--tone) 70%, transparent);
+  box-shadow: none;
   transform: translateY(-1px);
 }
 
@@ -1427,9 +1427,9 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 
 .opx-board2__fam {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 28%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-aqua) 10%, transparent));
+  background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
   color: var(--opx-ice);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  box-shadow: none;
 }
 
 .opx-board2__row.is-failed .opx-board2__fam {
@@ -1451,7 +1451,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 8px currentColor;
+  box-shadow: none;
 }
 
 .opx-board2__row em[data-tone="ok"] {
@@ -1464,8 +1464,8 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 
 .opx-board2__row strong {
   border: 1px solid color-mix(in srgb, var(--opx-aqua) 30%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 22%, transparent), color-mix(in srgb, var(--opx-aqua) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 16px -10px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 22%, transparent);
+  box-shadow: none;
 }
 
 .opx-board2__row > svg:last-child,
@@ -1482,7 +1482,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 
 .opx-board2__empty li {
   border: 1px solid var(--opx-line);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 /* The «Clients and calls» lane on the board. */
@@ -1490,7 +1490,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-lane__head h4 {
@@ -1538,7 +1538,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 }
 
 .opx-famcard:hover {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 24px 50px -30px rgba(41, 120, 255, 0.55);
+  box-shadow: none;
 }
 
 .opx-famcard:active {
@@ -1547,8 +1547,8 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 
 .opx-col__ic,
 .opx-famcard__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: none;
   transition: transform 0.35s var(--opx-spring), box-shadow 0.3s;
 }
 
@@ -1563,8 +1563,8 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 }
 
 .opx-famcard.is-on .opx-famcard__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 28%, transparent), color-mix(in srgb, var(--opx-aqua) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 22px -10px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 28%, transparent);
+  box-shadow: none;
 }
 
 .opx-famcard__n {
@@ -1588,7 +1588,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 8px currentColor;
+  box-shadow: none;
 }
 
 /* Lane tab bar under the family cards. */
@@ -1596,7 +1596,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent),
     var(--opx-glass);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 18px 40px -34px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 18px 40px -34px rgba(0, 0, 0, 0.7);
 }
 
 .opx-qtab {
@@ -1612,14 +1612,14 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 }
 
 .opx-qtab.is-on {
-  background: linear-gradient(135deg, rgba(127, 178, 255, 0.2), rgba(127, 178, 255, 0.07));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px rgba(127, 178, 255, 0.8);
+  background: rgba(127, 178, 255, 0.2);
+  box-shadow: none;
 }
 
 .opx-qtab.is-on b {
   background: var(--opx-grad);
   color: #fff;
-  box-shadow: 0 4px 12px -6px rgba(47, 116, 236, 0.9);
+  box-shadow: none;
 }
 
 /* Job cards: layered surface, an urgency edge, a gradient icon tile. */
@@ -1630,7 +1630,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
     radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--tone) 7%, transparent), transparent 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 18px 40px -32px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.7);
 }
 
 .opx-qcard[data-tone="warn"] {
@@ -1658,13 +1658,13 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 }
 
 .opx-qcard:hover {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 22px 46px -26px color-mix(in srgb, var(--tone) 75%, transparent);
+  box-shadow: none;
 }
 
 .opx-qcard__ic {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 28%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 16px -10px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-qcard__head b {
@@ -1675,7 +1675,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--tone) 90%, transparent);
+  box-shadow: none;
 }
 
 .opx-qcard__age::before {
@@ -1684,7 +1684,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   height: 6px;
   border-radius: 50%;
   background: var(--tone);
-  box-shadow: 0 0 8px var(--tone);
+  box-shadow: none;
 }
 
 .opx-qcard__who .opx-i {
@@ -1704,19 +1704,19 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 
 /* One button family for the cards. */
 .opx-qbtn {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-qbtn:hover {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px rgba(127, 178, 255, 0.7);
+  box-shadow: none;
 }
 
 .opx-qbtn--call {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 12px 26px -16px rgba(60, 220, 200, 0.95);
+  box-shadow: none;
 }
 
 .opx-qbtn--call:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 14px 30px -14px rgba(60, 220, 200, 1);
+  box-shadow: none;
 }
 
 .opx-qbtn--call .opx-i,
@@ -1744,7 +1744,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%237fb2ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-6l-2 3h-4l-2-3H2'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E") center / 22px no-repeat,
     linear-gradient(145deg, rgba(127, 178, 255, 0.22), rgba(127, 178, 255, 0.06));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px rgba(127, 178, 255, 0.8);
+  box-shadow: none;
 }
 
 /* Error / denied state card. */
@@ -1752,7 +1752,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     radial-gradient(80% 60% at 50% 0%, rgba(127, 178, 255, 0.1), transparent 70%),
     var(--opx-glass);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
 }
 
 .opx-qs-msg__orb {
@@ -1763,7 +1763,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-qs__warn button,
@@ -1803,16 +1803,16 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 
 /* Job sheet (opened from a queue card): the header and its sections. */
 .opx-jobsheet .opx-phead__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -12px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-jobsheet .opx-phead__tag {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-jobsheet .opx-phead__age {
-  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--tone) 90%, transparent);
+  box-shadow: none;
 }
 
 .opx-jobsheet .opx-party,
@@ -1822,7 +1822,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 36px -30px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.7);
   transition: border-color 0.25s;
 }
 
@@ -1835,8 +1835,8 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 .opx-jobsheet .opx-case__ic,
 .opx-jobsheet .opx-facts__ic {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 26%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-ice) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
+  box-shadow: none;
 }
 
 .opx-jobsheet .opx-pscroll::-webkit-scrollbar {
@@ -1862,7 +1862,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 }
 
 .opx-jobsheet .opx-choice__opt.is-on {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(94, 230, 208, 0.6), 0 10px 26px -14px rgba(60, 220, 200, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(94, 230, 208, 0.6);
 }
 
 .opx-jobsheet .opx-field input,
@@ -1893,7 +1893,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 55%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-jobsheet .opx-vrf-room:hover,
@@ -1905,13 +1905,13 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 .opx-jobsheet .opx-vrf-slist__ic,
 .opx-jobsheet .opx-wsw__ic,
 .opx-jobsheet .opx-sp__av {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-ice) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 16px -10px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
+  box-shadow: none;
 }
 
 .opx-jobsheet .opx-vrf-drop__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 24%, transparent), color-mix(in srgb, var(--opx-aqua) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 16px -10px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-jobsheet .opx-vrf-drop:hover {
@@ -1933,12 +1933,12 @@ html[data-opx-theme="light"] .opx-seg {
 html[data-opx-theme="light"] .opx-board2__row,
 html[data-opx-theme="light"] .opx-qcard,
 html[data-opx-theme="light"] .opx-lane {
-  box-shadow: inset 0 1px 0 #fff, 0 16px 34px -26px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-board2__row:hover,
 html[data-opx-theme="light"] .opx-qcard:hover {
-  box-shadow: inset 0 1px 0 #fff, 0 20px 40px -24px color-mix(in srgb, var(--tone) 55%, transparent);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-famcard {
@@ -1951,17 +1951,17 @@ html[data-opx-theme="light"] .opx-famcard.is-on {
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(14, 139, 128, 0.1), transparent 60%),
     var(--opx-card);
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(14, 139, 128, 0.35), 0 22px 46px -28px rgba(14, 139, 128, 0.55);
+  box-shadow: 0 0 0 1px rgba(14, 139, 128, 0.35);
 }
 
 html[data-opx-theme="light"] .opx-famcard:hover {
-  box-shadow: inset 0 1px 0 #fff, 0 22px 44px -28px rgba(30, 80, 160, 0.4);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-qtab.is-on {
   border-color: rgba(42, 99, 201, 0.4);
-  background: linear-gradient(135deg, rgba(42, 99, 201, 0.14), rgba(42, 99, 201, 0.04));
-  box-shadow: inset 0 1px 0 #fff, 0 10px 22px -14px rgba(42, 99, 201, 0.55);
+  background: rgba(42, 99, 201, 0.14);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-board2__do {
@@ -1975,7 +1975,7 @@ html[data-opx-theme="light"] .opx-fam__none::before {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%232a63c9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-6l-2 3h-4l-2-3H2'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E") center / 22px no-repeat,
     linear-gradient(145deg, rgba(42, 99, 201, 0.14), rgba(42, 99, 201, 0.04));
-  box-shadow: inset 0 1px 0 #fff, 0 10px 22px -14px rgba(42, 99, 201, 0.5);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-jobsheet .opx-choice__row,
@@ -1987,14 +1987,14 @@ html[data-opx-theme="light"] .opx-jobsheet .opx-field textarea {
 html[data-opx-theme="light"] .opx-jobsheet .opx-vrf-room,
 html[data-opx-theme="light"] .opx-jobsheet .opx-vrf-past > li,
 html[data-opx-theme="light"] .opx-jobsheet .opx-wsw {
-  box-shadow: inset 0 1px 0 #fff, 0 10px 24px -22px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-jobsheet .opx-party,
 html[data-opx-theme="light"] .opx-jobsheet .opx-facts,
 html[data-opx-theme="light"] .opx-jobsheet .opx-case,
 html[data-opx-theme="light"] .opx-jobsheet .opx-psec {
-  box-shadow: inset 0 1px 0 #fff, 0 14px 30px -26px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
