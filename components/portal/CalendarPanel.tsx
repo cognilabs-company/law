@@ -372,7 +372,11 @@ export default function CalendarPanel({ ns }: { ns: string }) {
   }
 
   const typeOpts = TYPES.map((v) => ({ value: v, label: t(v) }));
-  const typeLabel = (v: string) => (v === "task" ? tc("task") : t.has(v) ? t(v) : v);
+  const typeLabel = (v: string) => {
+    if (v === "task") return tc("task");
+    const key = v === "court" ? "hearing" : v;
+    return t.has(key) ? t(key) : t("eventOther");
+  };
   // "30 daqiqa oldin" / "1 soat oldin" / "1 kun oldin".
   const beforeLabel = (min: number) =>
     min > 0 && min % 1440 === 0

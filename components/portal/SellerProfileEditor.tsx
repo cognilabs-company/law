@@ -44,7 +44,7 @@ import SttPrefsCard from "@/components/portal/SttPrefsCard";
 import AccountAudit from "@/components/portal/AccountAudit";
 import AccountDataCard from "@/components/portal/AccountDataCard";
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
-import { EmptyState, Skeleton } from "@/components/portal/DataState";
+import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import Tabs, { type TabItem } from "@/components/ui/Tabs";
 import FieldError from "@/components/ui/FieldError";
 import { Notice } from "@/components/admin/AdminBits";
@@ -95,6 +95,12 @@ function writeExtras(uid: string, e: Extras) { try { localStorage.setItem(EXTRA_
 
 type Draft = ProfessionalProfile & Extras;
 
+// No profile yet (404) is not a failure; anything else is, and says so.
+const myLawyerOrNone = () => getMyLawyer().catch((e) => {
+  if (e instanceof ApiError && e.status === 404) return null;
+  throw e;
+});
+
 // Full seller profile editor (advocate + yurist): personal data, professional
 // data, practice areas / stats, pricing, working hours & vacation, work
 // history, services, security, account audit and the live client-facing preview.
@@ -102,7 +108,8 @@ type Draft = ProfessionalProfile & Extras;
 // photo) and browser storage for fields the API does not keep yet.
 export default function SellerProfileEditor({ role }: { role: Role }) {
   const t = useTranslations("portal.advocate.profile");
-  const res = useResourceOne(getMyLawyer, []);
+  const [attempt, setAttempt] = useState(0);
+  const res = useResourceOne(myLawyerOrNone, [attempt]);
   const account = useResourceOne(getClientProfile, []);
   if (res.status === "loading" || account.status === "loading") {
     return (
@@ -112,7 +119,10 @@ export default function SellerProfileEditor({ role }: { role: Role }) {
       </div>
     );
   }
-  if (res.status === "error" || !res.data) {
+  if (res.status === "error") {
+    return <div className="ppanel"><ErrorState onRetry={() => setAttempt((n) => n + 1)} /></div>;
+  }
+  if (!res.data) {
     return <EmptyState icon={<IconUser />} title={t("emptyTitle")} text={t("emptyText")} />;
   }
   const acc = account.data;
