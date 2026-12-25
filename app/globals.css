@@ -14417,7 +14417,7 @@ body[data-guide="on"][data-guide-self] .ains__launch{display:inline-flex!importa
 .dashf{display:grid;gap:10px;min-width:0;margin-bottom:16px}
 .dashf--compact{margin-bottom:14px}
 .dashf__note{margin:0;font-size:.76rem;line-height:1.4;color:var(--gray)}
-.dashf__demo{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 12px 0 14px;border:0;border-radius:14px;background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.88rem;font-weight:700;color:var(--ink);cursor:pointer;transition:box-shadow .18s,background .18s}
+.dashf__demo{display:inline-flex;flex:none;white-space:nowrap;align-items:center;gap:10px;min-height:48px;padding:0 12px 0 14px;border:0;border-radius:14px;background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.88rem;font-weight:700;color:var(--ink);cursor:pointer;transition:box-shadow .18s,background .18s}
 .dashf__demo:hover{box-shadow:inset 0 0 0 1.5px var(--b300)}
 .dashf__demo:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .dashf__demo>svg{width:16px;height:16px;flex:none;color:var(--dk-txt-warn, #B45309)}
