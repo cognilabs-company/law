@@ -6,6 +6,7 @@ import {
   attendancePriceIssue,
   attendanceStage,
   canCancelAttendance,
+  canSupportAttendance,
   cancelIssue,
   consentOf,
   consentPending,
@@ -56,7 +57,8 @@ describe("practice settings (§3)", () => {
   const raw = {
     role: "advokat",
     directions: ["criminal", "civil", "bogus"],
-    direction_status: [{ direction: "criminal", status: "approved" }, { direction: "civil", status: "pending" }],
+    approved: ["criminal"],
+    rejected: [],
     specialties: ["YTH"],
     choices: ["YTH", { value: "Meros", label: "Meros" }],
     sos: true,
@@ -179,6 +181,23 @@ describe("consultation and attendance (§4 C)", () => {
     expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "on_the_way" }))).toBe(false);
     expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "consulting", can_cancel: false }))).toBe(false);
   });
+  it("follows the backend's rules when the item names no permission (attendance.py)", () => {
+    // cancel: before payment, held, being paid; waiting cases only when paid by the plan
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "payment_pending" }))).toBe(true);
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "consulting" }))).toBe(false);
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment" }))).toBe(false);
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment", by_plan: true }))).toBe(true);
+    // support: during the consultation; the client also while it waits
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "consulting" }), "client")).toBe(true);
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment" }), "client")).toBe(true);
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment" }), "advocate")).toBe(false);
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "payment_pending" }), "client")).toBe(false);
+  });
+  it("reads the payment link and amount the backend sends (checkout_url, amount)", () => {
+    const it = attendanceItemOf({ uid: "a", status: "payment_pending", checkout_url: "https://my.click.uz/x", amount: 150000 });
+    expect(it.paymentUrl).toBe("https://my.click.uz/x");
+    expect(it.fee).toBe(150000);
+  });
 });
 
 describe("cancellation reasons (§5, W13)", () => {
@@ -201,9 +220,13 @@ describe("operator consent (§4 A, W08)", () => {
     expect(consentPending(c, Date.parse("2026-12-21T10:06:00Z"))).toBe(false);
   });
   it("a live grant can be withdrawn; a used or expired one cannot", () => {
-    expect(consentWithdrawable(consentOf({ key: "a", status: "granted", decision: "session", expires_at: "2026-12-21T10:05:00Z" }), now)).toBe(true);
+    expect(consentWithdrawable(consentOf({ key: "a", status: "session", expires_at: "2026-12-21T10:05:00Z" }), now)).toBe(true);
+    // consent.py keeps the answer as the status: once | session.
+    expect(consentWithdrawable(consentOf({ key: "a", status: "once", expires_at: "2026-12-21T10:05:00Z" }), now)).toBe(true);
+    expect(consentOf({ key: "a", status: "once" }).decision).toBe("once");
+    expect(consentWithdrawable(consentOf({ key: "a", status: "used" }), now)).toBe(false);
     expect(consentWithdrawable(consentOf({ key: "a", status: "consumed", decision: "once" }), now)).toBe(false);
-    expect(consentWithdrawable(consentOf({ key: "a", status: "granted", decision: "session", expires_at: "2026-12-21T09:59:00Z" }), now)).toBe(false);
+    expect(consentWithdrawable(consentOf({ key: "a", status: "session", expires_at: "2026-12-21T09:59:00Z" }), now)).toBe(false);
   });
 });
 

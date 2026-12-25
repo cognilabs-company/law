@@ -130,12 +130,22 @@ function shiftOf(raw: unknown): Shift | null {
 }
 
 const PRACTICE_KEYS = ["directions", "specialties", "sos", "on_duty", "ordinary_during_sos", "schedule"] as const;
-const READ_ONLY_KEYS = ["choices", "active", "next_shift", "next_shift_start", "next_shift_end", "direction_status", "directions_status", "areas", "role", "seller_type", "revision"];
+const READ_ONLY_KEYS = ["choices", "active", "next_shift", "next_shift_start", "next_shift_end", "direction_status", "directions_status", "areas", "approved", "rejected", "reviewer", "reviewed_at", "role", "seller_type", "revision"];
 
 export function practiceOf(raw: unknown): Practice {
   const d = asDict(raw);
   const role = proRoleOf(firstStr(d, "role", "seller_type"));
   const areaStatus: Partial<Record<Direction, ReviewState>> = {};
+  // The backend's review result (practice.py view): `approved` and `rejected`
+  // lists of directions; a chosen direction in neither is still pending.
+  if (Array.isArray(d.approved) || Array.isArray(d.rejected)) {
+    const ok = new Set(asArr(d.approved).map((x) => asStr(x)));
+    const no = new Set(asArr(d.rejected).map((x) => asStr(x)));
+    for (const x of asArr(d.directions)) {
+      const dir = asStr(x);
+      if (isDirection(dir)) areaStatus[dir] = ok.has(dir) ? "approved" : no.has(dir) ? "rejected" : "pending";
+    }
+  }
   const statusRaw = d.direction_status ?? d.directions_status ?? d.areas;
   if (Array.isArray(statusRaw)) {
     for (const x of statusRaw) {
@@ -381,6 +391,8 @@ export type AttendanceItem = {
   // Server permissions when sent; null means the item did not say.
   canCancel: boolean | null;
   canSupport: boolean | null;
+  // Paid by the plan (the backend lets such a case be cancelled while it waits).
+  byPlan: boolean;
   canDecide: boolean | null;
 };
 export type Usage = { active: boolean; remainingSeconds: number | null; limitSeconds: number | null; resetAt: string };
@@ -441,13 +453,15 @@ export function attendanceItemOf(raw: unknown): AttendanceItem {
     selected: selected !== null && selected >= 0 && selected <= 2 ? selected : null,
     holdUntil: time(d.hold_until),
     checkoutUrl: urlOf(d, "checkout_url"),
-    paymentUrl: urlOf(d, "payment_url"),
-    fee: optNum(d, "fee"),
+    // The backend's item carries checkout_url and amount (attendance.py show).
+    paymentUrl: urlOf(d, "payment_url", "checkout_url"),
+    fee: optNum(d, "fee", "amount"),
     createdAt: time(d.created_at),
     deadlineAt: time(d.deadline_at),
     reason: firstStr(d, "reason", "status_reason", "cancel_reason", "review_reason"),
     canCancel: flag(d, "can_cancel") ?? has("cancel"),
     canSupport: flag(d, "can_support") ?? has("support"),
+    byPlan: d.by_plan === true,
     canDecide: flag(d, "can_decide", "decision_allowed", "call_completed") ?? has("decision"),
   };
 }
@@ -513,10 +527,18 @@ export function attendanceStage(status: string): AttendanceStage {
 // States that still need someone's attention, as opposed to history.
 export const isLiveAttendance = (s: string) => !["completed", "expired", "cancelled", "canceled"].includes(s);
 export const isLiveDoc = (s: string) => !["completed", "expired", "cancelled", "canceled"].includes(s);
-// Cancellation is offered only before the visit is under way, unless the
-// item itself says otherwise (§5).
-export const CANCELLABLE = ["payment_pending", "ready_for_assignment", "lawyer_offered", "consulting", "attendance_hold", "attendance_payment"];
-export const canCancelAttendance = (it: AttendanceItem) => (it.canCancel !== null ? it.canCancel : CANCELLABLE.includes(it.status));
+// Cancellation, as the backend allows it (attendance.py cancel): before
+// payment, while a visit option is held or being paid; a case paid by the
+// plan also while it waits for or is offered to a lawyer. The item's own
+// flag wins when the backend sends one.
+export const CANCELLABLE = ["payment_pending", "attendance_hold", "attendance_payment"];
+const CANCELLABLE_BY_PLAN = ["ready_for_assignment", "lawyer_offered"];
+export const canCancelAttendance = (it: AttendanceItem) =>
+  it.canCancel !== null ? it.canCancel : CANCELLABLE.includes(it.status) || (it.byPlan && CANCELLABLE_BY_PLAN.includes(it.status));
+// "Ask for help" (attendance.py support): during the consultation, and for
+// the client also while the case waits for a lawyer.
+export const canSupportAttendance = (it: AttendanceItem, side: "client" | "advocate") =>
+  it.canSupport !== null ? it.canSupport : it.status === "consulting" || (side === "client" && it.status === "ready_for_assignment");
 
 // ── Cancellation reasons (§5) ────────────────────────────────────────────
 
@@ -564,13 +586,17 @@ export function consentOf(raw: unknown): Consent {
     action: firstStr(d, "action"),
     scope: firstStr(d, "scope", "scope_text", "description"),
     status: firstStr(d, "status").toLowerCase() || "pending",
-    decision: firstStr(d, "decision").toLowerCase(),
+    // After the client answers, the backend keeps the answer as the status
+    // (once | session — consent.py); an explicit decision field wins.
+    decision: firstStr(d, "decision").toLowerCase() || (["once", "session"].includes(firstStr(d, "status").toLowerCase()) ? firstStr(d, "status").toLowerCase() : ""),
     expiresAt: time(d.expires_at ?? d.expiry ?? d.valid_until),
   };
 }
 // Waiting for the client's answer / a grant the client can still withdraw.
 export const consentPending = (c: Consent, now = Date.now()) => (c.status === "pending" || c.status === "requested") && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0);
-export const consentWithdrawable = (c: Consent, now = Date.now()) => ["granted", "active", "approved"].includes(c.status) && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0);
+// A grant still in force is "once" or "session" (consent.py; revoke is
+// accepted only then); older names are kept for an older backend.
+export const consentWithdrawable = (c: Consent, now = Date.now()) => ["once", "session", "granted", "active", "approved"].includes(c.status) && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0);
 export async function getConsents(signal?: AbortSignal): Promise<Consent[]> {
   return listOf(await http("/workspace/consents", { signal }), "items", "consents").map(consentOf).filter((c) => c.key);
 }

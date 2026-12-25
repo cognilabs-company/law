@@ -154,7 +154,7 @@ test("client: the operator's permission request — allow once, and the controls
     await signIn(page, CLIENT, {
       ...clientWorkspaceRoutes({ docs: [], attendance: [] }),
       "/workspace/consents": () => ({ items: decided ? [{ ...consent, status: "consumed", decision: "once" }] : [consent] }),
-      "PATCH /workspace/consents/cs-1": () => ((decided = true), { ...consent, status: "granted", decision: "once" }),
+      "PATCH /workspace/consents/cs-1": () => ((decided = true), { ...consent, status: "once" }),
     }),
   );
   await page.goto("/uz/portal/client/sos");
@@ -187,7 +187,7 @@ test("client: a consent request reaches any cabinet page through assist.consent"
 
 test("client: a granted permission counts down to its end, not to an answer", async ({ page }) => {
   await noTour(page, CLIENT.id);
-  const granted = { key: "cs-3", ticket_id: "t-9", operator: { name: "Dilshod Operator" }, action: "plan", status: "granted", decision: "session", expires_at: inMin(8) };
+  const granted = { key: "cs-3", ticket_id: "t-9", operator: { name: "Dilshod Operator" }, action: "plan", status: "session", expires_at: inMin(8) };
   await mockBackend(page, await signIn(page, CLIENT, clientWorkspaceRoutes({ docs: [], attendance: [], consents: [granted] })));
   await page.goto("/uz/portal/client/sos");
   await hideDev(page);
