@@ -19617,7 +19617,14 @@
     "pip": "Kichik oyna",
     "pipHint": "Qo'ng'iroqni boshqa tab yoki dasturlar ustida kichik oynada ko'rsatish",
     "extAnsError": "Javobni yuborib bo'lmadi. Qayta urinib ko'ring.",
-    "recConsentWaiting": "Mijoz roziligi kutilmoqda — ilovadagi mijoz yozib olishga rozilik berishi kerak."
+    "serverRec": {"title": "Qo'ng'iroq yozuvi tayyor", "download": "Yuklab olish", "loading": "Yuklanmoqda…", "hide": "Yopish", "notReady": "Yozuv hali tayyorlanmoqda. Birozdan keyin urinib ko'ring.", "failed": "Yozuvni yuklab olib bo'lmadi."},
+    "recConsentTitle": "Mijoz roziligi kutilmoqda",
+    "recConsentLead": "{name} ilovada yozib olishga rozilik berishi kerak. Rozilik kelguncha hech narsa yozilmaydi.",
+    "recConsentClient": "Mijoz",
+    "recConsentDenied": "{name} yozib olishga rozilik bermadi. Yozuv boshlanmadi.",
+    "recConsentWithdrawn": "{name} roziligini qaytarib oldi. Yozuv to'xtatildi va o'chirildi.",
+    "recServerError": "Yozib olishni boshlab bo'lmadi. Hech narsa yozilmadi, qayta urinib ko'ring.",
+    "recWaitingHost": "Rejim: {mode}. Qo'ng'iroqni boshlagan ishtirokchi ruxsat bergach yozib olish boshlanadi."
   },
   "theme": {
     "label": "Mavzu",

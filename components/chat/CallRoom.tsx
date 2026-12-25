@@ -37,6 +37,7 @@ import {
   requestCallRecording,
   setCallRecordingPermission,
   startCallRecordingServer,
+  stopCallRecordingServer,
   freeExtendCall,
   requestCallExtensionPayment,
   answerCallExtensionPayment,
@@ -63,6 +64,7 @@ import { initials } from "@/lib/lawyers";
 import { makeInviteSearch, type InviteSearch } from "@/lib/inviteSearch";
 import SearchSelect, { type SearchOption } from "@/components/SearchSelect";
 import { playRingback, playEndTone, playJoinTone, playLeaveTone, playRecTone, primeCallAudio } from "@/lib/callSounds";
+import { openRecording } from "@/lib/callRecording";
 import { MeetingRecorder, canRecord, canRecordScreen, saveRecording, type RecordingFile, type RecordingMode } from "@/lib/meetingRecorder";
 import { useFlip } from "@/lib/useFlip";
 import { useScrollEdges } from "@/lib/useScrollEdges";
@@ -119,7 +121,8 @@ export type ChatMsg = { id: string; from: string; name: string; text: string; at
 export type Toast = { id: number; text: string; kind: "join" | "leave" | "info" };
 // A client's pending "may I record?" (approver side) / my own request (requester side).
 export type RecAsk = { id: string; name: string; mode: RecordingMode; at: number };
-export type RecReq = { mode: RecordingMode; left: number };
+// `host`: the question went to the call's host, not to an advocate/operator.
+export type RecReq = { mode: RecordingMode; left: number; host?: boolean };
 // FULL_DOCS §23 L887-891 wants a client-side confirm/cancel for a paid
 // extension. Both answers are keyed by the request they belong to, so a second
 // request after a first one lapsed starts with a clean card instead of
@@ -353,7 +356,7 @@ export type CallView = {
   perms: CallPermissions | null;
   mute: (userId: string, mute: boolean) => void;
   kick: (userId: string) => void;
-  rec: { can: boolean; canScreen: boolean; on: boolean; label: string; byNames: string[]; mode: RecordingMode; file: RecordingFile | null; url: string; save: () => void; dismiss: () => void; picking: boolean; setPicking: (v: boolean) => void; toggle: (mode?: RecordingMode) => void; req: RecReq | null; cancelReq: () => void; asks: RecAsk[]; answer: (id: string, ok: boolean) => void };
+  rec: { can: boolean; canScreen: boolean; on: boolean; label: string; byNames: string[]; mode: RecordingMode; file: RecordingFile | null; url: string; save: () => void; dismiss: () => void; picking: boolean; setPicking: (v: boolean) => void; toggle: (mode?: RecordingMode) => void; req: RecReq | null; cancelReq: () => void; consent: string | null; cancelConsent: () => void; asks: RecAsk[]; answer: (id: string, ok: boolean) => void };
   ext: { can: boolean; open: boolean; setOpen: (v: boolean) => void; minutes: number; setMinutes: (n: number) => void; price: number; free: number; extendFree: () => void; extendPaid: () => void; busy: boolean; pending: { minutes: number; amount: number } | null; isPayer: boolean; answer: ExtAnswer; left: number; hasDeadline: boolean; respond: (ok: boolean) => void };
   pause: { show: boolean; busy: boolean; toggle: () => void; minutes: number };
   chat: { messages: ChatMsg[]; draft: string; setDraft: (v: string) => void; send: () => void; unread: number };
@@ -584,6 +587,10 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const iApprove = canMakeCalls(session) || session?.role === "advocate" || session?.role === "lawyer";
   const approverRef = useRef(iApprove);
   useEffect(() => { approverRef.current = iApprove; }, [iApprove]);
+  // The backend lets the call's host (and staff) allow recording, so an
+  // advocate in a call the client started asks the client.
+  const isHostRef = useRef(false);
+  useEffect(() => { isHostRef.current = !!session?.id && roster.some((p) => p.role === "host" && p.userId === session.id); }, [roster, session?.id]);
   const [recAsks, setRecAsks] = useState<RecAsk[]>([]); // approver: open requests
   const [recReq, setRecReq] = useState<RecReq | null>(null); // requester: my pending request
   const recReqRef = useRef<RecReq | null>(null);
@@ -593,6 +600,13 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   // metadata carries the backend role, so most cases need no announcement.
   const [announced, setAnnounced] = useState<Set<string>>(new Set());
   const startRecRef = useRef<(mode: RecordingMode) => void>(() => {});
+  const stopRecRef = useRef<(keep: boolean, tellServer: boolean) => void>(() => {});
+  // Recording waits for a mobile client's consent: the mode to start with and
+  // who has not answered. Nothing is captured until then.
+  const [recConsent, setRecConsent] = useState<{ mode: RecordingMode; ids: string[] } | null>(null);
+  const recConsentRef = useRef(recConsent);
+  useEffect(() => { recConsentRef.current = recConsent; }, [recConsent]);
+  const recOpening = useRef(false);
   // Everyone else left (host closed the tab, network drop…): a short countdown,
   // then this side ends too — unless I host a titled meeting and may invite more.
   const hadRemoteRef = useRef(false);
@@ -913,7 +927,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
           // the primary path (it is the one that writes server-side state);
           // this is the fallback that keeps the prompt working when the
           // broadcast never arrives, and it is deduped by user id on both ends.
-          if (msg.t === "recask" && p && approverRef.current && p.identity !== session?.id) {
+          if (msg.t === "recask" && p && (approverRef.current || isHostRef.current) && p.identity !== session?.id) {
             const mode: RecordingMode = msg.mode === "screen" ? "screen" : "audio";
             setRecAsks((a) => (a.some((x) => x.id === p.identity) ? a : [...a, { id: p.identity, name: nameOfRef.current(p), mode, at: Date.now() }]));
             playJoinTone(false);
@@ -1179,35 +1193,67 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       const d = e as Record<string, unknown>;
       const nameFor = (uid: string) => rosterRef.current.find((p) => p.userId === uid)?.name || t("someone");
 
+      // The event carries the call itself; who did it is beside it.
+      const rc = (d.call && typeof d.call === "object" ? d.call : {}) as Record<string, unknown>;
+
       if (e.event === "call.recording_requested") {
-        const uid = String(d.recording_requested_by_user_id ?? d.requested_by_user_id ?? d.user_id ?? "");
+        const uid = String(d.requested_by_user_id ?? rc.recording_requested_by_user_id ?? "");
         if (!approverRef.current || !uid || uid === session?.id) return;
+        // Staff and sellers allow their own request right after making it.
+        const who = roomRef.current?.remoteParticipants.get(uid);
+        if (who && roleOf(who) !== "" && roleOf(who) !== "client") return;
         if (!fresh(`req:${uid}`)) return;
-        const mode: RecordingMode = d.mode === "screen" ? "screen" : "audio";
-        setRecAsks((a) => [...a.filter((x) => x.id !== uid), { id: uid, name: String(d.name ?? "").trim() || nameFor(uid), mode, at: Date.now() }]);
+        // Deduped by person against the data channel, which knows the mode.
+        setRecAsks((a) => (a.some((x) => x.id === uid) ? a : [...a, { id: uid, name: nameFor(uid), mode: "audio", at: Date.now() }]));
         playJoinTone(false);
         toast(t("recAskToast", { name: nameFor(uid) }), "info");
         return;
       }
       if (e.event === "call.recording_permission_updated") {
-        const allowed = d.allowed === true || d.recording_status === "allowed" || d.status === "allowed";
-        const askedId = String(d.recording_requested_by_user_id ?? d.requested_by_user_id ?? "");
+        const allowed = d.allowed === true;
+        const byUid = String(d.allowed_by_user_id ?? rc.recording_allowed_by_user_id ?? "");
+        const askedId = String(rc.recording_requested_by_user_id ?? "");
         if (askedId) setRecAsks((a) => a.filter((x) => x.id !== askedId));
         const req = recReqRef.current;
-        if (!req) return; // not my own pending request (or already given up)
+        if (!req || byUid === session?.id) return; // not my own pending request (or already given up)
+        recReqRef.current = null;
         setRecReq(null);
-        const byUid = String(d.recording_allowed_by_user_id ?? d.user_id ?? "");
         if (allowed) { say("success", t("recAllowedBy", { name: nameFor(byUid) }), { id: "call-rec-ask" }); startRecRef.current(req.mode); }
         else say("warning", t("recDeniedBy", { name: nameFor(byUid) }), { id: "call-rec-ask" });
+        return;
+      }
+      if (e.event === "call.recording_consent_updated") {
+        const uid = String(d.user_id ?? "");
+        const wait = recConsentRef.current;
+        if (!wait || !uid || !fresh(`consent:${uid}:${String(d.at ?? "")}`)) return;
+        recConsentRef.current = null;
+        setRecConsent(null);
+        // Start again: the server still names whoever has not answered yet.
+        if (d.allowed === true) startRecRef.current(wait.mode);
+        else say("warning", t("recConsentDenied", { name: nameFor(uid) }), { id: "call-rec-consent" });
+        return;
+      }
+      if (e.event === "call.recording_stopped") {
+        const uid = String(rc.recording_started_by_user_id ?? "");
+        seen.delete(`started:${uid}`);
+        setRecBy((cur) => { if (!cur.has(uid)) return cur; const n = new Set(cur); n.delete(uid); return n; });
+        if (!recorderRef.current) return;
+        // A consent taken back: what was captured is thrown away, as the
+        // server does with its own copy.
+        if (d.reason === "consent_denied") {
+          stopRecRef.current(false, false);
+          say("warning", t("recConsentWithdrawn", { name: nameFor(String(d.stopped_by_user_id ?? "")) }), { id: "call-rec-consent" });
+        } else if (uid === session?.id && String(d.stopped_by_user_id ?? "") !== session?.id) stopRecRef.current(true, false);
         return;
       }
       if (e.event === "call.recording_started") {
         // LiveKit participant identity == backend user_id (the token metadata
         // pattern this room already relies on elsewhere, e.g. roster lookups).
-        const uid = String(d.recording_started_by_user_id ?? d.user_id ?? "");
-        if (!uid || !fresh(`started:${uid}`)) return;
+        const uid = String(d.started_by_user_id ?? rc.recording_started_by_user_id ?? "");
+        // Mine shows from recOn.
+        if (!uid || uid === session?.id || !fresh(`started:${uid}`)) return;
         setRecBy((cur) => (cur.has(uid) ? cur : new Set(cur).add(uid)));
-        if (uid !== session?.id) toast(t("recStartedBy", { name: nameFor(uid) }), "leave");
+        toast(t("recStartedBy", { name: nameFor(uid) }), "leave");
         return;
       }
       // The meeting-extension contract puts these on the USER socket:
@@ -1477,6 +1523,15 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
           sock.onclose = null;
           try { sock.close(); } catch { /* ignore */ }
           void refreshAccessToken().catch(() => null).then((fresh) => { if (alive && fresh) connect(); });
+          return;
+        }
+        // No access to this call (any more): the server says so and closes.
+        // Reconnecting would only ask the same question again; the meta poll
+        // tells whether the person was removed.
+        if (type === "error" && Number(msg.status_code) === 403) {
+          sock.onclose = null;
+          try { sock.close(); } catch { /* ignore */ }
+          setMetaTick((n) => n + 1);
           return;
         }
         if (type.includes("auto_ended") || type === "call.end") { onEndRef.current?.(); return; }
@@ -1794,17 +1849,14 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
 
   async function answerRecAsk(id: string, ok: boolean) {
     setRecAsks((a) => a.filter((x) => x.id !== id));
-    // Data channel first: it reaches the requester in one hop and does not
-    // depend on the backend re-broadcasting the decision.
+    // The server first: the requester starts on the answer below, and start is
+    // refused until the permission is on record. A 403 (an advocate in a call
+    // the client started) still answers: the client is the host and records
+    // the permission itself.
+    await setCallRecordingPermission(roomId, callId, ok).catch(() => {});
     roomRef.current?.localParticipant
       .publishData(enc({ t: "recans", to: id, allowed: ok, at: stamp() }), { reliable: true })
       .catch(() => {});
-    try {
-      await setCallRecordingPermission(roomId, callId, ok);
-    } catch {
-      // The decision already reached the room over the data channel; only the
-      // server-side record of it failed, which is not the approver's problem.
-    }
   }
   // No cancel endpoint in the 2026-09-19 contract — giving up locally is all
   // this side can do; the approver's card clears itself once it expires.
@@ -1879,13 +1931,34 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     }
     return inviteSearchRef.current(q);
   }
-  // Local recording of the whole conversation (never uploaded, unrelated to
-  // the server call below). Everyone in the room is told through the data
-  // channel for the live badge (recBy) — that part has no backend endpoint
-  // in the 2026-09-19 doc, so it stays as it was.
-  const startRecording = useCallback((mode: RecordingMode) => {
+  // Local recording of the whole conversation (never uploaded). The server
+  // agrees to it first (lib/callRecording): request, permission and — for a
+  // client on the mobile app — consent. Until it says yes nothing is
+  // captured. Everyone in the room is told through the data channel too.
+  const startRecording = useCallback(async (mode: RecordingMode) => {
+    if (!roomRef.current || recorderRef.current || recOpening.current) return;
+    recOpening.current = true;
+    const gate = await openRecording({
+      status: () => getCall(roomId, callId).then((c) => c.recording.status),
+      request: () => requestCallRecording(roomId, callId),
+      allow: () => setCallRecordingPermission(roomId, callId, true),
+      start: () => startCallRecordingServer(roomId, callId),
+    }).finally(() => { recOpening.current = false; });
     const r = roomRef.current;
-    if (!r || recorderRef.current) return;
+    if (!r || leftRef.current) return;
+    if (gate.state === "consent") {
+      setRecConsent({ mode, ids: gate.pendingIds });
+      return;
+    }
+    if (gate.state === "host") {
+      r.localParticipant.publishData(enc({ t: "recask", mode, at: Date.now() }), { reliable: true }).catch(() => {});
+      setRecReq({ mode, left: REC_ASK_SEC, host: true });
+      return;
+    }
+    if (gate.state === "error") {
+      say("error", t("recServerError"), { id: "call-rec", error: gate.error });
+      return;
+    }
     try {
       const rec = new MeetingRecorder(mode);
       rec.start(r, stageRef.current);
@@ -1896,20 +1969,31 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       setRecFile(null);
       playRecTone(true);
       r.localParticipant.publishData(enc({ t: "rec", on: true, at: Date.now() }), { reliable: true }).catch(() => {});
-      // Registers who started it server-side (recording_status, the who-
-      // started-it field, and the call.recording_started broadcast to the
-      // rest of the room) — best-effort, local capture doesn't wait on it.
-      // 2026-11-21 §7.5: an app client has to consent first — until they do
-      // the server answers 409 recording_consent_required; the host is told.
-      startCallRecordingServer(roomId, callId).catch((e: unknown) => {
-        if (e instanceof ApiError && e.code === "recording_consent_required") say("info", t("recConsentWaiting"), { id: "call-rec-consent" });
-      });
       say("success", t("recStarted"), { id: "call-rec" });
-    } catch (e) {
-      notify.error(t("recError"), { id: "call-rec", body: e instanceof Error ? e.message : undefined });
+    } catch {
+      // The server thinks a recording runs; it does not.
+      stopCallRecordingServer(roomId, callId).catch(() => {});
+      notify.error(t("recError"), { id: "call-rec" });
     }
   }, [roomId, callId, t]);
-  useEffect(() => { startRecRef.current = startRecording; }, [startRecording]);
+  // keep=false throws the capture away (a consent was taken back).
+  const stopRecording = useCallback(async (keep: boolean, tellServer: boolean) => {
+    const rec = recorderRef.current;
+    if (!rec) return;
+    recorderRef.current = null;
+    setRecOn(false);
+    playRecTone(false);
+    roomRef.current?.localParticipant.publishData(enc({ t: "rec", on: false, at: Date.now() }), { reliable: true }).catch(() => {});
+    // 409: the server had already closed it.
+    if (tellServer) stopCallRecordingServer(roomId, callId).catch(() => {});
+    if (!keep) { rec.dispose(); return; }
+    const file = await rec.stop();
+    if (file) {
+      setRecFile(file);
+      try { setRecUrl(URL.createObjectURL(file.blob)); } catch { setRecUrl(""); }
+    } else notify.error(t("recError"), { id: "call-rec" });
+  }, [roomId, callId, t]);
+  useEffect(() => { startRecRef.current = (m) => void startRecording(m); stopRecRef.current = (k, s) => void stopRecording(k, s); }, [startRecording, stopRecording]);
   // Approver present in the LiveKit room: announced itself, is the backend
   // host, or the token metadata says staff/seller (anything but "client").
   const hostId = roster.find((p) => p.role === "host")?.userId;
@@ -1921,12 +2005,12 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     const r = roomRef.current;
     if (!r) return;
     if (!recOn) {
-      if (recReq) return; // still waiting for an answer
+      if (recReq || recConsent) return; // still waiting for an answer
       if (!mode) { setRecPick(true); return; }
       setRecPick(false);
-      if (iApprove) { startRecording(mode); return; }
+      if (iApprove) { void startRecording(mode); return; }
       if (!participants.some((p) => !p.isLocal && isApprover(p))) { say("warning", t("recNeedApprover"), { id: "call-rec-ask" }); return; }
-      const asked = await requestCallRecording(roomId, callId, mode).then(() => true).catch(() => false);
+      const asked = await requestCallRecording(roomId, callId).then(() => true).catch(() => false);
       const relayed = await r.localParticipant
         .publishData(enc({ t: "recask", mode, at: stamp() }), { reliable: true })
         .then(() => true)
@@ -1936,16 +2020,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       say("info", t("recAsking"), { id: "call-rec-ask" });
       return;
     }
-    const rec = recorderRef.current;
-    recorderRef.current = null;
-    setRecOn(false);
-    playRecTone(false);
-    r.localParticipant.publishData(enc({ t: "rec", on: false, at: stamp() }), { reliable: true }).catch(() => {});
-    const file = rec ? await rec.stop() : null;
-    if (file) {
-      setRecFile(file);
-      try { setRecUrl(URL.createObjectURL(file.blob)); } catch { setRecUrl(""); }
-    } else notify.error(t("recError"), { id: "call-rec" });
+    await stopRecording(true, true);
   }
   async function saveRec() {
     if (!recFile) return;
@@ -1961,6 +2036,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     playEndTone();
     // Tell the others first over the call socket (relayed instantly), then the API.
     signal(isCaller ? "call.end" : "call.leave");
+    // The capture ends with this side; the server's record of it has to as well.
+    if (recorderRef.current) await stopCallRecordingServer(roomId, callId).catch(() => {});
     try {
       if (isCaller) await endMeeting(roomId, callId).catch(() => endCall(callId));
       else await leaveCall(roomId, callId);
@@ -2112,6 +2189,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const recLabel = recOn
     ? `${t("recording", { time: mmss(recSec) })}${recByNames.length ? ` · ${recByNames.join(", ")}` : ""}`
     : t("recordingBy", { name: recByNames.join(", ") || t("someone") });
+  // Who has not agreed yet, by name.
+  const recConsentNames = (recConsent?.ids ?? []).map((id) => roster.find((p) => p.userId === id)?.name).filter(Boolean).join(", ") || t("recConsentClient");
   const isRecording = (p: Participant) => (p.isLocal ? recOn : recBy.has(p.identity));
   // Only the host of a time-limited meeting can extend it.
   const canExtend = !!perms?.canEnd && !!limits && limits.maxDurationMinutes > 0;
@@ -2280,6 +2359,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
         toggle: (m) => void toggleRec(m),
         req: recReq,
         cancelReq: cancelRecReq,
+        consent: recConsent ? recConsentNames : null,
+        cancelConsent: () => setRecConsent(null),
         asks: recAsks,
         answer: (id, ok) => void answerRecAsk(id, ok),
       },
@@ -2500,9 +2581,19 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
           {recReq ? (
             <div className="mtg__recask" role="status">
               <b><i />{t("recWaiting", { s: recReq.left })}</b>
-              <span>{t("recWaitingLead", { mode: t(recReq.mode === "screen" ? "recModeScreen" : "recModeAudio") })}</span>
+              <span>{t(recReq.host ? "recWaitingHost" : "recWaitingLead", { mode: t(recReq.mode === "screen" ? "recModeScreen" : "recModeAudio") })}</span>
               <div className="mtg__recask-btns">
                 <button type="button" className="btn btn--ghost btn--sm" onClick={cancelRecReq}>{t("cancel")}</button>
+              </div>
+            </div>
+          ) : null}
+          {/* A client on the mobile app has to agree before anything is captured. */}
+          {recConsent ? (
+            <div className="mtg__recask" role="status">
+              <b><i />{t("recConsentTitle")}</b>
+              <span>{t("recConsentLead", { name: recConsentNames })}</span>
+              <div className="mtg__recask-btns">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setRecConsent(null)}>{t("cancel")}</button>
               </div>
             </div>
           ) : null}
@@ -2686,7 +2777,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
             {canExtend ? (
               <button type="button" onClick={() => { setMore(false); setExtOpen(true); }} disabled={paused} data-ai-id={aiAt("extend")}><IconClock />{t("extendPaidShort")}</button>
             ) : null}
-            {canRecord() ? <button type="button" onClick={() => { setMore(false); void toggleRec(); }} data-ai-id={aiAt("record")}><IconRecord />{recOn ? t("recStop", { mode: t(recMode === "screen" ? "recModeScreen" : "recModeAudio") }) : recReq ? t("recWaitingShort") : t("recStart")}</button> : null}
+            {canRecord() ? <button type="button" onClick={() => { setMore(false); void toggleRec(); }} data-ai-id={aiAt("record")}><IconRecord />{recOn ? t("recStop", { mode: t(recMode === "screen" ? "recModeScreen" : "recModeAudio") }) : recReq || recConsent ? t("recWaitingShort") : t("recStart")}</button> : null}
             <button type="button" onClick={() => { setMore(false); setView(view === "grid" ? "speaker" : "grid"); }}>{view === "grid" ? <IconUser /> : <IconGrid />}{view === "grid" ? t("layoutSpeaker") : t("layoutGrid")}</button>
             {camControl && bgOk ? <button type="button" onClick={() => { setMore(false); setBgOpen(true); }}><IconBgPerson />{t("bg.button")}</button> : null}
           </div>
@@ -2715,7 +2806,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
         {videoAllowed && camOn && canSwitchCam ? <Ctl label={t("switchCam")} onClick={switchCam} disabled={camBusy}><IconRefresh /></Ctl> : null}
         {camControl && bgOk ? <Ctl on={bgOpen || bgEffect.kind !== "none"} label={t("bg.button")} onClick={() => setBgOpen((v) => !v)} desktop><IconBgPerson /></Ctl> : null}
         {canShare ? <Ctl on={sharing} label={sharing ? t("screenStop") : t("screen")} onClick={toggleShare} accent={sharing} desktop><IconMonitor /></Ctl> : null}
-        {canRecord() ? <Ctl on={recOn || !!recReq} label={recOn ? t("recStopShort") : recReq ? t("recWaitingShort") : t("recStart")} onClick={() => void toggleRec()} rec={recOn} disabled={!!recReq} desktop aiId={aiAt("record")}><IconRecord /></Ctl> : null}
+        {canRecord() ? <Ctl on={recOn || !!recReq || !!recConsent} label={recOn ? t("recStopShort") : recReq || recConsent ? t("recWaitingShort") : t("recStart")} onClick={() => void toggleRec()} rec={recOn} disabled={!!recReq || !!recConsent} desktop aiId={aiAt("record")}><IconRecord /></Ctl> : null}
         <Ctl on={panel === "people"} label={t("rosterTitle")} onClick={() => openPanel(panel === "people" ? "" : "people")} desktop><IconUsers /></Ctl>
         <Ctl on={panel === "chat"} label={t("chatTab")} onClick={() => openPanel(panel === "chat" ? "" : "chat")} badge={unread} desktop><IconChat /></Ctl>
         {rtAllowed ? <Ctl on={panel === "ai"} label={tx("rt.tab")} onClick={() => openPanel(panel === "ai" ? "" : "ai")} badge={panel === "ai" ? 0 : rt.unseen}><IconSparkle /></Ctl> : null}

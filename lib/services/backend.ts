@@ -4,7 +4,7 @@ import { verifiedAdvocateYears } from "./tenure";
 // Every function talks to the same-origin proxy with the bearer token attached.
 // UI callers wrap reads in `withFallback(...)` so the app keeps working on local
 // mock data until the backend is reachable.
-import { http, httpBlob, asDict, asStr, asNum, asArr, API_BASE, ApiError, absUrl, errDetail, errorCode, backendOrigin, backendUrl, isRouteMissing, parseServerTime, toApiError, type Dict } from "@/lib/http";
+import { http, httpBlob, httpBlobNamed, asDict, asStr, asNum, asArr, API_BASE, ApiError, absUrl, errDetail, errorCode, backendOrigin, backendUrl, isRouteMissing, parseServerTime, toApiError, type Dict } from "@/lib/http";
 import { LEGAL_LANG_REFUSED, type LegalLang } from "@/lib/legal";
 import { cleanDocTitle, cleanDocText } from "@/lib/docTitle";
 import { mimeFromName } from "@/lib/download";
@@ -6878,7 +6878,11 @@ export type CallSession = {
   documentRequestId: string;
   documentLawyerRecordId: string;
   clientCallUsage: CallUsage | null;
+  recording: CallRecording;
 };
+// Server-tracked recording state. `ready`: the recording made on the server
+// (the mobile app starts those) can be downloaded.
+export type CallRecording = { status: string; ready: boolean };
 // A paid extension waiting on the client's Telegram approve/reject.
 // paymentUrl / provider: the client pays it through Click or ATMOS
 // (2026-11-21 contract §1.3, §7.3); https only, opened as given.
@@ -7029,6 +7033,7 @@ function normCall(v: unknown): CallSession {
       return { canInvite: Boolean(p.can_invite), canMute: Boolean(p.can_mute), canKick: Boolean(p.can_kick), canEnd: Boolean(p.can_end) };
     })(),
     ...normCallLimits(d),
+    recording: { status: asStr(d.recording_status), ready: Boolean(asStr(d.recording_download_url)) },
   };
 }
 // The meeting-limit half of CallSessionOut, shared by normCall and the
@@ -7266,13 +7271,12 @@ function normRecordingState(v: unknown): CallRecordingState {
     startedByUserId: asStr(d.recording_started_by_user_id),
   };
 }
-// `mode` isn't in the documented request body — sent anyway (pydantic drops
-// unknown keys) so an approver's request card can show audio/screen if the
-// backend ever echoes it back on call.recording_requested.
-export async function requestCallRecording(roomId: string, callId: string, mode?: string): Promise<void> {
+// The mode is "server" or "local_audio" (anything else is a 422): the web
+// records on the device, so it always asks for local_audio.
+export async function requestCallRecording(roomId: string, callId: string): Promise<void> {
   await http(`/secure-chats/${roomId}/calls/${callId}/recording-request`, {
     method: "POST",
-    body: JSON.stringify(mode ? { mode } : {}),
+    body: JSON.stringify({ mode: "local_audio" }),
   });
 }
 export async function setCallRecordingPermission(roomId: string, callId: string, allowed: boolean, reason = ""): Promise<CallRecordingState> {
@@ -7285,6 +7289,14 @@ export async function setCallRecordingPermission(roomId: string, callId: string,
 }
 export async function startCallRecordingServer(roomId: string, callId: string): Promise<CallRecordingState> {
   return normRecordingState(await http(`/secure-chats/${roomId}/calls/${callId}/recording/start`, { method: "POST", body: "{}" }));
+}
+export async function stopCallRecordingServer(roomId: string, callId: string): Promise<void> {
+  await http(`/secure-chats/${roomId}/calls/${callId}/recording/stop`, { method: "POST", body: "{}" });
+}
+// The recording made on the server; 404 recording_file_not_ready until the
+// file is written.
+export async function getCallRecordingFile(roomId: string, callId: string): Promise<{ blob: Blob; name: string }> {
+  return httpBlobNamed(`/secure-chats/${roomId}/calls/${callId}/recording/file`);
 }
 
 // ── Meeting time limits and extensions ────────────────────────────

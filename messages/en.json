@@ -19611,7 +19611,14 @@
     "pip": "Mini window",
     "pipHint": "Keep the call in a small window on top of other tabs and apps",
     "extAnsError": "Your answer couldn't be sent. Please try again.",
-    "recConsentWaiting": "Waiting for the client's consent — the client in the app has to allow recording."
+    "serverRec": {"title": "The call recording is ready", "download": "Download", "loading": "Downloading…", "hide": "Close", "notReady": "The recording is still being prepared. Try again shortly.", "failed": "The recording could not be downloaded."},
+    "recConsentTitle": "Waiting for the client's consent",
+    "recConsentLead": "{name} has to agree to the recording in the app. Nothing is recorded until then.",
+    "recConsentClient": "The client",
+    "recConsentDenied": "{name} did not agree to the recording. It has not started.",
+    "recConsentWithdrawn": "{name} took their consent back. The recording was stopped and deleted.",
+    "recServerError": "The recording could not start. Nothing was recorded, try again.",
+    "recWaitingHost": "Mode: {mode}. Recording starts once the person who started the call allows it."
   },
   "theme": {
     "label": "Theme",

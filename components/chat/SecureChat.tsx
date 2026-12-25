@@ -63,6 +63,7 @@ import { VoiceRecorder, canRecordVoice, type VoiceNote } from "@/lib/voiceRecord
 import { VoiceNotePlayer } from "@/components/portal/AttachmentPreview";
 import { fetchAndDeliver } from "@/lib/download";
 import ImageLightbox from "./ImageLightbox";
+import CallRecordingStrip from "@/components/chat/CallRecordingStrip";
 import CallRoom from "./CallRoom";
 import ChatReplyAssist from "@/components/lawyerAi/ChatReplyAssist";
 import { subscribeComposerPrefill, takeComposerPrefill } from "@/lib/lawyerAi/composerBus";
@@ -2046,6 +2047,8 @@ export default function SecureChat({
           onEnd={() => setActiveCall(null)}
         />
       ) : null}
+
+      {activeCall ? null : <CallRecordingStrip roomId={roomId} />}
 
       <div className="mxr__stage">
         <div className="mxr__body" ref={bodyRef} onScroll={onBodyScroll} data-ai-target="chat-room:messages" data-ai-label={t("title")}>
