@@ -4,7 +4,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { listMyPayouts } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
-import { Skeleton, EmptyState } from "./DataState";
+import { Skeleton, EmptyState, ErrorState } from "./DataState";
 import ScrollCue from "@/components/ui/ScrollCue";
 import { IconCard, IconClock, IconCheck } from "@/components/icons";
 import { dateOnly } from "@/lib/date";
@@ -41,6 +41,8 @@ export default function SellerPayouts() {
       </div>
       {res.status === "loading" ? (
         <Skeleton rows={2} />
+      ) : res.status === "error" ? (
+        <ErrorState error={res.error} onRetry={res.refresh} />
       ) : (
         <>
           <div className="amet">

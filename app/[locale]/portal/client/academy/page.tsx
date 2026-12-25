@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Clock, FileText, Layers, Search } from "lucide-react";
 import { listAcademyCourses } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import Select from "@/components/Select";
 import { humanizeSlug } from "@/lib/lawyers";
 import { IconGraduation, IconSearch } from "@/components/icons";
@@ -91,6 +91,8 @@ export default function ClientAcademy() {
 
         {res.status === "loading" ? (
           <Skeleton rows={3} />
+        ) : res.status === "error" ? (
+          <ErrorState error={res.error} onRetry={res.refresh} />
         ) : !list.length && res.data.length ? (
           <EmptyState
             icon={<IconSearch />}

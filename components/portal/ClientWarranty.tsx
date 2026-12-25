@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { listMarketplaceOrders, warrantyOrdersOf, type MarketOrder } from "@/lib/services/marketplace";
 import { useResource } from "@/lib/useResource";
-import { Skeleton } from "@/components/portal/DataState";
+import { Skeleton, ErrorState } from "@/components/portal/DataState";
 import { IconCheck, IconInbox, IconShieldCheck } from "@/components/icons";
 
 const PENDING = new Set(["pending", "open", "submitted", "in_review", "under_review", "created", "new"]);
@@ -63,6 +63,8 @@ export default function ClientWarranty() {
           <p className="ppanel__note">{t("ordersLead")}</p>
           {orders.status === "loading" ? (
             <Skeleton rows={2} />
+          ) : orders.status === "error" ? (
+            <ErrorState error={orders.error} onRetry={orders.refresh} />
           ) : !open.length ? (
             <div className="cx-empty war__empty">
               <span className="cx-empty__ic" aria-hidden="true"><IconShieldCheck /></span>
@@ -96,6 +98,8 @@ export default function ClientWarranty() {
           </div>
           {orders.status === "loading" ? (
             <Skeleton rows={2} />
+          ) : orders.status === "error" ? (
+            <ErrorState error={orders.error} onRetry={orders.refresh} />
           ) : !filed.length ? (
             <div className="cx-empty war__empty">
               <span className="cx-empty__ic" aria-hidden="true"><IconInbox /></span>

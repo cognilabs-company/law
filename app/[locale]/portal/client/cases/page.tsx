@@ -28,7 +28,7 @@ import { clientStageOf, useOrderStatusLabel } from "@/lib/orderStatus";
 import { humanizeSlug } from "@/lib/lawyers";
 import { deadlineLabel, responseDeadline } from "@/lib/businessHours";
 import { getBusinessHours, DEFAULT_BUSINESS_HOURS } from "@/lib/services/backend";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import OrderMilestones from "@/components/portal/OrderMilestones";
 import OrderStatusPanel from "@/components/portal/OrderStatusPanel";
 import { notify } from "@/lib/toast";
@@ -175,6 +175,7 @@ export default function ClientCases() {
 
   const caseStatus = (s: string) => statusLabel(tcCommon, s);
   const loading = res.status === "loading" || orders.status === "loading";
+  const failed = res.status === "error" || orders.status === "error";
 
   return (
     <>
@@ -188,7 +189,7 @@ export default function ClientCases() {
       <div className="ppanel__h">
         <h2 className="ppanel__t cx-h3">
           {tl("cases.listTitle")}
-          {loading ? null : <span className="cx-count">{items.length}</span>}
+          {loading || (failed && !items.length) ? null : <span className="cx-count">{items.length}</span>}
         </h2>
         <span className="ppanel__hact">
           <CopilotLauncher surface="client_case_detail" title={t("title")} className="olx-ai" />
@@ -196,6 +197,8 @@ export default function ClientCases() {
       </div>
       {loading ? (
         <Skeleton rows={3} />
+      ) : failed && !items.length ? (
+        <ErrorState error={res.error ?? orders.error} onRetry={() => Promise.all([res.refresh(), orders.refresh()])} />
       ) : !items.length ? (
         <EmptyState
           icon={<IconFileText />}
@@ -449,6 +452,8 @@ function CaseDocsModal({ target, onClose }: { target: BackendCase | null; onClos
       <div className="cform olx-docs" style={{ maxWidth: "none" }}>
         {docs.status === "loading" ? (
           <Skeleton rows={2} />
+        ) : docs.status === "error" ? (
+          <ErrorState error={docs.error} onRetry={docs.refresh} />
         ) : !docs.data.length ? (
           <EmptyState icon={<IconDocLines />} title={t("docsEmpty")} text={t("docsEmptyText")} />
         ) : (

@@ -5,7 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { shortDateTime } from "@/lib/date";
 import { listOpenOrders } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import OrderActions from "@/components/portal/OrderActions";
 import RespondTimer from "@/components/portal/RespondTimer";
 import { useOrderStatusLabel } from "@/lib/orderStatus";
@@ -35,6 +35,8 @@ export default function LawyerMarketplace() {
       </div>
       {res.status === "loading" ? (
         <Skeleton rows={3} />
+      ) : res.status === "error" ? (
+        <ErrorState error={res.error} onRetry={res.refresh} />
       ) : !orders.length ? (
         <EmptyState icon={<IconBriefcase />} title={t("empty")} text={t("emptyText")} />
       ) : (

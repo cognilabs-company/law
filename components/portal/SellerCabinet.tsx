@@ -1,14 +1,14 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { getSellerCabinetFull, isCabinetEmpty, type SellerCabinetFull } from "@/lib/services/dash";
+import { getSellerCabinetFull, type SellerCabinetFull } from "@/lib/services/dash";
 import { demoCabinet, useDemoForced } from "@/lib/demoStats";
 import type { ResStatus } from "@/lib/useResource";
 
 // Seller cabinet (GET /lawyers/me/cabinet) loaded once by the portal shell and
 // shared with the lawyer/advocate pages, so they don't each fetch on first load.
-// `demo` is true when the numbers shown are the demo fixture (forced by the
-// "Demo ko'rsatish" toggle, or because the cabinet has no activity yet);
+// `demo` is true when the numbers shown are the demo fixture, which only the
+// "Demo ko'rsatish" toggle turns on: an empty cabinet shows its own zeros;
 // `real` always keeps the backend payload.
 export type CabinetState = { status: ResStatus; data: SellerCabinetFull | null; real: SellerCabinetFull | null; demo: boolean };
 
@@ -39,7 +39,7 @@ export function useCabinetLoader(enabled: boolean, refreshKey: string): CabinetS
   return useMemo(() => {
     const real = state.real;
     // A pending/unverified seller sees their verification state, never demo numbers.
-    const demo = Boolean(real && !real.limitedAccess && (forced || isCabinetEmpty(real)));
+    const demo = Boolean(real && !real.limitedAccess && forced);
     return { status: state.status, real, demo, data: real && demo ? demoCabinet(real) : real };
   }, [state, forced]);
 }
