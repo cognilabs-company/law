@@ -95,6 +95,11 @@ test("the personal view is saved with its revision; another window's change is n
   await page.getByRole("button", { name: "Sozlash" }).click();
   await page.getByRole("button", { name: "Buyurtmalar: ko‘rsatish" }).click();
   await page.getByRole("button", { name: "Yangi akkauntlar: keyinga surish", exact: true }).click();
+  // A colour for one card, a backdrop for the page; the usual blue is no colour.
+  await page.getByRole("group", { name: "Yangi akkauntlar: karta rangi", exact: true }).getByRole("button", { name: "Binafsha" }).click();
+  await page.getByRole("group", { name: "Buyurtmalar: karta rangi", exact: true }).getByRole("button", { name: "Sariq" }).click();
+  await page.getByRole("group", { name: "Buyurtmalar: karta rangi", exact: true }).getByRole("button", { name: "Ko‘k", exact: true }).click();
+  await page.getByRole("group", { name: "Sahifa foni" }).getByRole("button", { name: "Nuqtalar" }).click();
   revision = 5;
   await page.getByRole("button", { name: "Saqlash", exact: true }).click();
   await expect(page.locator(".ntf, [role=status], [role=alert]").filter({ hasText: "boshqa oynada o‘zgargan" }).first()).toBeVisible();
@@ -104,6 +109,8 @@ test("the personal view is saved with its revision; another window's change is n
   await expect(card("orders")).toBeVisible();
   const puts = mock.calls.filter((c) => c.method === "PUT").map((c) => c.body as { revision: number; config: { hidden: string[]; order: string[]; theme: string } });
   expect(puts.map((p) => p.revision)).toEqual([4, 5]);
-  expect(puts[1].config).toMatchObject({ hidden: [], theme: "kept" });
+  expect(puts[1].config).toMatchObject({ hidden: [], theme: "kept", tones: { registered: "violet" }, backdrop: "dots" });
+  await expect(card("registered")).toHaveAttribute("data-tone", "violet");
+  await expect(page.locator(".ws-sections")).toHaveAttribute("data-backdrop", "dots");
   expect(puts[1].config.order.slice(0, 2)).toEqual(["geography", "registered"]);
 });

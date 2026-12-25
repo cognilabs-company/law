@@ -21,6 +21,11 @@ import { wsText, wsUnit } from "@/lib/workspaceText";
 import {
   arrange,
   arrangementOf,
+  BACKDROPS,
+  PLAIN,
+  TONES,
+  type Backdrop,
+  type Tone,
   before,
   changeOf,
   exportReport,
@@ -307,9 +312,10 @@ export default function WorkspaceReports() {
       {draft ? (
         <div className="ws-edit" role="region" aria-label={t("customize")}>
           <span>{t("customizeHint")}</span>
+          <Swatches kind="back" label={t("backdrop")} value={draft.backdrop} options={["", ...BACKDROPS]} name={(b) => t(`backdrops.${b || "none"}`)} onPick={(b) => setDraft({ ...draft, backdrop: b as Backdrop | "" })} />
           <div className="ws-edit__acts">
             <button type="button" className="btn btn--line btn--sm" onClick={() => setAsking(true)}><MessageSquarePlus />{t("ask")}</button>
-            <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft({ hidden: [], order: [], wide: [] })} disabled={saving}>{t("reset")}</button>
+            <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft(PLAIN)} disabled={saving}>{t("reset")}</button>
             <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft(null)} disabled={saving}>{t("cancel")}</button>
             <button type="button" className="btn btn--pri btn--sm" onClick={() => void store()} disabled={saving || !dirty}>{t("save")}</button>
           </div>
@@ -327,7 +333,7 @@ export default function WorkspaceReports() {
       {here && !here.data.metrics.length ? <WsxEmpty icon={<ChartNoAxesColumn />} title={t("noMetrics")} text={t("noMetricsText")} /> : null}
       {here && here.data.metrics.length && !shown.length ? <WsxEmpty icon={<EyeOff />} title={t("allHidden")} text={t("allHiddenText")} /> : null}
 
-      <div className="ws-sections" aria-busy={busy}>
+      <div className="ws-sections" data-backdrop={plan.backdrop || undefined} aria-busy={busy}>
         {sections.map((s) => (
           <section key={s.name} className="wsx-asec ws-sec">
             <h2 className="cx-h3">{wsText(s.name, locale)}</h2>
@@ -338,6 +344,7 @@ export default function WorkspaceReports() {
                   m={m}
                   wide={plan.wide.includes(m.key) || FUNNELS.has(m.key)}
                   hidden={plan.hidden.includes(m.key)}
+                  tone={plan.tones[m.key] ?? ""}
                   picked={picked.includes(m.key)}
                   onPick={() => setPicked(flip(picked, m.key))}
                   edit={
@@ -347,6 +354,11 @@ export default function WorkspaceReports() {
                           last: i === s.items.length - 1,
                           move: (by) => move(m, by),
                           hide: () => setDraft({ ...draft, hidden: flip(draft.hidden, m.key) }),
+                          paint: (tone) => {
+                            const { [m.key]: _was, ...rest } = draft.tones;
+                            void _was;
+                            setDraft({ ...draft, tones: tone ? { ...rest, [m.key]: tone } : rest });
+                          },
                           widen: FUNNELS.has(m.key) ? undefined : () => setDraft({ ...draft, wide: flip(draft.wide, m.key) }),
                         }
                       : undefined
@@ -374,10 +386,23 @@ export default function WorkspaceReports() {
   );
 }
 
-type Edit = { first: boolean; last: boolean; move: (by: -1 | 1) => void; hide: () => void; widen?: () => void };
+type Edit = { first: boolean; last: boolean; move: (by: -1 | 1) => void; hide: () => void; paint: (tone: Tone | "") => void; widen?: () => void };
 const SHOWN = 5;
 
-function MetricCard({ m, wide, hidden, picked, onPick, edit }: { m: Metric; wide: boolean; hidden: boolean; picked: boolean; onPick: () => void; edit?: Edit }) {
+// A row of samples to choose one from: a card's colour, the page's backdrop.
+function Swatches({ kind, label, value, options, name, onPick }: { kind: "tone" | "back"; label: string; value: string; options: string[]; name: (v: string) => string; onPick: (v: string) => void }) {
+  return (
+    <span className="ws-sw" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o} type="button" className={`ws-sw__b is-${kind}`} data-tone={kind === "tone" ? o || "blue" : undefined} data-backdrop={kind === "back" ? o || "none" : undefined} aria-pressed={value === o} aria-label={name(o)} title={name(o)} onClick={() => onPick(o)}>
+          <i aria-hidden />
+        </button>
+      ))}
+    </span>
+  );
+}
+
+function MetricCard({ m, wide, hidden, tone: paint, picked, onPick, edit }: { m: Metric; wide: boolean; hidden: boolean; tone: Tone | ""; picked: boolean; onPick: () => void; edit?: Edit }) {
   const t = useTranslations("ws.reports");
   const te = useTranslations("enums.regions");
   const locale = useLocale();
@@ -396,7 +421,7 @@ function MetricCard({ m, wide, hidden, picked, onPick, edit }: { m: Metric; wide
   const first = rows[0]?.value ?? 0;
 
   return (
-    <article className={`ws-card${wide ? " is-wide" : ""}${hidden ? " is-hidden" : ""}`} data-metric={m.key}>
+    <article className={`ws-card${wide ? " is-wide" : ""}${hidden ? " is-hidden" : ""}`} data-metric={m.key} data-tone={paint || undefined}>
       <div className="ws-card__h">
         <h3 className="ws-card__t">{name}</h3>
         {edit ? null : (
@@ -455,6 +480,7 @@ function MetricCard({ m, wide, hidden, picked, onPick, edit }: { m: Metric; wide
           <button type="button" className="ws-ico" onClick={() => edit.move(1)} disabled={edit.last} aria-label={t("down", { name })} title={t("downShort")}><ArrowDown /></button>
           {edit.widen ? <button type="button" className="ws-ico" onClick={edit.widen} aria-pressed={wide} aria-label={t("wide", { name })} title={t("wideShort")}><Columns2 /></button> : null}
           <button type="button" className="ws-ico" onClick={edit.hide} aria-pressed={hidden} aria-label={t(hidden ? "show" : "hide", { name })} title={t(hidden ? "showShort" : "hideShort")}>{hidden ? <EyeOff /> : <Eye />}</button>
+          <Swatches kind="tone" label={t("toneOf", { name })} value={paint} options={["", ...TONES]} name={(x) => t(`tones.${x || "blue"}`)} onPick={(x) => edit.paint(x as Tone | "")} />
         </div>
       ) : null}
     </article>

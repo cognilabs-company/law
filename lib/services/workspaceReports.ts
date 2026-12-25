@@ -149,9 +149,21 @@ export function toneOf(key: string, diff: number): "good" | "bad" | "flat" {
 export const FUNNELS = new Set(["entry_funnel", "client_views"]);
 
 // ── The person's own arrangement ────────────────────────────────────────
-export type Arrangement = { hidden: string[]; order: string[]; wide: string[] };
+export const TONES = ["teal", "violet", "amber", "slate"] as const;
+export const BACKDROPS = ["dawn", "dots", "lines"] as const;
+export type Tone = (typeof TONES)[number];
+export type Backdrop = (typeof BACKDROPS)[number];
+// No tone is the usual blue, no backdrop the plain page.
+export type Arrangement = { hidden: string[]; order: string[]; wide: string[]; tones: Record<string, Tone>; backdrop: Backdrop | "" };
+export const PLAIN: Arrangement = { hidden: [], order: [], wide: [], tones: {}, backdrop: "" };
 const keys = (v: unknown) => asArr(v).filter((x): x is string => typeof x === "string");
-export const arrangementOf = (config: Dict): Arrangement => ({ hidden: keys(config.hidden), order: keys(config.order), wide: keys(config.wide) });
+export const arrangementOf = (config: Dict): Arrangement => ({
+  hidden: keys(config.hidden),
+  order: keys(config.order),
+  wide: keys(config.wide),
+  tones: Object.fromEntries(Object.entries(asDict(config.tones)).flatMap(([k, v]) => TONES.filter((x) => x === v).map((x) => [k, x]))),
+  backdrop: BACKDROPS.find((x) => x === config.backdrop) ?? "",
+});
 // Cards the layout does not know keep the server's order, after the known.
 export function arrange(metrics: Metric[], a: Arrangement): Metric[] {
   const at = new Map(a.order.map((k, i) => [k, i]));

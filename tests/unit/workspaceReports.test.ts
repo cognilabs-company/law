@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrange, before, changeOf, overviewOf, rangeOf, reportParams, toneOf } from "@/lib/services/workspaceReports";
+import { PLAIN, arrange, arrangementOf, before, changeOf, overviewOf, rangeOf, reportParams, toneOf } from "@/lib/services/workspaceReports";
 import { wsText, wsUnit } from "@/lib/workspaceText";
 
 const q = { from: "2026-12-01", to: "2026-12-26", prevFrom: "2026-11-01", prevTo: "2026-11-26", region: "tashkent", platform: "web", source: "", role: "" };
@@ -43,7 +43,11 @@ describe("figures", () => {
   });
   it("puts new cards after the arranged ones", () => {
     const m = (key: string) => ({ key, label: key, section: "s", unit: "ta", value: 1, previous: 1, rows: [] });
-    expect(arrange([m("a"), m("b"), m("c")], { hidden: [], order: ["c", "a"], wide: [] }).map((x) => x.key)).toEqual(["c", "a", "b"]);
+    expect(arrange([m("a"), m("b"), m("c")], { ...PLAIN, order: ["c", "a"] }).map((x) => x.key)).toEqual(["c", "a", "b"]);
+  });
+  it("reads only the colours and backdrops it knows from a saved view", () => {
+    expect(arrangementOf({ hidden: ["a"], tones: { a: "violet", b: "url(x)", c: 3 }, backdrop: "https://x/y.png" })).toEqual({ ...PLAIN, hidden: ["a"], tones: { a: "violet" } });
+    expect(arrangementOf({ tones: "x", backdrop: "dots" })).toEqual({ ...PLAIN, backdrop: "dots" });
   });
 });
 describe("server words", () => {
