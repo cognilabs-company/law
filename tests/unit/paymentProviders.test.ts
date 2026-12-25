@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { checkoutProvidersOf, forgetPendingPayment, groupReasons, paymentOutcome, providerTone, readPendingPayment, readinessOf, reconciliationOf, rememberPendingPayment, PENDING_TTL_MS } from "@/lib/services/paymentProviders";
 
 describe("provider readiness", () => {
-  it("reads the live shape, Click → Payme → ATMOS, with a tone per state", () => {
+  it("reads the live shape, Click → ATMOS, a removed provider last, with a tone per state", () => {
     const r = readinessOf({
       items: [
         { key: "payme", configured: false, status: "disabled", detail: "", latency_ms: 0.01, checked_at: "2026-10-28T05:54:30Z" },
@@ -15,8 +15,8 @@ describe("provider readiness", () => {
     });
     expect(r.providers.map((p) => [p.key, p.tone])).toEqual([
       ["click", "off"],
-      ["payme", "off"],
       ["atmos", "warn"],
+      ["payme", "off"],
     ]);
     expect(r.flagged).toBe(true);
     expect(r.allEnabled).toBe(false);

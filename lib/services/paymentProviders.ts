@@ -15,7 +15,8 @@ const asStr = (v: unknown, d = ""): string => (typeof v === "string" ? v : typeo
 const asNum = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : 0);
 
 // The real checkout providers, in the order the screen shows them.
-export const LIVE_PROVIDERS = ["click", "payme", "atmos"] as const;
+// Payme and Telegram manual payment were removed (2026-11-21 contract §0.1).
+export const LIVE_PROVIDERS = ["click", "atmos"] as const;
 
 // What a provider's state means for the screen: ready to take money, set up
 // but not yet proven, switched off, or failing.

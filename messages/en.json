@@ -18853,8 +18853,8 @@
       "providersLabel": "Providers",
       "som": "UZS",
       "flagged": {
-        "title": "Click and Payme are not switched on yet.",
-        "text": "Until the contract and keys are connected and the signed callback is verified, clients can't pay through them. Until then manual payment via Telegram keeps working."
+        "title": "Click or ATMOS is not switched on yet.",
+        "text": "Until the contract and keys are connected and the signed callback is verified, clients can't pay through them."
       },
       "keys": {
         "on": "Keys connected",

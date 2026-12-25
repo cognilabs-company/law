@@ -18859,8 +18859,8 @@
       "providersLabel": "Provayderlar",
       "som": "so'm",
       "flagged": {
-        "title": "Click va Payme hali yoqilmagan.",
-        "text": "Shartnoma va kalitlar ulanib, imzoli callback tekshirilmaguncha mijozlar ular orqali to'lay olmaydi. Shu vaqtgacha Telegram orqali qo'lda to'lov ishlayveradi."
+        "title": "Click yoki ATMOS hali yoqilmagan.",
+        "text": "Shartnoma va kalitlar ulanib, imzoli callback tekshirilmaguncha mijozlar ular orqali to'lay olmaydi."
       },
       "keys": {
         "on": "Kalitlar ulangan",
