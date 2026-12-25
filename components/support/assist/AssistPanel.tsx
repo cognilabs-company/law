@@ -29,12 +29,17 @@ import AssistMarket from "./AssistMarket";
 import AssistSupplemental from "./AssistSupplemental";
 import AssistUrgent, { type AssistUrgentState } from "./AssistUrgent";
 import { AssistNote } from "./bits";
+import AssistConsent from "./AssistConsent";
+import { isConsentRequired, type ConsentAction } from "@/lib/services/workspaceSos";
 
 type Tab = "plan" | "doc" | "market" | "supplement" | "urgent";
 const TABS: Tab[] = ["plan", "doc", "market", "supplement", "urgent"];
 const AI_TAB: Record<Tab, string> = { plan: "subscription", doc: "document", market: "marketplace", supplement: "marketplace-additional-payment", urgent: "urgent-advokat" };
 const TAB_ICON: Record<Tab, ComponentType<SVGProps<SVGSVGElement>>> = { plan: IconCard, doc: IconFileText, market: IconBriefcase, supplement: IconCoins, urgent: IconBolt };
 const LIVE_SETTLE_MS = 600;
+// The permission each action takes from the client (workspaces/consent.py
+// consume); additional payments take none.
+const CONSENT_ACTION: Partial<Record<Tab, ConsentAction>> = { plan: "plan", doc: "document", market: "service", urgent: "urgent" };
 
 type Load = { ticketId: string; key: string; ctx: AssistContext | null; error: unknown; at: number };
 type Plans = { locale: string; status: "ready" | "error"; all: BackendPlan[]; sellable: BackendPlan[] };
@@ -96,6 +101,7 @@ export default function AssistPanel({
   const [plans, setPlans] = useState<Plans | null>(null);
   const [planTick, setPlanTick] = useState(0);
   const [tab, setTab] = useState<Tab>("plan");
+  const [consentNudge, setConsentNudge] = useState(0);
   const [seen, setSeen] = useState<Record<Tab, boolean>>({ plan: true, doc: false, market: false, supplement: false, urgent: false });
   const route = useSyncExternalStore(subscribeAssistUrgentRoute, assistUrgentRoute, serverRoute);
   const plansFor = useRef("");
@@ -200,6 +206,12 @@ export default function AssistPanel({
     reload();
   };
   const onBlock = (e: unknown) => {
+    // No permission from the client for this action: the strip above the
+    // form says so and offers to ask — not a raw error, not a locked panel.
+    if (isConsentRequired(e)) {
+      setConsentNudge((n) => n + 1);
+      return true;
+    }
     const b = assistBlockOf(e);
     if (!b || b === "unavailable") return false;
     setHard({ ticketId, block: b });
@@ -338,6 +350,8 @@ export default function AssistPanel({
             {shown.map((k) =>
               seen[k] || cur === k ? (
                 <div key={k} id={`${uid}-panel-${k}`} role="tabpanel" aria-labelledby={`${uid}-tab-${k}`} hidden={cur !== k} className="sasst__sec">
+                  {/* 2026-12-21 web guide §4A: acting for the client needs their permission. */}
+                  {CONSENT_ACTION[k] ? <AssistConsent ticketId={ticketId} action={CONSENT_ACTION[k]!} nudge={consentNudge} /> : null}
                   {section(k)}
                 </div>
               ) : null,

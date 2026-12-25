@@ -643,6 +643,22 @@ export const consentPending = (c: Consent, now = Date.now()) => (c.status === "p
 // A grant still in force is "once" or "session" (consent.py; revoke is
 // accepted only then); older names are kept for an older backend.
 export const consentWithdrawable = (c: Consent, now = Date.now()) => ["once", "session", "granted", "active", "approved"].includes(c.status) && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0);
+// The operator's side (2026-12-21 web guide §4A): ask the ticket's client
+// for permission to act for them, and read the latest answer for the ticket.
+// One request at a time per ticket; it expires in 10 minutes. Assisted
+// purchases answer 403 client_consent_required without one.
+export type ConsentAction = "plan" | "document" | "service" | "urgent";
+export async function askConsent(ticketId: string, action: ConsentAction): Promise<Consent> {
+  return consentOf(await http(`/workspace/consents/${encodeURIComponent(ticketId)}`, { method: "POST", body: JSON.stringify({ action }) }));
+}
+export async function getTicketConsent(ticketId: string, signal?: AbortSignal): Promise<Consent | null> {
+  const list = listOf(await http(`/workspace/consents?ticket_id=${encodeURIComponent(ticketId)}`, { signal }), "items", "consents").map(consentOf).filter((c) => c.key);
+  return list[0] ?? null;
+}
+/** Whether this grant lets the operator do `action` now (consent.py consume). */
+export const consentCovers = (c: Consent | null, action: ConsentAction, now = Date.now()) =>
+  !!c && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0) && (c.status === "session" || (c.status === "once" && c.action === action));
+export const isConsentRequired = (e: unknown) => e instanceof ApiError && (e.code === "client_consent_required" || asDict(asDict(e.data).detail).code === "client_consent_required");
 export async function getConsents(signal?: AbortSignal): Promise<Consent[]> {
   return listOf(await http("/workspace/consents", { signal }), "items", "consents").map(consentOf).filter((c) => c.key);
 }

@@ -6,6 +6,8 @@ import {
   attendancePriceIssue,
   attendanceStage,
   canCancelAttendance,
+  consentCovers,
+  isConsentRequired,
   practiceReviewOf,
   reviewPending,
   canSupportAttendance,
@@ -277,5 +279,22 @@ describe("practice area review (staff, §3)", () => {
     expect(r).toMatchObject({ userId: "u1", role: "lawyer", directions: ["civil", "economic"], approved: ["civil"], rejected: [], onDuty: true, revision: 4 });
     expect(reviewPending(r)).toBe(true);
     expect(reviewPending({ ...r, rejected: ["economic"] })).toBe(false);
+  });
+});
+
+describe("operator permission for an action (§4A)", () => {
+  const now = Date.parse("2026-12-21T10:00:00Z");
+  const c = (status: string, action = "plan") => consentOf({ key: "k", status, action, expires_at: "2026-12-21T10:05:00Z" });
+  it("covers an action once for that action, or every action for the conversation", () => {
+    expect(consentCovers(c("once", "plan"), "plan", now)).toBe(true);
+    expect(consentCovers(c("once", "plan"), "service", now)).toBe(false);
+    expect(consentCovers(c("session", "plan"), "service", now)).toBe(true);
+    expect(consentCovers(c("pending"), "plan", now)).toBe(false);
+    expect(consentCovers(c("used"), "plan", now)).toBe(false);
+    expect(consentCovers(c("session"), "plan", Date.parse("2026-12-21T10:06:00Z"))).toBe(false);
+  });
+  it("knows the backend's refusal for a missing permission", () => {
+    expect(isConsentRequired(new ApiError(403, "Mijozning ruxsatini oling", undefined, { code: "client_consent_required" }))).toBe(true);
+    expect(isConsentRequired(new ApiError(403, "Ruxsat yo'q"))).toBe(false);
   });
 });

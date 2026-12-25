@@ -1,0 +1,14 @@
+/* The client's permission strip in the operator's assist panel. */
+.sasst-cons{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:start;padding:10px 12px;border-radius:14px;min-width:0;
+  background:var(--dk-tint-warn, #FFF6E0);box-shadow:inset 0 0 0 1px var(--dk-bd-warn, #F3DEA0)}
+.sasst-cons--ok{background:var(--dk-tint-ok, #EAF8F1);box-shadow:inset 0 0 0 1px var(--dk-bd-ok, #BFE8D4)}
+.sasst-cons--wait{background:var(--dk-tint-blue, #EEF5FF);box-shadow:inset 0 0 0 1px var(--dk-bd-blue, #CFE0FB)}
+.sasst-cons__ic{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--dk-surface, #fff);color:var(--dk-txt-warn, #B45309)}
+.sasst-cons--ok .sasst-cons__ic{color:var(--dk-txt-ok, #0F8A5F)}
+.sasst-cons--wait .sasst-cons__ic{color:var(--dk-acc, var(--b600))}
+.sasst-cons__ic svg{width:17px;height:17px}
+.sasst-cons__m{display:grid;gap:2px;min-width:0;font-size:.8rem;line-height:1.4;color:var(--ink)}
+.sasst-cons__m b{font-size:.82rem}
+.sasst-cons__m span{color:var(--gray);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.sasst-cons__err{color:var(--dk-txt-err, #C2362F)!important}
+.sasst-cons__go{grid-column:1 / -1;justify-content:center;width:100%}

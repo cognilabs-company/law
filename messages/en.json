@@ -5814,7 +5814,7 @@
         "session": "AI session: {id}",
         "earlier": "{n, plural, one {# earlier question} other {# earlier questions}}"
       },
-      "viewOnly": "View only: another operator owns this chat and acts for the client.",
+      "viewOnly": "View only: another operator owns this chat and acts for the client.", "consent": {"title": "Client permission", "need": "Acting for the client here needs their permission.", "ask": "Ask the client", "asking": "Asking…", "waiting": "Waiting for the client's answer · {time}", "once": "The client allowed this action once", "session": "The client allowed actions for this conversation", "rejected": "The client declined. Ask again if needed.", "used": "The one-time permission was used. Ask again if you need it.", "revoked": "The client withdrew the permission.", "expired": "The request expired. Ask again.", "otherAction": "A request for another action is active — wait for it to end or ask for the whole conversation.", "refused": "The client hasn't allowed this action — ask for permission first.", "action": {"plan": "Plan payment", "document": "Document request", "service": "Service order", "urgent": "Urgent lawyer request"}},
       "title": "Help the client",
       "lead": "Requests and payments for the client",
       "refresh": "Refresh details",

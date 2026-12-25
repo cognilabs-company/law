@@ -5814,7 +5814,7 @@
         "session": "AI sessiyasi: {id}",
         "earlier": "Oldingi {n} ta savol"
       },
-      "viewOnly": "Faqat ko'rish: bu chat boshqa operatorda, mijoz nomidan amallarni u bajaradi.",
+      "viewOnly": "Faqat ko'rish: bu chat boshqa operatorda, mijoz nomidan amallarni u bajaradi.", "consent": {"title": "Mijoz ruxsati", "need": "Mijoz nomidan bu amalni bajarish uchun uning ruxsati kerak.", "ask": "Mijozdan ruxsat so‘rash", "asking": "So‘ralmoqda…", "waiting": "Mijoz javobini kutyapmiz · {time}", "once": "Mijoz bu amal uchun bir martalik ruxsat berdi", "session": "Mijoz shu suhbat davomida ruxsat berdi", "rejected": "Mijoz ruxsat bermadi. Kerak bo‘lsa, qayta so‘rang.", "used": "Bir martalik ruxsat ishlatildi. Yana kerak bo‘lsa, qayta so‘rang.", "revoked": "Mijoz ruxsatni qaytarib oldi.", "expired": "So‘rov muddati tugadi. Qayta so‘rang.", "otherAction": "Boshqa amal uchun so‘rov faol — u tugashini kuting yoki mijozdan suhbat davomida ruxsat so‘rang.", "refused": "Bu amal uchun mijoz ruxsati yo‘q — avval ruxsat so‘rang.", "action": {"plan": "Obuna to‘lovi", "document": "Hujjat arizasi", "service": "Xizmat buyurtmasi", "urgent": "Tezkor advokat arizasi"}},
       "title": "Mijozga yordam",
       "lead": "Mijoz nomidan so'rov va to'lovlar",
       "refresh": "Ma'lumotni yangilash",
