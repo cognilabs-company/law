@@ -32,7 +32,7 @@ import WorkHistoryEditor from "@/components/register/WorkHistoryEditor";
 import Select, { type Option } from "@/components/Select";
 import TimePicker from "@/components/TimePicker";
 import { dateOnly } from "@/lib/date";
-import { ApiError, contactBlockedOf } from "@/lib/http";
+import { ApiError, contactBlockedOf, errorCode } from "@/lib/http";
 import { getMyAvailability, putMyAvailability, enabledDays, weeklyFrom, DEFAULT_DEADLINES, type ResponseDeadlines } from "@/lib/services/availability";
 import TwoFactorCard from "@/components/portal/TwoFactorCard";
 import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
@@ -264,7 +264,7 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
       // The backend refuses contact details in the profile text too.
       const cb = contactBlockedOf(e);
       if (cb) setBioRefused({ message: cb.message, preview: cb.filteredPreview });
-      setNote({ ok: false, msg: cb ? tcg("title") : t("saveError") });
+      setNote({ ok: false, msg: cb ? tcg("title") : errorCode(e) === "region_invalid" ? tc("apiErrors.region_invalid") : t("saveError") });
     } finally {
       setBusy(false);
     }
