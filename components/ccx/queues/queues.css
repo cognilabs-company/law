@@ -131,9 +131,9 @@
 }
 
 .opx-seg button.is-on {
-  background: rgba(31, 159, 149, 0.55);
-  color: #effffb;
-  box-shadow: inset 0 0 0 1px rgba(94, 230, 208, 0.55);
+  background: var(--opx-blue-soft);
+  color: var(--opx-ink);
+  box-shadow: none;
 }
 
 .opx-seg--mode button.is-on {
@@ -964,7 +964,7 @@ a.opx-lrow:focus-visible {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(94, 230, 208, 0.18), transparent 70%);
+  background: radial-gradient(circle, transparent, transparent 70%);
 }
 
 .opx-qs__shim-head {
@@ -1291,16 +1291,13 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 .opx-qhead {
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(127, 178, 255, 0.09), transparent 55%),
-    radial-gradient(90% 140% at 100% 100%, rgba(94, 230, 208, 0.06), transparent 60%),
+    radial-gradient(90% 140% at 100% 100%, transparent, transparent 60%),
     var(--opx-glass);
   box-shadow: 0 0 0 1px rgba(127, 178, 255, 0.04), var(--opx-shadow);
 }
 
 .opx-qhead h2 {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-qhead__stat .opx-i {
@@ -1381,7 +1378,6 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
     var(--opx-card-2);
   box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.7);
   transition: border-color 0.25s, background 0.25s, box-shadow 0.3s, transform 0.35s var(--opx-spring);
@@ -1488,7 +1484,6 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 /* The «Clients and calls» lane on the board. */
 .opx-lane {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 50%),
     var(--opx-card-2);
   box-shadow: none;
 }
@@ -1558,7 +1553,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 
 .opx-famcard.is-on {
   background:
-    radial-gradient(120% 90% at 0% 0%, rgba(94, 230, 208, 0.12), transparent 60%),
+    radial-gradient(120% 90% at 0% 0%, transparent, transparent 60%),
     var(--opx-card);
 }
 
@@ -1568,10 +1563,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 }
 
 .opx-famcard__n {
-  background: linear-gradient(180deg, var(--opx-ink) 40%, color-mix(in srgb, var(--opx-ink) 68%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-famcard__late,
@@ -1594,7 +1586,6 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 /* Lane tab bar under the family cards. */
 .opx-fam__bar {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent),
     var(--opx-glass);
   box-shadow: 0 18px 40px -34px rgba(0, 0, 0, 0.7);
 }
@@ -1628,7 +1619,6 @@ html[data-opx-theme="light"] .opx-qbtn--call {
   overflow: hidden;
   background:
     radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--tone) 7%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-card-2);
   box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.7);
 }
@@ -1820,7 +1810,6 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 .opx-jobsheet .opx-case,
 .opx-jobsheet .opx-psec {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.7);
   transition: border-color 0.25s;
@@ -1891,7 +1880,6 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 .opx-jobsheet .opx-vrf-past > li,
 .opx-jobsheet .opx-wsw {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 55%),
     var(--opx-card-2);
   box-shadow: none;
 }
@@ -1922,7 +1910,7 @@ html[data-opx-theme="light"] .opx-qbtn--call {
 html[data-opx-theme="light"] .opx-qhead {
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(42, 99, 201, 0.07), transparent 55%),
-    radial-gradient(90% 140% at 100% 100%, rgba(14, 139, 128, 0.05), transparent 60%),
+    radial-gradient(90% 140% at 100% 100%, transparent, transparent 60%),
     var(--opx-glass);
 }
 
@@ -1949,7 +1937,7 @@ html[data-opx-theme="light"] .opx-famcard {
 
 html[data-opx-theme="light"] .opx-famcard.is-on {
   background:
-    radial-gradient(120% 90% at 0% 0%, rgba(14, 139, 128, 0.1), transparent 60%),
+    radial-gradient(120% 90% at 0% 0%, transparent, transparent 60%),
     var(--opx-card);
   box-shadow: 0 0 0 1px rgba(14, 139, 128, 0.35);
 }

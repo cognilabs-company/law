@@ -108,13 +108,8 @@
 }
 
 .opx-an-seg button.is-on {
-  background: rgba(31, 159, 149, 0.55);
-  color: #effffb;
-  box-shadow: inset 0 0 0 1px rgba(94, 230, 208, 0.55);
-}
-
-html[data-opx-theme="light"] .opx-an-seg button.is-on {
-  color: #06433d;
+  background: var(--opx-blue-soft);
+  color: var(--opx-ink);
 }
 
 .opx-an-dates {
@@ -1004,10 +999,7 @@ html[data-opx-theme="light"] .opx-an-seg button.is-on {
 }
 
 .opx-an-head h2 {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 /* Icon tiles everywhere: a gradient fill, a top highlight and a soft glow. */
@@ -1030,10 +1022,6 @@ html[data-opx-theme="light"] .opx-an-seg button.is-on {
 
 .opx-an-seg button:active {
   transform: scale(0.97);
-}
-
-.opx-an-seg button.is-on {
-  box-shadow: inset 0 0 0 1px rgba(94, 230, 208, 0.55);
 }
 
 /* Demo switch and refresh: one family with a top highlight. */
@@ -1104,7 +1092,6 @@ html[data-opx-theme="light"] .opx-an-seg button.is-on {
 /* Cards: a soft top light; chart and side cards share one depth. */
 .opx-an-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-glass);
 }
 
@@ -1132,10 +1119,7 @@ html[data-opx-theme="light"] .opx-an-seg button.is-on {
 
 /* Answer share: a track with depth, segments with a gentle glow. */
 .opx-an-split__pct {
-  background: linear-gradient(180deg, var(--opx-ink) 30%, color-mix(in srgb, var(--opx-ink) 55%, var(--opx-aqua)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-an-split__bar {
@@ -1211,15 +1195,11 @@ html[data-opx-theme="light"] .opx-an-seg button.is-on {
 
 /* Drill-down: layered key figures and table rows with a hover. */
 .opx-an-dhead__txt b {
-  background: linear-gradient(180deg, var(--opx-ink) 30%, color-mix(in srgb, var(--opx-ink) 60%, var(--tone)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-an-kv {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.7);
 }
@@ -1246,7 +1226,7 @@ html[data-opx-theme="light"] .opx-an-seg button.is-on {
 html[data-opx-theme="light"] .opx-an-head {
   background:
     radial-gradient(120% 160% at 0% 0%, rgba(42, 99, 201, 0.07), transparent 55%),
-    radial-gradient(90% 160% at 100% 100%, rgba(14, 139, 128, 0.05), transparent 60%),
+    radial-gradient(90% 160% at 100% 100%, transparent, transparent 60%),
     var(--opx-glass);
 }
 
@@ -1255,8 +1235,8 @@ html[data-opx-theme="light"] .opx-an-seg {
 }
 
 html[data-opx-theme="light"] .opx-an-seg button.is-on {
-  background: rgba(14, 139, 128, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(14, 139, 128, 0.4);
+  background: var(--opx-blue-soft);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-an-tile,

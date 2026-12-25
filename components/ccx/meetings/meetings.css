@@ -1522,15 +1522,11 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
 
 /* Header: title, scope tabs, CTA and the live bar. */
 .opx-mtg-head h2 {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-mtg-tabs {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 60%),
     var(--opx-glass);
   box-shadow: 0 14px 34px -26px rgba(0, 0, 0, 0.75);
 }
@@ -1741,7 +1737,6 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
 
 .opx-mtg-rail {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 55%),
     var(--opx-glass-2);
   box-shadow: 0 12px 26px -22px rgba(0, 0, 0, 0.8);
 }
@@ -1763,7 +1758,6 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
   --tone: var(--opx-ice);
   position: relative;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
     var(--opx-card-2);
   box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.7);
 }
@@ -1817,7 +1811,6 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
 
 .opx-mtg-chip {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent),
     var(--opx-glass-2);
   box-shadow: none;
 }
@@ -1855,14 +1848,12 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
 
 .opx-mtg-join:disabled {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent),
     var(--opx-glass-2);
   box-shadow: none;
 }
 
 .opx-mtg-done {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent),
     var(--opx-glass-2);
   box-shadow: none;
 }
@@ -1974,7 +1965,6 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
 /* People picker: menu, options and chosen chips. */
 .opx-mtg-pick__menu {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-solid);
 }
 
@@ -2013,7 +2003,6 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
 
 .opx-mtg-chips li {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent),
     var(--opx-glass-2);
   box-shadow: 0 8px 18px -14px rgba(0, 0, 0, 0.7);
   transition: border-color 0.2s;
@@ -2035,7 +2024,6 @@ html[data-opx-theme="light"] .opx-mtg-join.is-live {
 .opx-mtg-row {
   position: relative;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: 0 14px 30px -26px rgba(0, 0, 0, 0.7);
 }
@@ -2083,7 +2071,6 @@ button.opx-mtg-row:hover .opx-mtg-row__ic {
 
 .opx-mtg-filters .opx-mtg-in--search {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent),
     var(--opx-glass-2);
 }
 
@@ -2101,7 +2088,6 @@ button.opx-mtg-row:hover .opx-mtg-row__ic {
 .opx-mtg-sheet .opx-facts,
 .opx-mtg-sheet .opx-psec {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.7);
   transition: border-color 0.25s;
@@ -2208,7 +2194,7 @@ html[data-opx-theme="light"] .opx-mtg-box {
 
 html[data-opx-theme="light"] .opx-mtg-quick {
   background:
-    radial-gradient(120% 70% at 0% 0%, rgba(14, 139, 128, 0.07), transparent 60%),
+    radial-gradient(120% 70% at 0% 0%, transparent, transparent 60%),
     var(--opx-card);
 }
 

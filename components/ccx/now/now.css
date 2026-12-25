@@ -1178,7 +1178,7 @@ html[data-opx-theme="light"] .opx-act--done {
   height: 112px;
   margin-bottom: 6px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(94, 230, 208, 0.18), transparent 70%);
+  background: radial-gradient(circle, transparent, transparent 70%);
 }
 
 .opx-now-msg__orb::before,
@@ -1910,10 +1910,7 @@ html[data-opx-theme="light"] .opx-focus::before {
 .opx-focus__code {
   font-size: clamp(30px, 2.7vw, 40px);
   letter-spacing: -0.025em;
-  background: linear-gradient(180deg, var(--opx-ink) 30%, color-mix(in srgb, var(--opx-ink) 72%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
   text-shadow: none;
   filter: drop-shadow(0 0 22px rgba(127, 178, 255, 0.22));
 }

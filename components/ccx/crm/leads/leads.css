@@ -2076,19 +2076,19 @@ html[data-opx-theme="light"] .opx-ld-col__name em {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
-  padding: 26px;
-  border-radius: 32px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--opx-aqua) 18%, var(--opx-glass)), color-mix(in srgb, var(--opx-ice) 14%, var(--opx-glass)));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 34%, transparent);
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--opx-glass);
+  box-shadow: inset 0 0 0 1px var(--opx-line);
   animation: opx-rise 0.5s var(--opx-ease) both;
 }
 
 .opx-ov-hero__sk {
   display: block;
   flex: 1;
-  height: 96px;
-  border-radius: 999px;
+  height: 56px;
+  border-radius: 14px;
 }
 
 .opx-ov-hero__ic {
@@ -2096,11 +2096,11 @@ html[data-opx-theme="light"] .opx-ld-col__name em {
   display: grid;
   flex: none;
   place-items: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: var(--opx-grad);
-  color: #fff;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--opx-blue-soft);
+  color: var(--opx-ice);
 }
 
 .opx-ov-hero__ic b {
@@ -2109,26 +2109,26 @@ html[data-opx-theme="light"] .opx-ld-col__name em {
   right: -6px;
   display: grid;
   place-items: center;
-  min-width: 38px;
-  height: 38px;
-  padding: 0 8px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
   border-radius: 999px;
   background: var(--opx-solid);
   color: var(--opx-ink);
-  box-shadow: 0 0 0 2px var(--opx-aqua);
-  font-size: 18px;
+  box-shadow: 0 0 0 2px var(--opx-blue);
+  font-size: 14px;
   font-weight: 800;
 }
 
 .opx-ov-hero__btn.opx-pbtn {
-  flex: 1 1 320px;
-  gap: 14px;
+  flex: 0 1 420px;
+  gap: 10px;
   min-width: 0;
-  min-height: 96px;
-  padding: 0 34px;
-  border-radius: 999px;
-  font-size: 28px;
-  font-weight: 800;
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 700;
   white-space: normal;
   line-height: 1.15;
 }
@@ -2138,8 +2138,8 @@ html[data-opx-theme="light"] .opx-ld-col__name em {
   flex: 1 1 320px;
   align-items: center;
   gap: 18px;
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--opx-ink);
 }
 
@@ -2238,12 +2238,6 @@ html[data-opx-theme="light"] .opx-ld-col__name em {
   .opx-ov-hero {
     gap: 12px;
     padding: 14px;
-    border-radius: 24px;
-  }
-
-  .opx-ov-hero__ic {
-    width: 64px;
-    height: 64px;
   }
 
   .opx-ov-hero__ic .opx-i {
@@ -2253,9 +2247,7 @@ html[data-opx-theme="light"] .opx-ld-col__name em {
 
   .opx-ov-hero__btn.opx-pbtn {
     flex: 1 1 200px;
-    min-height: 72px;
     padding: 0 18px;
-    font-size: 20px;
   }
 
   .opx-ov-hero .opx-ld-newbtn {
@@ -2555,7 +2547,7 @@ html[data-opx-theme="light"] .opx-nl .opx-ld-opt:hover {
 }
 
 html[data-opx-theme="light"] .opx-nl .opx-ld-opt.is-on {
-  background: rgba(14, 139, 128, 0.1);
+  background: var(--opx-blue-soft);
 }
 
 .opx-nl .opx-ld-opt__av,
@@ -2746,26 +2738,9 @@ html[data-opx-theme="light"] .opx-nl .opx-ld-cust__ok {
 }
 
 .opx-nl .opx-pfoot .opx-pbtn--main {
-  --pb-bd: rgba(94, 230, 208, 0.55);
-  --pb-bd-h: rgba(94, 230, 208, 0.95);
-  --pb-bg: linear-gradient(120deg, #17a497 0%, #22c2b2 55%, #3fb6e6 100%);
-  --pb-bg-h: linear-gradient(120deg, #1db5a7 0%, #33d6c5 55%, #57c4f0 100%);
-  --pb-ink: #032623;
-  --pb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 12px 28px -14px rgba(60, 220, 200, 0.9);
-  --pb-shadow-h: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 16px 34px -12px rgba(60, 220, 200, 1);
   min-height: 46px;
   padding: 0 22px;
   border-radius: 14px;
-}
-
-html[data-opx-theme="light"] .opx-nl .opx-pfoot .opx-pbtn--main {
-  --pb-bd: rgba(14, 139, 128, 0.6);
-  --pb-bd-h: rgba(14, 139, 128, 0.9);
-  --pb-bg: linear-gradient(120deg, #0e8b80 0%, #12a294 55%, #1f7fbf 100%);
-  --pb-bg-h: linear-gradient(120deg, #0c7d73 0%, #0f9386 55%, #1b70aa 100%);
-  --pb-ink: #fff;
-  --pb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 12px 24px -14px rgba(14, 120, 130, 0.75);
-  --pb-shadow-h: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 16px 30px -12px rgba(14, 120, 130, 0.85);
 }
 
 .opx-nl .opx-pfoot .opx-pbtn--main:active:not(:disabled) {
@@ -2846,7 +2821,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 /* Retry banner. */
 :is(.opx-ld, .opx-ov) .opx-ld-warn {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 70%),
     color-mix(in srgb, var(--opx-hot) 9%, transparent);
   box-shadow: none;
 }
@@ -2872,7 +2846,7 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 /* «New lead» launcher (the button only; the sheet is untouched). */
 :is(.opx-ld, .opx-ov) .opx-ld-newbtn:not(.opx-pbtn--main) {
-  --pb-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent), var(--opx-glass-2);
+  --pb-bg: var(--opx-glass-2);
   --pb-shadow: inset 0 1px 0 var(--opx-hi);
   --pb-bd-h: color-mix(in srgb, var(--opx-aqua) 45%, transparent);
   --pb-shadow-h: inset 0 1px 0 var(--opx-hi), 0 10px 22px -14px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
@@ -2889,7 +2863,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 /* Lidlar top row: filter tabs, search, view switch. */
 .opx-ld .opx-ld-tabs {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 70%),
     var(--opx-glass);
   box-shadow: 0 14px 30px -26px rgba(0, 0, 0, 0.75);
 }
@@ -2908,7 +2881,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ld .opx-ld-tab[aria-pressed="true"] {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 60%),
     var(--opx-grad);
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
 }
@@ -2919,7 +2891,7 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ld .opx-ld-tab b {
   border: 1px solid var(--opx-line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent), var(--opx-chip);
+  background: var(--opx-chip);
   box-shadow: none;
 }
 
@@ -2960,14 +2932,13 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ld .opx-ld-seg button.is-on {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 70%),
-    linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-aqua) 10%, transparent));
+    color-mix(in srgb, var(--opx-ice) 26%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 45%, transparent), 0 8px 18px -12px var(--opx-ice);
 }
 
 /* Filter chips, saved views and the «more filters» panel. */
 .opx-ld .opx-ld-chip {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent), var(--opx-glass-2);
+  background: var(--opx-glass-2);
   box-shadow: none;
   transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.3s, transform 0.3s var(--opx-spring);
 }
@@ -3009,7 +2980,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ld .opx-ld-more {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 60%),
     var(--opx-glass);
   box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.75);
 }
@@ -3023,7 +2993,7 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 }
 
 .opx-ld .opx-ld-view {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent), var(--opx-glass-2);
+  background: var(--opx-glass-2);
   box-shadow: none;
   transition: border-color 0.2s, box-shadow 0.3s;
 }
@@ -3061,7 +3031,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ld .opx-ld-col__head {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent 55%),
     linear-gradient(90deg, color-mix(in srgb, var(--sc) 40%, var(--opx-base-2)), color-mix(in srgb, var(--sc) 28%, var(--opx-base-2)));
   box-shadow: inset 0 -10px 18px -14px rgba(0, 0, 0, 0.4);
 }
@@ -3102,7 +3071,7 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 }
 
 .opx-ld .opx-ld-col__more {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent), var(--opx-glass-2);
+  background: var(--opx-glass-2);
   box-shadow: none;
   transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.3s var(--opx-spring);
 }
@@ -3123,15 +3092,12 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 /* Lead cards. */
 .opx-ld .opx-ld-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 55%),
     var(--opx-glass-2);
   box-shadow: 0 8px 16px -12px rgba(0, 0, 0, 0.7);
 }
 
 .opx-ld .opx-ld-card:hover {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--sc) 8%, transparent), transparent 60%),
-    var(--opx-glass-2);
+  background: var(--opx-glass-3);
   box-shadow: none;
 }
 
@@ -3141,7 +3107,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ld .opx-ld-card[data-overdue] {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 55%),
     color-mix(in srgb, var(--opx-hot) 10%, var(--opx-glass-2));
   box-shadow: inset 5px 0 0 var(--opx-hot);
 }
@@ -3159,9 +3124,8 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 }
 
 .opx-ld .opx-ld-card[data-free] .opx-ld-claim {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 55%),
-    linear-gradient(120deg, #18a99d, #23c3b4);
+  background: #1f63d6;
+  color: #fff;
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
   transition: filter 0.2s, box-shadow 0.3s, transform 0.3s var(--opx-spring);
 }
@@ -3199,7 +3163,7 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ld .opx-ld-card__more:hover,
 .opx-ld .opx-ld-card__more[aria-expanded="true"] {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent), var(--opx-glass-3);
+  background: var(--opx-glass-3);
   box-shadow: none;
 }
 
@@ -3229,7 +3193,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 /* Card move menu. */
 .opx-ld .opx-ld-menu {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%),
     var(--opx-solid);
   box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.8);
 }
@@ -3315,44 +3278,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 }
 
 /* Overview: hero, agenda header, agenda rows. */
-.opx-ov .opx-ov-hero {
-  background:
-    radial-gradient(60% 160% at 0% 50%, color-mix(in srgb, var(--opx-ice) 18%, transparent), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 60%),
-    linear-gradient(110deg, color-mix(in srgb, var(--opx-aqua) 18%, var(--opx-glass)), color-mix(in srgb, var(--opx-ice) 14%, var(--opx-glass)));
-  box-shadow:
-    inset 0 1px 0 var(--opx-hi),
-    inset 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 34%, transparent),
-    0 30px 60px -36px color-mix(in srgb, var(--opx-aqua) 60%, transparent);
-}
-
-.opx-ov .opx-ov-hero__ic {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -10px 20px -10px rgba(0, 0, 0, 0.3),
-    0 14px 30px -12px rgba(47, 116, 236, 0.85);
-}
-
-.opx-ov .opx-ov-hero__calm .opx-ov-hero__ic {
-  background: var(--opx-fill);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -10px 20px -10px rgba(0, 0, 0, 0.25),
-    0 14px 30px -12px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
-}
-
-.opx-ov .opx-ov-hero__ic b {
-  background: linear-gradient(180deg, #1b2c44, var(--opx-solid));
-  box-shadow: 0 0 0 2px var(--opx-aqua);
-}
-
-.opx-ov .opx-ov-hero__btn.opx-pbtn--main {
-  --pb-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 55%), linear-gradient(120deg, #18a99d, #23c3b4);
-  --pb-bg-h: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 55%), linear-gradient(120deg, #22bcae, #36d8c8);
-  --pb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 40px -22px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
-  --pb-shadow-h: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 22px 46px -20px color-mix(in srgb, var(--opx-aqua) 95%, transparent);
-}
-
 .opx-ov .opx-ov-hero__btn svg {
   transition: transform 0.35s var(--opx-spring);
 }
@@ -3382,7 +3307,6 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ov .opx-ov-row {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 60%),
     var(--opx-card-2);
   box-shadow: 0 16px 34px -28px rgba(0, 0, 0, 0.75);
   transition: border-color 0.25s, background 0.25s, box-shadow 0.3s, transform 0.35s var(--opx-spring);
@@ -3441,7 +3365,7 @@ html[data-opx-motion="off"] .opx-nl .opx-ld-cust__ok {
 
 .opx-ov .opx-ov-go {
   border: 1px solid var(--opx-line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent), var(--opx-chip);
+  background: var(--opx-chip);
   box-shadow: none;
   transition: background 0.25s, color 0.2s, border-color 0.2s, box-shadow 0.3s;
 }
@@ -3533,7 +3457,7 @@ html[data-opx-theme="light"] .opx-ld .opx-ld-seg button.is-on {
 
 html[data-opx-theme="light"] .opx-ld .opx-ld-chip[aria-pressed="true"],
 html[data-opx-theme="light"] .opx-ld .opx-ld-chip[aria-expanded="true"] {
-  background: rgba(14, 139, 128, 0.14);
+  background: var(--opx-blue-soft);
   box-shadow: none;
 }
 
@@ -3611,9 +3535,7 @@ html[data-opx-theme="light"] .opx-ld .opx-ld-card[data-overdue]:hover {
 }
 
 html[data-opx-theme="light"] .opx-ld .opx-ld-card[data-free] .opx-ld-claim {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 55%),
-    linear-gradient(120deg, #0e8b80, #12a497);
+  background: #1f63d6;
   color: #fff;
 }
 
@@ -3670,7 +3592,7 @@ html[data-opx-theme="light"] .opx-ld .opx-ld-claim[data-done] {
 
 html[data-opx-theme="light"] :is(.opx-ld, .opx-ov) .opx-ld-empty {
   background:
-    radial-gradient(70% 90% at 50% 0%, rgba(14, 139, 128, 0.06), transparent 70%),
+    radial-gradient(70% 90% at 50% 0%, transparent, transparent 70%),
     var(--opx-glass);
   box-shadow: none;
 }
@@ -3685,40 +3607,6 @@ html[data-opx-theme="light"] :is(.opx-ld, .opx-ov) .opx-ld-empty__ic {
   box-shadow: none;
 }
 
-html[data-opx-theme="light"] .opx-ov .opx-ov-hero {
-  background:
-    radial-gradient(60% 160% at 0% 50%, rgba(42, 99, 201, 0.1), transparent 70%),
-    linear-gradient(110deg, color-mix(in srgb, var(--opx-aqua) 12%, var(--opx-glass-2)), color-mix(in srgb, var(--opx-ice) 10%, var(--opx-glass-2)));
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 28%, transparent),
-    0 26px 50px -34px rgba(14, 139, 128, 0.5);
-}
-
-html[data-opx-theme="light"] .opx-ov .opx-ov-hero__ic {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -10px 20px -10px rgba(0, 0, 0, 0.2),
-    0 14px 28px -14px rgba(31, 95, 196, 0.6);
-}
-
-html[data-opx-theme="light"] .opx-ov .opx-ov-hero__calm .opx-ov-hero__ic {
-  background: var(--opx-fill);
-  box-shadow: none;
-}
-
-html[data-opx-theme="light"] .opx-ov .opx-ov-hero__ic b {
-  background: #fff;
-  box-shadow: 0 0 0 2px var(--opx-aqua);
-}
-
-html[data-opx-theme="light"] .opx-ov .opx-ov-hero__btn.opx-pbtn--main {
-  --pb-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 55%), linear-gradient(120deg, #0e8b80, #12a497);
-  --pb-bg-h: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 55%), linear-gradient(120deg, #0a7a70, #0e9285);
-  --pb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 18px 36px -22px rgba(14, 139, 128, 0.7);
-  --pb-shadow-h: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 20px 40px -20px rgba(14, 139, 128, 0.8);
-}
-
 html[data-opx-theme="light"] .opx-ov .opx-ov-h > .opx-i {
   background: rgba(42, 99, 201, 0.14);
   box-shadow: none;
@@ -3730,21 +3618,17 @@ html[data-opx-theme="light"] .opx-ov .opx-ov-all:hover {
 }
 
 html[data-opx-theme="light"] .opx-ov .opx-ov-row {
-  background: var(--opx-card-2);
+  background: var(--opx-card);
   box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-ov .opx-ov-row[data-tone="bad"] {
-  background:
-    linear-gradient(90deg, rgba(191, 47, 74, 0.06), transparent 45%),
-    var(--opx-card-2);
+  background: var(--opx-card);
   box-shadow: inset 5px 0 0 var(--opx-hot);
 }
 
 html[data-opx-theme="light"] .opx-ov .opx-ov-row:hover {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--tone) 5%, transparent), transparent 70%),
-    var(--opx-card-2);
+  background: var(--opx-card-2);
   box-shadow: none;
 }
 

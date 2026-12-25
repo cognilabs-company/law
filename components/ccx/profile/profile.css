@@ -546,9 +546,9 @@
 }
 
 .opx-pf-seg button.is-on {
-  background: rgba(31, 159, 149, 0.55);
-  color: #effffb;
-  box-shadow: inset 0 0 0 1px rgba(94, 230, 208, 0.55);
+  background: var(--opx-blue-soft);
+  color: var(--opx-ink);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-pf-seg button.is-on {
@@ -987,10 +987,7 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 }
 
 .opx-pf-head__name {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-pf-role {
@@ -1071,7 +1068,6 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 /* Cards: a soft top light. */
 .opx-pf-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-glass);
 }
 
@@ -1126,7 +1122,6 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 
 .opx-pf-work .opx-look__switch {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: none;
 }
@@ -1147,7 +1142,6 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 /* Roles and permissions. */
 .opx-pf-roles li {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: none;
 }
@@ -1164,7 +1158,6 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 /* Security, notifications and the audit (shared cards in the workspace look). */
 .opx-pf .opx-pf-legacy .ppanel {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-glass);
 }
 
@@ -1186,7 +1179,7 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 html[data-opx-theme="light"] .opx-pf-head {
   background:
     radial-gradient(70% 140% at 0% 0%, rgba(42, 99, 201, 0.09), transparent 60%),
-    radial-gradient(60% 140% at 100% 100%, rgba(14, 139, 128, 0.07), transparent 60%),
+    radial-gradient(60% 140% at 100% 100%, transparent, transparent 60%),
     var(--opx-card);
   box-shadow: none;
 }

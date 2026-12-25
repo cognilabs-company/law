@@ -253,8 +253,8 @@
 
 .opx-tk-fchip[aria-pressed="true"],
 .opx-tk-fchip[aria-checked="true"] {
-  border-color: color-mix(in srgb, var(--opx-aqua) 60%, transparent);
-  background: var(--opx-teal-soft);
+  border-color: color-mix(in srgb, var(--opx-blue) 60%, transparent);
+  background: var(--opx-blue-soft);
   color: var(--opx-ink);
   box-shadow: none;
 }
@@ -2736,10 +2736,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-head__t {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-tk-head__t b {
@@ -2795,7 +2792,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 .opx-tk-fchip[aria-pressed="true"],
 .opx-tk-fchip[aria-checked="true"] {
-  background: color-mix(in srgb, var(--opx-aqua) 22%, transparent);
+  background: var(--opx-blue-soft);
   box-shadow: none;
 }
 
@@ -2939,7 +2936,6 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 /* Cards: layered surface, a status edge, a lift on hover, a glow when open. */
 .opx-tk-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%),
     var(--opx-card-2);
   box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.75);
 }
@@ -2962,7 +2958,6 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
   --st: var(--opx-hot);
   background:
     radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--opx-hot) 8%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
     var(--opx-card-2);
   box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.75);
 }
@@ -3094,7 +3089,6 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 .opx-tk-drawer .opx-psec,
 .opx-tk-drawer .opx-facts {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.7);
 }
@@ -3238,7 +3232,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 html[data-opx-theme="light"] .opx-tk-head {
   background:
     radial-gradient(120% 160% at 0% 0%, rgba(42, 99, 201, 0.07), transparent 55%),
-    radial-gradient(90% 160% at 100% 100%, rgba(14, 139, 128, 0.05), transparent 60%),
+    radial-gradient(90% 160% at 100% 100%, transparent, transparent 60%),
     var(--opx-glass);
 }
 
@@ -3274,7 +3268,7 @@ html[data-opx-theme="light"] .opx-tk-card:hover {
 
 html[data-opx-theme="light"] .opx-tk-card[data-open] {
   background:
-    radial-gradient(100% 80% at 0% 0%, rgba(14, 139, 128, 0.09), transparent 60%),
+    radial-gradient(100% 80% at 0% 0%, transparent, transparent 60%),
     #fff;
   box-shadow: 0 0 0 1px rgba(14, 139, 128, 0.4);
 }

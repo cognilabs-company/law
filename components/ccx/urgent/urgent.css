@@ -1864,10 +1864,7 @@ html[data-opx-motion="off"] .opx-ug-confirm {
    ─────────────────────────────────────────────────────────────────────── */
 
 .opx-ug-head h2 {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-ug-sync {
@@ -1919,7 +1916,6 @@ html[data-opx-motion="off"] .opx-ug-confirm {
   --tone: var(--opx-aqua);
   position: relative;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
     var(--opx-card-2);
   box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.7);
   transition: border-color 0.25s, box-shadow 0.3s, background 0.25s, transform 0.35s var(--opx-spring);
@@ -1959,7 +1955,6 @@ html[data-opx-motion="off"] .opx-ug-confirm {
 .opx-ug-card.is-late:not(.is-on) {
   background:
     radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--opx-hot) 7%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
     var(--opx-card-2);
 }
 
@@ -2043,7 +2038,6 @@ html[data-opx-motion="off"] .opx-ug-confirm {
 
 .opx-ug-menu__pop {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-solid);
   box-shadow: var(--s3);
 }
@@ -2073,7 +2067,6 @@ html[data-opx-motion="off"] .opx-ug-confirm {
 .opx-ug-detail .opx-psec,
 .opx-ug-detail .opx-facts {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
   box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.7);
   transition: border-color 0.25s;
@@ -2127,7 +2120,6 @@ html[data-opx-motion="off"] .opx-ug-confirm {
 /* Lawyer candidates: layered rows, a glowing check and score ring. */
 .opx-ug-cand {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-glass-2);
   box-shadow: none;
 }
