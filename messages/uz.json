@@ -8489,7 +8489,7 @@
     "courses": "Kurslar",
     "dash": {
       "today": "Bugun",
-      "badge": "Boshqaruv paneli",
+      "badge": "Namuna",
       "kpi": {
         "urgent": "Shoshilinch ish",
         "hearings": "Bugungi sudlar",
@@ -19698,7 +19698,7 @@
     "operations": {
       "kicker": "Jarayonlar",
       "refresh": "Yangilash",
-      "export": "XLSX eksport",
+      "export": "Excelga yuklash",
       "error": "Bu bo'lim yuklanmadi.",
       "titles": {
         "execution": "Ijro",
@@ -21951,7 +21951,7 @@
       "loading": "Yuklanmoqda…",
       "loadError": "Ma'lumotni yuklab bo'lmadi",
       "saveError": "Saqlab bo'lmadi",
-      "catalogError": "HRM katalogini yuklab bo'lmadi",
+      "catalogError": "Bu bo'limni yuklab bo'lmadi",
       "unknownModule": "Bunday HR moduli yo'q",
       "leadFallback": "{n} turdagi yozuvlar",
       "new": "Yangi yozuv",

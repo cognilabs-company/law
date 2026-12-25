@@ -77,12 +77,15 @@ export function ObjectLink({ href, children, className }: { href: string; childr
   );
 }
 
+// A bare HTTP reason ("Not Found") says nothing to the reader.
+const HTTP_REASON = /^(not found|forbidden|unauthorized|bad request|method not allowed|internal server error|bad gateway|service unavailable|gateway timeout)\.?$/i;
+
 // The backend's own words for a refused request (a 409 status move, a 422
 // field, a 403 scope), so the user sees why — not a generic failure.
 export function apiMessage(e: unknown, fallback: string): string {
   if (e instanceof ApiError) {
     const d = (e.detail || "").trim();
-    if (d && !isCodeLike(d) && !/^\d{3}$/.test(d) && d.length < 400) return d;
+    if (d && !isCodeLike(d) && !/^\d{3}$/.test(d) && !HTTP_REASON.test(d) && d.length < 400) return d;
   }
   return fallback;
 }

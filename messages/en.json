@@ -8483,7 +8483,7 @@
     "courses": "Courses",
     "dash": {
       "today": "Today",
-      "badge": "Dashboard",
+      "badge": "Example",
       "kpi": {
         "urgent": "Urgent cases",
         "hearings": "Today's hearings",
@@ -19692,7 +19692,7 @@
     "operations": {
       "kicker": "Operations",
       "refresh": "Refresh",
-      "export": "Export XLSX",
+      "export": "Download Excel",
       "error": "Could not load this section.",
       "titles": {
         "execution": "Execution",
@@ -21945,7 +21945,7 @@
       "loading": "Loading…",
       "loadError": "Could not load the data",
       "saveError": "Could not save",
-      "catalogError": "Could not load the HRM catalogue",
+      "catalogError": "Could not load this section",
       "unknownModule": "No such HR module",
       "leadFallback": "Records of {n} types",
       "new": "New record",

@@ -19,7 +19,7 @@
   --cy:#00CFE8; --cy2:#00A6E6;
   --ink:#0A1526; --gray:#50627A; --gray2:#5D6E84; --line:#E4EBF5;
   --ok:#007A52;
-  --grad:linear-gradient(135deg,#1668F0 0%,#00A6E6 62%,#00CFE8 100%);
+  --grad:#1460DC;
   --grad-dark:linear-gradient(160deg,#0B1F45 0%,#123A86 55%,#0E5FC4 100%);
   --r:14px; --rl:20px; --rx:28px; --pill:999px;
   --s1:0 1px 3px rgba(11,31,69,.06),0 1px 2px rgba(11,31,69,.04);
@@ -1051,13 +1051,6 @@ body:has(.plogin) .fab{display:none}
    admin drawer — so the HRM reads as part of LexGo rather than a separate
    tool. Every colour comes from the theme tokens (dark mode included). */
 .hrm-page{display:grid;gap:18px;min-width:0}
-.hrm-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(22px,3vw,34px);border-radius:var(--rl);background:var(--grad-dark);color:#fff;box-shadow:var(--s2)}
-.hrm-hero::after{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(0,207,232,.28),transparent 68%);pointer-events:none}
-.hrm-hero>*{position:relative;z-index:1}
-.hrm-hero h2{margin:0;font-family:var(--fd);font-size:clamp(1.45rem,2.4vw,2.05rem);letter-spacing:-.02em;color:#fff}
-.hrm-hero p{margin:7px 0 0;max-width:62ch;color:#c7d8f3;font-size:.92rem;line-height:1.5}
-.hrm-hero .hrm-kicker{color:#9edcff}
-.hrm-hero__meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .hrm-kicker{display:block;margin-bottom:6px;font-size:.7rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--dk-acc,var(--b600))}
 
 .hrm-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -1409,14 +1402,10 @@ body:has(.plogin) .fab{display:none}
 }
 @media (max-width:760px){
   .hrm-grid--2,.hrm-grid--3{grid-template-columns:minmax(0,1fr)}
-  .hrm-hero{flex-direction:column;align-items:flex-start}
-  .hrm-hero .btn{align-self:stretch;justify-content:center}
   .hrm-panel{padding:16px}
-  .hrm-head__a{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hrm-head__a .btn{justify-content:center;min-width:0;white-space:normal;text-align:center;line-height:1.25}
-  /* The page's main action gets the full row, above the secondary ones. */
-  .hrm-head__a .btn--pri{grid-column:1/-1;order:-1}
-  .hrm-head__a .btn:only-child{grid-column:1/-1}
+  .hrm-head p{display:none}
+  /* The page's main action comes first, the others follow it. */
+  .hrm-head__a .btn--pri{order:-1}
   .hrm-minis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hrm-days{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hrm-form__foot .btn{flex:1;justify-content:center}
@@ -16956,8 +16945,6 @@ html[data-theme="dark"]:has(.portal--admin) .nrcp__list{background:linear-gradie
 @media (prefers-reduced-motion:reduce){.hn-page{animation:none}.hn__body,.hn__chev{transition:none}}
 
 /* ── HRM kit: page header icon, sticky tables, stat filters, callouts ── */
-.hrm-head__i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--grad);color:#fff;box-shadow:var(--sblue)}
-.hrm-head__i svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9}
 .hrm-head__row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media (min-width:901px){
   .hrm-panel--flush>.hrm-table-wrap,.hrm-table-wrap.is-sticky{max-height:max(420px,calc(100dvh - 250px));overflow:auto}
@@ -18390,15 +18377,15 @@ html:has(.hn-shell){
   --s3:0 18px 50px rgba(31,72,143,.16);
   --r:12px; --rl:20px;
   --fd:var(--font-poppins),"Poppins",var(--font-inter),system-ui,sans-serif;
-  --mc-card:rgba(255,255,255,.62);
+  --mc-card:#fff;
   --mc-card-solid:#fff;
-  --mc-card-border:rgba(255,255,255,.85);
+  --mc-card-border:var(--line);
   --mc-hair:rgba(203,219,244,.7);
   --mc-hair-soft:rgba(203,219,244,.42);
-  --mc-glass:blur(14px) saturate(1.3);
+  --mc-glass:none;
   --mc-ink-800:#1e3350; --mc-ink-500:#7c8aa3; --mc-ink-400:#9aa8bf;
   --mc-surface-2:#f6f8fc; --mc-surface-3:#eff3f9;
-  --mc-page:radial-gradient(1200px 600px at 78% -10%,rgba(255,255,255,.85) 0%,transparent 55%),linear-gradient(160deg,#dce8fa 0%,#eef4fd 46%,#f6f9fe 100%);
+  --mc-page:#f4f7fc;
   --mc-focus:0 0 0 4px #e3ebfc;
 }
 html[data-theme="dark"]:has(.hn-shell){
@@ -18411,14 +18398,14 @@ html[data-theme="dark"]:has(.hn-shell){
   --dk-ink:#eef3fb; --dk-gray:#a4b4cc; --dk-faint:#6f819e;
   --dk-acc:#87a9f4; --dk-acc-strong:#b4c9f8;
   --dk-tint-blue:#1b3163; --dk-line:rgba(255,255,255,.12); --dk-bd-neutral:rgba(255,255,255,.14);
-  --mc-card:rgba(30,41,59,.5);
+  --mc-card:#172033;
   --mc-card-solid:#172033;
   --mc-card-border:rgba(255,255,255,.08);
   --mc-hair:rgba(255,255,255,.1);
   --mc-hair-soft:rgba(255,255,255,.06);
   --mc-ink-800:#dbe4f2; --mc-ink-500:#8798b4; --mc-ink-400:#6f819e;
   --mc-surface-2:#1c2840; --mc-surface-3:#212e48;
-  --mc-page:radial-gradient(1200px 600px at 78% -10%,rgba(37,99,235,.16) 0%,transparent 55%),linear-gradient(160deg,#0b1220 0%,#0f172a 46%,#111c30 100%);
+  --mc-page:#0f172a;
   --mc-focus:0 0 0 4px #1b3163;
 }
 /* Page, type */
@@ -18440,9 +18427,9 @@ html[data-theme="dark"] .hn-shell .hn__group.is-here>.hn__head{color:var(--dk-ac
 .hn-shell .hn__items{gap:4px;margin-left:23px;padding-right:2px;border-left:1.5px solid var(--mc-hair)}
 .hn-shell .hn__group.is-open .hn__items{padding-bottom:8px}
 .hn-shell .hn__link{min-height:42px;padding:0 13px;border-radius:13px;font-size:.86rem;font-weight:500;color:var(--mc-ink-500);gap:12px}
-.hn-shell .hn__link.on{background:var(--grad);color:#fff;font-weight:600;box-shadow:0 6px 14px -6px rgba(24,82,200,.6)}
+.hn-shell .hn__link.on{background:var(--grad);color:#fff;font-weight:600;box-shadow:none}
 .hn-shell .hn__link.on:hover{color:#fff;background:var(--grad)}
-.hn-shell .hn__badge{background:linear-gradient(160deg,#f43f5e,#be123c)}
+.hn-shell .hn__badge{background:#e11d48}
 .hn-shell .hn__foot{padding:10px 14px 14px;border-top:1px solid var(--mc-hair-soft)}
 .hn-shell .hn__foot .hn__link{min-height:42px}
 @media (min-width:901px){.hn-shell.is-rail .hn__link{width:44px;min-height:44px;border-radius:14px}.hn-shell.is-rail .hn__items{background:color-mix(in srgb,var(--b600) 8%,transparent)}}
@@ -18453,23 +18440,12 @@ html[data-theme="dark"] .hn-shell .hn__group.is-here>.hn__head{color:var(--dk-ac
 .hn-shell .hn-top__group{color:var(--mc-ink-400);font-weight:600;letter-spacing:.08em}
 @media (max-width:720px){.hn-shell .hn-tabs{background:color-mix(in srgb,var(--mc-card-solid) 88%,transparent);backdrop-filter:var(--mc-glass);-webkit-backdrop-filter:var(--mc-glass);border-top:1px solid var(--mc-hair)}.hn-shell .hn-tabs .on .hn-tabs__i{background:var(--grad);color:#fff;box-shadow:0 6px 14px -6px rgba(24,82,200,.6)}.hn-shell .hn-tabs .on{color:var(--b700)}}
 /* Frosted-glass cards */
-.hn-shell :is(.hrm-panel,.hrm-stat,.hrmc-card,.ob-panel,.stu-card){background:var(--mc-card);box-shadow:var(--s1),inset 0 0 0 1px var(--mc-card-border);backdrop-filter:var(--mc-glass);-webkit-backdrop-filter:var(--mc-glass)}
+.hn-shell :is(.hrm-panel,.hrm-stat,.hrmc-card,.ob-panel,.stu-card){background:var(--mc-card);box-shadow:inset 0 0 0 1px var(--mc-card-border);backdrop-filter:var(--mc-glass);-webkit-backdrop-filter:var(--mc-glass)}
 .hn-shell :is(.hrm-panel,.hrm-stat){border-radius:20px}
 .hn-shell :is(a.hrm-stat,button.hrm-stat,a.hrmc-card):hover{box-shadow:var(--s2),inset 0 0 0 1px var(--mc-card-border)}
 .hn-shell .hrm-panel h3,.hn-shell .hrm-panel h2{font-size:.95rem}
 .hn-shell .hrm-stat__v{font-family:var(--fd);font-weight:600;letter-spacing:-.02em;color:var(--ink)}
 .hn-shell .hrm-mini{background:var(--mc-surface-2);box-shadow:inset 0 0 0 1px var(--mc-hair-soft);border-radius:14px}
-/* Greeting banner: MedControl's light banner, not a dark hero */
-.hn-shell .hrm-hero{background:var(--grad-dark);color:var(--ink);box-shadow:var(--s1),inset 0 0 0 1px var(--mc-card-border)}
-.hn-shell .hrm-hero::after{background:radial-gradient(circle,color-mix(in srgb,#2563eb 18%,transparent),transparent 68%)}
-.hn-shell .hrm-hero h2{color:var(--ink);font-weight:600}
-.hn-shell .hrm-hero p{color:var(--gray)}
-.hn-shell .hrm-hero .hrm-kicker{color:var(--b600)}
-html[data-theme="dark"] .hn-shell .hrm-hero .hrm-kicker{color:var(--dk-acc)}
-.hn-shell .hrm-hero .pill--glass{background:var(--mc-card-solid);color:var(--b700);box-shadow:var(--s1),inset 0 0 0 1px var(--mc-card-border);backdrop-filter:none}
-html[data-theme="dark"] .hn-shell .hrm-hero .pill--glass{color:var(--dk-acc-strong)}
-.hn-shell .hrm-hero .btn--glass{background:var(--mc-card-solid);color:var(--b700);box-shadow:var(--s1),inset 0 0 0 1px var(--mc-card-border)}
-html[data-theme="dark"] .hn-shell .hrm-hero .btn--glass{color:var(--dk-acc-strong)}
 .hn-shell .hrm-kicker{font-family:var(--fd);font-weight:600;letter-spacing:.08em}
 /* Buttons: 40px, 12px radius, Poppins 600, gradient primary */
 html:has(.hn-shell) :is(.hn-shell,.ldrw,.modal,.mdl,.dlg) .btn{min-height:40px;padding:0 18px;border-radius:12px;font-family:var(--fd);font-size:.8125rem;font-weight:600;letter-spacing:0}
@@ -21791,3 +21767,11 @@ html[data-theme="dark"] .bar.on .burg i::before,html[data-theme="dark"] .bar.on 
   .portal--admin .castat{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .portal--admin .ppanel[data-ai-target="audit:anomalies"]{margin-bottom:16px}
+/* A page that could not be read says only that: no "nothing here" or endless
+   placeholder under the error line. */
+.hrm-error:has(button) ~ .hrm-panel:has(> .hrm-empty:only-child),
+.hrm-error:has(button) ~ .hrm-panel:has(> .hrm-skel:only-child){display:none}
+/* Lawyers directory banner: one blue, no aurora behind it. */
+.mk-hero{background:#1251BD}
+.mk-hero__glow{display:none}
+.mk-hero__hl{background:none;color:#C4DEFF}
