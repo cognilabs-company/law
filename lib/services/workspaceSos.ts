@@ -690,6 +690,46 @@ export function sosOfferOf(ev: Dict): SosOffer | null {
     deadlineAt: time(src.deadline_at),
   };
 }
+// The advocate's own queue (GET /workspace/sos?space=pro): offers still open
+// for an answer, and the cases already accepted. The socket event carries
+// only the id and the deadline; this is where the rest of an offer is read,
+// and what brings it back after a reload or a lost connection.
+export type ProSosCase = { sosId: string; kind: string; status: string; title: string; direction: string; specialty: string; region: string; description: string; destination: string; createdAt: string };
+export type ProSosQueue = { offers: SosOffer[]; cases: ProSosCase[] };
+export function proSosQueueOf(raw: unknown): ProSosQueue {
+  const offers: SosOffer[] = [];
+  const cases: ProSosCase[] = [];
+  for (const r of listOf(raw, "items")) {
+    const d = asDict(r);
+    const sosId = firstStr(d, "id");
+    if (!sosId) continue;
+    const kind = firstStr(d, "category");
+    const status = firstStr(d, "status").toLowerCase();
+    const title = firstStr(d, "title");
+    const direction = firstStr(d, "direction");
+    if (status === "lawyer_offered") offers.push({ sosId, kind, direction, summary: title, deadlineAt: time(d.lawyer_accept_deadline_at) });
+    else cases.push({ sosId, kind, status, title, direction, specialty: firstStr(d, "specialty"), region: firstStr(d, "region"), description: firstStr(d, "description"), destination: firstStr(d, "destination"), createdAt: time(d.created_at) });
+  }
+  return { offers, cases };
+}
+export async function getProSos(signal?: AbortSignal): Promise<ProSosQueue> {
+  return proSosQueueOf(await http("/workspace/sos?space=pro", { signal }));
+}
+// Urgent documents and visits have panels of their own; what is left are the
+// calls for help an operator passed on.
+export const isPlainSos = (c: { kind: string }) => c.kind !== "urgent_document" && c.kind !== "urgent_attendance";
+
+// The advocate moves an accepted case one step at a time (PATCH /sos/{id});
+// any other step is refused with sos_status_transition_forbidden.
+export const PRO_STEPS = ["assigned", "on_the_way", "arrived", "completed"] as const;
+export type ProStep = (typeof PRO_STEPS)[number];
+export function nextProStep(status: string): ProStep | null {
+  const at = (PRO_STEPS as readonly string[]).indexOf(status);
+  return at < 0 ? null : (PRO_STEPS[at + 1] ?? null);
+}
+export async function setProStep(sosId: string, status: ProStep): Promise<void> {
+  await http(`/sos/${encodeURIComponent(sosId)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+}
 export async function answerSosOffer(sosId: string, decision: { decision: "accept" } | { decision: "reject"; reason: string }): Promise<void> {
   await http(`/marketplace/me/sos/${encodeURIComponent(sosId)}/offer-response`, { method: "POST", body: JSON.stringify(decision) });
 }
@@ -753,7 +793,7 @@ export function sosRecordOf(raw: unknown): SosRecord {
     ref: firstStr(d, "work_id", "ref", "number"),
     status: asStr(d.status, "pending").toLowerCase(),
     category: asStr(d.category),
-    assignee: personName(d, "duty_lawyer", "assigned_to", "advocate", "duty_name"),
+    assignee: personName(d, "duty_lawyer", "assigned_to", "advocate", "duty_name", "operator_name"),
     roomId: firstStr(d, "chat_room_id", "room_id"),
     createdAt: time(d.created_at),
   };

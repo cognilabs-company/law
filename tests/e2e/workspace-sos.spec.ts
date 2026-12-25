@@ -173,16 +173,29 @@ test("client: the operator's permission request — allow once, and the controls
 test("client: a consent request reaches any cabinet page through assist.consent", async ({ page }) => {
   await noTour(page, CLIENT.id);
   const consent = { key: "cs-2", ticket_id: "t-9", operator: { name: "Dilshod" }, action: "plan", status: "pending", expires_at: inMin(5) };
-  const mock = await mockBackend(page, await signIn(page, CLIENT, { "/workspace/consents": { items: [consent] }, "PATCH /workspace/consents/cs-2": { ...consent, status: "rejected" } }));
+  let asked = false;
+  const mock = await mockBackend(page, await signIn(page, CLIENT, { "/workspace/consents": () => ({ items: asked ? [consent] : [] }), "PATCH /workspace/consents/cs-2": { ...consent, status: "rejected" } }));
   await page.goto("/uz/portal/client/profile");
   await hideDev(page);
   await expect.poll(() => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).length, { timeout: 15_000 }).toBeGreaterThan(0);
-  expect(mock.count("GET", /^\/workspace\/consents/)).toBe(0);
+  await expect.poll(() => mock.count("GET", /^\/workspace\/consents/)).toBeGreaterThan(0);
+  asked = true;
   await mock.push({ event: "assist.consent", consent_id: "cs-2" });
   const card = page.locator('[data-consent="cs-2"]');
   await expect(card).toContainText("Obuna tayyorlash");
   await card.locator('[data-ai-id="sos.consent.reject"]').click();
   await expect.poll(() => mock.calls.find((c) => c.method === "PATCH")?.body).toEqual({ decision: "reject" });
+});
+
+test("client: a consent request is found without any event", async ({ page }) => {
+  await noTour(page, CLIENT.id);
+  const consent = { key: "cs-4", ticket_id: "t-9", operator: { name: "Dilshod" }, action: "plan", status: "pending", expires_at: inMin(9) };
+  let asked = false;
+  const mock = await mockBackend(page, await signIn(page, CLIENT, { "/workspace/consents": () => ({ items: asked ? [consent] : [] }) }));
+  await page.goto("/uz/portal/client/profile");
+  await expect.poll(() => mock.count("GET", /^\/workspace\/consents/), { timeout: 15_000 }).toBeGreaterThan(0);
+  asked = true;
+  await expect(page.locator('[data-consent="cs-4"]')).toContainText("Dilshod", { timeout: 20_000 });
 });
 
 test("client: a granted permission counts down to its end, not to an answer", async ({ page }) => {
@@ -239,6 +252,51 @@ test("advocate: an SOS offer opens with a countdown; accept is sent once (§3)",
   await expect(card).toContainText("Ishni ochish");
   expect(mock.count("POST", /offer-response$/)).toBe(1);
   expect(mock.calls.find((c) => c.path.endsWith("offer-response"))?.body).toEqual({ decision: "accept" });
+});
+
+test("advocate: an open offer is still there after a reload, with no event at all", async ({ page }) => {
+  await noTour(page, ADVOCATE.id);
+  let open = true;
+  const mock = await mockBackend(
+    page,
+    await signIn(page, ADVOCATE, {
+      ...advocateWorkspaceRoutes({ docs: [], attendance: [] }),
+      "/workspace/sos": () => ({ items: open ? [{ id: "sos-9", category: "urgent_document", status: "lawyer_offered", title: "Prokuror nomiga shikoyat", direction: "criminal", lawyer_accept_deadline_at: inMin(2) }] : [] }),
+    }),
+  );
+  await page.goto("/uz/portal/advocate/profile");
+  const card = page.locator('[data-ai-id="sos.offer"]');
+  await expect(card).toContainText("Prokuror nomiga shikoyat", { timeout: 15_000 });
+  await expect(card).toContainText("Jinoyat ishlari");
+  await page.reload();
+  await expect(card).toContainText("Prokuror nomiga shikoyat", { timeout: 15_000 });
+  // Passed on to a colleague: the card goes without a word from this page.
+  open = false;
+  await expect(card).toHaveCount(0, { timeout: 25_000 });
+  expect(mock.count("POST", /offer-response$/)).toBe(0);
+});
+
+test("advocate: an accepted call for help moves on the way, arrived, done", async ({ page }) => {
+  await noTour(page, ADVOCATE.id);
+  let status = "assigned";
+  const mock = await mockBackend(
+    page,
+    await signIn(page, ADVOCATE, {
+      ...advocateWorkspaceRoutes({ docs: [], attendance: [] }),
+      "/workspace/sos": () => ({ items: [{ id: "sos-12", category: "other", status, title: "IIBga chaqirishdi", description: "Mijoz IIBda kutmoqda", direction: "criminal", created_at: inMin(-5) }] }),
+      "PATCH /sos/sos-12": (b: unknown) => ((status = (b as { status: string }).status), { id: "sos-12", status }),
+    }),
+  );
+  await page.goto("/uz/portal/advocate/urgent");
+  await hideDev(page);
+  const card = page.locator('[data-case="sos-12"]');
+  await expect(card).toContainText("Mijoz IIBda kutmoqda", { timeout: 15_000 });
+  await card.getByRole("button", { name: "Yo‘ldaman" }).click();
+  await card.getByRole("button", { name: "Yetib keldim" }).click();
+  await card.getByRole("button", { name: "Ishni yakunlash" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Ishni yakunlash" }).click();
+  await expect(card).toHaveCount(0);
+  expect(mock.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([{ status: "on_the_way" }, { status: "arrived" }, { status: "completed" }]);
 });
 
 test("advocate: declining sends a reason; a taken offer just closes (W06)", async ({ page }) => {
