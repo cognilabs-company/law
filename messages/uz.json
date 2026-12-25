@@ -7122,7 +7122,8 @@
       "recording": "Yozib olinmoqda",
       "chooseYear": "Yilni tanlang"
     },
-    "paymentUnavailable": "To'lov tizimi hali ulanmagan. Tez orada Payme va Click orqali to'lash mumkin bo'ladi.",
+    "paymentUnavailable": "To'lov tizimi hozircha ishlamayapti. Birozdan keyin Click yoki ATMOS orqali qayta urinib ko'ring.",
+    "privateChatViaOrder": "Maxfiy chat buyurtma orqali ochiladi: mutaxassisning xizmatini tanlang — to'lovdan keyin chat o'zi ochiladi.",
     "identityUnavailable": "OneID/MyID orqali tasdiqlash hali ulanmagan. Keyinroq qayta urinib ko'ring.",
     "rateLimited": "Juda ko'p urinish. Bir ozdan so'ng qayta urining.",
     "offline": "Server bilan bog'lanib bo'lmadi. Internet aloqasini tekshirib, qayta urining.",

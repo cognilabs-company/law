@@ -1582,8 +1582,6 @@ export async function demoPurchase(input: {
     await http("/orders/demo-purchase", { method: "POST", body: JSON.stringify({ provider: "demo_payme", ...input }) }),
   );
 }
-// One-time private chat fee in whole so'm (legacy UZS), not tiyin (T0-16).
-const PRIVATE_CHAT_PRICE_UZS = 10000;
 export async function demoPrivateChat(input: {
   lawyer_user_id: string;
   amount?: number; // whole so'm (legacy UZS), not tiyin
@@ -1594,7 +1592,7 @@ export async function demoPrivateChat(input: {
     await http("/payments/demo-private-chat", {
       method: "POST",
       body: JSON.stringify({
-        amount: PRIVATE_CHAT_PRICE_UZS,
+        // The amount is the backend's own (no price is set here).
         provider: "demo_payme",
         title: "Private chat",
         // send both keys — backend accepts either

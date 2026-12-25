@@ -13,7 +13,7 @@ import { listLawyers, listMarketplaceLawyers, demoPrivateChat, getLawyerPrivateC
 import { ApiError, errDetail, isDemoUnavailable, isProviderUnavailable } from "@/lib/http";
 import { evalBusinessHours, responseDeadline, deadlineLabel } from "@/lib/businessHours";
 import { DEFAULT_BUSINESS_HOURS, getBusinessHours, type BusinessHours } from "@/lib/services/backend";
-import { createCheckout, isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
+import { isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
 import { CheckoutIntent } from "../portal/OrderMilestones";
 import Modal from "../admin/Modal";
 import { useResource } from "@/lib/useResource";
@@ -161,8 +161,10 @@ export default function LawyersSection({
         return;
       }
       if (!isDemoCheckout()) {
-        // Real checkout: invoice for the private chat; the room opens once paid.
-        setIntent(await createCheckout({ kind: "private_chat", sellerUserId: l.userId }));
+        // 2026-11-21 contract §0.3: there is no checkout of its own for a
+        // private chat (POST /payments answers 403 to a client) — the chat
+        // opens once an order with this specialist is paid. Say so.
+        setChatErr(tcommon("privateChatViaOrder"));
         return;
       }
       const r = await demoPrivateChat({ lawyer_user_id: l.userId });

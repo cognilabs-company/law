@@ -7122,7 +7122,8 @@
       "recording": "Recording",
       "chooseYear": "Choose a year"
     },
-    "paymentUnavailable": "The payment provider isn't connected yet. Payme and Click payments are coming soon.",
+    "paymentUnavailable": "Payments aren't available right now. Please try again later with Click or ATMOS.",
+    "privateChatViaOrder": "A private chat opens through an order: choose the specialist's service and the chat opens once it is paid.",
     "identityUnavailable": "OneID/MyID verification isn't connected yet. Please try again later.",
     "rateLimited": "Too many attempts. Please try again shortly.",
     "offline": "Couldn't reach the server. Check your internet connection and try again.",
