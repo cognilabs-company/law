@@ -161,6 +161,8 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin/payments", key: "payments", Icon: NavPayouts, perm: "payments.manage" },
       { href: "/admin/payouts", key: "payouts", Icon: NavPayouts, perm: "payments.manage" },
       { href: "/admin/approvals", key: "approvals", Icon: NavApprovals, perm: "approvals.manage" },
+      // Operating expenses apart from payroll (contract 2026-12-21 §9).
+      { href: "/admin/expenses", key: "expenses", Icon: NavPayouts, perm: ["workspace.expenses", "workspace.approve", "executive.analytics.view"] },
     ],
   },
   {
