@@ -34,6 +34,7 @@ import { isLegacyReaction, type SecureRoom, type UrgentRequest } from "@/lib/ser
 import { breakName, excerpt, initialsOf, listTime, peerOf, roleLabel, toneOf } from "./format";
 import { reloadRooms, useRooms } from "./rooms";
 
+import { humanText } from "@/lib/humanText";
 // The conversation list: who each room is with, what was said last and when,
 // how much is unread — newest activity first, re-ordered live by the user
 // socket (see rooms.ts). Search covers names, work numbers and services; the
@@ -76,7 +77,7 @@ export function ChatList({
   // The agent's client filter (?client=), local only, on the lawyer's side.
   const [agentClient, setAgentClient] = useState("");
 
-  const svcOf = (req: UrgentRequest) => (tk.has(`kinds.${req.serviceKind}`) ? tk(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind);
+  const svcOf = (req: UrgentRequest) => (tk.has(`kinds.${req.serviceKind}`) ? tk(`kinds.${req.serviceKind}`) : humanText(req.serviceTitle || req.serviceKind, "type"));
   const kindOf = (r: SecureRoom): Kind => (records.has(r.id) ? "urgent" : r.orderId ? "order" : r.caseId ? "case" : "other");
 
   const rows = useMemo(

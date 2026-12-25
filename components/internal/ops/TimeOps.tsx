@@ -36,6 +36,7 @@ import { IconArrowRight, IconCalendar, IconCheck, IconClipboardList, IconClock, 
 import { dayToIso, opsError, todayIso, useMissingNames, useOps } from "./useOps";
 import FieldErr from "./FieldErr";
 
+import { humanText } from "@/lib/humanText";
 const pad = (n: number) => String(n).padStart(2, "0");
 const nowLocal = () => {
   const d = new Date();
@@ -298,7 +299,7 @@ function SheetGrid({ sheet }: { sheet: Timesheet }) {
                     {days.map((d) => {
                       const c = r.cells[d];
                       return (
-                        <td key={d} className={c ? `ops-cell ops-cell--${CELL_TONE(c.code) || "none"}` : "ops-cell"} title={c ? [c.code, c.hours !== null ? t("hoursN", { n: f.num(c.hours) }) : "", c.source ? (t.has(`source.${c.source}`) ? t(`source.${c.source}`) : c.source) : ""].filter(Boolean).join(" · ") : undefined}>
+                        <td key={d} className={c ? `ops-cell ops-cell--${CELL_TONE(c.code) || "none"}` : "ops-cell"} title={c ? [c.code, c.hours !== null ? t("hoursN", { n: f.num(c.hours) }) : "", c.source ? (t.has(`source.${c.source}`) ? t(`source.${c.source}`) : humanText(c.source)) : ""].filter(Boolean).join(" · ") : undefined}>
                           {c ? <><b>{c.code || "·"}</b>{c.hours !== null && c.hours > 0 ? <small>{f.num(c.hours)}</small> : null}</> : null}
                         </td>
                       );
@@ -311,7 +312,7 @@ function SheetGrid({ sheet }: { sheet: Timesheet }) {
           </table>
         </div>
       )}
-      {sources.length ? <p className="ops-legend">{sources.map((s) => <span key={s}>{t.has(`source.${s}`) ? t(`source.${s}`) : s}</span>)}</p> : null}
+      {sources.length ? <p className="ops-legend">{sources.map((s) => <span key={s}>{t.has(`source.${s}`) ? t(`source.${s}`) : humanText(s)}</span>)}</p> : null}
     </div>
   );
 }
@@ -462,7 +463,7 @@ export function MySchedulePanel() {
       }
       out[d] = {
         tone: tone === "ok" ? "ok" : tone === "info" ? "info" : tone === "err" ? "err" : "gray",
-        label: c.shift ? `${c.shift.start}–${c.shift.end}` : t.has(`status.${c.status}`) ? t(`status.${c.status}`) : c.status,
+        label: c.shift ? `${c.shift.start}–${c.shift.end}` : t.has(`status.${c.status}`) ? t(`status.${c.status}`) : humanText(c.status, "status"),
         sub: c.shift && c.shift.breakMinutes ? t("breakM", { m: c.shift.breakMinutes }) : undefined,
       };
     }

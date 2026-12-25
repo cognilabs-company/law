@@ -9,6 +9,7 @@ import ScrollCue from "@/components/ui/ScrollCue";
 import { IconCard, IconClock, IconCheck } from "@/components/icons";
 import { dateOnly } from "@/lib/date";
 
+import { humanText } from "@/lib/humanText";
 export const MIN_PAYOUT = 100000; // so'm (S-30)
 export const PAYOUT_PAID = new Set(["paid", "released", "completed", "done"]);
 const PAID = PAYOUT_PAID;
@@ -30,7 +31,7 @@ export default function SellerPayouts() {
   const rows = res.data;
   const pending = rows.filter((p) => !PAID.has(p.status.toLowerCase())).reduce((s, p) => s + p.amount, 0);
   const paid = rows.filter((p) => PAID.has(p.status.toLowerCase())).reduce((s, p) => s + p.amount, 0);
-  const label = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s);
+  const label = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : humanText(s, "status"));
   const fmt = (s: string) => dateOnly(s, locale);
 
   return (

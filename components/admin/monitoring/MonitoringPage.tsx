@@ -13,6 +13,7 @@ import DatePicker from "@/components/DatePicker";
 import { onUserSocketResync, subscribeUserEvents, subscribeUserSocketState, userSocketState } from "@/lib/userSocket";
 import { MONITORING_EVENTS, applyMonitoringEvent, captureMonitoringSnapshot, getMonitoringHistory, getMonitoringIntegration, getMonitoringOverview, type MonHistory, type MonIncident, type MonIntegration, type MonNode, type MonOverview, downloadMonitoringExport, getMonitoringExport, startMonitoringExport, type MonExport } from "@/lib/services/monitoring";
 
+import { humanText } from "@/lib/humanText";
 // Platform monitoring: the overview loads once, realtime events patch it
 // (no polling), a reconnect reloads it once, and incidents stay on screen
 // until a healthy update or the administrator dismisses them.
@@ -579,7 +580,7 @@ export default function MonitoringPage(): ReactElement {
           <IconAlert aria-hidden="true" />
           <span>
             <b>{inc.title || t("incident")}</b>
-            {inc.integration ? <small>{t.has(`keys.${inc.integration}`) ? t(`keys.${inc.integration}`) : inc.integration}</small> : null}
+            {inc.integration ? <small>{t.has(`keys.${inc.integration}`) ? t(`keys.${inc.integration}`) : humanText(inc.integration)}</small> : null}
           </span>
           <button type="button" className="btn btn--soft btn--sm" onClick={() => setIncidents((l) => l.filter((x) => x.id !== inc.id))}>
             <IconCheck aria-hidden="true" />

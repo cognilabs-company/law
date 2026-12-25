@@ -90,6 +90,8 @@ import {
   IconInfo,
 } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
+import { useCancelReason } from "@/components/portal/useCancelReason";
 // LEXGO_URGENT_ADVOKAT_FRONTEND_UPDATE.md — the call-center side of "Tezkor
 // Advokat". One board: claim a request (which opens the private secure chat
 // and notifies the client), open its detail, pick the advocates for a group
@@ -461,7 +463,7 @@ export default function UrgentAdvocateQueue({ onCount }: { onCount?: (n: number)
       setMeeting({
         roomId: call.roomId || r.secureChatRoomId,
         callId: call.id,
-        title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind,
+        title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type"),
         lk: call.livekitToken ? { url: call.livekitUrl, room: call.livekitRoom, token: call.livekitToken, hints: call.hints, quality: call.quality } : null,
         caller: true,
       });
@@ -478,7 +480,7 @@ export default function UrgentAdvocateQueue({ onCount }: { onCount?: (n: number)
     setBusyId(r.id);
     try {
       const lk = await joinCall(r.secureChatRoomId, r.callId);
-      setMeeting({ roomId: r.secureChatRoomId, callId: r.callId, title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind, lk, caller: false });
+      setMeeting({ roomId: r.secureChatRoomId, callId: r.callId, title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type"), lk, caller: false });
     } catch (e) {
       logApiError("urgent meeting join", e);
       const ended = e instanceof ApiError && e.status === 409 && !/pause/i.test(e.detail ?? "");
@@ -585,7 +587,7 @@ export default function UrgentAdvocateQueue({ onCount }: { onCount?: (n: number)
   const viewLabel = (x: (typeof VIEWS)[number]) => urg[x.value]?.label ?? t(x.key);
   const activeAll = ready ? state.items.filter((r) => !isFinal(r)).length : 0;
   const viewOpts = VIEWS.map((x) => ({ value: x.value, label: ready ? `${viewLabel(x)} (${counts[x.value] ?? 0})` : viewLabel(x) }));
-  const kindOpts = [{ value: "", label: t("allKinds") }, ...KINDS.map((k) => ({ value: k, label: tk.has(`kinds.${k}`) ? tk(`kinds.${k}`) : k }))];
+  const kindOpts = [{ value: "", label: t("allKinds") }, ...KINDS.map((k) => ({ value: k, label: tk.has(`kinds.${k}`) ? tk(`kinds.${k}`) : humanText(k, "type") }))];
   const channelOpts = [
     { value: "", label: t("allChannels") },
     { value: "video", label: tk("chVideo") },
@@ -866,6 +868,7 @@ function UrgentDetailDrawer({
   onChanged: (c: Change) => void;
   onMeeting: (call: CallSession, r: UrgentRequest) => void;
 }) {
+  const cancelReason = useCancelReason();
   const t = useTranslations("admin.urgent");
   const none = useTranslations("common")("none");
   const tk = useTranslations("portal.client.urgent");
@@ -1415,7 +1418,7 @@ function UrgentDetailDrawer({
                   {req.cancelReason ? (
                     <section className="uad__sec uad__sec--warn">
                       <h4><IconClose />{t("cancelled")}</h4>
-                      <p className="uad__need">{req.cancelReason}</p>
+                      <p className="uad__need">{cancelReason(req.cancelReason)}</p>
                       {req.cancelledAt ? <p className="advmuted uad__note">{dateTimeFull(req.cancelledAt, locale)}</p> : null}
                     </section>
                   ) : null}

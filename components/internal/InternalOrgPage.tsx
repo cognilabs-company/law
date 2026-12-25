@@ -32,6 +32,7 @@ import { Employee360, EmployeeCreate } from "@/components/internal/EmployeeDrawe
 import { refreshHrmDirectory, useHrmDirectory } from "@/components/internal/useHrmDirectory";
 import { EntitySelect, HrmDrawer, HrmEmpty, HrmError, HrmHead, HrmLoading, HrmPanel, HrmStatus, useStatusLabel } from "@/components/internal/HrmUi";
 
+import { humanText } from "@/lib/humanText";
 const POSITION_CATEGORIES = ["management", "operations", "support", "legal", "documents", "marketplace", "sales", "finance", "hr", "quality"] as const;
 const STATUSES = ["active", "inactive"] as const;
 const EMPTY_BOARD: OrgBoard = { nodes: [], edges: [], stats: {}, layout: {}, raw: {} };
@@ -206,7 +207,7 @@ export default function InternalOrgPage() {
                 {positions.map((p) => (
                   <tr key={p.id}>
                     <td><b>{p.title}</b><small>{[p.code, p.description].filter(Boolean).join(" · ")}</small></td>
-                    <td className="hrm-muted">{p.category ? (t.has(`categories.${p.category}`) ? t(`categories.${p.category}`) : p.category) : "—"}</td>
+                    <td className="hrm-muted">{p.category ? (t.has(`categories.${p.category}`) ? t(`categories.${p.category}`) : humanText(p.category)) : "—"}</td>
                     <td>{p.grade ? <span className="hrm-chip">{p.grade}</span> : "—"}</td>
                     <td className="hrm-num">{dir.employees.filter((e) => e.positionId === p.id).length}</td>
                     <td><HrmStatus value={p.status} /></td>

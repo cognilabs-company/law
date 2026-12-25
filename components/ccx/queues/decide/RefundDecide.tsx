@@ -12,6 +12,7 @@ import Party from "./Party";
 import { focusFirstError } from "./focus";
 import type { DecideProps } from "./types";
 
+import { humanText } from "@/lib/humanText";
 // A refund Click or ATMOS could not make on its own (2026-11-21 contract §2):
 // try the provider again, record a refund made outside it (a bank transfer),
 // or refuse it. The last two need a note of at least 5 characters.
@@ -78,7 +79,7 @@ export default function RefundDecide({ item, onDone, onClose, onDirty }: DecideP
   const facts: Fact[] = [
     { icon: <IcDoc size={17} />, label: tx("service"), value: item.serviceTitle || item.orderWorkId || "—" },
     { icon: <IcCoins size={17} />, label: tx("amount"), value: <span className="opx-num">{`${fmtUzs(item.amount)} ${t("som")}`}</span> },
-    { icon: <IcRefresh size={17} />, label: t("type"), value: t.has(`types.${item.refundType}`) ? t(`types.${item.refundType}`) : item.refundType || "—" },
+    { icon: <IcRefresh size={17} />, label: t("type"), value: t.has(`types.${item.refundType}`) ? t(`types.${item.refundType}`) : humanText(item.refundType || "—", "type") },
     { icon: <IcClock size={17} />, label: tx("created"), value: item.createdAt ? shortDateTime(item.createdAt, locale) : "—" },
   ];
 
@@ -92,7 +93,7 @@ export default function RefundDecide({ item, onDone, onClose, onDirty }: DecideP
           label={tx("status")}
           title={
             <span className="opx-pill opx-fpill" data-tone={item.status === "operator_required" ? "hot" : "info"}>
-              {t.has(`status.${item.status}`) ? t(`status.${item.status}`) : item.status}
+              {t.has(`status.${item.status}`) ? t(`status.${item.status}`) : humanText(item.status, "status")}
             </span>
           }
         >

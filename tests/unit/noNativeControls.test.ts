@@ -34,6 +34,7 @@ const ALLOWED: Record<string, { types: string[]; why: string }> = {
   "components/ccx/queues/decide/WcSwitch.tsx": { types: ["checkbox"], why: ".opx-wsw__tg drawn; input opacity 0" },
   "components/ccx/queues/decide/SellerPick.tsx": { types: ["radio"], why: ".opx-sp__row card drawn; input opacity 0" },
   "components/auth/OtpMethodPicker.tsx": { types: ["radio"], why: ".otpm__o card + .otpm__dot drawn; input 1px, opacity 0" },
+  "components/portal/PlanPicker.tsx": { types: ["radio"], why: ".ppk__term segment and .ppk__card + .ppk__radio drawn; input opacity 0 over the drawn control" },
 };
 
 const ROOTS = ["components", "app"];

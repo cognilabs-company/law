@@ -18,6 +18,7 @@ import { StarPicker, StarsView } from "./bits";
 import "./client.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 
+import { humanText } from "@/lib/humanText";
 // The client's documents as a desktop program — every document they are
 // having made, by the client's own hand, by the AI or by an advocate: by
 // where it has got to on the side, the list in the middle, the chosen one
@@ -147,7 +148,7 @@ export default function DocumentsApp({ openLink }: NativeProps) {
 
   const shown = useMemo(() => (rows ?? []).filter((x) => !q.trim() || matchesSearch(`${x.title} ${x.requestedDocumentType} ${x.workId} ${x.assignedLawyer?.name ?? ""}`, q)), [rows, q]);
   const cur = shown.find((x) => x.id === sel) ?? null;
-  const statusText = (x: ClientDocFlowItem) => x.statusLabel || (tc.has(`docStatus.${x.status}`) ? tc(`docStatus.${x.status}`) : x.status);
+  const statusText = (x: ClientDocFlowItem) => x.statusLabel || (tc.has(`docStatus.${x.status}`) ? tc(`docStatus.${x.status}`) : humanText(x.status, "status"));
   const sections: NavSection[] = [
     {
       id: "v",
@@ -174,7 +175,7 @@ export default function DocumentsApp({ openLink }: NativeProps) {
           </span>
           <span>
             <b>{x.title || x.requestedDocumentType || "—"}</b>
-            <small>{[t.has(`tab_${x.mode}`) ? t(`tab_${x.mode}`) : x.mode, x.requestedDocumentType && x.title ? x.requestedDocumentType : ""].filter(Boolean).join(" · ")}</small>
+            <small>{[t.has(`tab_${x.mode}`) ? t(`tab_${x.mode}`) : humanText(x.mode), x.requestedDocumentType && x.title ? x.requestedDocumentType : ""].filter(Boolean).join(" · ")}</small>
           </span>
         </span>
       ),
@@ -288,7 +289,7 @@ function Sheet({ x, statusText, openLink, onChanged, say }: { x: ClientDocFlowIt
   const price = phase === "wait" ? t("priceWait") : phase === "cancelled" ? t("priceCancelled") : x.payment.amount ? `${fmtUzs(x.payment.amount)} ${tcd("som")}` : t("priceNone");
   const facts: [string, string][] = [
     ...(x.workId ? ([[t("workId"), x.workId]] as [string, string][]) : []),
-    [t("filterMode"), t.has(`tab_${x.mode}`) ? t(`tab_${x.mode}`) : x.mode],
+    [t("filterMode"), t.has(`tab_${x.mode}`) ? t(`tab_${x.mode}`) : humanText(x.mode)],
     ...(x.assignedLawyer?.name ? ([[d("lawyer"), x.assignedLawyer.name]] as [string, string][]) : []),
     [t("priceInfo"), price],
     ...(x.meeting ? ([[t("meetingLabel"), x.meeting.active ? t("meetingActive") : x.meeting.status]] as [string, string][]) : []),

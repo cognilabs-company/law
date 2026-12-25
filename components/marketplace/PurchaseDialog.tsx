@@ -79,6 +79,7 @@ import {
   type AtmosError,
 } from "@/lib/services/atmosCheckout";
 
+import { humanText } from "@/lib/humanText";
 export type PackagePurchaseTarget = { id: string; purchaseUrl: string; duration: string };
 
 const CHANNEL_ICON = { chat: IconChat, audio: IconPhone, video: IconVideo, meeting: IconUsers } as const;
@@ -157,7 +158,7 @@ export default function PurchaseDialog({
   // The other method on offer, for when the chosen one cannot take the payment.
   const altOf = (pv: string): PurchaseProvider | "" => offered.find((o) => o !== pv) ?? "";
   const bothOn = offered.length > 1;
-  const providerName = (pv: string) => pays.labelOf(pv) || (t.has(`providers.${pv}.name`) ? t(`providers.${pv}.name`) : pv);
+  const providerName = (pv: string) => pays.labelOf(pv) || (t.has(`providers.${pv}.name`) ? t(`providers.${pv}.name`) : humanText(pv));
   // The chosen online provider cannot take the payment right now.
   const [provErr, setProvErr] = useState("");
   // ATMOS refused or did not answer: what to say, and whether a retry

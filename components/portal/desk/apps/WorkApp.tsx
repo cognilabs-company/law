@@ -8,6 +8,7 @@ import { IconAlert, IconArrowRight, IconBriefcase, IconChat, IconCheckDouble, Ic
 import { App, Btn, Empty, Loading, Progress, Sidebar, Tag, Tool, Toolbar, useHost, useOs, type NavSection, type Tone } from "../kit/kit";
 import "./work.css";
 
+import { humanText } from "@/lib/humanText";
 const GROUPS = ["requests", "active", "completed", "cancelled"] as const;
 type Group = (typeof GROUPS)[number];
 const ICON: Record<Group, React.ReactNode> = { requests: <IconInbox />, active: <IconBriefcase />, completed: <IconCheckDouble />, cancelled: <IconClose /> };
@@ -63,8 +64,8 @@ export default function WorkApp({ onOpen, onChat, onCopilot, onShortcut }: { onO
   const cur = shown.find((w) => w.id === sel) ?? null;
   const money = (n: number, c: string) => `${n.toLocaleString("ru-RU").replace(/ /g, " ")} ${c === "UZS" ? t("som") : c}`;
   const late = (iso: string) => !!iso && !!now && Date.parse(iso) < now;
-  const status = (s: string) => (tc.has(`status.${s}`) ? tc(`status.${s}`) : s);
-  const pay = (p: string) => (t.has(`pay.${p}`) ? t(`pay.${p}`) : p);
+  const status = (s: string) => (tc.has(`status.${s}`) ? tc(`status.${s}`) : humanText(s, "status"));
+  const pay = (p: string) => (t.has(`pay.${p}`) ? t(`pay.${p}`) : humanText(p));
   const loadMore = () =>
     getWork({ offset: all.length })
       .then((f) => {

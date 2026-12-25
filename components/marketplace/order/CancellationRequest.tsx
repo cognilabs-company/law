@@ -20,6 +20,7 @@ import { MessageSquareTextIcon, LifeBuoyIcon, artStyle } from "./icons";
 import { SECTION_ID, type OrderSectionProps } from "./types";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 
+import { freeText } from "@/lib/humanText";
 // Contract 2026-10-26 §4: a reason of 3–2000 characters.
 export const CANCEL_REASON_MIN = 3;
 export const CANCEL_REASON_MAX = 2000;
@@ -161,7 +162,7 @@ export default function CancellationRequest({ o, phase, view, aiBase, onChanged,
       {review?.reason ? (
         <figure className="mcr-quote">
           <figcaption>{t("cancel.reviewReason")}</figcaption>
-          <blockquote>{review.reason}</blockquote>
+          <blockquote>{freeText(review.reason, "reason")}</blockquote>
         </figure>
       ) : null}
       {review?.createdAt && stamp(review.createdAt) ? <p className="mcr-meta">{t("cancel.reviewSent", { date: stamp(review.createdAt) })}</p> : null}

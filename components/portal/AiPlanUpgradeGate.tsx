@@ -18,9 +18,9 @@ import { useResource } from "@/lib/useResource";
 import Modal from "@/components/admin/Modal";
 import { Skeleton, ErrorState } from "./DataState";
 import { notify } from "@/lib/toast";
-import { fmtUzs } from "@/lib/money";
-import { IconCheck } from "@/components/icons";
-import PlanCard from "./PlanCard";
+import PlanPicker, { PlanSummaryBar } from "./PlanPicker";
+import { offeredPeriods, periodPrice, type BillingPeriod } from "@/lib/planPrice";
+import { Sparkles } from "lucide-react";
 import PlanPurchaseTerms from "./PlanPurchaseTerms";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
 
@@ -40,36 +40,7 @@ import { goToPaymentPage } from "@/lib/services/paymentProviders";
 // client is already on Free.
 // The plan the Tariflar page calls "recommended"; the ribbon and the gradient
 // CTA follow it here too, so the same tariff is the loud one in both places.
-type Period = "monthly" | "six_month" | "yearly" | "prepaid_yearly";
-const PERIODS: Period[] = ["monthly", "six_month", "yearly", "prepaid_yearly"];
-// How many months each period actually covers — the card quotes a per-month
-// price like the Tariflar page does, and buy() charges the total.
-const MONTHS: Record<Period, number> = { monthly: 1, six_month: 6, yearly: 12, prepaid_yearly: 12 };
-
-function priceFor(plan: BackendPlan, period: Period): number {
-  if (period === "six_month") return plan.sixMonthPrice || plan.monthlyPrice * 6;
-  if (period === "yearly") return plan.yearlyPrice || plan.monthlyPrice * 12;
-  if (period === "prepaid_yearly") return plan.prepaidYearlyPrice || plan.yearlyPrice || plan.monthlyPrice * 12;
-  return plan.monthlyPrice;
-}
-
-// What a card shows for the chosen period. Deliberately NOT PlansPanel's
-// aiPricing(): that one applies the GM's own term/upfront discount table to a
-// monthly price, while this dialog buys a backend billing_period and must
-// quote exactly what purchasePlan() will charge for it — so the saving is read
-// back off the backend's own totals (Lite yearly 529 200 against 12 × 49 000
-// is a real −10 %) rather than assumed.
-function periodPricing(plan: BackendPlan, period: Period) {
-  const months = MONTHS[period];
-  const total = priceFor(plan, period);
-  const baseline = plan.monthlyPrice * months;
-  return {
-    total,
-    months,
-    perMonth: Math.round(total / months),
-    savePct: baseline > 0 && total > 0 && total < baseline ? Math.round(((baseline - total) / baseline) * 100) : 0,
-  };
-}
+type Period = BillingPeriod;
 
 export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations("plans");
@@ -77,7 +48,6 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
   const td = useTranslations("portal.client.documents");
   const ts = useTranslations("portal.client.services");
   // The house "pick this one" label, already used by the lawyer cards.
-  const tcta = useTranslations("cta");
   const locale = useLocale();
   const plans = useResource<BackendPlan>(() => getSubscriptionPlans(locale), [locale]);
   // Gift-only plans (billing_type "gift", 2026-11-21 §9) are bought in the gift flow only.
@@ -109,6 +79,10 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
   }
 
   const picked = qualifying.find((p) => p.id === planId);
+  // Only terms the backend prices; the card and the charge use that number.
+  const periods = offeredPeriods(picked ? [picked] : qualifying);
+  const effPeriod: Period = periods.includes(period) ? period : (periods[0] ?? "monthly");
+  const picking = !intent && !clickBuy && plans.status === "ready" && qualifying.length > 0;
 
   async function buy() {
     const plan = qualifying.find((p) => p.id === planId);
@@ -119,7 +93,7 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
     try {
       if (!isDemoCheckout() && payVia === "click") {
         setClickBuy({ title: plan.name, payment: null });
-        const r = await purchasePlanWithClick(plan.id, { billingPeriod: period, autoRenew: renew });
+        const r = await purchasePlanWithClick(plan.id, { billingPeriod: effPeriod, autoRenew: renew });
         if (!r.payment) {
           setClickBuy(null);
           notify.error(t("purchaseError"), { id: "ai-plan-gate" });
@@ -131,7 +105,7 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
       if (!isDemoCheckout()) {
         // ATMOS, or no provider named (the backend picks): the plan's own
         // purchase and its payment_url (2026-11-21 contract §1.2).
-        const r = await purchasePlanVia(plan.id, { billingPeriod: period, provider: payVia, autoRenew: renew });
+        const r = await purchasePlanVia(plan.id, { billingPeriod: effPeriod, provider: payVia, autoRenew: renew });
         if (r.approved) {
           notify.success(t("activated", { plan: plan.name }), { id: "ai-plan-gate" });
           onClose();
@@ -146,7 +120,7 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
         }
         return;
       }
-      const r = await demoPlanPurchase(plan.id, { billing_period: period });
+      const r = await demoPlanPurchase(plan.id, { billing_period: effPeriod });
       if (r.paymentUrl) {
         leaving = true;
         notify.info(t("payRedirect"), { id: "ai-plan-gate" });
@@ -170,9 +144,18 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={ts("aiPlanGateTitle")}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={ts("aiPlanGateTitle")}
+      icon={<Sparkles />}
+      description={ts("aiPlanGateLead")}
+      size="lg"
+      initialFocus="title"
+      busy={busy}
+      footer={picking ? <PlanSummaryBar plan={picked} period={effPeriod} busy={busy} label={t("choose")} busyLabel={td("processingShort")} onSubmit={() => void buy()} /> : undefined}
+    >
       <div className="cform pgate" style={{ maxWidth: "none" }}>
-        <p className="advmuted" style={{ margin: 0 }}>{ts("aiPlanGateLead")}</p>
 
         {intent ? <CheckoutIntent intent={intent} onCancel={() => setIntent(null)} untitled /> : null}
         {clickBuy ? (
@@ -191,69 +174,23 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
           <p className="advmuted">{ts("noQualifyingAiPlans")}</p>
         ) : (
           <>
-            {/* The period sits ABOVE the cards because it changes what they
-                say: every card quotes the per-month price for the period
-                chosen here, and the term total underneath it. */}
-            <div>
-              <label>{td("choosePeriod")}</label>
-              <div className="chiprow" style={{ margin: "4px 0 0" }}>
-                {PERIODS.map((pr) => (
-                  <button key={pr} type="button" className="fchip" aria-pressed={period === pr} onClick={() => setPeriod(pr)}>
-                    {td(`period_${pr}`)}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <PlanPicker
+              plans={qualifying}
+              period={effPeriod}
+              periods={periods}
+              onPeriod={setPeriod}
+              value={planId}
+              onChange={setPlanId}
+              featuredId={qualifying.find((p) => isPremiumAiSlug(p.slug))?.id}
+              disabled={busy}
+              aiId="ai-plan-gate.plans"
+            />
 
-            <div>
-              <label>{td("choosePlan")}</label>
-              <div className="plans__grid pgate__grid">
-                {qualifying.map((p) => {
-                  const pr = periodPricing(p, period);
-                  const featured = isPremiumAiSlug(p.slug);
-                  const picked = planId === p.id;
-                  return (
-                    <PlanCard
-                      key={p.id}
-                      slug={p.slug}
-                      name={p.name}
-                      features={p.features ?? []}
-                      state={featured ? "featured" : "plain"}
-                      ribbon={featured ? t("recommended") : undefined}
-                      saves={pr.savePct > 0 ? [`−${pr.savePct}%`] : []}
-                      price={{ amount: fmtUzs(pr.perMonth), unit: t("perMonth") }}
-                      totalNote={pr.months > 1 ? t("totalNote", { term: pr.months, total: fmtUzs(pr.total) }) : undefined}
-                      // No seller discount and no usage counter here: this
-                      // dialog knows neither, and a wrong "−0%" would be
-                      // worse than nothing.
-                      selected={picked}
-                      onSelect={() => setPlanId(p.id)}
-                      cta={{
-                        // "Tanlandi" is a new string; until it is merged into
-                        // messages/*.json the button falls back to the same
-                        // "Tanlash" it shows unpicked — the check, the settled
-                        // button and the ring already say which one is chosen,
-                        // so nothing ever renders a raw key path.
-                        label: picked && ts.has("aiPlanPicked") ? ts("aiPlanPicked") : tcta("choose"),
-                        variant: picked ? "soft" : featured ? "featured" : "line",
-                        icon: picked ? <IconCheck /> : undefined,
-                        pressed: picked,
-                        onClick: () => setPlanId(p.id),
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            {picked ? (
-              <PlanPurchaseTerms purchase={{ planName: picked.name, period, total: priceFor(picked, period) }} autoRenew={renew} onAutoRenew={setRenew} />
+            {picked && periodPrice(picked, effPeriod) !== null ? (
+              <PlanPurchaseTerms purchase={{ planName: picked.name, period: effPeriod, total: periodPrice(picked, effPeriod) ?? 0 }} autoRenew={renew} onAutoRenew={setRenew} />
             ) : null}
             {picked ? <PayProviderPicker options={payOptions} value={payVia} onChange={setPayPick} disabled={busy} aiId="ai-plan-gate.provider" /> : null}
 
-            <button className="btn btn--pri btn--full btn--lg" type="button" onClick={buy} disabled={!planId || busy}>
-              {busy ? td("processingShort") : t("choose")}
-            </button>
           </>
         )}
       </div>

@@ -10,6 +10,7 @@ import { sendHeartbeat } from "@/lib/services/internalLive";
 import { areaOf, contextOf } from "@/lib/liveOfficeContext";
 import { deviceId, endLiveOfficeSession, setLiveSessionId, tabSessionKey } from "@/lib/liveOfficeSession";
 
+import { humanText } from "@/lib/humanText";
 // Where an internal employee is working, sent every 30 s while they are
 // signed in (guide §9). Only the page they are on is reported — the module,
 // a readable label, the object open on it and its link — never keystrokes
@@ -39,7 +40,7 @@ export default function LiveOfficeHeartbeat() {
       const heading = typeof document !== "undefined" ? document.querySelector(".ptop h1, h1.opx-sr")?.textContent?.trim() ?? "" : "";
       const docTitle = typeof document !== "undefined" ? document.title.replace(/\s*[|·—–-]\s*(?:Tezkor Himoya|Tezkor Himoya).*$/i, "").trim() : "";
       const title = heading || (/^lexgo\b/i.test(docTitle) ? "" : docTitle);
-      const areaName = t.has(area) ? t(area) : area;
+      const areaName = t.has(area) ? t(area) : humanText(area);
       const label = title && title.toLowerCase() !== areaName.toLowerCase() ? `${areaName}: ${title}` : areaName;
       const search = typeof window !== "undefined" ? window.location.search : "";
       const status = typeof document !== "undefined" && document.visibilityState === "visible" ? "working" : "online";

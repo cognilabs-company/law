@@ -25,6 +25,7 @@ import {
 import { cleanSlugInput, toSlug } from "./model";
 import { IconFileText, IconPlus, IconUpload } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 type Errors = Partial<Record<"title" | "slug" | "file", string>>;
 type Mode = "blank" | "device_upload";
 
@@ -85,13 +86,13 @@ export default function CreateDraftModal({
       .catch(() => undefined);
     return () => c.abort();
   }, [open]);
-  const catLabel = (c: string, fallback = c) => (ti.has(`cats.${c}`) ? ti(`cats.${c}`) : fallback);
+  const catLabel = (c: string, fallback = c) => (ti.has(`cats.${c}`) ? ti(`cats.${c}`) : humanText(fallback));
   const cats: Option[] = [
     ...docCats.map((c) => ({ value: c.key, label: catLabel(c.key, c.title) })),
     ...TEMPLATE_CATEGORIES.filter((c) => !docCats.some((d) => d.key === c)).map((c) => ({ value: c, label: catLabel(c) })),
   ];
-  const langs: Option[] = TEMPLATE_LANGUAGES.map((c) => ({ value: c, label: ti.has(`langs.${c}`) ? ti(`langs.${c}`) : c }));
-  const vis: Option[] = TEMPLATE_VISIBILITIES.map((c) => ({ value: c, label: t.has(`vis.${c}`) ? t(`vis.${c}`) : c }));
+  const langs: Option[] = TEMPLATE_LANGUAGES.map((c) => ({ value: c, label: ti.has(`langs.${c}`) ? ti(`langs.${c}`) : humanText(c) }));
+  const vis: Option[] = TEMPLATE_VISIBILITIES.map((c) => ({ value: c, label: t.has(`vis.${c}`) ? t(`vis.${c}`) : humanText(c) }));
   const dirty = Boolean(title || slug || description || price || file);
 
   function reset() {

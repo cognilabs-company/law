@@ -50,6 +50,7 @@ import { fmtRating } from "@/lib/date";
 import { useAiField, useAiModal } from "@/lib/ai/registry";
 import { useRoleNav } from "@/components/RoleNavHost";
 
+import { humanText } from "@/lib/humanText";
 const som = (n?: number) => (n ? fmtUzs(n) : "");
 
 const SORT_VALUES = ["match", "rating", "exp", "price"] as const;
@@ -527,7 +528,7 @@ export default function ClientServices() {
                               <i><IconStar />{l.rated ? fmtRating(l.rating, locale) : t("unrated")}</i>
                               {l.experienceYears ? <i>{t("expYears", { n: l.experienceYears })}</i> : null}
                               {l.successRate ? <i>{t("successRate", { n: l.successRate })}</i> : null}
-                              {l.region ? <i><IconMapPin />{te.has(`regions.${l.region}`) ? te(`regions.${l.region}`) : l.region}</i> : null}
+                              {l.region ? <i><IconMapPin />{te.has(`regions.${l.region}`) ? te(`regions.${l.region}`) : humanText(l.region)}</i> : null}
                             </span>
                             {c ? (
                               <span className="advpick__match">

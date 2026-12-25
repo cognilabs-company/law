@@ -11,6 +11,7 @@ import { aiId } from "@/lib/ai/ids";
 import { isForbidden } from "@/lib/http";
 import { notify } from "@/lib/toast";
 
+import { humanText } from "@/lib/humanText";
 type Stamp = "admin" | "manager";
 
 export default function AdminApprovals() {
@@ -77,7 +78,7 @@ export default function AdminApprovals() {
             >
               <span className="aitem__n">{i + 1}</span>
               <div className="aitem__m">
-                <b>{a.type ? (t.has(`approvals.type.${a.type}`) ? t(`approvals.type.${a.type}`) : a.type) : t("approvals.item")}</b>
+                <b>{a.type ? (t.has(`approvals.type.${a.type}`) ? t(`approvals.type.${a.type}`) : humanText(a.type, "type")) : t("approvals.item")}</b>
                 <div className="aitem__tags">
                   {/* LEXGO_PUBLIC_WORK_IDS_FRONTEND.md: APR-JFQDL. */}
                   {a.workId ? <em className="wid">{a.workId}</em> : null}
@@ -87,7 +88,7 @@ export default function AdminApprovals() {
                   <em className={`atag${a.managerApproved ? " atag--ok" : " atag--muted"}`}>
                     {t("approvals.manager")}{a.managerApproved ? " ✓" : ""}
                   </em>
-                  <em className="atag">{a.status ? (t.has(`approvals.status.${a.status}`) ? t(`approvals.status.${a.status}`) : a.status) : ""}</em>
+                  <em className="atag">{a.status ? (t.has(`approvals.status.${a.status}`) ? t(`approvals.status.${a.status}`) : humanText(a.status, "status")) : ""}</em>
                 </div>
               </div>
               {/* Only an open request (pending / partial) takes stamps. A stamp

@@ -44,6 +44,7 @@ const TONE_DK: Record<StatusTone, DkTone> = { neutral: "mute", info: "info", ok:
 import { CancelStep, CompleteStep, StatusStep, TransferStep } from "./UrgentForms";
 import UrgentCandidates from "./UrgentCandidates";
 
+import { useCancelReason } from "@/components/portal/useCancelReason";
 type Msgs = { ok: (r: UrgentRequest) => { title: string; body?: string }; fail: string; map?: Partial<Record<number, string>> };
 
 const STEP_FIELD = 'input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled])';
@@ -77,6 +78,7 @@ export default function UrgentDetail({
   onDirty: (dirty: boolean) => void;
   onJoin?: (r: UrgentRequest) => void;
 }) {
+  const cancelReason = useCancelReason();
   const t = useTranslations("admin.urgent");
   const tp = useTranslations("admin.ccx.panel");
   const tc = useTranslations("admin.ccx.now");
@@ -679,7 +681,7 @@ export default function UrgentDetail({
 
             {req.cancelReason ? (
               <Section icon={<IcClose size={17} />} title={t("cancelled")} className="opx-ug-sec--bad">
-                <p className="opx-ug-text">{req.cancelReason}</p>
+                <p className="opx-ug-text">{cancelReason(req.cancelReason)}</p>
                 {req.cancelledAt ? <p className="opx-ug-note opx-num">{dateTimeFull(req.cancelledAt, locale)}</p> : null}
               </Section>
             ) : null}

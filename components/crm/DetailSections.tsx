@@ -6,6 +6,7 @@ import { fmtNum, shortDateTime } from "@/lib/date";
 import type { DetailItem, DetailSection } from "@/lib/services/crm";
 import { useStatusLabel } from "./bits";
 
+import { humanText } from "@/lib/humanText";
 // The backend's readable view of a record (CRM contract 2026-10-27 §10):
 // sections of labelled values — never raw JSON. The backend's display_value
 // is shown as given (gaps closed 2026-10-28 §18) and datetimes are formatted
@@ -54,7 +55,7 @@ function useValue() {
 
 function useLabel() {
   const t = useTranslations("crm.detail.f");
-  return (key: string, given: string) => (t.has(key) ? t(key) : given || "");
+  return (key: string, given: string) => (t.has(key) ? t(key) : humanText(given || ""));
 }
 
 function Items({ items, depth }: { items: DetailItem[]; depth: number }): ReactElement | null {
@@ -117,8 +118,8 @@ export function DetailSections({ sections, only, compact }: { sections: DetailSe
       {shown.map((s) => {
         const body = <Items items={s.items} depth={0} />;
         return (
-          <section key={s.key} className="crm-dsec__card" aria-label={t.has(`sec.${s.key}`) ? t(`sec.${s.key}`) : s.title}>
-            <h4>{t.has(`sec.${s.key}`) ? t(`sec.${s.key}`) : s.title}</h4>
+          <section key={s.key} className="crm-dsec__card" aria-label={t.has(`sec.${s.key}`) ? t(`sec.${s.key}`) : humanText(s.title)}>
+            <h4>{t.has(`sec.${s.key}`) ? t(`sec.${s.key}`) : humanText(s.title)}</h4>
             {body}
           </section>
         );

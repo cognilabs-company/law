@@ -77,6 +77,7 @@ import DeskCall from "../call/DeskCall";
 import { ChatPane } from "../messages/MessagesApp";
 import "./editor.css";
 
+import { humanText } from "@/lib/humanText";
 // The document editor as a desktop program — Word on Windows, Pages on the
 // Mac. The request sits in the sidebar (who, what they need, their answers,
 // the template), the document fills the middle, and the inspector on the
@@ -852,7 +853,7 @@ function SourceDialog({ v }: { v: EditorView }) {
                     {o.title ||
                       (t.has(`kind.${o.sourceType}`)
                         ? t(`kind.${o.sourceType}`)
-                        : o.sourceType)}
+                        : humanText(o.sourceType, "type"))}
                   </b>
                   {o.note ? <small>{o.note}</small> : null}
                 </span>

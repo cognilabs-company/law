@@ -14,6 +14,7 @@ import { App, Avatar, Banner, Btn, Empty, Tag, Toolbar, useOs, type Tone } from 
 import type { NativeProps } from "../../native";
 import "./client.css";
 
+import { humanText } from "@/lib/humanText";
 // Describing a problem as a desktop program — a note on the left (what
 // happened, in the client's words) and the AI's reading of it on the right,
 // like a Mac inspector / a Windows details pane: the area of law and how
@@ -196,7 +197,7 @@ function Offer({ o, onOrder }: { o: AiOffer; onOrder: () => void }) {
   ).filter((r) => !!r[1]);
   return (
     <article className={`dxci-offer is-${o.level}`}>
-      <Tag tone={o.level === "premium" ? "accent" : o.level === "standard" ? "info" : "neutral"}>{t.has(`levels.${o.level}`) ? t(`levels.${o.level}`) : o.level}</Tag>
+      <Tag tone={o.level === "premium" ? "accent" : o.level === "standard" ? "info" : "neutral"}>{t.has(`levels.${o.level}`) ? t(`levels.${o.level}`) : humanText(o.level)}</Tag>
       <b>{o.title}</b>
       <span className="dxci-offer__price">{price ? `${fmtUzs(price)} ${t("som")}` : t("byRequest")}</span>
       <span className="dxci-offer__meta">

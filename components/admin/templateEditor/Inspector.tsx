@@ -21,6 +21,7 @@ import { humanize } from "@/lib/labels";
 import { cleanKeyInput, cleanSlugInput, fieldsOf, toKey } from "./model";
 import { IconCheck, IconFileText, IconPlus, IconTrash } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 type IssueText = (x: EditorIssue) => string;
 
 function withCurrent(list: string[], current: string): string[] {
@@ -42,9 +43,9 @@ export function MetaInspector({ meta, onChange }: { meta: EditorMeta; onChange: 
   const t = useTranslations("admin.templateEditor");
   const ti = useTranslations("admin.templates.import");
   const id = useId();
-  const cats: Option[] = withCurrent(TEMPLATE_CATEGORIES, meta.category).map((c) => ({ value: c, label: ti.has(`cats.${c}`) ? ti(`cats.${c}`) : c }));
-  const langs: Option[] = withCurrent(TEMPLATE_LANGUAGES, meta.language).map((c) => ({ value: c, label: ti.has(`langs.${c}`) ? ti(`langs.${c}`) : c }));
-  const vis: Option[] = withCurrent(TEMPLATE_VISIBILITIES, meta.visibility).map((c) => ({ value: c, label: t.has(`vis.${c}`) ? t(`vis.${c}`) : c }));
+  const cats: Option[] = withCurrent(TEMPLATE_CATEGORIES, meta.category).map((c) => ({ value: c, label: ti.has(`cats.${c}`) ? ti(`cats.${c}`) : humanText(c) }));
+  const langs: Option[] = withCurrent(TEMPLATE_LANGUAGES, meta.language).map((c) => ({ value: c, label: ti.has(`langs.${c}`) ? ti(`langs.${c}`) : humanText(c) }));
+  const vis: Option[] = withCurrent(TEMPLATE_VISIBILITIES, meta.visibility).map((c) => ({ value: c, label: t.has(`vis.${c}`) ? t(`vis.${c}`) : humanText(c) }));
   const slugBad = !meta.slug.trim();
   const titleBad = !meta.title.trim();
   return (

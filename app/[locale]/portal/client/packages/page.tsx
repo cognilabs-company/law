@@ -15,6 +15,7 @@ import PackageSellersDialog from "@/components/marketplace/PackageSellersDialog"
 import PurchaseDialog from "@/components/marketplace/PurchaseDialog";
 import { categoryTitleName } from "@/lib/categoryNames";
 
+import { humanText } from "@/lib/humanText";
 // A package group's picture: its category's drawing from the dashboard's
 // set (image-catalog.md, family D, on a light plate), the package picture
 // when the category has none. Matched on the Latin name and on the
@@ -138,7 +139,7 @@ export default function ClientPackages() {
   const [picking, setPicking] = useState<BackendPackage | null>(null);
   const [buying, setBuying] = useState<{ pkg: BackendPackage; seller: PackageSeller } | null>(null);
   const [sellerReload, setSellerReload] = useState(0);
-  const tierTitle = (p: BackendPackage) => `${p.groupTitle || p.title} · ${t.has(`tiers.${p.tariff}`) ? t(`tiers.${p.tariff}`) : p.tariff}`;
+  const tierTitle = (p: BackendPackage) => `${p.groupTitle || p.title} · ${t.has(`tiers.${p.tariff}`) ? t(`tiers.${p.tariff}`) : humanText(p.tariff)}`;
   function order(p: BackendPackage) {
     setOpen(null);
     setBuying(null);
@@ -206,7 +207,7 @@ export default function ClientPackages() {
                 return (
                   <div className={`pkg__tier pkg__tier--${p.tariff.toLowerCase()}${best ? " pkg__tier--best" : ""}`} key={p.id}>
                     {best ? <span className="pkg__best">{t("bestValue")}</span> : null}
-                    <span className={`pkg__tariff lxp-tier lxp-tier--${p.tariff.toLowerCase()}`}>{t.has(`tiers.${p.tariff}`) ? t(`tiers.${p.tariff}`) : p.tariff}</span>
+                    <span className={`pkg__tariff lxp-tier lxp-tier--${p.tariff.toLowerCase()}`}>{t.has(`tiers.${p.tariff}`) ? t(`tiers.${p.tariff}`) : humanText(p.tariff)}</span>
                     <b className="pkg__price">{fmtUzs(p.price)} <small>{t("som")}</small></b>
                     {saves ? <span className="pkg__save cx-pill cx-pill--ok"><IconCheck />{t("saves", { n: fmtUzs(saves) })}</span> : null}
                     {sep ? <small className="pkg__cmp">{t("compare", { sep: fmtUzs(sep), pkg: fmtUzs(p.price) })}</small> : null}

@@ -8,6 +8,7 @@ import { CircleCheckIcon, PlusIcon, TriangleAlertIcon, glyph } from "../icons";
 import { useStudioLabels } from "../useStudioLabels";
 import type { AgentRef } from "./useAgentJob";
 
+import { humanText } from "@/lib/humanText";
 // The latest agent tasks within one click, at the top of the page: each
 // card shows the backend's status and progress for that task, what it was
 // for and when; the open one is marked; "New task" sits first. Statuses of
@@ -57,7 +58,7 @@ export function AgentDock({ recent, currentId, current, onOpen, onNew }: { recen
                 <span className="sx-agd__top">
                   <span className="sx-agd__state">
                     {tone === "ok" ? glyph(CircleCheckIcon, { size: 14 }) : tone === "warn" || tone === "bad" ? glyph(TriangleAlertIcon, { size: 14 }) : <i className="sx-agd__dot" aria-hidden="true" />}
-                    {st ? (t.has(`sx.agent.status.${st}`) ? t(`sx.agent.status.${st}`) : st) : t("sx.agent.dock.unknown")}
+                    {st ? (t.has(`sx.agent.status.${st}`) ? t(`sx.agent.status.${st}`) : humanText(st, "status")) : t("sx.agent.dock.unknown")}
                   </span>
                   <time>{labels.dateTime(r.at)}</time>
                 </span>

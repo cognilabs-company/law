@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { IconArrowRight, IconBriefcase, IconChat, IconCoins, IconHourglass } from "@/components/icons";
 import type { DeskLink, Widget } from "@/lib/services/lawyerDesktop";
 
+import { humanText } from "@/lib/humanText";
 // What still matters in focus mode: the day's work and the waiting requests.
 const URGENT = new Set(["today_work", "deadlines"]);
 type Ico = ComponentType<{ className?: string }>;
@@ -40,7 +41,7 @@ export default function DeskWidgets({ widgets, order, focus, onOpen }: { widgets
     <div className="wd-wgs" role="list" aria-label={t("title")}>
       {list.map((w) => {
         // The backend's titles are English; the site's own words come first.
-        const title = t.has(`id.${w.id}`) ? t(`id.${w.id}`) : w.title || w.id;
+        const title = t.has(`id.${w.id}`) ? t(`id.${w.id}`) : humanText(w.title || w.id);
         const look = LOOK[w.id] ?? { icon: IconBriefcase, c0: "#7F8EA3", c1: "#56657B" };
         const Icon = look.icon;
         const n = Number(w.value);

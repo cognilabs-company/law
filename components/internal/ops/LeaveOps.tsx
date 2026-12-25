@@ -12,6 +12,7 @@ import { useHrmDirectory } from "@/components/internal/useHrmDirectory";
 import { IconAlert, IconCalendar, IconCheck, IconInfo, IconSun, IconUsers } from "@/components/icons";
 import { todayIso, useOps } from "./useOps";
 
+import { humanText } from "@/lib/humanText";
 type Tab = "mine" | "team" | "calendar";
 
 // Leave after MedControl: one's own balance, the team's balances and who
@@ -207,7 +208,7 @@ export function LeaveCheckNote({ state }: { state: { check: LeaveCheck | null; b
           {check.findings.map((x, i) => (
             <li key={i} className={`is-${x.level}`}>
               {x.level === "block" ? <IconAlert aria-hidden /> : <IconInfo aria-hidden />}
-              {x.message || (t.has(`finding.${x.code}`) ? t(`finding.${x.code}`) : x.code)}
+              {x.message || (t.has(`finding.${x.code}`) ? t(`finding.${x.code}`) : humanText(x.code))}
             </li>
           ))}
         </ul>

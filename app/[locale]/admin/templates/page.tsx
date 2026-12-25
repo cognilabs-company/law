@@ -21,6 +21,7 @@ import { IconDocLines, IconPlus, IconSearch, IconEdit, IconTrash, IconUpload, Ic
 import { aiId } from "@/lib/ai/ids";
 import { useAiField, useAiModal } from "@/lib/ai/registry";
 
+import { humanText } from "@/lib/humanText";
 const som = (n?: number) => (n ? fmtUzs(n) : "—");
 type Seg = "all" | "active" | "draft" | "inactive";
 const SEGS: Seg[] = ["all", "active", "draft", "inactive"];
@@ -77,8 +78,8 @@ export default function AdminTemplates() {
     return { by, noFile, cats: [...cats.entries()].sort((a, b) => b[1] - a[1]), langs: [...langs.entries()].sort((a, b) => b[1] - a[1]) };
   }, [tpls.data]);
   const segCount = (x: Seg) => (x === "all" ? found.length : found.filter((d) => segOf(d) === x).length);
-  const catName = (c: string) => (t.has(`templates.import.cats.${c}`) ? t(`templates.import.cats.${c}`) : c);
-  const langName = (l: string) => (t.has(`templates.import.langs.${l}`) ? t(`templates.import.langs.${l}`) : l);
+  const catName = (c: string) => (t.has(`templates.import.cats.${c}`) ? t(`templates.import.cats.${c}`) : humanText(c));
+  const langName = (l: string) => (t.has(`templates.import.langs.${l}`) ? t(`templates.import.langs.${l}`) : humanText(l));
   const loading = tpls.status === "loading";
   useAiField("admin.templates.search.input", { get: () => q, set: setQ });
   useAiModal("admin.templates.create-modal", () => {
@@ -121,7 +122,7 @@ export default function AdminTemplates() {
 
   const statusTag = (d: TemplateRow) => {
     const st = d.status || (d.isActive ? "active" : "inactive");
-    return { label: te.has(`status.${st}`) ? te(`status.${st}`) : st, tone: st === "active" ? "ok" : st === "draft" ? "warn" : "muted" };
+    return { label: te.has(`status.${st}`) ? te(`status.${st}`) : humanText(st, "status"), tone: st === "active" ? "ok" : st === "draft" ? "warn" : "muted" };
   };
 
   return (

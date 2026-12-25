@@ -4,6 +4,7 @@ import "./sx-stage.css";
 import { useTranslations } from "next-intl";
 import { runStage, type StageRun } from "./engine";
 
+import { humanText } from "@/lib/humanText";
 export type SxStageKey = "draft" | "submitted" | "in_review" | "approved" | "published" | "returned" | "rejected";
 
 export type SxStageShow = {
@@ -44,7 +45,7 @@ export function useStageText(): (to: SxStageKey, count?: number) => { title: str
     rememberSkip(t.has("sx.stage.skip") ? t("sx.stage.skip") : "");
     const many = typeof count === "number" && count > 1;
     const base = `sx.stage.${to}`;
-    const title = many && t.has(`${base}.titleMany`) ? t(`${base}.titleMany`, { n: count }) : t.has(`${base}.title`) ? t(`${base}.title`) : to;
+    const title = many && t.has(`${base}.titleMany`) ? t(`${base}.titleMany`, { n: count }) : t.has(`${base}.title`) ? t(`${base}.title`) : humanText(to);
     const text = t.has(`${base}.text`) ? t(`${base}.text`) : "";
     return { title, text };
   };

@@ -9,6 +9,7 @@ import { downloadTemplateFile, getDocumentTemplateCategories, type DocTemplateCa
 import { CATALOG_PAGE, listTemplateCatalog, type TemplateCard } from "@/lib/services/docTemplates";
 import { uzLabel } from "@/lib/uzScript";
 
+import { humanText } from "@/lib/humanText";
 // The template library for lawyers: the backend searches and pages the
 // catalog (cards only); a template's file is fetched only when downloaded.
 
@@ -86,8 +87,8 @@ export default function LawyerTemplates(): ReactElement {
       () => !ctl.signal.aborted && setState((s) => (s && s.key === key ? { ...s, more: false } : s)),
     );
   }
-  const catLabel = (k: string, fallback = "") => (tc.has(`cat.${k}`) ? tc(`cat.${k}`) : fallback || k);
-  const langLabel = (k: string) => (tc.has(`lang.${k}`) ? tc(`lang.${k}`) : k);
+  const catLabel = (k: string, fallback = "") => (tc.has(`cat.${k}`) ? tc(`cat.${k}`) : humanText(fallback || k));
+  const langLabel = (k: string) => (tc.has(`lang.${k}`) ? tc(`lang.${k}`) : humanText(k));
   const all = cats.reduce((n, c) => n + c.templatesCount, 0);
 
   return (

@@ -34,6 +34,7 @@ import { HrmEmpty, HrmError, HrmKv, HrmLoading, HrmPerson, HrmStatus, useHrmForm
 import OrgContextMenu, { type OrgMenuItem } from "./OrgContextMenu";
 import { flatten, positionIdOf, type Tree } from "./orgTree";
 
+import { humanText } from "@/lib/humanText";
 // The organisation as a whiteboard: every unit a card with its type's colour
 // down its left edge, its type and code, its name, and — by the mode chosen —
 // its head and people, or its positions; cards laid out as a tree joined by
@@ -799,7 +800,7 @@ export default function OrgWhiteboard({
               style={{ "--c": TYPE_COLOR[ty] ?? "#64748B" } as CSSProperties}
             >
               <i aria-hidden />
-              {tu.has(`unitType.${ty}`) ? tu(`unitType.${ty}`) : ty}
+              {tu.has(`unitType.${ty}`) ? tu(`unitType.${ty}`) : humanText(ty, "type")}
               <b>{n}</b>
             </button>
           );
@@ -1014,7 +1015,7 @@ function Card({
       <div className="obc__head">
         <span className="obc__type">
           <IconBuilding aria-hidden />
-          {tu.has(`unitType.${type}`) ? tu(`unitType.${type}`) : type}
+          {tu.has(`unitType.${type}`) ? tu(`unitType.${type}`) : humanText(type, "type")}
         </span>
         <span className="obc__code">{n.subtitle}</span>
         <span className="obc__sp" />
@@ -1253,7 +1254,7 @@ function UnitPanel({
         <div className="ob-panel__t">
           <span className="obc__type">
             <IconBuilding aria-hidden />
-            {tu.has(`unitType.${type}`) ? tu(`unitType.${type}`) : type}
+            {tu.has(`unitType.${type}`) ? tu(`unitType.${type}`) : humanText(type, "type")}
           </span>
           <h3>{node.label}</h3>
           <span className="ob-panel__badges">

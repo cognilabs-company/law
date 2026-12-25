@@ -23,6 +23,7 @@ import LeadTableX, { type Hold } from "../leads/LeadTableX";
 import { NewLeadButton } from "../leads/NewLeadSheet";
 import { stageVars, useCrmErr, useStageLabel } from "../leads/util";
 
+import { humanText } from "@/lib/humanText";
 type Layout = "list" | "board";
 type Scope = "queue" | "mine" | "overdue" | "all";
 type Saved = { name: string; tab: Tab; f: Filters };
@@ -369,7 +370,7 @@ export default function CrmLeadsX({ meta }: CrmSectionProps) {
       {layout === "list" && filtersOpen ? (
         <div className="opx-ld-filters">
           <Sel label={t("f.status")} value={f.status} onChange={(v) => setFilter({ status: v })} options={[{ value: "", label: t("f.anyStatus") }, ...meta.statuses.map((s) => ({ value: s, label: label(s) }))]} />
-          <Sel label={t("f.score")} value={f.score} onChange={(v) => setFilter({ score: v })} options={[{ value: "", label: t("f.anyScore") }, ...meta.scores.map((s) => ({ value: s, label: tsc.has(s) ? tsc(s) : s }))]} />
+          <Sel label={t("f.score")} value={f.score} onChange={(v) => setFilter({ score: v })} options={[{ value: "", label: t("f.anyScore") }, ...meta.scores.map((s) => ({ value: s, label: tsc.has(s) ? tsc(s) : humanText(s) }))]} />
           <Sel label={t("f.source")} value={f.source} onChange={(v) => setFilter({ source: v })} options={[{ value: "", label: t("f.anySource") }, ...meta.sources.map((s) => ({ value: s, label: tsrc.has(s) ? tsrc(s) : tsrc("other") }))]} />
           {tab === "all" && ops.length ? (
             <Sel label={t("f.operator")} value={f.operator} onChange={(v) => setFilter({ operator: v })} options={[{ value: "", label: t("f.anyOperator") }, ...ops.map((o) => ({ value: o.id, label: o.name }))]} />

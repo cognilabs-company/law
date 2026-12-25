@@ -37,6 +37,7 @@ import TimePicker from "@/components/TimePicker";
 import { IconCalendar, IconPlus, IconClock, IconMapPin, IconClose, IconBell, IconDownload, IconChevronLeft, IconChevronRight, IconCheck, IconClipboardCheck, IconBriefcase, IconSparkle } from "@/components/icons";
 import MeetingBriefing from "@/components/portal/agent/MeetingBriefing";
 
+import { humanText } from "@/lib/humanText";
 // GM T1B-04: court hearing, investigative action, meeting, filing deadline, appeal deadline.
 const TYPES = ["hearing", "investigative", "meeting", "filing_deadline", "appeal_deadline"] as const;
 // Reminder presets in minutes before the event ("" = no reminder).
@@ -372,7 +373,7 @@ export default function CalendarPanel({ ns }: { ns: string }) {
   }
 
   const typeOpts = TYPES.map((v) => ({ value: v, label: t(v) }));
-  const typeLabel = (v: string) => (v === "task" ? tc("task") : t.has(v) ? t(v) : v);
+  const typeLabel = (v: string) => (v === "task" ? tc("task") : t.has(v) ? t(v) : humanText(v));
   // "30 daqiqa oldin" / "1 soat oldin" / "1 kun oldin".
   const beforeLabel = (min: number) =>
     min > 0 && min % 1440 === 0
@@ -391,7 +392,7 @@ export default function CalendarPanel({ ns }: { ns: string }) {
         <span>
           <IconClock />
           {withDate ? fmt(it.startsAt) : timeOf(it.startsAt)}
-          {it.task?.priority ? <>{" · "}{tt.has(`priority.${it.task.priority}`) ? tt(`priority.${it.task.priority}`) : it.task.priority}</> : null}
+          {it.task?.priority ? <>{" · "}{tt.has(`priority.${it.task.priority}`) ? tt(`priority.${it.task.priority}`) : humanText(it.task.priority)}</> : null}
         </span>
       </div>
       {it.task ? (

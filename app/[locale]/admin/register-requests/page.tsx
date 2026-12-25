@@ -23,6 +23,7 @@ import { useAiField, useAiSelection } from "@/lib/ai/registry";
 import { isForbidden } from "@/lib/http";
 import { notify } from "@/lib/toast";
 
+import { humanText } from "@/lib/humanText";
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const fmtDate = (v: string, locale: string) => {
   if (!v) return "";
@@ -229,7 +230,7 @@ export default function AdminRegisterRequests() {
                   r.phone,
                   fmtDate(r.createdAt, locale),
                 ].filter(Boolean).join(" · ")}
-                tags={[{ label: r.status ? (t.has(`status.${r.status}`) ? t(`status.${r.status}`) : r.status) : t("status.pending"), tone: "muted" }]}
+                tags={[{ label: r.status ? (t.has(`status.${r.status}`) ? t(`status.${r.status}`) : humanText(r.status, "status")) : t("status.pending"), tone: "muted" }]}
                 right={decideDenied ? undefined : <Actions id={r.id} onDone={reload} onForbidden={() => setDecideDenied(true)} />}
                 actions={<button type="button" className="aitem__act" aria-label={t("detailTitle")} title={t("detailTitle")} onClick={() => setDetail(r.id)} data-ai-target="button:register-request-detail" data-ai-id={r.id ? aiId("admin.register-requests.item", r.id, "detail") : undefined}><IconEye /></button>}
               />

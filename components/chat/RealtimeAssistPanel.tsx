@@ -8,6 +8,7 @@ import { getRtTimeline, type RtSpeaker, type RtSuggestion, type RtTimelineEntry 
 import type { RealtimeAssist } from "@/lib/realtime/useRealtimeAssist";
 import "./realtimeAssist.css";
 
+import { humanText } from "@/lib/humanText";
 // The call assistant's panel inside the call (contract 2026-11-13 §9): up
 // to three suggestion cards, priority 1 first and marked, each used / edited
 // / dismissed (recorded for audit); the live transcript; a line the operator
@@ -184,7 +185,7 @@ function Ended({ rt }: { rt: RealtimeAssist }): ReactElement {
             <li key={i} className={`is-${r.kind}`}>
               <small>{mmss(r.atMs)}</small>
               {r.kind === "suggestion" ? (
-                <p><span className="rta__type">{r.suggestion && t.has(`type.${r.suggestion.type}`) ? t(`type.${r.suggestion.type}`) : t("aiSaid")}</span> {r.text}{r.suggestion?.status && r.suggestion.status !== "new" ? <em> · {t.has(`status.${r.suggestion.status}`) ? t(`status.${r.suggestion.status}`) : r.suggestion.status}</em> : null}</p>
+                <p><span className="rta__type">{r.suggestion && t.has(`type.${r.suggestion.type}`) ? t(`type.${r.suggestion.type}`) : t("aiSaid")}</span> {r.text}{r.suggestion?.status && r.suggestion.status !== "new" ? <em> · {t.has(`status.${r.suggestion.status}`) ? t(`status.${r.suggestion.status}`) : humanText(r.suggestion.status, "status")}</em> : null}</p>
               ) : (
                 <p><b>{t.has(`speaker.${r.speaker}`) ? t(`speaker.${r.speaker}`) : humanizeSlug(r.speaker)}</b> {r.text}</p>
               )}

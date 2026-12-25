@@ -26,6 +26,7 @@ import { Banner, Btn, Dialog, Empty, Field, Input, Loading, Progress, Seg, Tag, 
 import type { NativeProps } from "../../native";
 import { CompleteDialog, SupplementalDialog } from "./dialogs";
 
+import { freeText } from "@/lib/humanText";
 // Contract 2026-10-26 §4: at least 3 characters.
 const CANCEL_REASON_MIN = 3;
 
@@ -672,7 +673,7 @@ function Cancellation({ o, phase, onChanged, openChat }: { o: MarketOrder; phase
         {review.reason ? (
           <blockquote className="dxm-note">
             <b>{t("reviewReason")}</b>
-            {review.reason}
+            {freeText(review.reason, "reason")}
           </blockquote>
         ) : null}
         {review.createdAt ? <p className="dxm-muted">{t("reviewSent", { date: shortDateTime(review.createdAt, locale) })}</p> : null}

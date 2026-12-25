@@ -15,6 +15,7 @@ import IntakeLauncher from "@/components/lawyerAi/IntakeLauncher";
 import CopilotLauncher from "@/components/copilot/CopilotLauncher";
 import { useCopilotAvailable } from "@/components/copilot/store";
 
+import { humanText } from "@/lib/humanText";
 const STATUSES = ["new", "active", "investigation", "court", "appeal", "completed", "archived"];
 
 export default function CaseManageModal({
@@ -72,7 +73,7 @@ export default function CaseManageModal({
     }
   }
 
-  const statusOpts = STATUSES.map((s) => ({ value: s, label: tc.has(`status.${s}`) ? tc(`status.${s}`) : s }));
+  const statusOpts = STATUSES.map((s) => ({ value: s, label: tc.has(`status.${s}`) ? tc(`status.${s}`) : humanText(s, "status") }));
 
   return (
     <Modal open={!!target} onClose={onClose} title={t("title")}>

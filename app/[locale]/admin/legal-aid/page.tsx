@@ -8,8 +8,8 @@ import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState"
 import Modal from "@/components/admin/Modal";
 import { IconScale, IconPhone, IconEye } from "@/components/icons";
 import { dateOnly } from "@/lib/date";
-import { humanize } from "@/lib/labels";
 
+import { humanText } from "@/lib/humanText";
 const s = (v: unknown) => (v == null ? "" : String(v));
 const fmtDate = (v: string, locale: string) => {
   if (!v) return "";
@@ -45,13 +45,13 @@ function LegalAidDetailModal({ id, onClose }: { id: string | null; onClose: () =
             {row(t("detail.name"), s(d.request.payload.name))}
             {row(t("detail.phone"), s(d.request.payload.phone))}
             {row(t("detail.details"), s(d.request.payload.details) || d.request.title)}
-            {row(t("detail.status"), t.has(`status.${d.request.status}`) ? t(`status.${d.request.status}`) : d.request.status)}
+            {row(t("detail.status"), t.has(`status.${d.request.status}`) ? t(`status.${d.request.status}`) : humanText(d.request.status, "status"))}
             {row(t("detail.created"), fmtDate(d.request.createdAt, locale))}
           </div>
           <div className="dkv__sect">
             <b>{t("detail.origin")}</b>
-            {row(t("detail.source"), d.source && (t.has(`sourceMap.${d.source}`) ? t(`sourceMap.${d.source}`) : humanize(d.source)))}
-            {row(t("detail.event"), d.event && (t.has(`eventMap.${d.event}`) ? t(`eventMap.${d.event}`) : humanize(d.event)))}
+            {row(t("detail.source"), d.source && (t.has(`sourceMap.${d.source}`) ? t(`sourceMap.${d.source}`) : humanText(d.source)))}
+            {row(t("detail.event"), d.event && (t.has(`eventMap.${d.event}`) ? t(`eventMap.${d.event}`) : humanText(d.event)))}
             {row(t("detail.createdBy"), d.createdByName || d.createdByUserId)}
           </div>
           {d.explanation ? (
@@ -97,7 +97,7 @@ export default function AdminLegalAid() {
                 <div className="laitem__h">
                   <b>{name}</b>
                   <span className={`aitem__st aitem__st--${(r.status || "new").toLowerCase()}`}>
-                    {r.status ? (t.has(`status.${r.status}`) ? t(`status.${r.status}`) : r.status) : t("new")}
+                    {r.status ? (t.has(`status.${r.status}`) ? t(`status.${r.status}`) : humanText(r.status, "status")) : t("new")}
                   </span>
                   <button type="button" className="aitem__act" aria-label={t("detailTitle")} title={t("detailTitle")} onClick={() => setDetail(r.id)} data-ai-target="button:legal-aid-detail">
                     <IconEye />

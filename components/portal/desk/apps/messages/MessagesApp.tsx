@@ -21,6 +21,7 @@ import "./messages.css";
 import { SECURE_UPLOAD_ACCEPT, secureUploadProblem, type SecureUploadProblem } from "@/lib/secureUpload";
 import { useSecureUploadText } from "@/components/chat/useSecureUploadText";
 
+import { humanText } from "@/lib/humanText";
 // Messages as a desktop program — Messages on the Mac, Teams' chat on
 // Windows: the conversations on the left with who, the last word and what
 // is unread; the chosen one on the right with its bubbles by day, replies,
@@ -151,7 +152,7 @@ export default function MessagesApp({ base, route, onRoute, openApp, tell, pip }
     [me],
   );
 
-  const svcOf = (r: UrgentRequest) => (tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind);
+  const svcOf = (r: UrgentRequest) => (tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type"));
   const otherOf = (r: SecureRoom) => (r.clientUserId === me ? r.sellerUserId : r.clientUserId) || r.sellerUserId || r.clientUserId || r.lastMessage?.senderId || "";
   const nameOf = (r: SecureRoom) => dir.get(otherOf(r)) || r.lastMessage?.senderName || "";
   const kindOf = (r: SecureRoom): Kind => (ua.has(r.id) ? "urgent" : r.orderId ? "order" : r.caseId ? "case" : "other");

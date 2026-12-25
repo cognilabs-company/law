@@ -28,6 +28,7 @@ import {
   IconStar,
 } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 const TIERS = ["BASIC", "STANDARD", "PREMIUM"];
 const TIER_ICON = { BASIC: IconPackage, STANDARD: IconStar, PREMIUM: IconGem } as const;
 const FILTERS = ["all", "active", "available", "blocked"] as const;
@@ -91,7 +92,7 @@ export default function SellerPackagesSection() {
   const reload = () => setTick((n) => n + 1);
   const reasonText = (r: string) => (t.has(`reasons.${r}`) ? t(`reasons.${r}`) : r.replace(/_/g, " "));
   const dropFail = (id: string) => setFails((f) => (f[id] ? Object.fromEntries(Object.entries(f).filter(([k]) => k !== id)) : f));
-  const tierLabel = (tariff: string) => (tp.has(`tiers.${tariff}`) ? tp(`tiers.${tariff}`) : tariff);
+  const tierLabel = (tariff: string) => (tp.has(`tiers.${tariff}`) ? tp(`tiers.${tariff}`) : humanText(tariff));
 
   async function act(p: SellerPackage, next: "enable" | "active" | "disabled") {
     if (busy[p.id]) return;

@@ -85,6 +85,10 @@ import {
   IconHeadset,
 } from "@/components/icons";
 
+import { codeLabel, freeText, humanText } from "@/lib/humanText";
+import StatusNote from "@/components/ui/StatusNote";
+import { Scale } from "lucide-react";
+import StatusTimeline, { stepIcon, stepTone } from "@/components/ui/StatusTimeline";
 const URGENT_ASSIST_EVENT = "support.assist_urgent_advokat_request_created";
 
 function operatorMadeIds(e: UserEvent): string[] {
@@ -383,7 +387,7 @@ export default function UrgentAdvocatePanel() {
     x ? groupsAll.find((g) => g.items.includes(x.key)) : undefined;
   // A group's heading: the backend's own title when it sent one, else ours.
   // The catalog sends its names in Uzbek only; ours are in every language.
-  const groupTitle = (g: UrgentGroup) => (t.has(`groups.${g.key}`) ? t(`groups.${g.key}`) : g.title || g.key);
+  const groupTitle = (g: UrgentGroup) => (t.has(`groups.${g.key}`) ? t(`groups.${g.key}`) : humanText(g.title || g.key));
   // What a service is, in one sentence. Keyed on the service so a card the
   // backend adds later simply shows nothing rather than the wrong text.
   const about = (k: string) => (t.has(`about.${k}`) ? t(`about.${k}`) : "");
@@ -534,7 +538,7 @@ export default function UrgentAdvocatePanel() {
 
   const formOpen = step === "form" && !!sel;
   const selGroup = groupOf(sel);
-  const kindLabel = (x: UrgentService) => (t.has(`kinds.${x.key}`) ? t(`kinds.${x.key}`) : x.title);
+  const kindLabel = (x: UrgentService) => (t.has(`kinds.${x.key}`) ? t(`kinds.${x.key}`) : humanText(x.title, "type"));
   useAiField(formOpen ? "urgent_advokat.request.direction" : "", {
     get: () => dirs.join(","),
     // The assistant names the path level by level ("jinoiy, jinoiy_tergov"),
@@ -670,7 +674,7 @@ export default function UrgentAdvocatePanel() {
             const art = CARD_ART[card.key] ?? ART[s.key];
             const on = card.group ? card.items.some((x) => x.key === pick) : pick === s.key;
             const chans = urgentChannels(s);
-            const name = card.group ? groupTitle(card.group) : t.has(`kinds.${s.key}`) ? t(`kinds.${s.key}`) : s.title;
+            const name = card.group ? groupTitle(card.group) : t.has(`kinds.${s.key}`) ? t(`kinds.${s.key}`) : humanText(s.title, "type");
             const lead = about(card.group ? card.group.key : s.key);
             // Straight to whoever is on duty, rather than queued for the
             // call-center — the single fastest fact about a service, and only
@@ -791,7 +795,7 @@ export default function UrgentAdvocatePanel() {
           <ul className="ua__list">
             {mine.map((r) => {
               const on = openId === r.id;
-              const kind = t.has(`kinds.${r.serviceKind}`) ? t(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind;
+              const kind = t.has(`kinds.${r.serviceKind}`) ? t(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type");
               return (
               <li
                 key={r.id}
@@ -855,7 +859,7 @@ export default function UrgentAdvocatePanel() {
                     <span className={`ua__call${r.callStatus === "calling" ? " ua__call--ring" : ""}`}>
                       <IconPhone />
                       {r.callStatus
-                        ? t.has(`callState.${r.callStatus}`) ? t(`callState.${r.callStatus}`) : r.callStatus
+                        ? t.has(`callState.${r.callStatus}`) ? t(`callState.${r.callStatus}`) : humanText(r.callStatus, "status")
                         : null}
                       {r.callChannel ? (
                         <em className="ua__callch">
@@ -937,7 +941,7 @@ export default function UrgentAdvocatePanel() {
           step === "kind" && kindCard
             ? groupTitle(kindCard.group!)
             : sel
-              ? t.has(`kinds.${sel.key}`) ? t(`kinds.${sel.key}`) : sel.title
+              ? t.has(`kinds.${sel.key}`) ? t(`kinds.${sel.key}`) : humanText(sel.title, "type")
               : ""
         }
       >
@@ -962,7 +966,7 @@ export default function UrgentAdvocatePanel() {
                     data-ai-entity-id={x.key}
                   >
                     <span className="uakind__art" style={artStyle(ART[x.key])} aria-hidden />
-                    <b>{t.has(`kinds.${x.key}`) ? t(`kinds.${x.key}`) : x.title}</b>
+                    <b>{t.has(`kinds.${x.key}`) ? t(`kinds.${x.key}`) : humanText(x.title, "type")}</b>
                     {about(x.key) ? <span>{about(x.key)}</span> : null}
                     <span className="uakind__f">
                       {x.immediateCall ? <em className="uakind__now"><IconBolt />{t("immediate")}</em> : null}
@@ -1045,7 +1049,7 @@ export default function UrgentAdvocatePanel() {
                           data-ai-entity-id={k}
                         >
                           <MIcon />
-                          {t.has(`kinds.${k}`) ? t(`kinds.${k}`) : m.title}
+                          {t.has(`kinds.${k}`) ? t(`kinds.${k}`) : humanText(m.title, "type")}
                           {/* Only one of the two needs a previous Tezkor Himoya service;
                               saying which, here, beats a 402 after the form. */}
                           {m.requiresPriorPurchase ? <IconLock className="seg__lock" /> : null}
@@ -1218,8 +1222,10 @@ export default function UrgentAdvocatePanel() {
       <Modal
         open={!!openReq}
         onClose={() => setOpenId("")}
-        title={openReq ? (t.has(`kinds.${openReq.serviceKind}`) ? t(`kinds.${openReq.serviceKind}`) : openReq.serviceTitle || openReq.serviceKind) : ""}
-        wide
+        title={openReq ? (t.has(`kinds.${openReq.serviceKind}`) ? t(`kinds.${openReq.serviceKind}`) : humanText(openReq.serviceTitle || openReq.serviceKind, "type")) : ""}
+        icon={<Scale />}
+        description={openReq ? [openReq.workId, statusLabel(tcm, openReq.status)].filter(Boolean).join(" · ") : undefined}
+        size="lg"
       >
         {openReq ? (
           <MyRequestDetail
@@ -1359,7 +1365,7 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
     const nid = `urgent-cancel-${req.id}`;
     try {
       await cancelUrgentRequest(req.id, reason.trim() || t("cancelDefaultReason"));
-      const kind = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind;
+      const kind = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : humanText(req.serviceTitle || req.serviceKind, "type");
       notify.success(t("cancelledTitle"), { id: nid, body: [kind, req.workId].filter(Boolean).join(" · ") || undefined });
       onCancelled();
     } catch (e) {
@@ -1371,7 +1377,7 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
   }
 
   useAiSelection(canRate ? "rating_stars" : "", stars || "");
-  const kindName = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind;
+  const kindName = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : humanText(req.serviceTitle || req.serviceKind, "type");
 
   return (
     <div
@@ -1491,24 +1497,28 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
       ) : rShut ? (
         // The window ran out. Said plainly, and the stars are gone: leaving
         // them on screen invites a send the backend will only answer 409 to.
-        <div className="uamore__block uamore__block--warn urate__shut">
-          <b><IconClock />{t("rateClosedTitle")}</b>
-          <span className="advmuted">{t("rateClosedText")}</span>
-        </div>
+        <StatusNote tone="warn" icon={<IconClock />} title={t("rateClosedTitle")} className="urate__shut">
+          {t("rateClosedText")}
+        </StatusNote>
       ) : null}
 
       {req.resultSummary ? (
-        <div className="uamore__block uamore__block--ok" data-ai-private>
-          <b><IconCheck />{t("resultTitle")}</b>
-          <p>{req.resultSummary}</p>
-          {req.nextAction ? <span className="advmuted">{t("nextAction")}: {req.nextAction}</span> : null}
-        </div>
+        <StatusNote tone="ok" title={t("resultTitle")} meta={req.nextAction ? `${t("nextAction")}: ${freeText(req.nextAction)}` : undefined} privateData>
+          {freeText(req.resultSummary)}
+        </StatusNote>
       ) : null}
-      {req.cancelReason ? (
-        <div className="uamore__block uamore__block--warn" data-ai-private>
-          <b><IconClose />{t("cancelledTitle")}</b>
-          <p>{req.cancelReason}</p>
-        </div>
+      {req.cancelReason || req.status === "cancelled" ? (
+        // The backend sends the reason as a code ("caller_cancelled") or as
+        // words; either way the client reads a sentence, never the code.
+        <StatusNote
+          tone="err"
+          title={t("cancelledTitle")}
+          meta={req.cancelledAt ? t("cancelledWhen", { date: dateTimeFull(req.cancelledAt, locale) }) : undefined}
+          aiId={aiId("urgent_advokat.request", req.id, "cancelled")}
+          privateData
+        >
+          {req.cancelReason ? codeLabel(t, "cancelReasons", req.cancelReason, "reason") : t("cancelDefaultReason")}
+        </StatusNote>
       ) : null}
       {req.files.length || req.voiceMessages.length ? (
         <div className="uamore__block" data-ai-private>
@@ -1524,17 +1534,11 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
         </div>
       ) : null}
       {req.statusHistory.length ? (
-        <div className="uamore__block">
-          <b><IconClock />{t("history")}</b>
-          <ol className="uamore__hist">
-            {req.statusHistory.map((h, i) => (
-              <li key={i}>
-                <span>{statusLabel(tcm, h.to)}</span>
-                <em>{h.at ? dateTimeFull(h.at, locale) : ""}</em>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <StatusTimeline
+          title={t("history")}
+          aiId={aiId("urgent_advokat.request", req.id, "history")}
+          steps={req.statusHistory.map((h, i) => ({ key: `${h.at}-${i}`, label: statusLabel(tcm, h.to), at: h.at, tone: stepTone(h.to), icon: stepIcon(h.to) }))}
+        />
       ) : null}
 
       {canCancel ? (

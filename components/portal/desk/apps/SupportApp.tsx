@@ -19,6 +19,7 @@ import { Avatar, Banner, Btn, Dialog, Empty, Field, Loading, Search, Spinner, Ta
 import type { NativeProps } from "../native";
 import "./support.css";
 
+import { humanText } from "@/lib/humanText";
 // Support as a desktop program — Get Help on Windows, Apple Support on the
 // Mac: the requests on the left (open ones and closed ones), the chosen one
 // on the right as a conversation with the operator or the AI, what the
@@ -100,7 +101,7 @@ export default function SupportApp({ route, openApp }: NativeProps) {
     if (!now || !Number.isFinite(v)) return "";
     return dateOnly(iso, locale) === dateOnly(new Date(now).toISOString(), locale) ? timeOnly(iso, locale) : dateOnly(iso, locale);
   };
-  const status = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s);
+  const status = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : humanText(s, "status"));
 
   return (
     <div className={`dx dx--${os} dx--side dx-app--support`} data-os={os} {...nav.root}>
@@ -502,7 +503,7 @@ function Ticket({ ticket, me, onTicket, onSent, onReopened, onJoin, onNew }: { t
           <b>{title}</b>
           <small>{sub || t("chat.teamName")}</small>
         </div>
-        <Tag tone={TONE[ticket.status] ?? "neutral"}>{t.has(`status.${ticket.status}`) ? t(`status.${ticket.status}`) : ticket.status || "…"}</Tag>
+        <Tag tone={TONE[ticket.status] ?? "neutral"}>{t.has(`status.${ticket.status}`) ? t(`status.${ticket.status}`) : humanText(ticket.status || "…", "status")}</Tag>
         <button type="button" className="dxs-hb" onClick={refresh} aria-label={d("refresh")} title={d("refresh")}>
           <IconRefresh />
         </button>

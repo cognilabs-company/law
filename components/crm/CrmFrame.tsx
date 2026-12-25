@@ -30,6 +30,7 @@ import { CrmDateTime, CrmSelect } from "./fields";
 import { sectionOk, type CrmSectionKey } from "./sections";
 import { ExportForm } from "./CrmExports";
 
+import { humanText } from "@/lib/humanText";
 type Sheet = "" | "lead" | "customer" | "export";
 export type CrmApi = { meta: CrmMeta; open: (s: Exclude<Sheet, "">, preset?: { customerId?: string; customerName?: string }) => void };
 
@@ -323,8 +324,8 @@ function ExportTray(): ReactElement | null {
         <div key={j.id} className="crm-job" data-s={j.status}>
           <i aria-hidden="true">{j.status === "ready" ? <IconDownload /> : j.status === "failed" || j.status === "expired" ? <IconAlert /> : <IconRefresh />}</i>
           <span>
-            <b>{t("job", { scope: t.has(`scope.${j.scope}`) ? t(`scope.${j.scope}`) : j.scope })}</b>
-            <small>{t.has(`state.${j.status}`) ? t(`state.${j.status}`) : j.status}</small>
+            <b>{t("job", { scope: t.has(`scope.${j.scope}`) ? t(`scope.${j.scope}`) : humanText(j.scope) })}</b>
+            <small>{t.has(`state.${j.status}`) ? t(`state.${j.status}`) : humanText(j.status, "status")}</small>
           </span>
           {j.status === "ready" ? (
             <button type="button" className="crm-btn crm-btn--pri crm-btn--sm" onClick={() => void save(j.id, j.scope)}>
@@ -502,7 +503,7 @@ function LeadSheet({ meta, preset, onClose }: { meta: CrmMeta; preset: { custome
             </div>
             <div className="crm-field">
               <span>{t("language")}</span>
-              <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }))} />
+              <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }))} />
             </div>
           </div>
           <div className="crm-field">

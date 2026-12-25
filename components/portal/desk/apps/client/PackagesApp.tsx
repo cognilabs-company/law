@@ -14,6 +14,7 @@ import PurchaseSheet from "./Purchase";
 import "./client.css";
 import { categoryTitleName } from "@/lib/categoryNames";
 
+import { humanText } from "@/lib/humanText";
 // Service packages as a desktop program — like the App Store's in-app
 // purchase tiers: each package a row of Basic, Standard and Premium cards
 // with the price, what it saves against buying the services one by one,
@@ -101,7 +102,7 @@ export default function PackagesApp({ openLink }: NativeProps) {
     for (const v of m.values()) v.sort((a, b) => TIERS.indexOf(a.tariff as (typeof TIERS)[number]) - TIERS.indexOf(b.tariff as (typeof TIERS)[number]));
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [found, cat]);
-  const tierName = (x: string) => (t.has(`tiers.${x}`) ? t(`tiers.${x}`) : x);
+  const tierName = (x: string) => (t.has(`tiers.${x}`) ? t(`tiers.${x}`) : humanText(x));
   const tierTitle = (p: BackendPackage) => `${p.groupTitle || p.title} · ${tierName(p.tariff)}`;
   const order = (p: BackendPackage) => (setOpen(null), setBuying(null), setPicking(p));
 
@@ -300,7 +301,7 @@ function Sellers({ pkg, title, onClose, onPick }: { pkg: BackendPackage; title: 
       .finally(() => !c.signal.aborted && setPaging(false));
     return () => c.abort();
   }, [pkg.id, offset, retry]);
-  const tier = tp.has(`tiers.${pkg.tariff}`) ? tp(`tiers.${pkg.tariff}`) : pkg.tariff;
+  const tier = tp.has(`tiers.${pkg.tariff}`) ? tp(`tiers.${pkg.tariff}`) : humanText(pkg.tariff);
   const premium = pkg.tariff === "PREMIUM";
   const Icon = TIER_ICON[pkg.tariff as keyof typeof TIER_ICON] ?? IconPackage;
   return (
@@ -372,7 +373,7 @@ function Sellers({ pkg, title, onClose, onPick }: { pkg: BackendPackage; title: 
                       <small>{[s.rated ? t("rating", { r: s.ratingLabel || s.rating.toFixed(1), n: s.reviews }) : t("newSeller"), s.completedOrders ? t("completed", { n: s.completedOrders }) : "", s.experienceYears ? t("experience", { n: s.experienceYears }) : "", [s.district, s.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</small>
                       <span className="dxcw-tags">
                         {s.eligibility.extendedVerified ? <Tag tone="accent">{t("extended")}</Tag> : null}
-                        {s.sellerType ? <Tag>{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : s.sellerType}</Tag> : null}
+                        {s.sellerType ? <Tag>{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : humanText(s.sellerType, "type")}</Tag> : null}
                         {s.onlineNow ? <Tag tone="ok">{t("online")}</Tag> : null}
                       </span>
                       {blocked && s.eligibility.reasons.length ? <small className="dx-field__e">{s.eligibility.reasons.map((r) => (tr.has(r) ? tr(r) : r.replace(/_/g, " "))).join(" · ")}</small> : null}
@@ -389,7 +390,7 @@ function Sellers({ pkg, title, onClose, onPick }: { pkg: BackendPackage; title: 
                       <small>{[s.rated ? t("rating", { r: s.ratingLabel || s.rating.toFixed(1), n: s.reviews }) : t("newSeller"), s.completedOrders ? t("completed", { n: s.completedOrders }) : "", s.experienceYears ? t("experience", { n: s.experienceYears }) : "", [s.district, s.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</small>
                       <span className="dxcw-tags">
                         {s.eligibility.extendedVerified ? <Tag tone="accent">{t("extended")}</Tag> : null}
-                        {s.sellerType ? <Tag>{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : s.sellerType}</Tag> : null}
+                        {s.sellerType ? <Tag>{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : humanText(s.sellerType, "type")}</Tag> : null}
                         {s.onlineNow ? <Tag tone="ok">{t("online")}</Tag> : null}
                       </span>
                       {blocked && s.eligibility.reasons.length ? <small className="dx-field__e">{s.eligibility.reasons.map((r) => (tr.has(r) ? tr(r) : r.replace(/_/g, " "))).join(" · ")}</small> : null}

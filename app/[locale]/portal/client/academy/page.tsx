@@ -11,6 +11,7 @@ import Select from "@/components/Select";
 import { humanizeSlug } from "@/lib/lawyers";
 import { IconGraduation, IconSearch } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 const SEARCH_FROM = 7;
 // A course's cover is the dashboard's navy + blue drawing of its area, on
 // the light plate the dashboard's area cards use (not a colour picked by the
@@ -106,7 +107,7 @@ export default function ClientAcademy() {
               <li key={c.id}>
                 <article className="course cx-area plx-course">
                   <span className="course__cover cx-area__img" style={coverStyle(c.category, c.cover)}>
-                    <span className="course__level cx-tag">{t.has(`level.${c.level}`) ? t(`level.${c.level}`) : c.level}</span>
+                    <span className="course__level cx-tag">{t.has(`level.${c.level}`) ? t(`level.${c.level}`) : humanText(c.level)}</span>
                   </span>
                   <div className="course__b">
                     {c.category ? <span className="course__cat">{catLabel(c.category)}</span> : null}

@@ -37,6 +37,7 @@ import CancelChat from "./CancelChat";
 import SellerPick from "./SellerPick";
 import type { DecideProps } from "./types";
 
+import { humanText } from "@/lib/humanText";
 type Tone = "ok" | "warn" | "hot" | "info" | "mute";
 
 const KICK_MS = 300;
@@ -344,7 +345,7 @@ export default function CancellationDecide({ job, item, onDone, onClose, onDirty
                           max={CLIENT_REASON_MAX}
                           multiline
                           rows={2}
-                          placeholder={t.has(`dialog.clientReasonPh.${action}`) ? t(`dialog.clientReasonPh.${action}`) : undefined}
+                          placeholder={t.has(`dialog.clientReasonPh.${action}`) ? t(`dialog.clientReasonPh.${action}`) : humanText(undefined, "reason")}
                           hint={t("dialog.clientReasonHelp")}
                           error={say(shown.clientReason)}
                         />

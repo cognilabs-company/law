@@ -32,6 +32,7 @@ import Select from "@/components/Select";
 import { IconGift, IconArrowRight } from "@/components/icons";
 import { dateOnly } from "@/lib/date";
 
+import { humanText } from "@/lib/humanText";
 const TERMS = [3, 6, 12];
 
 // The dashboard's black line drawings (public/img/xizmatlar), shown in a
@@ -263,7 +264,7 @@ export default function ClientGiftsPanel() {
                           page heading). */}
                       <span className={`creq__badge creq__badge--${tone} cx-pill ${pill.cls}`}>
                         <pill.Icon aria-hidden />
-                        {tg.has(g.status) ? tg(g.status) : g.status}
+                        {tg.has(g.status) ? tg(g.status) : humanText(g.status, "status")}
                       </span>
                     </div>
                     <div className="plx-gift__tags">

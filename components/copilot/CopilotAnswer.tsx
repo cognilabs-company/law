@@ -38,6 +38,7 @@ import { copilotRoute, type CopilotActionPreview, type CopilotEntityRef, type Co
 import type { CopilotActionOutcome, CopilotFeedback, CopilotTurn } from "./store";
 import { DirectNotice, LegalBlock, ResearchProgress } from "./LegalResearch";
 
+import { humanText } from "@/lib/humanText";
 const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 export const ACTION_ICONS: Record<string, LucideIcon> = {
@@ -158,8 +159,6 @@ export function CopilotText({ text }: { text: string }) {
   );
 }
 
-const humanize = (s: string) => s.replace(/[_-]+/g, " ").trim();
-
 export function entityLabel(e: CopilotEntityRef | null, typeLabel: (type: string) => string): string {
   if (!e) return "";
   const parts = [e.code, e.title].filter(Boolean);
@@ -182,7 +181,7 @@ function ActionCard({ action, outcome, related, route, base, onSave, onGo, onDra
   const [confirm, setConfirm] = useState(false);
   const [more, setMore] = useState(false);
   const Icon = ACTION_ICONS[action.type] ?? FileTextIcon;
-  const typeLabel = action.type ? (t.has(`action.type.${action.type}`) ? t(`action.type.${action.type}`) : humanize(action.type)) : t("action.preview");
+  const typeLabel = action.type ? (t.has(`action.type.${action.type}`) ? t(`action.type.${action.type}`) : humanText(action.type, "type")) : t("action.preview");
   const state = outcome?.state;
   const long = action.content.length > 260;
   const asking = confirm && (!state || state === "error");
@@ -430,7 +429,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
   const t = useTranslations("copilot");
   const reply = turn.reply;
   const base = `copilot.answer.${index}`;
-  const typeLabel = (type: string) => (t.has(`ctx.type.${type}`) ? t(`ctx.type.${type}`) : humanize(type));
+  const typeLabel = (type: string) => (t.has(`ctx.type.${type}`) ? t(`ctx.type.${type}`) : humanText(type, "type"));
   // A page this role profile lost (GET /me/navigation) is never offered as a
   // link — not even when the answer suggests it (owner law 2026-11-08).
   useSyncExternalStore(subscribeRoleNav, getRoleNavState, getRoleNavState);
@@ -438,7 +437,7 @@ export default function CopilotTurnView({ turn, index, role, busy, denied = fals
   const nav = reachable(reply?.navigation ? copilotRoute({ route: reply.navigation.route, pageId: reply.navigation.pageId, params: reply.navigation.params }, role) : "");
   const showActions = !!reply && reply.provider !== "openai_text_fallback" && reply.provider !== "fallback";
   const sources = reply ? reply.sources.slice(0, 6) : [];
-  const toolLabel = (name: string) => (t.has(`tool.name.${name}`) ? t(`tool.name.${name}`) : humanize(name));
+  const toolLabel = (name: string) => (t.has(`tool.name.${name}`) ? t(`tool.name.${name}`) : humanText(name));
   return (
     <article className="cpl-turn" data-status={turn.status}>
       <p className="cpl-me">{turn.ask}</p>

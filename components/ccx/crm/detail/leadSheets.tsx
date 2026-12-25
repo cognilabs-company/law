@@ -30,6 +30,7 @@ import { Avatar, DateTimeInput, Empty, SelectInput, Seg, SheetHead, Shim, Status
 import type { LeadWrite } from "./types";
 import { useRegionName, useStatusName } from "../leads/util";
 
+import { humanText } from "@/lib/humanText";
 type Base = { lead: CrmLead; write: LeadWrite; onClose: () => void };
 
 export function StatusSheet({ meta, lead, to, write, onClose }: Base & { meta: CrmMeta; to: string }) {
@@ -210,9 +211,9 @@ export function EditSheet({ meta, lead, write, onClose }: Base & { meta: CrmMeta
         <TextArea label={tn("problem")} value={f.problem} onChange={set("problem")} rows={5} />
         <div className="opx-pgrid2">
           <TextInput label={tn("region")} value={f.region} onChange={set("region")} />
-          <SelectInput label={tn("urgency")} value={f.urgency} onChange={set("urgency")} options={withCur(URGENCIES, f.urgency).map((u) => ({ value: u, label: tn.has(`urg.${u}`) ? tn(`urg.${u}`) : u }))} />
-          <SelectInput label={t("score")} value={f.score} onChange={set("score")} options={[...(f.score && !meta.scores.includes(f.score) ? [f.score] : []), ...(f.score ? [] : [""]), ...meta.scores].map((s) => ({ value: s, label: s ? (tsc.has(s) ? tsc(s) : s) : "—" }))} />
-          <SelectInput label={tn("language")} value={f.language} onChange={set("language")} options={[...(f.language ? [] : [""]), ...withCur(meta.languages, f.language)].map((l) => ({ value: l, label: l ? (tl.has(l) ? tl(l) : l) : "—" }))} />
+          <SelectInput label={tn("urgency")} value={f.urgency} onChange={set("urgency")} options={withCur(URGENCIES, f.urgency).map((u) => ({ value: u, label: tn.has(`urg.${u}`) ? tn(`urg.${u}`) : humanText(u) }))} />
+          <SelectInput label={t("score")} value={f.score} onChange={set("score")} options={[...(f.score && !meta.scores.includes(f.score) ? [f.score] : []), ...(f.score ? [] : [""]), ...meta.scores].map((s) => ({ value: s, label: s ? (tsc.has(s) ? tsc(s) : humanText(s)) : "—" }))} />
+          <SelectInput label={tn("language")} value={f.language} onChange={set("language")} options={[...(f.language ? [] : [""]), ...withCur(meta.languages, f.language)].map((l) => ({ value: l, label: l ? (tl.has(l) ? tl(l) : humanText(l)) : "—" }))} />
         </div>
       </div>
       <PanelFoot onCancel={onClose} cancelLabel={t("cancel")} primary={() => void ok()} primaryLabel={t("save")} busy={busy} disabled={!f.title.trim()} />

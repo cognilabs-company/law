@@ -31,6 +31,7 @@ import { laiErrorKind, noteLaiError } from "@/lib/lawyerAi/gate";
 import { draftDirty, draftEdit, draftOf, draftReload, draftSaved, type TranscriptDraft } from "@/lib/lawyerAi/text";
 import { LaiNote, RecStatus, useLaiErrorText } from "./bits";
 
+import { humanText } from "@/lib/humanText";
 const POLL_MS = 15_000;
 
 // One recording: listen, read and correct the transcript (saved as a new
@@ -369,7 +370,7 @@ export default function RecordingDetail({ id, reloadKey, onClose, onChanged }: {
                           <span>
                             {t("versionN", { n: v.version })}
                             {v.createdAt ? ` · ${fmt(v.createdAt)}` : ""}
-                            {v.source ? ` · ${t.has(`vsource.${v.source}`) ? t(`vsource.${v.source}`) : v.source}` : ""}
+                            {v.source ? ` · ${t.has(`vsource.${v.source}`) ? t(`vsource.${v.source}`) : humanText(v.source)}` : ""}
                           </span>
                           {v.version !== draft.base ? (
                             <button type="button" className="btn btn--line btn--sm" onClick={() => void showVersion(v.version)} disabled={busy === `v${v.version}`}>

@@ -1,0 +1,64 @@
+/* PlanPicker: the tariff choice inside a dialog. Tokens only; light values are
+   the fallbacks, dark comes from the --dk-* tokens. */
+.ppk{display:flex;flex-direction:column;gap:18px;min-width:0}
+.ppk__sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ppk__lbl{font-size:.74rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--gray2)}
+
+/* the term: a segmented control */
+.ppk__terms{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--dk-surface-2, #F2F6FC);box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto;scrollbar-width:none}
+.ppk__terms::-webkit-scrollbar{display:none}
+.ppk__term{position:relative;flex:1 0 auto;display:grid;place-items:center;min-height:40px;padding:6px 14px;border-radius:11px;font-size:.86rem;font-weight:700;color:var(--gray);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.ppk__term input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.ppk__term:hover{color:var(--ink)}
+.ppk__term.on{background:var(--dk-surface, #fff);color:var(--dk-acc-strong, var(--b700));box-shadow:0 1px 3px rgba(11,31,69,.12),inset 0 0 0 1px var(--dk-bd-blue, #CFE0FB)}
+.ppk__term:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:1px}
+
+/* the plans */
+.ppk__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:start}
+.ppk__card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border-radius:18px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .18s,transform .18s,background .18s}
+.ppk__card:hover:not(.is-off){box-shadow:inset 0 0 0 1.5px var(--b300, #9DC0F8)}
+.ppk__card--feat{background:linear-gradient(180deg,var(--dk-tint-blue, #F2F7FF),var(--dk-surface, #fff) 60%)}
+.ppk__card.on{box-shadow:inset 0 0 0 2px var(--dk-acc, var(--b600)),0 8px 24px -14px rgba(22,104,240,.55)}
+.ppk__card.is-off{opacity:.6}
+.ppk__pick{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) 26px;gap:12px;align-items:center;cursor:pointer}
+.ppk__card.is-off .ppk__pick{cursor:default}
+.ppk__pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+.ppk__card:has(.ppk__pick input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.ppk__art{width:56px;height:56px;border-radius:14px;background:var(--img) center/cover no-repeat,var(--dk-tint-blue, #EAF2FF);box-shadow:inset 0 0 0 1px var(--line)}
+.ppk__head{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ppk__badge{display:inline-flex;align-self:flex-start;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--dk-acc, var(--b600));color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.02em}
+.ppk__badge svg{width:11px;height:11px}
+.ppk__name{font-family:var(--fd);font-size:1rem;font-weight:800;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.ppk__price{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px}
+.ppk__price b{font-family:var(--fd);font-size:1.35rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ppk__price span{font-size:.8rem;font-weight:600;color:var(--gray)}
+.ppk__noprice{font-size:.8rem;color:var(--gray)}
+.ppk__radio{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--dk-bd-neutral, #C7D5E8);color:#fff;transition:background .15s,box-shadow .15s}
+.ppk__radio svg{width:15px;height:15px}
+.ppk__card.on .ppk__radio{background:var(--dk-acc, var(--b600));box-shadow:none}
+.ppk__feats{list-style:none;margin:0;padding:12px 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
+.ppk__feats li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:.86rem;line-height:1.45;color:var(--ink)}
+.ppk__feats svg{width:16px;height:16px;margin-top:2px;color:var(--dk-txt-ok, #0F8A5F)}
+.ppk__more{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 4px;border:0;background:none;color:var(--dk-acc, var(--b600));font:inherit;font-size:.84rem;font-weight:700;cursor:pointer;border-radius:8px}
+.ppk__more svg{width:16px;height:16px;transition:transform .2s}
+.ppk__more[aria-expanded="true"] svg{transform:rotate(180deg)}
+.ppk__more:focus-visible{outline:3px solid var(--focus)}
+
+/* footer: what is being bought and the one button */
+.ppk-sum{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-width:0}
+.ppk-sum__m{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ppk-sum__k{font-size:.76rem;font-weight:700;color:var(--gray)}
+.ppk-sum__v{font-size:.92rem;font-weight:800;color:var(--ink);overflow-wrap:anywhere}
+.ppk-sum__p{font-family:var(--fd);font-size:1.05rem;font-weight:800;color:var(--dk-acc-strong, var(--b700));font-variant-numeric:tabular-nums}
+.ppk-sum__go{flex:none;min-width:180px}
+
+@media (max-width:640px){
+  .ppk__grid{grid-template-columns:minmax(0,1fr)}
+  .ppk__terms{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+  .ppk__term{padding:6px 10px;font-size:.82rem;white-space:normal;text-align:center;line-height:1.2}
+  .ppk-sum{flex-wrap:wrap}
+  .ppk-sum__go{flex:1 1 100%;min-width:0}
+}
+@media (prefers-reduced-motion:reduce){.ppk__card,.ppk__term,.ppk__more svg{transition:none}}
+.mdpg{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mdpg__ico{display:block;width:34px;height:34px;background:var(--art) center/contain no-repeat}

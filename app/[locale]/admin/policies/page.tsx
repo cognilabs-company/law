@@ -31,6 +31,7 @@ import { dateTimeFull } from "@/lib/date";
 import { humanize } from "@/lib/labels";
 import "./policies.css";
 
+import { humanText } from "@/lib/humanText";
 type Val = unknown;
 const isPlain = (v: Val) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStrList = (v: Val) => Array.isArray(v) && v.every((x) => typeof x === "string");
@@ -96,7 +97,7 @@ export default function AdminPolicies() {
       <div className="ppanel adm-pol__ready" data-ai-target="policies:readiness">
         <div className="ppanel__h">
           <b>{t("readyTitle")}</b>
-          {ready.data?.status ? <em className={`atag${ready.data.status === "production_ready" ? " atag--ok" : ""}`}>{t.has(`readyStatus.${ready.data.status}`) ? t(`readyStatus.${ready.data.status}`) : humanize(ready.data.status)}</em> : null}
+          {ready.data?.status ? <em className={`atag${ready.data.status === "production_ready" ? " atag--ok" : ""}`}>{t.has(`readyStatus.${ready.data.status}`) ? t(`readyStatus.${ready.data.status}`) : humanText(ready.data.status, "status")}</em> : null}
         </div>
         <p className="ppanel__note">{t("readyLead")}</p>
         {ready.status === "loading" ? <Skeleton rows={3} /> : ready.status === "error" || !ready.data ? (
@@ -146,7 +147,7 @@ export default function AdminPolicies() {
                     <dl className="polcard__kv">
                       {entries.map(([k, v]) => (
                         <div key={k}>
-                          <dt>{t.has(`keys.${k}`) ? t(`keys.${k}`) : humanize(k)}</dt>
+                          <dt>{t.has(`keys.${k}`) ? t(`keys.${k}`) : humanText(k)}</dt>
                           <dd>{isPlain(v) ? t("objectValue", { n: Object.keys(v as object).length }) : Array.isArray(v) ? (isStrList(v) ? (v as string[]).join(", ") : t("listValue", { n: v.length })) : typeof v === "boolean" ? t(v ? "boolYes" : "boolNo") : String(v)}</dd>
                         </div>
                       ))}
@@ -277,7 +278,7 @@ function EditModal({ section, data, onClose, onSaved, onDenied }: { section: Pol
 function PolicyField({ path, name, value, onChange, onValidity }: { path: Path; name: string; value: unknown; onChange: (path: Path, next: unknown) => void; onValidity: (path: Path, ok: boolean) => void }) {
   const t = useTranslations("admin.policies");
   const uid = useId();
-  const label = typeof path[path.length - 1] === "number" ? t("row", { n: (path[path.length - 1] as number) + 1 }) : t.has(`keys.${name}`) ? t(`keys.${name}`) : humanize(name);
+  const label = typeof path[path.length - 1] === "number" ? t("row", { n: (path[path.length - 1] as number) + 1 }) : t.has(`keys.${name}`) ? t(`keys.${name}`) : humanText(name);
   if (typeof value === "boolean") {
     return <CheckBox checked={value} onChange={(on) => onChange(path, on)}>{label}</CheckBox>;
   }
@@ -411,7 +412,7 @@ function HistoryModal({ section, onClose }: { section: PolicySection | null; onC
 // heading, lists as lists, yes/no for booleans — never the raw JSON.
 function ReadableData({ data, depth = 0 }: { data: unknown; depth?: number }) {
   const t = useTranslations("admin.policies");
-  const label = (k: string) => (t.has(`keys.${k}`) ? t(`keys.${k}`) : humanize(k));
+  const label = (k: string) => (t.has(`keys.${k}`) ? t(`keys.${k}`) : humanText(k));
   if (isPlain(data)) {
     const rows = Object.entries(data as Record<string, unknown>);
     if (!rows.length) return <span className="advmuted">{t("emptySection")}</span>;

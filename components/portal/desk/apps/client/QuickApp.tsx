@@ -65,6 +65,8 @@ import { StarPicker, toneOf } from "./bits";
 import "./client.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 
+import { humanText } from "@/lib/humanText";
+import { useCancelReason } from "@/components/portal/useCancelReason";
 // Quick advocate as a desktop program — the services on one side (video,
 // chat, the road-accident line, a second opinion, a document), the
 // client's requests on the other, like a Mac app with a source list / a
@@ -215,8 +217,8 @@ export default function QuickApp({ route, onRoute, openLink, tell, pip }: Native
     return out.sort((a, b) => rank(a.items) - rank(b.items));
   }, [services, cat]);
   // The catalog sends its names in Uzbek only; ours are in every language.
-  const groupTitle = (g: UrgentGroup) => (t.has(`groups.${g.key}`) ? t(`groups.${g.key}`) : g.title || g.key);
-  const kindName = (k: string, title = "") => (t.has(`kinds.${k}`) ? t(`kinds.${k}`) : title || k);
+  const groupTitle = (g: UrgentGroup) => (t.has(`groups.${g.key}`) ? t(`groups.${g.key}`) : humanText(g.title || g.key));
+  const kindName = (k: string, title = "") => (t.has(`kinds.${k}`) ? t(`kinds.${k}`) : humanText(title || k, "type"));
   const about = (k: string) => (t.has(`about.${k}`) ? t(`about.${k}`) : "");
   const svc = services.find((s) => s.key === pick);
   const kindCard = cards.find((c) => c.key === kindPick && c.group);
@@ -294,7 +296,7 @@ export default function QuickApp({ route, onRoute, openLink, tell, pip }: Native
       cell: (r) => (
         <span className="dxcw-tags">
           <Tag tone={toneOf(r.status)}>{statusLabel(tc, r.status)}</Tag>
-          {r.callStatus === "calling" ? <Tag tone="warn">{t.has(`callState.${r.callStatus}`) ? t(`callState.${r.callStatus}`) : r.callStatus}</Tag> : null}
+          {r.callStatus === "calling" ? <Tag tone="warn">{t.has(`callState.${r.callStatus}`) ? t(`callState.${r.callStatus}`) : humanText(r.callStatus, "status")}</Tag> : null}
         </span>
       ),
     },
@@ -555,12 +557,12 @@ function OrderSheet({
   const dirScope = useDirectionScope(svc.key, true);
   const dirRows = [dirScope.roots, ...nodesAlong(dirScope.roots, dirs).filter((n) => n.children.length).map((n) => n.children)];
   const dirName = (n: DirectionNode) =>
-    n.key === dirScope.unknownKey ? t("dirUnknown") : t.has(`dirKeys.${n.key}`) ? t(`dirKeys.${n.key}`) : n.title || n.key;
+    n.key === dirScope.unknownKey ? t("dirUnknown") : t.has(`dirKeys.${n.key}`) ? t(`dirKeys.${n.key}`) : humanText(n.title || n.key);
   const channels = urgentChannels(svc);
   const channel = channels.includes(channelPref) ? channelPref : channels[0] || "video";
   const price = urgentPrice(svc, channel, isGroup ? lawyers : 1);
   const minutes = urgentMinutes(svc, channel);
-  const kindName = (k: string, title = "") => (t.has(`kinds.${k}`) ? t(`kinds.${k}`) : title || k);
+  const kindName = (k: string, title = "") => (t.has(`kinds.${k}`) ? t(`kinds.${k}`) : humanText(title || k, "type"));
 
   async function submit() {
     if (busy || !once()) return;
@@ -727,12 +729,13 @@ function OrderSheet({
 }
 
 function about(t: ReturnType<typeof useTranslations>, k: string) {
-  return t.has(`about.${k}`) ? t(`about.${k}`) : undefined;
+  return t.has(`about.${k}`) ? t(`about.${k}`) : humanText(undefined);
 }
 
 // One request: its result, the rating while it is open, attachments,
 // history, and the cancel.
 function Detail({ req, openLink, onCancelled, onError }: { req: UrgentRequest; openLink: NativeProps["openLink"]; onCancelled: (msg: string) => void; onError: (msg: string) => void }) {
+  const cancelReason = useCancelReason();
   const t = useTranslations("portal.client.urgent");
   const tc = useTranslations("portal.common");
   const tr = useTranslations("portal.client.rate");
@@ -761,7 +764,7 @@ function Detail({ req, openLink, onCancelled, onError }: { req: UrgentRequest; o
   const canRate = !done && !closed && ratingOpen(req.rating) && left > 0;
   const shut = closed || (!done && !req.rating.submitted && req.rating.available && timed && left <= 0);
   const canCancel = req.nextStatuses.includes("cancelled");
-  const kind = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind;
+  const kind = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : humanText(req.serviceTitle || req.serviceKind, "type");
   const RowIcon = ICONS[req.serviceKind] ?? IconScale;
 
   async function rate() {
@@ -836,7 +839,7 @@ function Detail({ req, openLink, onCancelled, onError }: { req: UrgentRequest; o
         {req.callStatus || req.callChannel ? (
           <div>
             <dt>{d("call")}</dt>
-            <dd>{[req.callStatus ? (t.has(`callState.${req.callStatus}`) ? t(`callState.${req.callStatus}`) : req.callStatus) : "", req.callChannel === "audio" ? t("chAudio") : req.callChannel === "video" ? t("chVideo") : req.callChannel].filter(Boolean).join(" · ")}</dd>
+            <dd>{[req.callStatus ? (t.has(`callState.${req.callStatus}`) ? t(`callState.${req.callStatus}`) : humanText(req.callStatus, "status")) : "", req.callChannel === "audio" ? t("chAudio") : req.callChannel === "video" ? t("chVideo") : req.callChannel].filter(Boolean).join(" · ")}</dd>
           </div>
         ) : null}
       </dl>
@@ -892,7 +895,7 @@ function Detail({ req, openLink, onCancelled, onError }: { req: UrgentRequest; o
       {req.cancelReason ? (
         <section>
           <h3>{t("cancelledTitle")}</h3>
-          <p>{req.cancelReason}</p>
+          <p>{cancelReason(req.cancelReason)}</p>
         </section>
       ) : null}
       {req.files.length || req.voiceMessages.length ? (

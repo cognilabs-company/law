@@ -40,6 +40,7 @@ import { CrmSelect } from "./fields";
 
 
 
+import { humanText } from "@/lib/humanText";
 export default function CrmCustomerPage({ customerId }: { customerId: string }): ReactElement {
   const t = useTranslations("crm");
   return (
@@ -181,7 +182,7 @@ function Profile({ api, customerId }: { api: CrmApi; customerId: string }): Reac
             <h1 id="crm-cust-title">{c.name || c.publicId}</h1>
             <span className="crm-lhead__meta">
               {c.region ? <span>{c.region}</span> : null}
-              {c.language ? <span>{tl.has(c.language) ? tl(c.language) : c.language}</span> : null}
+              {c.language ? <span>{tl.has(c.language) ? tl(c.language) : humanText(c.language)}</span> : null}
               <span>{t("leadsN", { n: c.leadCount, active: c.activeLeadCount })}</span>
               <span>{t("activityN", { n: c.activityCount })}</span>
             </span>
@@ -434,7 +435,7 @@ function EditCustomer({ c, meta, onClose, onSaved }: { c: CrmCustomerDetail; met
           </label>
           <div className="crm-field">
             <span>{tn("language")}</span>
-            <CrmSelect value={f.language} onChange={(v) => setF({ ...f, language: v })} label={tn("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }))} />
+            <CrmSelect value={f.language} onChange={(v) => setF({ ...f, language: v })} label={tn("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }))} />
           </div>
         </div>
         <label className="crm-field">
@@ -490,7 +491,7 @@ function AddContact({ c, meta, onClose, onSaved }: { c: CrmCustomerDetail; meta:
         <div className="crm-seg" role="group" aria-label={tc("type")}>
           {meta.contactTypes.map((k) => (
             <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)}>
-              {tc.has(`t.${k}`) ? tc(`t.${k}`) : k}
+              {tc.has(`t.${k}`) ? tc(`t.${k}`) : humanText(k)}
             </button>
           ))}
         </div>

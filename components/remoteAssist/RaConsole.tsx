@@ -74,6 +74,7 @@ import {
   IconUser,
 } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // The operator's remote-assistance console: a floating window that stays on
 // screen across pages (the operator moves to the call room right after
 // starting the call). Request → wait for consent → a structured mirror of the
@@ -290,7 +291,7 @@ export default function RaConsole({ state }: { state: RaConsoleState }) {
   const statusLabel = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s.replace(/_/g, " "));
   const cmdLabel = (s: string) => (t.has(`cmd.${s}`) ? t(`cmd.${s}`) : s.replace(/_/g, " "));
   const failLabel = (s: string) => (t.has(`fail.${s}`) ? t(`fail.${s}`) : s.replace(/^remote_assist_/, "").replace(/_/g, " "));
-  const pageLabel = (p: string) => (t.has(`pages.${raKey(p)}`) ? t(`pages.${raKey(p)}`) : p);
+  const pageLabel = (p: string) => (t.has(`pages.${raKey(p)}`) ? t(`pages.${raKey(p)}`) : humanText(p));
   const cooling = coolUntil > now;
   // A refusal of the action itself — not a 2FA, rate-limit or object-state
   // answer, which keep their own messages and the control.
@@ -783,7 +784,7 @@ export default function RaConsole({ state }: { state: RaConsoleState }) {
                                 <small>
                                   <code>{el.componentId}</code>
                                   {el.sensitivity !== "normal" ? <span className={`ra-sens ra-sens--${el.sensitivity}`}>{t(`sens.${el.sensitivity}`)}</span> : null}
-                                  {el.state !== "ready" ? <span className="ra-sens">{t.has(`state.${el.state}`) ? t(`state.${el.state}`) : el.state}</span> : null}
+                                  {el.state !== "ready" ? <span className="ra-sens">{t.has(`state.${el.state}`) ? t(`state.${el.state}`) : humanText(el.state, "status")}</span> : null}
                                   {blocked && el.sensitivity === "personal" ? <span className="ra-sens ra-sens--personal">{t("op.needPersonal")}</span> : null}
                                 </small>
                               </span>

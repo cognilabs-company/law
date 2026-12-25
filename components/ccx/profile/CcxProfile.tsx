@@ -21,6 +21,7 @@ import ProfileForm, { type ProfileDraft } from "./ProfileForm";
 import WorkPrefs from "./WorkPrefs";
 import { ProfileHead, RolesCard, ShiftTiles } from "./parts";
 
+import { humanText } from "@/lib/humanText";
 const EMPTY: ClientProfile = { name: "", phone: "", email: "", avatarUrl: "" };
 
 export default function CcxProfile() {
@@ -44,7 +45,7 @@ export default function CcxProfile() {
   const photo = p?.avatarUrl || "";
   const phone = p?.phone || session?.phone || "";
   const lexgoId = session?.lexgoId || "";
-  const roles = sessionRoles(session).map((r) => ({ key: r, label: ta.has(`roleBadges.${r}`) ? ta(`roleBadges.${r}`) : r }));
+  const roles = sessionRoles(session).map((r) => ({ key: r, label: ta.has(`roleBadges.${r}`) ? ta(`roleBadges.${r}`) : humanText(r) }));
   const primary = (session?.backendRole ?? "").trim().toLowerCase();
 
   useEffect(() => {

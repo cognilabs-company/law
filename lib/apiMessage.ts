@@ -1,7 +1,7 @@
 // Backend error details are Uzbek-only (no error codes yet — backend ask
 // #73). For the ru/en UI the most common phrases are translated here by
 // pattern; anything unknown is shown as the server sent it.
-type Locale = "uz" | "ru" | "en";
+export type Locale = "uz" | "ru" | "en";
 
 const TABLE: [RegExp, { ru: string; en: string }][] = [
   [/^Ruxsat yo'q/i, { ru: "Нет доступа.", en: "Not allowed." }],

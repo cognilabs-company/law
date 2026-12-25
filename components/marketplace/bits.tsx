@@ -6,6 +6,7 @@ import type { MarketSeller } from "@/lib/services/marketplace";
 import { categoryName } from "@/lib/categoryNames";
 import "./directory1920.css";
 
+import { humanText } from "@/lib/humanText";
 type TFn = ReturnType<typeof useTranslations>;
 
 export const SELLER_TYPES = ["advokat", "yurist", "advokat_tashkiloti"] as const;
@@ -58,7 +59,7 @@ export function categoryLabel(te: TFn, value: string, locale: string): string {
 
 export function langLabel(t: TFn, value: string): string {
   const k = value.trim().toLowerCase();
-  return t.has(`langs.${k}`) ? t(`langs.${k}`) : value;
+  return t.has(`langs.${k}`) ? t(`langs.${k}`) : humanText(value);
 }
 
 export function deliveryLabel(t: TFn, minutes: number): string {

@@ -12,6 +12,7 @@ import { Skeleton, ErrorState } from "@/components/portal/DataState";
 import { initials } from "@/lib/lawyers";
 import { dateOnly } from "@/lib/date";
 
+import { humanText } from "@/lib/humanText";
 const som = (n: number) => fmtUzs(n);
 // The dashboard's pictures: the black line drawing in a white circle on the
 // navy banner, the navy + blue ones on the light plates of the step cards.
@@ -193,7 +194,7 @@ export default function ClientReferrals() {
                     {it.reward ? <b className="ref__badge plx-inv__sum">+{som(it.reward)}</b> : null}
                     <span className={`cx-pill ${st === "ok" ? "cx-pill--ok" : st === "blue" ? "cx-pill--blue" : "plx-pill--off"}`}>
                       {st === "ok" ? <CircleCheck aria-hidden /> : st === "blue" ? <Check aria-hidden /> : <Hourglass aria-hidden />}
-                      {t.has(`status.${it.status}`) ? t(`status.${it.status}`) : it.status}
+                      {t.has(`status.${it.status}`) ? t(`status.${it.status}`) : humanText(it.status, "status")}
                     </span>
                   </div>
                 );

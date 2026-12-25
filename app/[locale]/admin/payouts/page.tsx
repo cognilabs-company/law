@@ -12,6 +12,7 @@ import { notify } from "@/lib/toast";
 import { IconCard } from "@/components/icons";
 import { aiId } from "@/lib/ai/ids";
 
+import { humanText } from "@/lib/humanText";
 const som = (n: number) => fmtUzs(n);
 const transient = (e: unknown) => !(e instanceof ApiError) || e.status === 0 || (e.status >= 500 && e.status !== 501);
 const REC0 = { paymentsCount: 0, paidCount: 0, gross: 0, platformFee: 0, providerFee: 0, sellerShare: 0, payoutStatuses: {}, byProvider: [] };
@@ -101,7 +102,7 @@ export default function AdminPayouts() {
           <ul className="adm-bars">
             {Object.entries(r.payoutStatuses ?? {}).map(([k, n]) => (
               <li key={k}>
-                <span>{t.has(`status.${k}`) ? t(`status.${k}`) : t.has("statusOther") ? t("statusOther") : k}</span>
+                <span>{t.has(`status.${k}`) ? t(`status.${k}`) : t.has("statusOther") ? t("statusOther") : humanText(k, "status")}</span>
                 <b className="sx-num">{n}</b>
                 <i aria-hidden="true"><em style={{ width: `${Math.round((Number(n) / Math.max(1, ...Object.values(r.payoutStatuses ?? {}).map(Number))) * 100)}%` }} /></i>
               </li>

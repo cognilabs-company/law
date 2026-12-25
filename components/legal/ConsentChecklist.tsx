@@ -5,8 +5,8 @@ import { Link } from "@/i18n/navigation";
 import { legalLabelKey, legalPathFromSlug } from "@/lib/legal";
 import { IconExternal } from "../icons";
 import CheckBox from "../CheckBox";
-import { humanize } from "@/lib/labels";
 
+import { humanText } from "@/lib/humanText";
 // The backend's age-confirmation document (Tezkor Himoya is for adults only).
 export const AGE_SLUG = "age_18";
 
@@ -37,7 +37,7 @@ export default function ConsentChecklist({
         // The backend's title; the local label only for a placeholder row
         // shown while the documents load.
         const key = legalLabelKey(it.slug);
-        const name = it.title || (t.has(key) ? t(key) : humanize(it.slug));
+        const name = it.title || (t.has(key) ? t(key) : humanText(it.slug));
         // The 18+ document is a confirmation of age, so its box says that in
         // the user's own words rather than "I accept <title>".
         const label = it.slug === AGE_SLUG ? t("consent.age", { doc: name }) : t("consent.accept", { doc: name });

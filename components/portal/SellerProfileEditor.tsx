@@ -57,6 +57,7 @@ import { verificationStatusOf as practiceStatus } from "@/lib/services/advocateP
 import ProfileServices from "./ProfileServices";
 import OfficeLocationCard from "./OfficeLocationCard";
 
+import { humanText } from "@/lib/humanText";
 const ZERO_STATS: AdvocateStats = { totalCases: 0, fullyWonCases: 0, partiallyWonCases: 0, successRate: 0 };
 const LANG_KEYS = ["uz", "ru", "en", "kaa", "tr", "ar"] as const;
 const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -287,13 +288,13 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     const s = (v ?? "").trim();
     if (!s) return "";
     if ((REGION_KEYS as readonly string[]).includes(s)) return s;
-    return regionKeyByText(s, (r) => regionOpts.find((o) => o.value === r)?.label ?? (te.has(`regions.${r}`) ? te(`regions.${r}`) : r)) || s;
+    return regionKeyByText(s, (r) => regionOpts.find((o) => o.value === r)?.label ?? (te.has(`regions.${r}`) ? te(`regions.${r}`) : humanText(r))) || s;
   };
   const regionLabel = (v?: string): string => { const k = regionKeyOf(v); return regionOpts.find((o) => o.value === k)?.label ?? (k && te.has(`regions.${k}`) ? te(`regions.${k}`) : (v ?? "")); };
   const specOpts: Option[] = (["criminalAdmin", "economicCivil", "both"] as const).map((k) => ({ value: k, label: tr(`advocate.specOptions.${k}`) }));
   const structureOpts: Option[] = (["byuro", "firma", "hayat"] as const).map((k) => ({ value: k, label: tr(`advocate.structureOptions.${k}`) }));
   const genderOpts: Option[] = (["female", "male"] as const).map((k) => ({ value: k, label: tp(`gender.${k}`) }));
-  const langLabel = (k: string) => (tr.has(`languages.${k}`) ? tr(`languages.${k}`) : k);
+  const langLabel = (k: string) => (tr.has(`languages.${k}`) ? tr(`languages.${k}`) : humanText(k));
   const dayLabel = (k: string) => tr(`advocate.expertise.days.${k}`);
   const years = (n?: number) => (n ? `${n} ${tv("yrs")}` : "");
 
@@ -372,8 +373,8 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     kv([
       ...(isAdvocate ? ([
         [tr("advocate.license"), d.licenseNumber],
-        [tr("advocate.specialization"), d.specialization ? (tr.has(`advocate.specOptions.${d.specialization}`) ? tr(`advocate.specOptions.${d.specialization}`) : d.specialization) : ""],
-        [tr("advocate.structure"), d.advocateStructure ? (tr.has(`advocate.structureOptions.${d.advocateStructure}`) ? tr(`advocate.structureOptions.${d.advocateStructure}`) : d.advocateStructure) : ""],
+        [tr("advocate.specialization"), d.specialization ? (tr.has(`advocate.specOptions.${d.specialization}`) ? tr(`advocate.specOptions.${d.specialization}`) : humanText(d.specialization)) : ""],
+        [tr("advocate.structure"), d.advocateStructure ? (tr.has(`advocate.structureOptions.${d.advocateStructure}`) ? tr(`advocate.structureOptions.${d.advocateStructure}`) : humanText(d.advocateStructure)) : ""],
         [tr("advocate.orgName"), d.orgName],
         // Read-only: the backend's count from the verified certificate.
         [tr("advocate.advExp"), d.advocateActiveYears !== null && d.advocateActiveYears !== undefined ? tpr("yearsN", { n: d.advocateActiveYears }) : tpr(`status.${practiceStatus(d.advocateStatusVerification)}`)],

@@ -26,6 +26,7 @@ import type { NativeProps } from "../../native";
 import PurchaseSheet from "./Purchase";
 import Passport from "./Passport";
 
+import { humanText } from "@/lib/humanText";
 // Ordering a catalog service from an advocate, as a desktop sheet: the
 // price with how it was reached, the service's passport, the advocates who
 // offer it (best match first, or by rating, experience, price), and the
@@ -257,7 +258,7 @@ export default function CatalogOrder({
                         {l.verified || c?.reasons.includes("verified") ? <IconShieldCheck className="dxcl-ok" aria-label={d("verified")} /> : <Tag>{t("unverified")}</Tag>}
                       </b>
                       <small>
-                        {[l.rated ? `★ ${fmtRating(l.rating, locale)}` : t("unrated"), l.experienceYears ? t("expYears", { n: l.experienceYears }) : "", l.successRate ? t("successRate", { n: l.successRate }) : "", l.region ? (te.has(`regions.${l.region}`) ? te(`regions.${l.region}`) : l.region) : ""].filter(Boolean).join(" · ")}
+                        {[l.rated ? `★ ${fmtRating(l.rating, locale)}` : t("unrated"), l.experienceYears ? t("expYears", { n: l.experienceYears }) : "", l.successRate ? t("successRate", { n: l.successRate }) : "", l.region ? (te.has(`regions.${l.region}`) ? te(`regions.${l.region}`) : humanText(l.region)) : ""].filter(Boolean).join(" · ")}
                       </small>
                       {c ? (
                         <span className="dxcw-tags">

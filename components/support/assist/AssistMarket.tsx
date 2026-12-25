@@ -33,6 +33,7 @@ import {
 import { IconBriefcase, IconGem, IconPackage, IconRefresh, IconSearch } from "@/components/icons";
 import { ConfirmModal, PayState, ResultCard, StatusChip, assistErrorText, clientLine, sumText, useAssistLive, type AssistSectionProps, type InfoRow } from "./bits";
 
+import { humanText } from "@/lib/humanText";
 type Sellers = { status: "loading" | "ready" | "error"; items: MarketSeller[]; total: number };
 type Services = { userId: string; status: "ready" | "error"; items: MarketService[] };
 type Mode = "service" | "package";
@@ -207,7 +208,7 @@ export default function AssistMarket({ ticketId, client, clientName, ctx, onDone
     setErr("");
   }
 
-  const tierLabel = (p: BackendPackage) => (tpk.has(`tiers.${p.tariff}`) ? tpk(`tiers.${p.tariff}`) : p.tariff);
+  const tierLabel = (p: BackendPackage) => (tpk.has(`tiers.${p.tariff}`) ? tpk(`tiers.${p.tariff}`) : humanText(p.tariff));
   const pkgLabel = (p: BackendPackage) => `${p.groupTitle || p.title} · ${tierLabel(p)}`;
   const pkgShown = useMemo(() => {
     const needle = pkgQ.trim().toLowerCase();

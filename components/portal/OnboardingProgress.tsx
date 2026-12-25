@@ -11,6 +11,7 @@ import type { Role } from "@/lib/auth";
 import IdentityVerify from "./IdentityVerify";
 import { IconCheck, IconArrowRight } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // Where each onboarding step is completed.
 function hrefFor(key: string, role: Role): string | null {
   const advocate = role === "advocate";
@@ -94,7 +95,7 @@ export default function OnboardingProgress({ role, limited }: { role: Role; limi
             <li key={s.key || i} className={`onbp__s${s.completed ? " on" : ""}`}>
               <span className="onbp__n">{s.completed ? <IconCheck /> : i + 1}</span>
               <span className="onbp__t">
-                <b>{t.has(`steps.${s.key}`) ? t(`steps.${s.key}`) : s.title || s.key}</b>
+                <b>{t.has(`steps.${s.key}`) ? t(`steps.${s.key}`) : humanText(s.title || s.key)}</b>
                 <small>{s.completed ? t("stepDone") : s.required ? t("stepRequired") : t("stepOptional")}</small>
               </span>
               {s.completed ? null : s.key === "documents" ? (

@@ -14,6 +14,7 @@ import { setOpenRoom, useRoom } from "./rooms";
 import OrderInfo from "./OrderInfo";
 import { useAgentSelection } from "@/lib/agent/selection";
 
+import { humanText } from "@/lib/humanText";
 // The secure messenger: the conversation list beside the open room on a wide
 // screen, one or the other on a phone. Two homes, one component:
 //  - inside the cabinet (client/advocate/lawyer messages pages) the open room
@@ -62,7 +63,7 @@ export default function Messenger({
     return () => setOpenRoom("");
   }, [active]);
 
-  const svcOf = (req: UrgentRequest) => (tk.has(`kinds.${req.serviceKind}`) ? tk(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind);
+  const svcOf = (req: UrgentRequest) => (tk.has(`kinds.${req.serviceKind}`) ? tk(`kinds.${req.serviceKind}`) : humanText(req.serviceTitle || req.serviceKind, "type"));
   // The record travels in the query string exactly as the call-centre board
   // sends it (?ua=&wid=&svc=): it is what lets the room offer "Chatni
   // yakunlash" and fill its header. The service goes in already localised.

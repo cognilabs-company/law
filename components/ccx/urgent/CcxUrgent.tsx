@@ -34,6 +34,7 @@ import UrgentDetail from "./UrgentDetail";
 import Select from "@/components/Select";
 import { useAiField } from "@/lib/ai/registry";
 
+import { humanText } from "@/lib/humanText";
 const NO_KEYS: readonly string[] = [];
 
 type State = { status: "loading" | "ready" | "error" | "forbidden" | "missing"; items: UrgentRequest[]; error?: unknown };
@@ -328,7 +329,7 @@ export default function CcxUrgent({ duty = false }: { duty?: boolean } = {}) {
       setMeeting({
         roomId: call.roomId || r.secureChatRoomId,
         callId: call.id,
-        title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind,
+        title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type"),
         lk: call.livekitToken ? { url: call.livekitUrl, room: call.livekitRoom, token: call.livekitToken, hints: call.hints, quality: call.quality } : null,
         caller: true,
       });
@@ -386,7 +387,7 @@ export default function CcxUrgent({ duty = false }: { duty?: boolean } = {}) {
     setBusyId(r.id);
     try {
       const lk = await joinCall(r.secureChatRoomId, r.callId);
-      setMeeting({ roomId: r.secureChatRoomId, callId: r.callId, title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind, lk, caller: false });
+      setMeeting({ roomId: r.secureChatRoomId, callId: r.callId, title: tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type"), lk, caller: false });
     } catch (e) {
       logApiError("urgent meeting join", e);
       const ended = e instanceof ApiError && e.status === 409 && !/pause/i.test(e.detail ?? "");
@@ -442,7 +443,7 @@ export default function CcxUrgent({ duty = false }: { duty?: boolean } = {}) {
   }
 
   const viewLabel = (v: (typeof VIEWS)[number]) => t(v.key);
-  const kindOpts = [{ value: "", label: t("allKinds") }, ...KINDS.map((k) => ({ value: k, label: tk.has(`kinds.${k}`) ? tk(`kinds.${k}`) : k }))];
+  const kindOpts = [{ value: "", label: t("allKinds") }, ...KINDS.map((k) => ({ value: k, label: tk.has(`kinds.${k}`) ? tk(`kinds.${k}`) : humanText(k, "type") }))];
   const channelOpts = [
     { value: "", label: t("allChannels") },
     { value: "video", label: tk("chVideo") },
