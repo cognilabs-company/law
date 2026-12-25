@@ -71,7 +71,7 @@ type SvgC = ComponentType<{ className?: string }>;
 // perm: one code, or a list where any one code is enough. Codes outside
 // ADMIN_PERMISSIONS (b2b.manage, meetings.manage) only gate the item; they
 // don't grant admin access on their own.
-type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "crm.analytics.global";
+type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "crm.analytics.global" | "documents.manage";
 type NavItem = { href: string; key: string; Icon: SvgC; perm?: NavPerm | NavPerm[]; hidden?: boolean };
 // CRM modules grouped per the platform plan. `perm` = the backend permission a
 // page needs; items without a perm (overview, ceo, bootstrap…) are full-admin
@@ -156,6 +156,8 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // 2026-12-21 web guide §3: each chosen practice area is approved or
       // rejected here — ordinary orders and SOS follow approved areas only.
       { href: "/admin/practice-reviews", key: "practiceReviews", Icon: NavRegisterRequests, perm: "lawyers.verify" },
+      // Clients' document requests with no practice area yet (§6).
+      { href: "/admin/document-routing", key: "documentRouting", Icon: NavTemplates, perm: "documents.manage" },
       { href: "/admin/reviews", key: "reviews", Icon: NavReviews, perm: "lawyers.verify" },
       // TSK-664399: Click / Payme readiness and provider reconciliation.
       { href: "/admin/payments", key: "payments", Icon: NavPayouts, perm: "payments.manage" },
@@ -193,6 +195,8 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin/roles", key: "roles", Icon: NavRoles, perm: "roles.manage" },
       { href: "/admin/audit-trail", key: "audit", Icon: NavAudit, perm: "users.manage" },
       { href: "/admin/legal", key: "legal", Icon: NavLegal, perm: "users.manage" },
+      // The company's own texts (§12), apart from the public ones above.
+      { href: "/admin/internal-documents", key: "internalDocs", Icon: NavLegal, perm: ["workspace.legal", "workspace.publish"] },
       { href: "/admin/policies", key: "policies", Icon: NavPolicies },
       // S16: the AI rules live with the platform rules; the page leaves the menu.
       { href: "/admin/ai-reglaments", key: "aiReglaments", Icon: NavAiReglaments, hidden: true },
