@@ -12,7 +12,8 @@ import { shortDateTime } from "@/lib/date";
 import { matchesSearch } from "@/lib/searchText";
 import { ratingLeftMs, useTick } from "@/components/marketplace/OrderExtras";
 import { IconAlert, IconCheck, IconChat, IconClock, IconClose, IconDownload, IconFileText, IconInbox, IconPhone, IconRefresh, IconSearch, IconStarRate, IconTag, IconUsers, IconVideo } from "@/components/icons";
-import { App, Banner, Btn, Dialog, Empty, Field, Loading, Search, Sidebar, Table, Tag, TextArea, Tool, Toolbar, useOs, useToast, type Col, type NavSection, type Tone } from "../../kit/kit";
+import { App, Banner, Btn, Dialog, Empty, Field, Loading, Search, Select, Sidebar, Table, Tag, TextArea, Tool, Toolbar, useOs, useToast, type Col, type NavSection, type Tone } from "../../kit/kit";
+import { CANCEL_REASONS, CANCEL_TEXT_MAX, cancelIssue, type CancelReason } from "@/lib/services/workspaceSos";
 import type { NativeProps } from "../../native";
 import { StarPicker, StarsView } from "./bits";
 import "./client.css";
@@ -311,16 +312,22 @@ function Sheet({ o, money, openLink, onChanged, onError }: { o: MarketOrder; mon
 
 function CancelDialog({ o, onClose, onDone }: { o: MarketOrder; onClose: () => void; onDone: () => void }) {
   const t = useTranslations("marketplace.orders");
+  const tw = useTranslations("wsos");
+  // 2026-12-21 guide §5: one of six reasons; "other" in the client's own words.
+  const [code, setCode] = useState<CancelReason | "">("");
   const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const once = useSameTickGuard();
   const [err, setErr] = useState("");
+  const issue = cancelIssue(code, reason);
   async function run() {
-    if (busy || !once()) return;
+    setTried(true);
+    if (busy || issue || !code || !once()) return;
     setBusy(true);
     setErr("");
     try {
-      await cancelMarketplaceOrder(o.id, reason.trim());
+      await cancelMarketplaceOrder(o.id, { reason_code: code, reason: reason.trim() || undefined }, o.urls.cancel);
       onDone();
     } catch (e) {
       setErr(errDetail(e) || t("cancelError"));
@@ -328,6 +335,7 @@ function CancelDialog({ o, onClose, onDone }: { o: MarketOrder; onClose: () => v
       setBusy(false);
     }
   }
+  const options = [{ value: "" as const, label: tw("cancel.needPick") }, ...CANCEL_REASONS.map((r) => ({ value: r, label: tw(`cancel.reason.${r}`) }))];
   return (
     <Dialog
       open
@@ -346,9 +354,14 @@ function CancelDialog({ o, onClose, onDone }: { o: MarketOrder; onClose: () => v
       }
     >
       <p className="dx-dlg__text">{t("cancelLead")}</p>
-      <Field label={t("reason")}>
-        <TextArea value={reason} onChange={setReason} placeholder={t("reasonPh")} rows={3} maxLength={500} ariaLabel={t("reason")} />
+      <Field label={tw("cancel.title")} error={tried && issue === "pick" ? tw("cancel.needPick") : undefined}>
+        <Select value={code} onChange={(v) => setCode(v)} options={options} ariaLabel={tw("cancel.title")} />
       </Field>
+      {code === "other" ? (
+        <Field label={tw("cancel.otherLabel")} error={tried && issue === "text" ? tw("cancel.needText") : issue === "long" ? tw("cancel.tooLong") : undefined}>
+          <TextArea value={reason} onChange={setReason} placeholder={tw("cancel.otherPh")} rows={3} maxLength={CANCEL_TEXT_MAX} ariaLabel={tw("cancel.otherLabel")} />
+        </Field>
+      ) : null}
       {err ? <Banner tone="err" title={err} /> : null}
     </Dialog>
   );

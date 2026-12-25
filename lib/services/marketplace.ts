@@ -9,6 +9,7 @@ import { gatedPhone, phoneGateOf } from "./clientPhone";
 import { resolutionOf, type OrderResolution } from "./resolution";
 import { MARKET_ACTION_TAIL, RUNTIME_ERROR_CODES, completeOrderV2, completeV2Path, marketActionPath, normDuration, normNegotiation, normCancellationReview, type RuntimeDuration, type Negotiation, type CancellationReview, type ChecklistProgress } from "./marketRuntime";
 
+import type { CancelReason } from "./workspaceSos";
 export { marketActionPath };
 
 export type MarketCategory = { id: string; title: string; slug: string };
@@ -1453,11 +1454,18 @@ function orderOf(v: unknown): Dict {
   return asDict(asDict(v).order);
 }
 
-export async function cancelMarketplaceOrder(orderId: string, reason: string, url = ""): Promise<{ status: string; paymentStatus: string }> {
+// 2026-12-21 guide §5: a cancellation names one of six reason codes
+// (lib/services/workspaceSos CANCEL_REASONS); "other" needs the client's own
+// words. The backend answers 422 cancellation_reason_required otherwise.
+export type MarketCancelPick = { reason_code: CancelReason; reason?: string };
+export async function cancelMarketplaceOrder(orderId: string, pick: MarketCancelPick, url = ""): Promise<{ status: string; paymentStatus: string }> {
+  const body: Record<string, string> = { reason_code: pick.reason_code };
+  const text = (pick.reason ?? "").trim();
+  if (text) body.reason = text;
   const o = orderOf(
     await http(marketActionPath(url, `/marketplace/me/orders/${encodeURIComponent(orderId)}/cancel`, MARKET_ACTION_TAIL.cancel), {
       method: "POST",
-      body: JSON.stringify({ reason: reason.trim() }),
+      body: JSON.stringify(body),
     }),
   );
   return { status: asStr(o.status, "cancelled").toLowerCase(), paymentStatus: asStr(o.payment_status, "cancelled").toLowerCase() };
