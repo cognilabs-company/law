@@ -7317,10 +7317,13 @@ export async function freeExtendCall(roomId: string, callId: string, minutes = 3
 // expires after 5 minutes and the call then runs out its remaining time as if
 // nothing had been asked. The payment is Click or ATMOS (2026-11-21 §1.3):
 // with no provider named the backend picks.
+// The answer wraps the call (2026-11-21 contract §1.3): {id: request id,
+// status, payment_id, amount, minutes, pause_expires_at, provider,
+// payment_url, call}. The call inside is what the room shows (paused, the
+// pending request); read the outer object only from an older backend.
 export async function requestCallExtensionPayment(roomId: string, callId: string, minutes: number, provider = ""): Promise<CallSession> {
-  return normCall(
-    await http(`/secure-chats/${roomId}/calls/${callId}/extension-payment-request`, { method: "POST", body: JSON.stringify(provider ? { minutes, provider } : { minutes }) }),
-  );
+  const d = asDict(await http(`/secure-chats/${roomId}/calls/${callId}/extension-payment-request`, { method: "POST", body: JSON.stringify(provider ? { minutes, provider } : { minutes }) }));
+  return normCall(d.call && typeof d.call === "object" ? d.call : d);
 }
 // The client's answer (2026-11-21 contract §7.3): approved → the answer
 // carries pending_extension_request.payment_url to open; the call is
