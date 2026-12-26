@@ -171,7 +171,7 @@ test("AI copilot: 202 → poll → cards; only the ticked paths, with edits and 
   await page.goto("/uz/admin/crm/leads/m1");
   const ai = await openAi(page);
   await expect(ai).toContainText("AI faqat taklif qiladi");
-  await ai.getByRole("button", { name: "Kopilotdan so'rash" }).click();
+  await ai.getByRole("button", { name: "TH AI’dan so'rash" }).click();
   await expect(ai.locator(".crm-think")).toBeVisible();
   await expect(ai.getByText("Mijoz ijara shartnomasini")).toBeVisible({ timeout: 15000 });
   await expect(ai.locator(".crm-warnbox")).toContainText("Narxni mijozga kafolat sifatida aytmang.");
@@ -207,7 +207,7 @@ test("AI copilot: all eleven run types; a run already going opens instead of a s
   const ai = await openAi(page);
   await expect(ai.locator(".crm-ai__types .crm-chip")).toHaveCount(11);
   await ai.locator(".crm-ai__types").getByRole("button", { name: "SMS qoralamasi" }).click();
-  await ai.getByRole("button", { name: "Kopilotdan so'rash" }).click();
+  await ai.getByRole("button", { name: "TH AI’dan so'rash" }).click();
   // The run already going is opened, not a second one.
   await expect(ai.getByRole("textbox", { name: "SMS qoralamasi" })).toHaveValue("Assalomu alaykum! Shartnoma nusxasini yuboring.");
   await expect(ai.getByRole("button", { name: /Hammasini|apply all/i })).toHaveCount(0);
