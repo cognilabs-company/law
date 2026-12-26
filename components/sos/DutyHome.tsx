@@ -71,6 +71,22 @@ export default function DutyHome({ role }: { role: ProRole }) {
   // An offer waits about a minute, and a shift begins without an event.
   usePoll(() => void load(), role === "advocate" ? 20_000 : 120_000, state === "ready");
 
+  // The corner card (SosOfferWatcher) stands aside while the same offers are
+  // in sight here, and comes back when the person scrolls away from them.
+  const offersRef = useRef<HTMLDivElement>(null);
+  const hasOffers = queue.offers.length > 0;
+  useEffect(() => {
+    const el = offersRef.current;
+    if (!hasOffers || !el) return;
+    const root = document.documentElement;
+    const io = new IntersectionObserver(([e]) => root.toggleAttribute("data-sos-offers-seen", e.isIntersecting), { threshold: 0.6 });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      root.removeAttribute("data-sos-offers-seen");
+    };
+  }, [hasOffers, state]);
+
   if (state === "loading" || state === "missing") return null;
   const settings = `/portal/${role}/profile?tab=work#duty`;
   if (state === "failed" && !p) {
@@ -110,11 +126,11 @@ export default function DutyHome({ role }: { role: ProRole }) {
   const working = queue.cases.filter((c) => !FINISHED.includes(c.status));
   const setup = block === "areas" || block === "pending" || block === "rejected";
   return (
-    <section className={`lx-card wsx-home${setup ? " is-setup" : ""}`} aria-labelledby="wsx-home-h" data-ai-id="home.duty" data-duty={block || "active"}>
-      <div className="wsx-home__top">
-        <span className="wsx-home__ic" aria-hidden><CalendarClock /></span>
-        <div className="wsx-home__m">
-          <h2 id="wsx-home-h" className="wsx-home__h">{t(`dutyHome.title.${block || "active"}`)}</h2>
+    <section className={`lx-card wsx-dhome${setup ? " is-setup" : ""}`} aria-labelledby="wsx-dhome-h" data-ai-id="home.duty" data-duty={block || "active"}>
+      <div className="wsx-dhome__top">
+        <span className="wsx-dhome__ic" aria-hidden><CalendarClock /></span>
+        <div className="wsx-dhome__m">
+          <h2 id="wsx-dhome-h" className="wsx-dhome__h">{t(`dutyHome.title.${block || "active"}`)}</h2>
           <p className="wsx-note">{next || t(`dutyHome.text.${block || "active"}`)}</p>
         </div>
         {setup ? (
@@ -122,7 +138,7 @@ export default function DutyHome({ role }: { role: ProRole }) {
             {t(block === "areas" ? "home.chooseAreas" : "home.openAreas")}
           </Link>
         ) : (
-          <div className="wsx-home__acts">
+          <div className="wsx-dhome__acts">
             <button type="button" role="switch" aria-checked={p.onDuty} className="wsx-switch wsx-switch--mini" onClick={toggle} disabled={busy} data-ai-id="home.duty.on">
               <span className="wsx-switch__sw" aria-hidden />
               <span className="wsx-switch__t">{t("pro.onDuty")}</span>
@@ -133,7 +149,7 @@ export default function DutyHome({ role }: { role: ProRole }) {
       </div>
       {role === "advocate" && !setup && p.onDuty && !p.sos ? <p className="wsx-note">{t("work.sosOff")}</p> : null}
       {queue.offers.length ? (
-        <div className="wsx-home__sos">
+        <div className="wsx-dhome__sos" ref={offersRef}>
           <h3 className="wsx-field__l">{t("work.offers")}</h3>
           {queue.offers.map((o) => (
             <OfferRow
@@ -149,7 +165,7 @@ export default function DutyHome({ role }: { role: ProRole }) {
         </div>
       ) : null}
       {working.length ? (
-        <div className="wsx-home__work" data-ai-id="home.sos">
+        <div className="wsx-dhome__work" data-ai-id="home.sos">
           <span className="wsx-pill wsx-pill--blue">
             <Siren aria-hidden />
             {t("home.working", { n: working.length })}

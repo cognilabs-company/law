@@ -670,25 +670,27 @@ html:not([data-theme="dark"]) :is(.wsx-case,.wsx-wdoc) .wsx-pill--blue{backgroun
 }
 
 /* ── the top of the professional's home: duty, offers, SOS work ── */
-.wsx-home{display:grid;gap:14px;min-width:0;container:wsxhome / inline-size}
-.wsx-home.is-setup{border-color:var(--lx-warn, #9A5B00)}
-.wsx-home__top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center}
-.wsx-home__ic{width:42px;height:42px;border-radius:12px;background:var(--lx-chip);color:var(--lx-ink);display:grid;place-items:center}
-.wsx-home__ic svg{width:20px;height:20px}
-.wsx-home__m{display:grid;gap:2px;min-width:0}
-.wsx-home__m .wsx-note{margin:0}
-.wsx-home__h{margin:0;font-size:1.02rem;font-weight:700;line-height:1.35;color:var(--lx-ink)}
-.wsx-home__acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
-.wsx-home__acts .cx-link{min-height:40px}
-.wsx-home__sos{display:grid;gap:10px;min-width:0}
-.wsx-home__sos > h3{margin:0}
-.wsx-home__work{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding-top:12px;border-top:1px solid var(--lx-line-2)}
-.wsx-home .btn.btn--sm{min-height:40px}
+.wsx-dhome{display:grid;gap:14px;min-width:0;container:wsxhome / inline-size}
+.wsx-dhome.is-setup{border-color:var(--lx-warn, #9A5B00)}
+.wsx-dhome__top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center}
+.wsx-dhome__ic{width:42px;height:42px;border-radius:12px;background:var(--lx-chip);color:var(--lx-ink);display:grid;place-items:center}
+.wsx-dhome__ic svg{width:20px;height:20px}
+.wsx-dhome__m{display:grid;gap:2px;min-width:0}
+.wsx-dhome__m .wsx-note{margin:0}
+.wsx-dhome__h{margin:0;font-size:1.02rem;font-weight:700;line-height:1.35;color:var(--lx-ink)}
+.wsx-dhome__acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.wsx-dhome__acts .cx-link{min-height:40px}
+.wsx-dhome__sos{display:grid;gap:10px;min-width:0}
+.wsx-dhome__sos > h3{margin:0}
+.wsx-dhome__work{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding-top:12px;border-top:1px solid var(--lx-line-2)}
+.wsx-dhome .btn.btn--sm{min-height:40px}
 @container wsxhome (max-width:620px){
-  .wsx-home__top{grid-template-columns:auto minmax(0,1fr)}
-  .wsx-home__top > .btn,.wsx-home__acts{grid-column:1 / -1}
-  .wsx-home__acts{justify-content:space-between}
+  .wsx-dhome__top{grid-template-columns:auto minmax(0,1fr)}
+  .wsx-dhome__top > .btn,.wsx-dhome__acts{grid-column:1 / -1}
+  .wsx-dhome__acts{justify-content:space-between}
 }
+/* the same offers are in sight in the duty card: no second copy */
+:root[data-sos-offers-seen] .wsx-offers{display:none}
 /* wide screens: the SOS work and the Quick Advocate work side by side */
 @media (min-width:1680px){
   .wsx-urgentpage:has(> .wsx-work):not(:has(> .uasg__none)){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
