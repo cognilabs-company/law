@@ -3,6 +3,7 @@
 import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
 import { useRegionOptions } from "@/lib/useRegions";
+import { useServiceViewed } from "@/lib/useServiceViewed";
 import { useFlowCaps } from "./order/useFlowCaps";
 import { travelIntakeReady, type TravelIntake } from "@/lib/services/serviceWorkflow";
 import "./profile1920.css";
@@ -129,6 +130,7 @@ export default function PurchaseDialog({
   const ta = useTranslations("atmosPay");
   const tm = useTranslations("marketplace");
   const te = useTranslations("enums");
+  const tcm = useTranslations("common");
   const router = useRouter();
   const role = sellerType === "advokat" || sellerType === "yurist" ? sellerType : "other";
   const [note, setNote] = useState("");
@@ -196,6 +198,8 @@ export default function PurchaseDialog({
   useEffect(() => {
     if (err || provErr || atmosErr) alertRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [err, provErr, atmosErr]);
+
+  useServiceViewed(service && !pkg ? service.id : "");
 
   const key = service ? `${pkg ? "pkg" : "svc"}:${service.id}:${sellerUserId}` : "";
   const [prevKey, setPrevKey] = useState(key);
@@ -387,6 +391,8 @@ export default function PurchaseDialog({
         setProvErr(via);
       } else if (marketErrorCode(e) === "seller_travel_not_consented") {
         setErr(ts("sellerNoTravel", { role }));
+      } else if (marketErrorCode(e) === "region_invalid") {
+        setErr(tcm("apiErrors.region_invalid"));
       } else if (marketErrorCode(e)) {
         const code = marketErrorCode(e);
         setErr(marketErr(e, t("error")));

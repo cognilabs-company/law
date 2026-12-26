@@ -9,6 +9,7 @@ import { renderDocTree } from "@/lib/docTreeRender";
 import { ApiError, errDetail } from "@/lib/http";
 import { DocCloak, DocGuardNote, DocPrintNotice, DocWatermark, useDocGuard } from "@/components/portal/DocTemplateViewer";
 import { IconAlert, IconEdit, IconEye, IconFileText, IconLock, IconRefresh } from "@/components/icons";
+import { useServiceViewed } from "@/lib/useServiceViewed";
 import { App, Btn, Empty, Loading, Tool, Toolbar, useOs } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 
@@ -21,6 +22,7 @@ export default function DocPreview({ serviceId, base, openApp, back }: Pick<Nati
   const td = useTranslations("portal.client.documents");
   const d = useTranslations("portal.desk.client");
   const os = useOs();
+  useServiceViewed(serviceId);
   const [fields, setFields] = useState<ServiceDocumentFields | null>(null);
   const [tree, setTree] = useState<DocTree[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "empty" | "error" | "plan">("loading");

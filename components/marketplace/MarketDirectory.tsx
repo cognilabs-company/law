@@ -30,6 +30,7 @@ import PurchaseDialog from "./PurchaseDialog";
 import SecondOpinionEntry from "./order/SecondOpinionEntry";
 import { categoryName, categoryTitleName } from "@/lib/categoryNames";
 import { useBoughtServices } from "@/lib/useBoughtServices";
+import { useServiceViewed } from "@/lib/useServiceViewed";
 import { useAuth } from "@/lib/auth";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
 
@@ -150,6 +151,7 @@ export default function MarketDirectory({
   const [spec, setSpec] = useState<string | null>(null);
   const [category, setCategory] = useState("");
   const [service, setService] = useState("");
+  useServiceViewed(service);
   const [minRating, setMinRating] = useState("");
   const [priceMax, setPriceMax] = useState("");
   const [minExp, setMinExp] = useState("");

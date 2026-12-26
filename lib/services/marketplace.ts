@@ -568,6 +568,7 @@ export const MARKET_ERROR_CODES = [
   "marketplace_package_order_already_active",
   "package_seller_not_eligible",
   "package_not_available_for_seller",
+  "seller_practice_unavailable",
   "unknown_price_options",
   "duplicate_price_option",
   "negative_price_adjustment_forbidden",
@@ -594,7 +595,7 @@ export const MARKET_ERROR_CODES = [
   ...RUNTIME_ERROR_CODES,
 ] as const;
 export const PRICE_OPTION_ERRORS: readonly string[] = ["unknown_price_options", "duplicate_price_option", "negative_price_adjustment_forbidden"];
-export const PACKAGE_SELLER_ERRORS: readonly string[] = ["package_seller_not_eligible", "package_not_available_for_seller"];
+export const PACKAGE_SELLER_ERRORS: readonly string[] = ["package_seller_not_eligible", "package_not_available_for_seller", "seller_practice_unavailable"];
 const ACTIVE_ORDER_ERRORS: readonly string[] = ["marketplace_order_already_active", "marketplace_package_order_already_active"];
 
 export function marketErrorCode(e: unknown): string {
