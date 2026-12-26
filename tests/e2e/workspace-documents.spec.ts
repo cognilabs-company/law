@@ -41,6 +41,10 @@ test("a draft is edited, compared with an older version and sent for review", as
   await expect(page.locator(".ws-diff__more").first()).toContainText("O‘zgarmagan qatorlar");
   await page.getByRole("radio", { name: "Matn" }).click();
   await page.getByRole("textbox", { name: "Matn", exact: true }).fill("Yangi matn");
+  // The draft as readers will see it, before anything is saved.
+  await page.getByRole("radio", { name: "Ko‘rib chiqish" }).click();
+  await expect(page.locator(".ws-paper")).toContainText("Yangi matn");
+  await expect(page.locator(".ws-paper h3")).toHaveText("Hamkorlik shartnomasi");
   await page.getByRole("button", { name: "Tekshiruvga yuborish" }).click();
   await expect(page.locator(".ws-paper")).toHaveText("Yangi matn");
   expect(puts(mock)).toEqual([{ revision: 2, title: "Hamkorlik shartnomasi", body: "Yangi matn", status: "review" }]);
