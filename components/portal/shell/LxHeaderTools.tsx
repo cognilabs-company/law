@@ -33,7 +33,7 @@ export function HeaderSearch({ role, pages, label }: { role: string; pages: NavI
 
   const hits = useMemo(() => (term ? pages.filter((p) => matchesSearch(label(p.key), term)).slice(0, 6) : pages.slice(0, 6)), [pages, term, label]);
   // The last row searches the role's main list with the typed text.
-  const findHref = seller ? `/portal/${role}/cases?q=${encodeURIComponent(term)}` : `/portal/client/lawyers?q=${encodeURIComponent(term)}`;
+  const findHref = seller ? `/portal/${role}/cases?q=${encodeURIComponent(term)}` : `/portal/client/services?q=${encodeURIComponent(term)}`;
   const rows = term && canFind ? hits.length + 1 : hits.length;
 
   useEffect(() => {

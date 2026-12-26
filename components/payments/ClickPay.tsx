@@ -1,5 +1,6 @@
 "use client";
 
+import SupportPhone from "@/components/support/SupportPhone";
 import "./clickPay.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -342,6 +343,7 @@ export function ClickPayPanel({
           <div className="ckp__done-t">
             <b>{t(`${status}Title`)}</b>
             <p>{t(`${status}Text`)}</p>
+            {status === "failed" ? <SupportPhone className="ckp__tel" hours={false} aiId={`${aiId}.support-phone`} /> : null}
           </div>
           {status === "refunded" || gone ? null : (
             <button type="button" className="ckp__btn" onClick={() => void open(true)} disabled={!!busy || resting} data-ai-id={`${aiId}.retry`}>
@@ -418,6 +420,7 @@ export function ClickPayPanel({
               <Link href={supportHref(path)} className="ckp__link" data-ai-id={`${aiId}.support`}>
                 {t("support")}
               </Link>
+              <SupportPhone className="ckp__tel" hours={false} aiId={`${aiId}.support-phone`} />
             </span>
           ) : null}
         </div>

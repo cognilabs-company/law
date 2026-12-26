@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, mockBackend, signIn } from "./mock";
+import { ADVOCATE, CALL_CENTER, mockBackend, signIn, openDirectory } from "./mock";
 import { shots } from "./experienceShots";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Experience and achievements (TSK-415946, 920636, 874927, 100467, 365169,
 // 493303; contract 2026-10-27 §15–18): a workplace with several positions;

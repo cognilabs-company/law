@@ -6,7 +6,7 @@ import { IMG } from "./images";
 import LandingGallery from "./LandingGallery";
 import "./css/services.css";
 
-type Card = { title: string; text: string; price: string; unit: string };
+type Card = { title: string; text: string };
 
 const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -91,13 +91,6 @@ export default function LandingServices() {
                     <div className="lh-glass lh-svc__cap">
                       <h3 className="lh-svc__name">{item.title}</h3>
                       <p className="lh-svc__text">{item.text}</p>
-                      <p className="lh-svc__price">
-                        {t.rich("price", {
-                          price: item.price,
-                          b: (chunks) => <b>{chunks}</b>,
-                          u: (chunks) => <span>{chunks}</span>,
-                        })}
-                      </p>
                     </div>
                   </div>
                   {/* These two sit in the card's stepped notch, outside its clip. */}

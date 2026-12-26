@@ -24,7 +24,7 @@ const LINKS = [
   "/services",
   "/services",
   "/services",
-  "/lawyers",
+  "/services",
   "/business",
   "/subscription",
 ];

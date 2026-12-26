@@ -3,6 +3,9 @@ import { ApiError, errorCode, http, retryAfterSec } from "./http";
 export type MyIdConfig = {
   enabled: boolean;
   environment: "dev" | "production";
+  // The web check's own environment: `environment` and `enabled` may be
+  // about the mobile app.
+  web_environment?: "dev" | "production";
   web_enabled: boolean;
   mobile_enabled: boolean;
   consent_version: string;
@@ -46,6 +49,7 @@ export type MyIdErrorKey =
   | "identityConflict"
   | "expired"
   | "invalid"
+  | "consent"
   | "rateLimited"
   | "provider"
   | "notConfigured"
@@ -69,12 +73,15 @@ export function myIdErrorKey(e: unknown): MyIdErrorKey {
     case 409:
       if (code === "myid_session_already_active") return "active";
       if (code === "myid_result_not_ready") return "notReady";
+      if (code === "myid_environment_changed") return "expired";
       if (/identity|linked|subject|account/.test(code)) return "identityConflict";
       return "generic";
     case 410:
       return "expired";
     case 422:
-      return "invalid";
+      if (code === "myid_consent_required") return "consent";
+      // The return address is a matter of settings, not of what was typed.
+      return code === "myid_redirect_uri_not_allowed" ? "notConfigured" : "invalid";
     case 429:
       return "rateLimited";
     case 502:
@@ -86,6 +93,21 @@ export function myIdErrorKey(e: unknown): MyIdErrorKey {
       return "notConfigured";
     default:
       return "generic";
+  }
+}
+
+export const myIdWebEnvironment = (c: MyIdConfig): string => c.web_environment || c.environment;
+
+// The one address MyID returns to. The check starts on that same site: a
+// tab of another one could not read what it kept there. null = not usable.
+export function myIdRedirect(uri: string, here: string): { url: URL; elsewhere: boolean } | null {
+  try {
+    const url = new URL(uri);
+    const same = url.origin === here;
+    if ((!same && url.protocol !== "https:") || !/^\/(uz|ru|en)\/identity\/myid\/?$/.test(url.pathname) || url.search || url.hash || url.username) return null;
+    return { url, elsewhere: !same };
+  } catch {
+    return null;
   }
 }
 
@@ -183,7 +205,7 @@ const within = (ms: number) => (typeof AbortSignal.timeout === "function" ? Abor
 const READ_MS = 20_000;
 const WRITE_MS = 60_000;
 
-export const getMyIdConfig = () => http<MyIdConfig>("/identity/config", { cache: "no-store", signal: within(READ_MS) });
+export const getMyIdConfig = () => http<MyIdConfig>("/identity/config", { cache: "no-store", headers: { "X-Client-Platform": "web" }, signal: within(READ_MS) });
 
 export function startMyIdSession(input: { consentVersion: string; locale: string; pinfl?: string; passData?: string; isResident?: boolean; birthDate: string; redirectUri: string }): Promise<MyIdSession> {
   return http<MyIdSession>("/identity/sessions", {

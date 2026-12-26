@@ -23,6 +23,7 @@
 .cx-areas{padding:30px 28px 28px}
 .cx-areas__sub{max-width:540px}
 .cx-find{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,238px) auto;gap:10px;padding:8px;background:var(--lx-chip);border-radius:18px;margin-bottom:24px}
+.cx-find--one{grid-template-columns:minmax(0,1fr) auto}
 .cx-find__q{display:flex;align-items:center;gap:12px;height:56px;padding:0 18px;background:var(--lx-card);border:1px solid var(--lx-line);border-radius:12px;min-width:0}
 .cx-find__q svg{width:20px;height:20px;color:var(--lx-gray2);flex:none}
 .cx-find__q input{border:0;outline:0;background:none;flex:1;min-width:0;font-size:1rem;color:var(--lx-ink)}

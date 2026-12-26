@@ -257,6 +257,7 @@ export const NAV_ICON: Record<string, CcxIcon> = {
   sosDesk: IcSos,
   meetings: IcMeeting,
   supportTickets: IcSupport,
+  familyReviews: IcUser,
   teamTasks: IcTasks,
   callAnalytics: IcChart,
   studio: IcLayers,

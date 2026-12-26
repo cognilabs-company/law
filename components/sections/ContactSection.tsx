@@ -1,5 +1,6 @@
 "use client";
 
+import SupportPhone from "@/components/support/SupportPhone";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { notify } from "@/lib/toast";
@@ -99,8 +100,7 @@ export default function ContactSection({ company = null }: { company?: ContactCo
               <div>
                 <b>{t("phone")}</b>
                 <span>
-                  <a href="tel:+998909338678">{t("phoneValue")}</a> ·{" "}
-                  {t("phoneNote")}
+                  <SupportPhone icon={false} aiId="contact.phone" />
                 </span>
               </div>
             </div>

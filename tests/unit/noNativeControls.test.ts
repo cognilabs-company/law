@@ -19,6 +19,7 @@ const ALLOWED: Record<string, { types: string[]; why: string }> = {
   "components/portal/SellerMetrics.tsx": { types: ["checkbox"], why: ".vac pill; input size 0" },
   "components/portal/CalendarPanel.tsx": { types: ["checkbox"], why: ".vac pill; input size 0" },
   "components/services/LegacyServicePicker.tsx": { types: ["checkbox"], why: ".vac pill; input size 0" },
+  "components/family/FamilyPanel.tsx": { types: ["radio"], why: ".svck__o card drawn (ring when on, focus outline); input 1px, opacity 0" },
   "components/portal/dash/FeedbackPage.tsx": { types: ["radio"], why: ".lfb-kind__dot drawn; input opacity 0" },
   "components/services/ServiceFormModal.tsx": { types: ["checkbox"], why: ".svform__box drawn; input opacity 0" },
   "components/services/RuleChoice.tsx": { types: ["checkbox"], why: ".svform__box drawn; input opacity 0" },

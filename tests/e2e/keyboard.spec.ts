@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CLIENT, mockBackend, signIn } from "./mock";
+import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
 import { registrationDocs } from "./registration-docs";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Launch checklist item 9: the handmade controls (Select, DatePicker,
 // TimePicker, CheckBox) and the dialogs work from the keyboard alone, show a
@@ -215,6 +218,7 @@ test("a dialog keeps Tab inside, closes on Escape and returns focus to its opene
     ["GET", "HEAD", "OPTIONS"].includes(r.request().method()) ? r.fallback() : r.fulfill({ status: 503, body: "{}" }),
   );
   await page.route(/\/marketplace\/lawyers(\?|$)/, (r) => r.fulfill({ json: { items: [{ user_id: "s1", name: "Dilnoza Karimova", seller_type: "advokat", region: "tashkent", rating: 4.9, reviews_count: 5, is_verified: true, services: [{ service_id: "v1", title: "Консультация", category_id: "c1", category_title: "Семейное право", base_price: 300000, selected_price: 300000, effective_price: 300000, currency: "UZS" }] }], count: 1, total: 1 } }));
+  await page.route(/\/service-options(\?|$)/, (r) => r.fulfill({ json: { show_specialist_catalog: true } }));
   await page.goto("/ru/lawyers");
   const badge = page.locator("button.vbadge").first();
   await expect(badge).toBeVisible({ timeout: 30000 });

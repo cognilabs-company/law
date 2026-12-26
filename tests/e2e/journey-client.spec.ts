@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { CLIENT, mockBackend, signIn } from "./mock";
+import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
 import { ORDER_ID, financials, order } from "./fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // A client's whole path: a seller's profile, a purchase request, the
 // payment confirmed by the backend, then the order with its protected chat.
@@ -35,7 +38,7 @@ test("client buys a service and reaches the protected chat once payment is confi
   const dialog = page.getByRole("dialog", { name: "Покупка услуги" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("textbox").first().fill("Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor");
-  await dialog.getByText("В течение часа").click();
+  await dialog.getByText("В течение дня").click();
   await dialog.getByRole("button", { name: "Купить" }).click();
 
   await expect.poll(() => purchase).not.toBeNull();

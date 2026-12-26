@@ -15,6 +15,7 @@ import { useStudioCatalog } from "@/lib/studio/catalogLink";
 import { useStudioAccess } from "@/lib/services/studio";
 import FeatureRegistry from "./FeatureRegistry";
 import PlanVersions from "./PlanVersions";
+import PlanCoverage from "@/components/admin/access/PlanCoverage";
 
 // Package tariffs as the backend runs them (answers 2026-10-31 §2.1, owner
 // decision §6.1): what a tariff grants comes from the feature registry,
@@ -170,6 +171,7 @@ export default function TariffsAdmin(): ReactElement {
                       </Link>
                     ) : null}
                   </header>
+                  <PlanCoverage key={`c-${current.id}`} planId={current.id} />
                   <p className="trf-muted">{t("versionsLead")}</p>
                   <PlanVersions key={current.id} planId={current.id} />
                 </section>

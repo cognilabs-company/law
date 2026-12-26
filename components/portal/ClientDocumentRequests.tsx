@@ -895,7 +895,7 @@ export default function ClientDocumentRequests() {
               title={t("empty")}
               text={t("emptyText")}
               action={
-                <Link href="/portal/client/services" className="btn btn--pri btn--sm" data-ai-id="documents.my.browse">
+                <Link href="/portal/client/services/documents" className="btn btn--pri btn--sm" data-ai-id="documents.my.browse">
                   <FileText aria-hidden />
                   {t("browse")}
                 </Link>

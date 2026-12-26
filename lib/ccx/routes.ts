@@ -4,6 +4,7 @@ export const CCX_NAV_HREF: Record<string, string> = {
   crm: `${CCX_HOME}?view=crm`,
   sosDesk: `${CCX_HOME}?view=sos`,
   supportTickets: `${CCX_HOME}?view=support`,
+  familyReviews: `${CCX_HOME}?view=family`,
   meetings: `${CCX_HOME}?view=meetings`,
   teamTasks: `${CCX_HOME}?view=tasks`,
   callAnalytics: `${CCX_HOME}?view=analytics`,
@@ -15,6 +16,7 @@ export const VIEW_NAV_KEY: Record<string, string> = {
   crm: "crm",
   sos: "sosDesk",
   support: "supportTickets",
+  family: "familyReviews",
   meetings: "meetings",
   tasks: "teamTasks",
   analytics: "callAnalytics",
@@ -40,6 +42,7 @@ export function ccxRouteFor(pathname: string, search: string): string | null {
     }
     case "call-center":
       if (seg[2] === "support") return to(seg[3] ? { view: "support", ticket: decodeURIComponent(seg[3]) } : { view: "support" });
+      if (seg[2] === "family") return to({ view: "family" });
       if (seg[2] === "sos") return to(q.get("sos") ? { view: "sos", sos: q.get("sos") ?? "" } : { view: "sos" });
       if (seg[2] === "experience") return to({ view: "queues", tab: "experience" });
       return null;

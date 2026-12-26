@@ -33,19 +33,19 @@ export const CLIENT_PAGES: GuidePage[] = [
   },
   {
     id: "client_lawyers",
-    match: ["/portal/client/lawyers"],
+    match: ["/portal/client/services"],
     roles: ["client"],
     tour: [
       { target: "ai-help:current-page", text: "tours.client_lawyers.title" },
-      { target: "marketplace:ai-search", text: "tours.client_lawyers.search" },
-      { target: "marketplace:lawyer-list", text: "tours.client_lawyers.list" },
-      { target: "marketplace:filters", text: "tours.client_lawyers.filters" },
+      { target: "services:search", text: "tours.client_lawyers.search" },
+      { target: "services:areas", text: "tours.client_lawyers.filters" },
+      { target: "services:list", text: "tours.client_lawyers.list" },
     ],
     suggestions: ["suggest.client.lawyer", "suggest.client.lawyerRating"],
   },
   {
     id: "client_services",
-    match: ["/portal/client/services"],
+    match: ["/portal/client/services/documents"],
     roles: ["client"],
     tour: [
       { target: "button:create-document", text: "tours.client_services.create" },

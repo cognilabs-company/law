@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ADVOCATE, CLIENT, mockBackend, signIn } from "./mock";
+import { ADVOCATE, CLIENT, mockBackend, signIn, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Typing a contact while writing, fast: the field keeps focus, the caret
 // stays where the writer is, and a keystroke in the middle that would turn

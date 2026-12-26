@@ -12,8 +12,8 @@ describe("recently viewed services", () => {
     const again = addRecent(list, svc(list[2].id, { at: 9 }));
     expect(again).toHaveLength(RECENT_MAX);
     expect(again[0]).toMatchObject({ id: list[2].id, at: 9 });
-    // The same service from another specialist is another entry.
-    expect(addRecent([svc("a")], svc("a", { sellerId: "u-2" }))).toHaveLength(2);
+    // Specialists are not chosen any more: one service is one entry.
+    expect(addRecent([svc("a")], svc("a", { sellerId: "u-2" }))).toHaveLength(1);
   });
   it("reads only what it wrote", () => {
     expect(parseRecent(null)).toEqual([]);
@@ -21,8 +21,8 @@ describe("recently viewed services", () => {
     expect(parseRecent('{"id":"x"}')).toEqual([]);
     expect(parseRecent(JSON.stringify([null, { id: "x" }, { id: "y", title: "Ariza", price: 5 }]))).toEqual([{ id: "y", title: "Ariza", category: "", sellerId: "", sellerName: "", at: 0 }]);
   });
-  it("leads back to the specialist's service, or to everyone who offers it", () => {
-    expect(recentHref(svc("s 1"))).toBe("/portal/client/lawyers/u-1?buy=s%201");
-    expect(recentHref(svc("s1", { sellerId: "" }))).toBe("/portal/client/lawyers?service=s1");
+  it("leads back to the service's own order page", () => {
+    expect(recentHref(svc("s 1"))).toBe("/portal/client/services/order/s%201");
+    expect(recentHref(svc("s1", { sellerId: "" }))).toBe("/portal/client/services/order/s1");
   });
 });

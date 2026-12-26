@@ -900,7 +900,7 @@ export default function DocFill({
       <span className={chrome ? "deditor__actLabel" : undefined}>{askSent ? t("askLawyerSent") : askBusy ? t("askLawyerSending") : t("askLawyer")}</span>
     </button>
   ) : (
-    <Link href="/portal/client/lawyers" className={chrome ? "deditor__act deditor__act--help" : "docfill__ask"} title={t("askLawyer")} aria-label={t("askLawyer")} data-ai-id="documents.constructor.ask-lawyer">
+    <Link href="/portal/client/services" className={chrome ? "deditor__act deditor__act--help" : "docfill__ask"} title={t("askLawyer")} aria-label={t("askLawyer")} data-ai-id="documents.constructor.ask-lawyer">
       <IconHeadset />
       <span className={chrome ? "deditor__actLabel" : undefined}>{t("askLawyer")}</span>
     </Link>

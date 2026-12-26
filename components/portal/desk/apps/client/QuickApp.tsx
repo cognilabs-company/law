@@ -505,7 +505,7 @@ export default function QuickApp({ route, onRoute, openLink, tell, pip }: Native
             <Btn icon={<IconFileText />} onClick={() => (setGate(""), openLink({ appId: "", route: "/portal/client/documents" }))}>
               {t("ctaDocument")}
             </Btn>
-            <Btn kind="plain" icon={<IconArrowRight />} onClick={() => (setGate(""), openLink({ appId: "", route: "/portal/client/services" }))}>
+            <Btn kind="plain" icon={<IconArrowRight />} onClick={() => (setGate(""), openLink({ appId: "", route: "/portal/client/services/documents" }))}>
               {t("browseServices")}
             </Btn>
           </div>

@@ -33,6 +33,7 @@ const SOS = lazyView(() => import("@/components/workspace/SosDesk"));
 const CLIENTS = lazyView(() => import("@/components/ccx/clients/CcxClients"));
 const CRM = lazyView(() => import("@/components/ccx/crm/CcxCrm"));
 const SUPPORT = lazyView(() => import("@/components/ccx/support/CcxSupport"));
+const FAMILY = lazyView(() => import("@/components/crm/FamilyReviews"));
 const MEETINGS = lazyView(() => import("@/components/ccx/meetings/CcxMeetings"));
 const TASKS = lazyView(() => import("@/components/ccx/tasks/CcxTasks"));
 const ANALYTICS = lazyView(() => import("@/components/ccx/analytics/CcxAnalytics"));
@@ -45,6 +46,7 @@ const CcxSos = SOS.View;
 const CcxClients = CLIENTS.View;
 const CcxCrm = CRM.View;
 const CcxSupport = SUPPORT.View;
+const CcxFamily = FAMILY.View;
 const CcxMeetings = MEETINGS.View;
 const CcxTasks = TASKS.View;
 const CcxAnalytics = ANALYTICS.View;
@@ -192,6 +194,8 @@ function AdminCallCenterPage() {
       return <CcxCrm />;
     case "support":
       return <CcxSupport />;
+    case "family":
+      return <CcxFamily />;
     case "meetings":
       return <CcxMeetings />;
     case "tasks":
@@ -207,6 +211,8 @@ function AdminCallCenterPage() {
 
 function DutyView({ view }: { view: string }) {
   switch (view) {
+    case "family":
+      return <CcxFamily />;
     case "meetings":
       return <CcxMeetings />;
     case "tasks":

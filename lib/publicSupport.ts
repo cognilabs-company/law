@@ -21,7 +21,6 @@ export type PublicSupport = {
 // Used when the API is unreachable, so the store's Support URL never shows an
 // error: the contacts the MD names.
 export const SUPPORT_EMAIL = "zyovuddnov1@gmail.com";
-export const SUPPORT_PHONE = "+998909338678";
 
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const dict = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});

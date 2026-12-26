@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getPublicSupport, prettyPhone, SUPPORT_EMAIL, SUPPORT_PHONE, type SupportLang } from "@/lib/publicSupport";
+import SupportPhone from "@/components/support/SupportPhone";
+import { getPublicSupport, SUPPORT_EMAIL, type SupportLang } from "@/lib/publicSupport";
 
 // Public, login-free support page for the App Store / Google Play Support URL
 // (TEZKOR_HIMOYA_PUBLIC_SUPPORT_FRONTEND.md). The text comes from the
@@ -26,9 +27,7 @@ export default async function Page({ params }: Props) {
   const s = await getPublicSupport(langOf(locale));
 
   const email = s?.contact.email || SUPPORT_EMAIL;
-  const phone = s?.contact.phone || SUPPORT_PHONE;
   const emailUrl = s?.contact.emailUrl || `mailto:${email}`;
-  const phoneUrl = s?.contact.phoneUrl || `tel:${phone.replace(/[^+\d]/g, "")}`;
   const company = s?.company;
   const privacy = s?.links.privacy || `/${locale}/legal/privacy`;
   const deletion = s?.links.deletion || `/${locale}/legal/account-deletion`;
@@ -46,10 +45,10 @@ export default async function Page({ params }: Props) {
             <b>{s?.labels.email || t("emailAction")}</b>
             <span>{email}</span>
           </a>
-          <a className="sup__act" href={phoneUrl} data-ai-id="public.support.phone">
+          <div className="sup__act">
             <b>{s?.labels.phone || t("phoneAction")}</b>
-            <span dir="ltr">{prettyPhone(phone)}</span>
-          </a>
+            <SupportPhone icon={false} aiId="public.support.phone" />
+          </div>
         </div>
 
         <article className="legal__body">

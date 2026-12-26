@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn } from "../mock";
+import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn, openDirectory } from "../mock";
 import { financials } from "../fixtures";
 import { AGREEMENT_ID, COMPLAINT, HASH, ORDER_ID, REGIONS, SELLER, SERVICE, SERVICE_CONFIG, agreementRoutes, delivered, shopRoutes, withAgreement } from "./fixture";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Service workflow contract 2026-12-15 against a mocked backend.
 test.setTimeout(180_000);

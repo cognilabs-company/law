@@ -496,10 +496,13 @@ export type PurchasePayment = { id: string; status: string; amount: number; curr
 // and 10 voice messages.
 export const PURCHASE_URGENCIES = ["today", "tomorrow", "later"] as const;
 export type PurchaseUrgency = (typeof PURCHASE_URGENCIES)[number];
-export const CONTACT_SPEEDS = ["within_15_min", "within_1_hour", "today", "tomorrow"] as const;
+// Only these two are asked for (2026-12-26); orders made before still carry
+// the four older ones.
+export const CONTACT_SPEEDS = ["asap", "today"] as const;
 export type ContactSpeed = (typeof CONTACT_SPEEDS)[number];
-export function isContactSpeed(v: unknown): v is ContactSpeed {
-  return typeof v === "string" && (CONTACT_SPEEDS as readonly string[]).includes(v);
+const OLD_SPEEDS: readonly string[] = ["within_15_min", "within_1_hour", "tomorrow"];
+export function isContactSpeed(v: unknown): v is string {
+  return typeof v === "string" && ((CONTACT_SPEEDS as readonly string[]).includes(v) || OLD_SPEEDS.includes(v));
 }
 export const MAX_PURCHASE_FILES = 20;
 export const MAX_PURCHASE_VOICES = 10;

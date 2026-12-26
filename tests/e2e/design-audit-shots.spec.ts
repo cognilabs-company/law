@@ -1,6 +1,9 @@
 import { test, type Page } from "@playwright/test";
-import { ADMIN, ADVOCATE, CLIENT, mockBackend, signIn, type Routes, type Who } from "./mock";
+import { ADMIN, ADVOCATE, CLIENT, mockBackend, signIn, type Routes, type Who, openDirectory } from "./mock";
 import { OPERATOR, crmServer } from "./crmServer";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Before/after screenshots for the unstyled-UI audit
 // (docs/LEXGO_UNSTYLED_UI_AUDIT_2026_11_08.md): every page state that got a

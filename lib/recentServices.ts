@@ -12,9 +12,9 @@ export const RECENT_MAX = 6;
 const KEY = "th.recentServices.v1";
 const keyOf = (userId: string) => `${KEY}:${userId}`;
 
-// Newest first; the same service from the same specialist once.
+// Newest first; the same service once.
 export function addRecent(list: readonly RecentService[], s: RecentService): RecentService[] {
-  return [s, ...list.filter((x) => x.id !== s.id || x.sellerId !== s.sellerId)].slice(0, RECENT_MAX);
+  return [s, ...list.filter((x) => x.id !== s.id)].slice(0, RECENT_MAX);
 }
 export function parseRecent(raw: string | null): RecentService[] {
   try {
@@ -30,10 +30,8 @@ export function parseRecent(raw: string | null): RecentService[] {
     return [];
   }
 }
-// Back to the service: the specialist's page opens it if it is still on sale
-// there; without a specialist, those who offer it are listed.
-export const recentHref = (s: RecentService): string =>
-  s.sellerId ? `/portal/client/lawyers/${encodeURIComponent(s.sellerId)}?buy=${encodeURIComponent(s.id)}` : `/portal/client/lawyers?service=${encodeURIComponent(s.id)}`;
+// Back to the service: its own order page, whoever it was seen with.
+export const recentHref = (s: RecentService): string => `/portal/client/services/order/${encodeURIComponent(s.id)}`;
 
 const subs = new Set<() => void>();
 const cache = new Map<string, { raw: string | null; list: RecentService[] }>();

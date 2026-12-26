@@ -22,7 +22,7 @@ export function useCatalogBackHref(): string | null {
     const out = new URLSearchParams();
     if (cat) out.set("cat", cat);
     if (subcat) out.set("subcat", subcat);
-    return `/portal/client/services?${out.toString()}`;
+    return `/portal/client/services/documents?${out.toString()}`;
   });
   return href;
 }

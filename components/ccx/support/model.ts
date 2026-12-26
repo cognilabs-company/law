@@ -42,6 +42,8 @@ export const oldest = (a: SupportTicket, b: SupportTicket) => timeOf(a.createdAt
 
 export function pastLoaded(tk: SupportTicket, loaded: SupportTicket[]): boolean {
   const last = loaded[loaded.length - 1];
+  // A call for help is shown at once, however long the queue is.
+  if (tk.priority === "urgent") return false;
   return !last || timeOf(tk.createdAt) >= timeOf(last.createdAt);
 }
 
@@ -59,7 +61,8 @@ export function belongs(tab: Tab, tk: SupportTicket, meId: string, onlyMine: boo
 export function sortTickets(tab: Tab, items: SupportTicket[], order: Order): SupportTicket[] {
   const key = (t: SupportTicket) => (tab === "new" ? timeOf(t.createdAt) : ticketActivity(t));
   const dir = order === "old" ? 1 : -1;
-  return [...items].sort((a, b) => (key(a) - key(b)) * dir);
+  const urgent = (t: SupportTicket) => (tab === "new" && t.priority === "urgent" ? 1 : 0);
+  return [...items].sort((a, b) => urgent(b) - urgent(a) || (key(a) - key(b)) * dir);
 }
 
 export function matches(tk: SupportTicket, q: string): boolean {

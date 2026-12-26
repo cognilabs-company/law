@@ -660,7 +660,7 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
                             const qq = lastQuestionBefore(i);
                             if (qq) send(qq);
                           }}
-                          documentHref={session?.role === "client" ? "/portal/client/services" : "/services"}
+                          documentHref={session?.role === "client" ? "/portal/client/services/documents" : "/services"}
                         />
                         {m.contracts && m.contracts.length ? (
                           <div className="amsg__files">

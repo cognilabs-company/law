@@ -6,10 +6,8 @@ import { useTranslations } from "next-intl";
 import {
   ArrowRight,
   ArrowUpRight,
-  CircleCheck,
   Gift,
   Loader,
-  MapPin,
   MessageSquareText,
   Search,
   Sparkles,
@@ -20,27 +18,23 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { useResource } from "@/lib/useResource";
 import { getMyReferral } from "@/lib/services/backend";
-import { listMarketplace, listMarketplaceOrders, type MarketOrder, type MarketSeller } from "@/lib/services/marketplace";
+import { listMarketplaceOrders, type MarketOrder } from "@/lib/services/marketplace";
 import { clientStageOf, useOrderStatusLabel } from "@/lib/orderStatus";
 import { LEGAL_AREAS } from "@/lib/legalAreas";
 import { initials } from "@/lib/lawyers";
-import { regionLabel } from "@/lib/labels";
 import { personName } from "@/lib/labels";
-import { useRegionOptions } from "@/lib/useRegions";
 import { shortDateTime } from "@/lib/date";
 import { useLocale } from "next-intl";
-import Select from "@/components/Select";
 import Modal from "@/components/admin/Modal";
 import HomeSos from "@/components/sos/HomeSos";
 import { recentHref, useRecentServices } from "@/lib/recentServices";
 import { useLxHeader } from "../shell/lxHeader";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
-import { sellerTypeLabel, specLabel } from "@/components/marketplace/bits";
 import { IconArrowRight, IconCheck } from "@/components/icons";
 
 // The client's dashboard (reference/design-lexgo-1920/1a_mijoz_boshqaruv.png):
 // search with the legal areas, SOS, cases in progress, services, the services
-// opened last, a quick AI question, specialists and the gift card. Every number is the backend's.
+// opened last, a quick AI question and the gift card. Every number is the backend's.
 
 const FINAL = new Set(["completed", "rated", "lost", "cancelled", "canceled", "declined", "refunded"]);
 const STEP: Record<string, number> = { request: 1, matching: 1, payment: 2, work: 3, done: 4 };
@@ -58,13 +52,11 @@ const STEP: Record<string, number> = { request: 1, matching: 1, payment: 2, work
 type Svc = { key: "urgent" | "ai" | "docs" | "catalog" | "traffic" | "review"; img: string; href: string; allDay?: boolean };
 const SERVICES: Svc[] = [
   { key: "urgent", img: "/img/xizmatlar/Tezkor_Advokat.webp", href: "/portal/client/urgent", allDay: true },
-  // "Advokat va yuristlar" opened on its "Xizmatlar bo'yicha" view, from the
-  // top: that view's banner is the compact services one, part of the answer
-  { key: "catalog", img: "/img/xizmatlar/xizmatlar.webp", href: "/portal/client/lawyers?mode=services" },
+  { key: "catalog", img: "/img/xizmatlar/xizmatlar.webp", href: "/portal/client/services" },
   { key: "ai", img: "/img/xizmatlar/suniy-intelekt.webp", href: "/portal/client/ai" },
   // a road accident needs an advocate now: the Tezkor Advokat page, as is
   { key: "traffic", img: "/img/xizmatlar/Avtoavariya.webp", href: "/portal/client/urgent" },
-  { key: "docs", img: "/img/xizmatlar/Huquqiy_hujjatlar.webp", href: "/portal/client/services" },
+  { key: "docs", img: "/img/xizmatlar/Huquqiy_hujjatlar.webp", href: "/portal/client/services/documents" },
   { key: "review", img: "/img/xizmatlar/Hujjat_tahlili.webp", href: "/portal/client/doc-analysis" },
 ];
 
@@ -78,16 +70,12 @@ function firstName(name: string): string {
 export default function ClientHome() {
   const t = useTranslations("lxClient");
   const ta = useTranslations("portal.client.actions");
-  const te = useTranslations("enums");
-  const regionOpts = useRegionOptions();
-  const tm = useTranslations("marketplace");
   const locale = useLocale();
   const router = useRouter();
   const { session } = useAuth();
   const statusLabel = useOrderStatusLabel();
 
   const orders = useResource(() => listMarketplaceOrders("client"), []);
-  const experts = useResource<MarketSeller>(async () => (await listMarketplace({ sort: "recommended" })).items.slice(0, 4), []);
   const referral = useResource(async () => [await getMyReferral()], []);
 
   const recent = useRecentServices();
@@ -101,15 +89,11 @@ export default function ClientHome() {
   const [findPh, findRef] = useFitPlaceholder([t("areas.searchPh"), t("areas.searchPhShort")]);
 
   const [q, setQ] = useState("");
-  const [region, setRegion] = useState("tashkent");
   const [ask, setAsk] = useState("");
   const [whoOpen, setWhoOpen] = useState(false);
   const find = (e: FormEvent) => {
     e.preventDefault();
-    const qs = new URLSearchParams();
-    if (q.trim()) qs.set("q", q.trim());
-    if (region) qs.set("region", region);
-    router.push(`/portal/client/lawyers${qs.size ? `?${qs}` : ""}`);
+    router.push(`/portal/client/services${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`);
   };
   const openAi = (text: string) => {
     const v = text.trim();
@@ -128,20 +112,16 @@ export default function ClientHome() {
             <h2 id="cx-areas-h" className="lx-h1">{t("areas.title")}</h2>
             <p className="lx-sub cx-areas__sub">{t("areas.sub")}</p>
           </div>
-          <Link href="/portal/client/lawyers" className="btn btn--soft btn--pill cx-head__btn">
+          <Link href="/portal/client/services" className="btn btn--soft btn--pill cx-head__btn">
             {t("areas.all")}
             <ArrowRight />
           </Link>
         </div>
-        <form className="cx-find" onSubmit={find} role="search">
+        <form className="cx-find cx-find--one" onSubmit={find} role="search">
           <label className="cx-find__q">
             <Search aria-hidden="true" />
             <input ref={findRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={findPh} aria-label={t("areas.searchPh")} />
           </label>
-          <div className="cx-find__region">
-            <MapPin aria-hidden="true" />
-            <Select value={region} onChange={setRegion} ariaLabel={t("areas.region")} options={regionOpts} />
-          </div>
           <button type="submit" className="btn btn--pri cx-find__go">
             <Search />
             {t("areas.search")}
@@ -150,7 +130,7 @@ export default function ClientHome() {
         <ul className="cx-areas__grid">
           {LEGAL_AREAS.map((a) => (
             <li key={a.key}>
-              <Link href={`/portal/client/lawyers?area=${a.key}`} className="cx-area" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
+              <Link href={`/portal/client/services?area=${a.key}`} className="cx-area" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
                 <span className="cx-area__img" style={{ "--img": `url(${a.image})` } as CSSProperties} />
                 <span className="cx-area__body">
                   <span className="cx-area__txt">
@@ -230,11 +210,11 @@ export default function ClientHome() {
           </div>
           <ul className="cx-recent">
             {recent.map((s) => (
-              <li key={`${s.id}:${s.sellerId}`}>
+              <li key={s.id}>
                 <Link href={recentHref(s)} className="cx-recent__i">
                   <span className="cx-recent__m">
                     <b>{s.title}</b>
-                    <small>{[s.category, s.sellerId ? personName(s.sellerName) : t("recent.any")].filter(Boolean).join(" · ")}</small>
+                    {s.category ? <small>{s.category}</small> : null}
                   </span>
                   <ArrowRight aria-hidden="true" />
                 </Link>
@@ -289,59 +269,6 @@ export default function ClientHome() {
             </button>
           ))}
         </div>
-      </section>
-
-      {/* Specialists */}
-      <section className="lx-card cx-experts" aria-labelledby="cx-exp-h">
-        <div className="cx-works__h">
-          <h2 id="cx-exp-h" className="cx-h3">{t("experts.title")}</h2>
-          <Link href="/portal/client/lawyers" className="cx-link">
-            {t("experts.all")}
-            <ArrowRight />
-          </Link>
-        </div>
-        {experts.status === "loading" ? (
-          <div className="cx-experts__grid">
-            {[0, 1, 2, 3].map((n) => <div key={n} className="cx-skel cx-skel--tall" />)}
-          </div>
-        ) : experts.status === "error" || !experts.data.length ? (
-          <div className="cx-empty">
-            <span className="cx-empty__ic"><Users /></span>
-            <b>{experts.status === "error" ? t("experts.error") : t("experts.empty")}</b>
-            {experts.status === "error" ? null : <p>{t("experts.emptyText")}</p>}
-          </div>
-        ) : (
-          <div className="cx-experts__grid">
-            {experts.data.map((s) => (
-              <article key={s.userId} className="cx-exp">
-                <div className="cx-exp__ph" role="img" aria-label={t("experts.photo", { name: personName(s.name) })}>
-                  <span>{initials(personName(s.name) || "L")}</span>
-                </div>
-                <div className="cx-exp__b">
-                  <Link href={`/portal/client/lawyers/${s.userId}`} className="cx-exp__name">{personName(s.name)}</Link>
-                  <span className="cx-exp__role">
-                    {sellerTypeLabel(tm, s.sellerType)}
-                    {s.verified ? (
-                      <span className="cx-ok"><CircleCheck />{t("experts.verified")}</span>
-                    ) : null}
-                  </span>
-                  <span className="cx-tags">
-                    {(s.categories.length ? s.categories.map((c) => c.title) : s.specializations.map((x) => specLabel(te, x))).slice(0, 2).map((x) => (
-                      <span key={x} className="cx-tag">{x}</span>
-                    ))}
-                  </span>
-                  {s.region ? (
-                    <span className="cx-exp__geo"><MapPin />{regionLabel(te, s.region)}</span>
-                  ) : null}
-                  <div className="cx-exp__act">
-                    <Link href={`/portal/client/lawyers/${s.userId}`} className="btn btn--pri btn--sm">{t("experts.consult")}</Link>
-                    <Link href={`/portal/client/lawyers/${s.userId}#services`} className="cx-iconbtn" aria-label={t("experts.message")}><MessageSquareText /></Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
       </section>
 
       <section className="cx-gift" aria-labelledby="cx-gift-h">

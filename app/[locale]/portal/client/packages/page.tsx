@@ -3,7 +3,7 @@
 import "@/components/marketplace/profile1920.css";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { getServicePackages, getAllServices, getPackageEligibleSellers, type BackendPackage, type PackageSeller, type PackageSellers } from "@/lib/services/backend";
+import { getServicePackages, getAllServices, getPackageEligibleSellers, type BackendPackage, type PackageSellers } from "@/lib/services/backend";
 import type { MarketService } from "@/lib/services/marketplace";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
@@ -11,7 +11,9 @@ import { Skeleton, ErrorState } from "@/components/portal/DataState";
 import Modal from "@/components/admin/Modal";
 import FilterBar from "@/components/filters/FilterBar";
 import { IconCheck, IconClose, IconClock, IconLayers, IconArrowRight, IconShieldCheck } from "@/components/icons";
-import PackageSellersDialog from "@/components/marketplace/PackageSellersDialog";
+import StatusNote from "@/components/ui/StatusNote";
+import { Link } from "@/i18n/navigation";
+import { usePackageOrder } from "@/lib/usePackageOrder";
 import PurchaseDialog from "@/components/marketplace/PurchaseDialog";
 import { categoryTitleName } from "@/lib/categoryNames";
 
@@ -72,6 +74,7 @@ const asMarketService = (p: BackendPackage, title: string): MarketService => ({
 export default function ClientPackages() {
   const t = useTranslations("portal.client.packages");
   const tx = useTranslations("lxProf");
+  const to = useTranslations("svc.package");
   const locale = useLocale();
   const pk = useResource(() => getServicePackages(), []);
   // getAllServices, not getServices: /services is paged now (LEXGO_SERVICES_
@@ -136,14 +139,11 @@ export default function ClientPackages() {
     ...cats.map((c) => ({ value: c, label: `${categoryTitleName(c, locale)} (${codeCount(found.filter((p) => p.categoryTitle === c))})` })),
   ];
 
-  const [picking, setPicking] = useState<BackendPackage | null>(null);
-  const [buying, setBuying] = useState<{ pkg: BackendPackage; seller: PackageSeller } | null>(null);
-  const [sellerReload, setSellerReload] = useState(0);
   const tierTitle = (p: BackendPackage) => `${p.groupTitle || p.title} · ${t.has(`tiers.${p.tariff}`) ? t(`tiers.${p.tariff}`) : humanText(p.tariff)}`;
+  const { busy, buying, problem, order: find, stale, close } = usePackageOrder();
   function order(p: BackendPackage) {
     setOpen(null);
-    setBuying(null);
-    setPicking(p);
+    return find(p);
   }
 
   return (
@@ -221,7 +221,7 @@ export default function ClientPackages() {
                     </ul>
                     <div className="pkg__acts">
                       <button type="button" className="btn btn--line btn--sm" onClick={() => setOpen(p)}>{t("details")}</button>
-                      <button type="button" className={`btn btn--sm ${best ? "btn--grad" : "btn--pri"}`} onClick={() => order(p)} data-ai-id={`packages.order.${p.id}`} data-ai-label={tierTitle(p)}>{t("order")}<IconArrowRight /></button>
+                      <button type="button" className={`btn btn--sm ${best ? "btn--grad" : "btn--pri"}`} disabled={!!busy} aria-busy={busy === p.id} onClick={() => void order(p)} data-ai-id={`packages.order.${p.id}`} data-ai-label={tierTitle(p)}>{t("order")}<IconArrowRight /></button>
                     </div>
                   </div>
                 );
@@ -241,7 +241,7 @@ export default function ClientPackages() {
               <button type="button" className="btn btn--line" onClick={() => setOpen(null)}>
                 {tx("close")}
               </button>
-              <button type="button" className="btn btn--pri" onClick={() => order(open)}>
+              <button type="button" className="btn btn--pri" onClick={() => void order(open)}>
                 {t("order")}
                 <IconArrowRight />
               </button>
@@ -270,31 +270,34 @@ export default function ClientPackages() {
         ) : null}
       </Modal>
 
-      <PackageSellersDialog
-        pkg={picking}
-        title={picking ? picking.groupTitle || picking.title : ""}
-        reload={sellerReload}
-        onClose={() => setPicking(null)}
-        onPick={(seller) => {
-          if (!picking) return;
-          setBuying({ pkg: picking, seller });
-          setPicking(null);
-        }}
-      />
+      <Modal
+        open={!!problem}
+        onClose={close}
+        title={problem ? tierTitle(problem.pkg) : ""}
+        footer={
+          problem ? (
+            <>
+              <button type="button" className="btn btn--line" onClick={close}>{tx("close")}</button>
+              {problem.kind === "error" ? (
+                <button type="button" className="btn btn--pri" onClick={() => void order(problem.pkg)}>{to("retry")}</button>
+              ) : (
+                <Link href="/portal/client/support?new=1" className="btn btn--pri">{to("operator")}</Link>
+              )}
+            </>
+          ) : undefined
+        }
+      >
+        {problem ? <StatusNote tone={problem.kind === "error" ? "err" : "warn"} title={to(problem.kind)} /> : null}
+      </Modal>
 
       <PurchaseDialog
         sellerUserId={buying?.seller.userId ?? ""}
-        sellerName={buying?.seller.name ?? ""}
+        sellerName={buying ? to("performer") : ""}
         service={buying ? asMarketService(buying.pkg, tierTitle(buying.pkg)) : null}
         pkg={buying ? { id: buying.pkg.id, purchaseUrl: buying.seller.packagePurchaseUrl, duration: buying.pkg.duration } : undefined}
         returnPath={RETURN_PATH}
-        onBack={() => {
-          if (!buying) return;
-          setPicking(buying.pkg);
-          setBuying(null);
-        }}
-        onClose={() => setBuying(null)}
-        onStale={() => setSellerReload((n) => n + 1)}
+        onClose={close}
+        onStale={stale}
       />
     </div>
   );

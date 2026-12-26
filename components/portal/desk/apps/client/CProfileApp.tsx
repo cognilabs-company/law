@@ -4,18 +4,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import {
-  addFamilyMember,
   addPaymentMethod,
-  deleteFamilyMember,
   deletePaymentMethod,
   getClientProfile,
   getIdentity,
   isProductionIdentityVerified,
   getPaymentReceipt,
-  listFamilyMembers,
   listPaymentMethods,
   listPayments,
-  setFamilyMemberAccess,
   updateClientProfile,
   type ClientProfile,
 } from "@/lib/services/backend";
@@ -26,7 +22,8 @@ import { fmtUzs } from "@/lib/money";
 import { dateOnly } from "@/lib/date";
 import { isProfileTab } from "@/lib/profileTabs";
 import { IconBell, IconCard, IconClipboardCheck, IconDownload, IconMail, IconPhone, IconPlus, IconShieldCheck, IconSparkle, IconTrash, IconUser, IconUsers } from "@/components/icons";
-import { App, Avatar, Btn, Dialog, Empty, Field, Group, Input, Loading, Select, SettingRow, Sidebar, Table, Tag, Toggle, Toolbar, useConfirm, useOs, useToast, type Col, type NavSection } from "../../kit/kit";
+import FamilyPanel from "@/components/family/FamilyPanel";
+import { App, Avatar, Btn, Dialog, Empty, Field, Group, Input, Loading, Select, SettingRow, Sidebar, Table, Tag, Toolbar, useConfirm, useOs, useToast, type Col, type NavSection } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import { Notes, Security } from "../ProfileApp";
 import { toneOf } from "./bits";
@@ -51,11 +48,6 @@ const expiresProblem = (raw: string): "" | "format" | "past" => {
   if (!m) return "format";
   return new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59).getTime() < Date.now() ? "past" : "";
 };
-const uzPhone = (raw: string) => {
-  const d = raw.replace(/\D/g, "");
-  return d.length === 9 ? `+998${d}` : d.length === 12 && d.startsWith("998") ? `+${d}` : null;
-};
-
 export default function CProfileApp({ route, onRoute, openApp, openLink }: NativeProps) {
   const t = useTranslations("portal.client.profile");
   const dp = useTranslations("portal.desk.profile");
@@ -118,7 +110,7 @@ export default function CProfileApp({ route, onRoute, openApp, openLink }: Nativ
         ) : sec === "notes" ? (
           <Notes />
         ) : sec === "family" ? (
-          <Family say={say} />
+          <FamilyPanel />
         ) : sec === "payments" ? (
           <Payments prof={prof} openApp={openApp} say={say} />
         ) : sec === "complaints" ? (
@@ -222,114 +214,6 @@ function Account({ prof, verified, lexgoId, openApp, onSaved, say }: { prof: Cli
           </Field>
         </Dialog>
       ) : null}
-    </>
-  );
-}
-
-type Member = Awaited<ReturnType<typeof listFamilyMembers>>[number];
-function Family({ say }: { say: (m: string, tone?: "err") => void }) {
-  const t = useTranslations("portal.client.profile");
-  const d = useTranslations("portal.desk.client");
-  const [rows, setRows] = useState<Member[] | null>(null);
-  const [tick, setTick] = useState(0);
-  const [adding, setAdding] = useState(false);
-  const [confirm, ask] = useConfirm();
-  const [f, setF] = useState({ name: "", phone: "", relation: "" });
-  const [errs, setErrs] = useState<{ name?: string; phone?: string }>({});
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    listFamilyMembers()
-      .then((l) => alive && setRows(l))
-      .catch(() => alive && setRows([]));
-    return () => {
-      alive = false;
-    };
-  }, [tick]);
-  async function add() {
-    const n = f.name.trim();
-    const ph = uzPhone(f.phone);
-    const next = { name: n.length < 2 ? t("errors.nameShort") : undefined, phone: ph ? undefined : t("errors.phoneInvalid") };
-    if (next.name || next.phone) return setErrs(next);
-    setBusy(true);
-    try {
-      await addFamilyMember({ name: n, phone: ph!, relation: f.relation.trim() || undefined });
-      setAdding(false);
-      setTick((k) => k + 1);
-    } catch {
-      say(t("notify.saveFailed"), "err");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <>
-      <Group title={t("family")} end={<Btn small icon={<IconPlus />} onClick={() => (setF({ name: "", phone: "", relation: "" }), setErrs({}), setAdding(true))}>{t("addFamily")}</Btn>} footer={t("familyShareNote")}>
-        {rows === null ? (
-          <Loading label={t("family")} />
-        ) : !rows.length ? (
-          <SettingRow icon={<IconUsers />} title={t("noFamily")} desc={t("noFamilyText")} />
-        ) : (
-          rows.map((m) => (
-            <SettingRow key={m.id} icon={<IconUser />} title={m.name} desc={[m.phone, m.relation].filter(Boolean).join(" · ")}>
-              <Toggle
-                checked={m.sharedAccess}
-                label={t("share")}
-                onText={t("shared")}
-                offText={t("share")}
-                onChange={async (v) => {
-                  try {
-                    await setFamilyMemberAccess(m.id, v);
-                    setTick((k) => k + 1);
-                  } catch {
-                    say(t("familyPlanRequired"), "err");
-                  }
-                }}
-              />
-              <Btn
-                small
-                kind="plain"
-                icon={<IconTrash />}
-                title={t("remove")}
-                onClick={async () => {
-                  if (!(await ask({ title: t("confirmFamilyTitle"), text: t("confirmFamilyText", { name: m.name }), ok: t("remove"), cancel: d("cancel"), danger: true }))) return;
-                  await deleteFamilyMember(m.id).then(
-                    () => setTick((k) => k + 1),
-                    () => say(t("notify.removeFailed"), "err"),
-                  );
-                }}
-              />
-            </SettingRow>
-          ))
-        )}
-      </Group>
-      {adding ? (
-        <Dialog
-          open
-          title={t("addFamily")}
-          onClose={() => setAdding(false)}
-          onSubmit={() => void add()}
-          actions={
-            <>
-              <Btn onClick={() => setAdding(false)}>{d("cancel")}</Btn>
-              <Btn kind="primary" type="submit" busy={busy}>
-                {t("addFamily")}
-              </Btn>
-            </>
-          }
-        >
-          <Field label={t("memberName")} error={errs.name}>
-            <Input value={f.name} onChange={(v) => setF({ ...f, name: v })} maxLength={120} />
-          </Field>
-          <Field label={t("memberPhone")} error={errs.phone}>
-            <Input value={f.phone} onChange={(v) => setF({ ...f, phone: v })} placeholder="+998 90 123 45 67" />
-          </Field>
-          <Field label={t("relation")}>
-            <Input value={f.relation} onChange={(v) => setF({ ...f, relation: v })} placeholder={t("relationPh")} maxLength={60} />
-          </Field>
-        </Dialog>
-      ) : null}
-      {confirm}
     </>
   );
 }

@@ -1,10 +1,13 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type Page } from "@playwright/test";
-import { ADMIN, CALL_CENTER, CLIENT, mockBackend, signIn, type Routes, type Who } from "./mock";
+import { ADMIN, CALL_CENTER, CLIENT, mockBackend, signIn, type Routes, type Who, openDirectory } from "./mock";
 import { ORDER_ID, order } from "./fixtures";
 import { OPERATOR, ROP, crmServer } from "./crmServer";
 import { mocksFor } from "./design1920/data";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Hover / focus-visible probe (docs/LEXGO_HOVER_STATES_AUDIT_2026_11_08.md).
 // playwright.config.ts skips it in the normal suite; run it with a config

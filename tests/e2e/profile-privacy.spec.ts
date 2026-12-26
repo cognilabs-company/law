@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { mockBackend } from "./mock";
+import { mockBackend, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Even if the API ever sent a seller's private fields to a visitor, the
 // public profile must not show them.

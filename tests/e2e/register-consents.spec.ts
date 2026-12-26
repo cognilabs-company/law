@@ -1,22 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBackend } from "./mock";
-import { AGREEMENT, atLastStep, OFFER, PRIVACY, registrationDocs, served } from "./registration-docs";
+import { AGREEMENT, atLastStep, LAWYER_OFFER, OFFER, PRIVACY, registrationDocs, served, STANDARDS } from "./registration-docs";
 
-// Registration contract, 26 December 2026: a client and an advocate read and
-// accept their role's own two documents before the code is asked for.
+// Registration contract, 26 December 2026: each role reads and accepts its own
+// documents before the code is asked for: a client two, an advocate three, a
+// legal specialist one.
 const DOCS = "/auth/register/consents";
 const START = "POST /auth/register/start";
 const VERIFY = "POST /auth/register/verify";
 const started = { verification_id: "v-1", expires_at: new Date(Date.now() + 300_000).toISOString(), delivery_method: "sms" };
 const list = (page: Page) => page.locator(".rcons");
 const code = (page: Page) => page.getByRole("button", { name: "Kod olish" });
-type Body = { role: string; consent_accepted: boolean; accepted_consents: unknown[]; otp_delivery_method: string };
+type Body = { role: string; include_standards?: boolean; consent_accepted: boolean; accepted_consents: unknown[]; otp_delivery_method: string };
 
-async function open(page: Page, type: "client" | "advocate", path = "/uz/register") {
+async function open(page: Page, type: "client" | "advocate" | "lawyer", path = "/uz/register") {
   await atLastStep(page, type);
   await page.goto(path);
-  await expect(list(page).getByRole("checkbox")).toHaveCount(2, { timeout: 30_000 });
-  if (type === "client") await page.locator('input[type="password"]').fill("Parol12345");
+  await expect(list(page).getByRole("checkbox")).toHaveCount({ client: 2, advocate: 3, lawyer: 1 }[type], { timeout: 30_000 });
+  if (type !== "advocate") await page.locator('input[type="password"]').fill("Parol12345");
 }
 const tick = (page: Page, i: number) => list(page).locator(".cbx__row").nth(i).click();
 
@@ -138,17 +139,20 @@ test("another role: the slow answer for the first is never shown, and its ticks 
   await page.getByRole("button", { name: "Orqaga" }).click();
   await page.getByRole("button", { name: /Advokat/ }).first().click();
   await page.waitForTimeout(2800);
-  await expect(page.locator("body")).not.toContainText(OFFER.title);
+  await expect(page.locator(".auth__main")).not.toContainText(OFFER.title);
 });
 
-test("advocate: the partnership agreement and the same privacy document", async ({ page }) => {
+test("advocate: the agreement, the Standards and privacy, each with its own box", async ({ page }) => {
   const starts: Body[] = [];
   await mockBackend(page, { [DOCS]: registrationDocs, [START]: (b: unknown) => (starts.push(b as Body), started) });
   await open(page, "advocate");
-  await expect(list(page)).toContainText(AGREEMENT.title);
-  await expect(list(page)).toContainText(PRIVACY.title);
+  await expect(list(page).locator(".cbx__row")).toContainText([AGREEMENT.title, STANDARDS.title, PRIVACY.title]);
   await expect(list(page)).not.toContainText(OFFER.title);
   await tick(page, 0);
+  await tick(page, 2);
+  // Two of three: the Standards are asked for by name of the block.
+  await code(page).dispatchEvent("click");
+  await expect(page.locator(".rf__missing")).toContainText("Hujjatlarga rozilik");
   await tick(page, 1);
   // Resumed without its password: asked for on its own step, ticks kept.
   await code(page).dispatchEvent("click");
@@ -156,10 +160,36 @@ test("advocate: the partnership agreement and the same privacy document", async 
   expect(starts).toHaveLength(0);
   await page.locator('input[type="password"]').fill("Parol12345");
   for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Davom etish" }).click();
-  for (const i of [0, 1]) await expect(list(page).getByRole("checkbox").nth(i)).toBeChecked();
+  for (const i of [0, 1, 2]) await expect(list(page).getByRole("checkbox").nth(i)).toBeChecked();
   await code(page).click();
   await expect(page.locator(".otp__box").first()).toBeVisible();
-  expect(starts[0]).toMatchObject({ role: "advokat", consent_accepted: true, accepted_consents: [{ document_id: AGREEMENT.id, version: "1.0" }, { document_id: PRIVACY.id, version: "1.0" }] });
+  expect(starts[0]).toMatchObject({ role: "advokat", include_standards: true, consent_accepted: true, accepted_consents: [AGREEMENT, STANDARDS, PRIVACY].map((d) => ({ document_id: d.id, version: "1.0" })) });
+});
+
+test("advocate: an answer without the Standards is an error with a retry, never a shorter list", async ({ page }) => {
+  let full = false;
+  await mockBackend(page, { [DOCS]: (b: unknown, url: URL) => (full ? registrationDocs(b, url) : served([AGREEMENT, PRIVACY])) });
+  await atLastStep(page, "advocate");
+  await page.goto("/uz/register");
+  await expect(list(page).getByRole("alert")).toContainText("Hujjatlarni yuklab bo'lmadi.", { timeout: 30_000 });
+  await expect(list(page).getByRole("checkbox")).toHaveCount(0);
+  full = true;
+  await list(page).getByRole("button", { name: "Qayta urinish" }).click();
+  await expect(list(page).getByRole("checkbox")).toHaveCount(3);
+});
+
+test("legal specialist: the server's one document, never the advocate's", async ({ page }) => {
+  const starts: Body[] = [];
+  const mock = await mockBackend(page, { [DOCS]: registrationDocs, [START]: (b: unknown) => (starts.push(b as Body), started) });
+  await open(page, "lawyer");
+  await expect(list(page)).toContainText(LAWYER_OFFER.title);
+  await expect(list(page)).not.toContainText(AGREEMENT.title);
+  await tick(page, 0);
+  await code(page).click();
+  await expect(page.locator(".otp__box").first()).toBeVisible();
+  expect(starts[0]).toMatchObject({ role: "yurist", consent_accepted: true, accepted_consents: [{ document_id: LAWYER_OFFER.id, version: "1.0" }] });
+  expect(starts[0]).not.toHaveProperty("include_standards");
+  expect(mock.count("GET", /^\/legal\/consents$/)).toBe(0);
 });
 
 test("a version changed while the code was on its way: the code is dropped, the new texts are asked again", async ({ page }) => {

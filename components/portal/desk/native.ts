@@ -65,7 +65,6 @@ const CLIENT_APPS: Registry = {
   dashboard: load(() => import("./apps/client/HomeApp")),
   cases: load(() => import("./apps/client/WorksApp")),
   marketplaceOrders: load(() => import("./apps/client/OrdersApp")),
-  lawyers: load(() => import("./apps/client/LawyersApp")),
   documentRequests: load(() => import("./apps/client/DocumentsApp")),
   sos: load(() => import("./apps/client/SosApp")),
   intake: load(() => import("./apps/client/IntakeApp")),
@@ -73,7 +72,7 @@ const CLIENT_APPS: Registry = {
   requests: load(() => import("./apps/client/RequestsApp")),
   ai: load(() => import("./apps/client/AiChatApp")),
   urgent: load(() => import("./apps/client/QuickApp")),
-  services: load(() => import("./apps/client/CatalogApp")),
+  services: load(() => import("./apps/client/ShopApp")),
   packages: load(() => import("./apps/client/PackagesApp")),
   academy: load(() => import("./apps/client/AcademyApp")),
   gifts: load(() => import("./apps/client/GiftsApp")),
@@ -82,7 +81,7 @@ const CLIENT_APPS: Registry = {
   referrals: SELLER_APPS.referrals,
   messages: SELLER_APPS.messages,
   notifications: SELLER_APPS.notifications,
-  support: SELLER_APPS.support,
+  support: load(() => import("./apps/client/HelpApp")),
 };
 
 export const nativeAppsFor = (role: string): Registry => (role === "client" ? CLIENT_APPS : SELLER_APPS);

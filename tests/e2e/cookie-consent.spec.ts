@@ -1,7 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
+import { CLIENT, mockBackend, signIn, type Routes, openDirectory } from "./mock";
 import { installYmapsStub } from "./ymapsStub";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // The cookie banner and its settings (components/legal/CookieConsent.tsx,
 // lib/consent.ts): "Reject all", "Accept all" and "Settings" side by side and

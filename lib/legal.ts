@@ -18,6 +18,9 @@ export const LEGAL_LANG_REFUSED = "legal_language_not_supported";
 // Public URL segments of the documents Tezkor Himoya always publishes.
 export const LEGAL_PATHS = ["terms", "privacy", "disclaimer"] as const;
 
+// What each role accepts at sign-up, open to everyone (guide 26 December 2026).
+export const REGISTRATION_LEGAL_PATHS = ["registration-client-offer", "registration-advocate-agreement", "registration-advocate-standards", "registration-privacy"] as const;
+
 // A Map, not an object literal: URL segments such as "constructor" or
 // "toString" must never resolve to Object.prototype members.
 const PATH_TO_SLUG = new Map<string, string>([
@@ -48,12 +51,3 @@ export function legalLabelKey(slug: string): string {
   const base = (slug || "").replace(/^legal_/, "");
   return `docs.${base.replace(/_(w)/g, (_, c: string) => c.toUpperCase())}`;
 }
-
-// Placeholder checklist while /legal/consents is loading or has failed.
-export const LEGAL_FALLBACK_ITEMS = [
-  { slug: "terms", title: "", version: "", body: "" },
-  { slug: "privacy", title: "", version: "", body: "" },
-  { slug: "legal_disclaimer", title: "", version: "", body: "" },
-  // Tezkor Himoya is for adults only: the age confirmation is never left out.
-  { slug: "age_18", title: "", version: "", body: "" },
-];

@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn } from "./mock";
+import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn, openDirectory } from "./mock";
 import { ORDER_ID, order } from "./fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // The 2026-11-21 contract's new UI at every width the product promises, in
 // uz, ru and en: nothing overflows the page or its own box, nothing is cut,

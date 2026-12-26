@@ -120,6 +120,7 @@ function TicketRow({
 }) {
   const t = useTranslations("support");
   const tx = useTranslations("admin.ccx.support");
+  const th = useTranslations("svc.help");
   const locale = useLocale();
   const labels = useSupportLabels();
   const title = ticketTitle(ticket, t("untitled"));
@@ -157,6 +158,16 @@ function TicketRow({
         <span className="opx-sx-item__line">
           <span>{person}</span>
         </span>
+        {ticket.handoffReason ? (
+          <span className="opx-sx-item__line opx-sx-item__why">
+            <span>{th("reasonIs", { reason: th(`reason.${th.has(`reason.${ticket.handoffReason}`) ? ticket.handoffReason : "other"}`) })}</span>
+          </span>
+        ) : null}
+        {waiting && ticket.summary ? (
+          <span className="opx-sx-item__line">
+            <span>{ticket.summary}</span>
+          </span>
+        ) : null}
         <span className="opx-sx-item__meta">
           {isUrgentPriority(ticket.priority) ? (
             <span className="opx-sx-urg" data-tone={priorityTone(ticket.priority)}>

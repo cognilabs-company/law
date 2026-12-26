@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import SupportHub from "@/components/support/SupportHub";
+import ClientHelp from "@/components/support/ClientHelp";
 
 export default function Page() {
   return (
     <Suspense fallback={null}>
-      <SupportHub role="client" />
+      <ClientHelp />
     </Suspense>
   );
 }

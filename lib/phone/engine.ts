@@ -1,6 +1,6 @@
 import { ApiError, errorCode } from "@/lib/http";
 import { playEndTone, playRingtone, primeCallAudio } from "@/lib/callSounds";
-import { answerLost, phoneApi, phoneEnded, phoneNotice, uzPhone, type InviteMode, type PhoneAccess, type PhoneDeskInfo, type PhoneInvite, type PhoneLive, type PhoneMissed, type PhonePeer, type PhoneRing, type PhoneTarget } from "./api";
+import { answerLost, phoneApi, phoneEnded, phoneNotice, uzPhone, type InviteMode, type PhoneAccess, type PhoneDeskInfo, type PhoneInvite, type PhoneLive, type PhoneMissed, type PhonePeer, type PhoneRing, type PhoneTarget, type PhoneTurn } from "./api";
 import { openMedia, testMic, type MediaEvent, type PhoneMedia } from "./media";
 import { holdTab, type TabHold } from "./tab";
 import { steadyTimeout } from "./timer";
@@ -27,7 +27,9 @@ const USB_ID = /\s*\([\da-f]{4}:[\da-f]{4}\)$/i;
 
 export type PhoneKind = "external" | "internal" | "guest" | "monitor";
 export type PhoneAudio = "none" | "connecting" | "on" | "blocked" | "reconnecting" | "lost";
-export type PhoneCall = { id: string; kind: PhoneKind; status: string; peer: string; inbound: boolean; invitation: string; listen: boolean; leadId: string; since: number };
+export type PhoneCall = { id: string; kind: PhoneKind; status: string; peer: string; inbound: boolean; invitation: string; listen: boolean; leadId: string; since: number; brief?: PhoneBrief | null };
+// What TH AI heard from this customer before the operator took over.
+export type PhoneBrief = { number: string; urgent: boolean; reason: string; turns: PhoneTurn[] };
 export type PhoneState = {
   owner: string;
   // Another tab holds the phone: its extension, and whether it is on a call.
@@ -36,6 +38,8 @@ export type PhoneState = {
   live: PhoneLive | null;
   missed: PhoneMissed[];
   rings: PhoneRing[];
+  // The missed call taken last: shown while its number is the one to dial.
+  taken: PhoneBrief | null;
   open: boolean;
   ready: boolean;
   number: string;
@@ -59,7 +63,7 @@ export type PhoneState = {
 };
 
 const IDLE: Pick<PhoneState, "call" | "audio" | "muted" | "held" | "recording" | "advice" | "invite" | "ending" | "canLeave"> = { call: null, audio: "none", muted: false, held: false, recording: false, advice: "", invite: null, ending: false, canLeave: false };
-const EMPTY: PhoneState = { ...IDLE, owner: "", elsewhere: null, desk: null, live: null, missed: [], rings: [], open: false, ready: false, number: "", devices: [], working: false, canRetry: false, notice: "", finished: 0 };
+const EMPTY: PhoneState = { ...IDLE, owner: "", elsewhere: null, desk: null, live: null, missed: [], rings: [], taken: null, open: false, ready: false, number: "", devices: [], working: false, canRetry: false, notice: "", finished: 0 };
 
 let state = EMPTY;
 const subs = new Set<() => void>();
@@ -445,7 +449,8 @@ async function place(target: PhoneTarget, peer: string): Promise<void> {
     throw e;
   }
   intent = null;
-  begin({ id, kind: "external", status: "prepared", peer, leadId: target.leadId });
+  begin({ id, kind: "external", status: "prepared", peer, leadId: target.leadId, brief: state.taken && uzPhone(state.taken.number) === uzPhone(peer) ? state.taken : null });
+  set({ taken: null });
   try {
     await connect(() => phoneApi.join(id));
     await dial(id);
@@ -544,7 +549,7 @@ export const phone = {
         if (e !== STALE && !answerLost(e)) set({ rings: state.rings.filter((r) => r.callId !== ring.callId) });
         throw e;
       }
-      begin({ id: ring.callId, kind: "external", status: "ringing", peer: ring.number, inbound: true });
+      begin({ id: ring.callId, kind: "external", status: "ringing", peer: ring.number, inbound: true, brief: ring.turns.length || ring.reason || ring.urgent ? { number: ring.number, urgent: ring.urgent, reason: ring.reason, turns: ring.turns } : null });
       watchCall();
       await connect(() => phoneApi.join(ring.callId));
     }),
@@ -571,8 +576,9 @@ export const phone = {
     }),
   takeMissed: (id: string) =>
     act(async () => {
-      const number = await live(phoneApi.takeMissed(id));
-      set({ number, missed: state.missed.filter((m) => m.id !== id), notice: "missedTaken" });
+      const row = state.missed.find((m) => m.id === id);
+      const { number, turns } = await live(phoneApi.takeMissed(id));
+      set({ number, taken: { number, turns, urgent: row?.urgent === true, reason: row?.reason ?? "" }, missed: state.missed.filter((m) => m.id !== id), notice: "missedTaken" });
     }),
   record: () =>
     act(async () => {

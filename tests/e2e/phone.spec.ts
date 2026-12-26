@@ -293,3 +293,27 @@ test("on a phone the open sheet keeps the keyboard inside it, and Escape gives t
   await expect(page.locator(".thp-panel")).toHaveCount(0);
   await expect(launcher).toBeFocused();
 });
+
+// Guide 2026-12-26 §8: a call for help is on top, with what TH AI heard.
+test("SOS rings above an ordinary call, with the reason and TH AI's talk", async ({ page }) => {
+  const { p, missing } = await setup(page);
+  p.rings = [
+    { call_id: "c-usual", caller_number: "+998901110001", priority: "normal", handoff_reason: "requested", ai_history: [] },
+    { call_id: "c-sos", caller_number: "+998901110002", priority: "urgent", handoff_reason: "sos", ai_history: [{ question: "Meni ushlab turishibdi, advokat kerak", answer: "Hozir operatorga ulayman." }] },
+  ];
+  p.missed = [{ id: "m-1", last_four: "4455", when: "2026-12-26T08:00:00Z", priority: "normal", handoff_reason: "silence" }];
+  await openCalls(page);
+  await page.locator(".thp-launch").click();
+  await page.getByRole("button", { name: "Mikrofonni tekshirib, ishga kirish" }).click();
+  const asks = page.locator(".thp-ask");
+  await expect(asks).toHaveCount(2);
+  await expect(asks.first()).toContainText("SOS");
+  await expect(asks.nth(1)).toContainText("mijoz so‘radi");
+  await asks.first().locator("summary").click();
+  await expect(asks.first()).toContainText("Meni ushlab turishibdi");
+  if (process.env.LAW_SHOTS) await page.screenshot({ path: `${process.env.LAW_SHOTS}/11-telefon-sos-light.png` });
+  await asks.first().getByRole("button", { name: "Javob berish" }).click();
+  await expect(asks).toHaveCount(0);
+  await expect(page.locator(".thp-brief")).toContainText("SOS");
+  expect(missing).toEqual([]);
+});

@@ -9,8 +9,10 @@ export type PhonePeer = { extension: number; name: string; status: string };
 export type InviteMode = "internal" | "conference" | "transfer";
 export type PhoneInvite = { id: string; name: string; mode: string };
 export type PhoneDeskInfo = { enabled: boolean; operator: boolean; supervisor: boolean; extension: number; peers: PhonePeer[]; ringing: PhoneInvite[] };
-export type PhoneRing = { callId: string; number: string };
-export type PhoneMissed = { id: string; lastFour: string; when: string };
+// What TH AI already heard before a person took the call (guide 2026-12-26).
+export type PhoneTurn = { question: string; answer: string };
+export type PhoneRing = { callId: string; number: string; urgent: boolean; reason: string; turns: PhoneTurn[] };
+export type PhoneMissed = { id: string; lastFour: string; when: string; urgent: boolean; reason: string };
 export type PhoneLive = { live: { id: string; operator: string; status: string }[]; totals: { status: string; count: number }[] };
 export type PhoneTarget = { leadId: string; contactId: string; purpose: string };
 export type PresenceStatus = "ready" | "break" | "busy" | "offline";
@@ -30,6 +32,14 @@ const accessOf = (v: unknown): PhoneAccess => {
   const d = asDict(v);
   return { url: asStr(d.url), token: asStr(d.token) };
 };
+
+export const turnsOf = (v: unknown): PhoneTurn[] => rows(v).map((t) => ({ question: asStr(t.question).trim(), answer: asStr(t.answer).trim() })).filter((t) => t.question || t.answer);
+// SOS before everything else; the backend's order otherwise.
+const sosFirst = <T extends { urgent: boolean }>(l: T[]): T[] => [...l.filter((x) => x.urgent), ...l.filter((x) => !x.urgent)];
+export const ringsOf = (v: unknown): PhoneRing[] =>
+  sosFirst(rows(v).map((r) => ({ callId: asStr(r.call_id), number: asStr(r.caller_number), urgent: r.priority === "urgent", reason: asStr(r.handoff_reason), turns: turnsOf(r.ai_history) })).filter((r) => r.callId));
+export const missedOf = (v: unknown): PhoneMissed[] =>
+  sosFirst(rows(v).map((m) => ({ id: asStr(m.id), lastFour: asStr(m.last_four), when: asStr(m.when), urgent: m.priority === "urgent", reason: asStr(m.handoff_reason) })).filter((m) => m.id));
 
 // "+998901234567" for the three accepted ways to write a number, else "".
 export function uzPhone(input: string): string {
@@ -54,11 +64,14 @@ export function deskOf(v: unknown): PhoneDeskInfo {
 
 export const phoneApi = {
   presence: async (status: PresenceStatus, invitationId?: string, init?: RequestInit) => deskOf(await post("/phone/presence", { status, invitation: invitationId }, init)),
-  rings: async (): Promise<PhoneRing[]> => rows(await http("/crm/telephony/inbound")).map((r) => ({ callId: asStr(r.call_id), number: asStr(r.caller_number) })).filter((r) => r.callId),
+  rings: async (): Promise<PhoneRing[]> => ringsOf(await http("/crm/telephony/inbound")),
   claim: (id: string) => post(`${inbound(id)}/claim`),
   skip: (id: string) => post(`${inbound(id)}/skip`),
-  missed: async (): Promise<PhoneMissed[]> => rows(await http("/phone/callbacks")).map((m) => ({ id: asStr(m.id), lastFour: asStr(m.last_four), when: asStr(m.when) })).filter((m) => m.id),
-  takeMissed: async (id: string) => asStr((await post(`/phone/callbacks/${enc(id)}`)).number),
+  missed: async (): Promise<PhoneMissed[]> => missedOf(await http("/phone/callbacks")),
+  takeMissed: async (id: string) => {
+    const d = await post(`/phone/callbacks/${enc(id)}`);
+    return { number: asStr(d.number), turns: turnsOf(d.ai_history) };
+  },
   resolve: async (number: string): Promise<PhoneTarget> => {
     const d = await post("/phone/resolve", { number });
     return { leadId: asStr(d.lead_id), contactId: asStr(d.contact_id), purpose: "" };

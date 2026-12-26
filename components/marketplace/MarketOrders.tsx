@@ -408,7 +408,7 @@ export default function MarketOrders({ view }: { view: View }) {
           <b>{view === "client" ? t("emptyClient") : t("emptySeller")}</b>
           <span>{view === "client" ? t("emptyClientText") : t("emptySellerText")}</span>
           {view === "client" ? (
-            <Link href="/portal/client/lawyers" className="btn btn--pri btn--sm">
+            <Link href="/portal/client/services" className="btn btn--pri btn--sm">
               {t("browse")}
               <ArrowRight aria-hidden />
             </Link>

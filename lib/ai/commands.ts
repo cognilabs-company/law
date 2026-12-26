@@ -678,11 +678,10 @@ function guidedPlan(action: string, payload: Dict, ctx: RunCtx): { href: string;
     return { href: navTarget(`/portal/${ctx.role === "staff" ? "client" : ctx.role}/subscription`, ctx), target: slug ? `pricing.plan.${aiSeg(slug)}.buy` : "" };
   }
   if (action === "prepare_marketplace_purchase") {
-    const seller = str("seller_user_id", "seller_id", "lawyer_user_id", "lawyer_id");
     const service = str("service_id", "marketplace_service_id");
     return {
-      href: navTarget(seller ? `/portal/client/lawyers/${encodeURIComponent(seller)}` : "/portal/client/lawyers", ctx),
-      target: seller && service ? `marketplace.seller.${aiSeg(seller)}.service.${aiSeg(service)}.buy` : seller ? `marketplace.seller.${aiSeg(seller)}` : "marketplace.results",
+      href: navTarget(service ? `/portal/client/services/order/${encodeURIComponent(service)}` : "/portal/client/services", ctx),
+      target: service ? "services.checkout" : "services.catalog.search",
     };
   }
   if (action === "prepare_urgent_advokat_request") {
@@ -692,7 +691,7 @@ function guidedPlan(action: string, payload: Dict, ctx: RunCtx): { href: string;
   if (action === "start_document_request") {
     const service = str("service_id");
     return {
-      href: navTarget(service ? `/portal/client/services/document/${encodeURIComponent(service)}` : "/portal/client/services", ctx),
+      href: navTarget(service ? `/portal/client/services/document/${encodeURIComponent(service)}` : "/portal/client/services/documents", ctx),
       target: service ? "documents.constructor.generate" : "documents.search.input",
     };
   }

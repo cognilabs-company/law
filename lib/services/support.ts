@@ -45,9 +45,15 @@ export type SupportTicket = {
   crmLeadId?: string;
   // The client wrote last. Known only where the conversation was read.
   awaiting?: boolean;
+  // Why TH AI called a person in, and what was said before that.
+  summary: string;
+  handoffReason: string;
+  turns: AiTurn[];
 };
 
-export type SupportAttachment = { name: string; url: string; size: number; mime: string };
+// `kind` (image, audio, document, video) and a /service-files/ address come
+// with the private files of 2026-12-26; those carry no name.
+export type SupportAttachment = { name: string; url: string; size: number; mime: string; kind?: string };
 
 export type SupportMessage = {
   id: string;
@@ -101,6 +107,17 @@ export function subjectFrom(message: string): string {
   return clip(first, 80);
 }
 
+// What the client and TH AI said before the operator took over.
+export type AiTurn = { question: string; answer: string };
+export function turnsOf(v: unknown): AiTurn[] {
+  return asArr(v)
+    .map((x) => {
+      const d = asDict(x);
+      return { question: asStr(d.question ?? d.user).trim(), answer: asStr(d.answer ?? d.assistant).trim() };
+    })
+    .filter((x) => x.question || x.answer);
+}
+
 export function normSupportTicket(v: unknown): SupportTicket {
   const d = asDict(v);
   const p = asDict(d.payload);
@@ -130,6 +147,9 @@ export function normSupportTicket(v: unknown): SupportTicket {
     createdAt: asStr(d.created_at),
     updatedAt: asStr(d.updated_at ?? d.created_at),
     closedAt: asStr(d.closed_at ?? p.closed_at),
+    summary: asStr(d.summary ?? p.summary).trim(),
+    handoffReason: asStr(d.handoff_reason ?? p.handoff_reason).trim(),
+    turns: turnsOf(p.turns ?? d.turns ?? p.ai_history ?? d.ai_history ?? d.history),
     aiHandoff: (d.ai_handoff ?? p.ai_handoff) === true,
     aiHandoffAt: asStr(d.ai_handoff_at ?? p.ai_handoff_at),
     crmLeadId: asStr(d.crm_lead_id ?? p.crm_lead_id),
@@ -156,7 +176,7 @@ export function normSupportMessage(v: unknown, ticketId = "", clientUserId = "")
     content,
     attachments: asArr(d.attachments ?? p.attachments).map((a) => {
       const x = asDict(a);
-      return { name: asStr(x.name ?? x.file_name ?? x.filename), url: asStr(x.url ?? x.download_url), size: asNum(x.size ?? x.size_bytes), mime: asStr(x.mime ?? x.content_type) };
+      return { name: asStr(x.name ?? x.file_name ?? x.filename), url: asStr(x.url ?? x.download_url), size: asNum(x.size ?? x.size_bytes), mime: asStr(x.mime ?? x.content_type), kind: asStr(x.kind) };
     }),
     createdAt: asStr(d.created_at),
   };
@@ -470,16 +490,29 @@ export async function getSupportTicket(id: string, signal?: AbortSignal): Promis
   }
 }
 
-export async function sendSupportMessage(id: string, content: string, clientUserId = ""): Promise<SupportMessage> {
+export type SupportSend = { fileIds?: string[]; operator?: boolean; language?: "uz" | "ru" };
+const sendFields = (o: SupportSend) => ({
+  attachments: (o.fileIds ?? []).slice(0, 5).map((file_id) => ({ file_id })),
+  ...(o.operator ? { operator_requested: true } : {}),
+  ...(o.language ? { language: o.language } : {}),
+});
+
+export async function sendSupportMessage(id: string, content: string, clientUserId = "", opts: SupportSend = {}): Promise<SupportMessage & { answer: SupportMessage | null }> {
   const text = content.trim();
   const d = asDict(
     await http(`/support/tickets/${enc(id)}/messages`, {
       method: "POST",
-      body: JSON.stringify({ message: text, content: text, message_type: "text", attachments: [] }),
+      body: JSON.stringify({ message: text, content: text, message_type: "text", ...sendFields(opts) }),
     }),
   );
   const wrapped = d.message && typeof d.message === "object" && !Array.isArray(d.message) ? d.message : null;
-  return normSupportMessage(wrapped ?? d, id, clientUserId);
+  const reply = d.assistant_message && typeof d.assistant_message === "object" ? normSupportMessage(d.assistant_message, id, clientUserId) : null;
+  return { ...normSupportMessage(wrapped ?? d, id, clientUserId), answer: reply };
+}
+
+// The client's one conversation: continues the open one, or starts it.
+export async function sendSupportChat(content: string, opts: SupportSend & { context?: Dict } = {}): Promise<SupportTicket> {
+  return normSupportTicket(await http("/support/chat", { method: "POST", body: JSON.stringify({ message: content.trim(), ...sendFields(opts), ...(opts.context ? { context: opts.context } : {}) }) }));
 }
 
 export type SupportCallKind = "audio" | "video";

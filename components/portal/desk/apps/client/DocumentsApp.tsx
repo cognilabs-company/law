@@ -192,7 +192,7 @@ export default function DocumentsApp({ openLink }: NativeProps) {
       inspector={cur ? <Sheet key={cur.id} x={cur} statusText={statusText(cur)} openLink={openLink} onChanged={() => setTick((n) => n + 1)} say={say} /> : undefined}
     >
       <Toolbar title={title} subtitle={rows ? d("documents", { n: total }) : t("lead")} end={os === "mac" ? search : undefined}>
-        <Tool icon={<IconDocLines />} label={t("browse")} onClick={() => openLink({ appId: "", route: "/portal/client/services" })} />
+        <Tool icon={<IconDocLines />} label={t("browse")} onClick={() => openLink({ appId: "", route: "/portal/client/services/documents" })} />
         <Tool icon={<IconRefresh />} label={d("refresh")} onClick={() => setTick((n) => n + 1)} />
       </Toolbar>
       <div className="dxcw-body">
@@ -216,7 +216,7 @@ export default function DocumentsApp({ openLink }: NativeProps) {
                 q.trim() ? (
                   <Empty icon={<IconSearch />} title={t("searchEmpty")} text={hasMore ? t("searchEmptyMore") : t("searchEmptyText")} />
                 ) : (
-                  <Empty icon={<IconFileText />} title={t("empty")} text={view === "all" ? t("emptyText") : t("filterEmptyText")} action={<Btn kind="primary" icon={<IconDocLines />} onClick={() => openLink({ appId: "", route: "/portal/client/services" })}>{t("browse")}</Btn>} />
+                  <Empty icon={<IconFileText />} title={t("empty")} text={view === "all" ? t("emptyText") : t("filterEmptyText")} action={<Btn kind="primary" icon={<IconDocLines />} onClick={() => openLink({ appId: "", route: "/portal/client/services/documents" })}>{t("browse")}</Btn>} />
                 )
               }
             />

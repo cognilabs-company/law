@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { CLIENT, mockBackend, signIn } from "./mock";
+import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Browsing the marketplace by service: every service as a card with how
 // many specialists offer it; picking one shows exactly those specialists.
@@ -58,12 +61,12 @@ test("by service: the full purchase form goes to the backend's matcher, without 
   await note.fill("Ajrashish kerak, +998 90 123 45 67 ga qo'ng'iroq qiling");
   await expect(note).not.toHaveValue(/123 45 67/);
   await note.fill("Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor");
-  await dialog.getByText("1 soat ichida").click();
+  await dialog.getByText("Kun davomida").click();
   await page.screenshot({ path: "/tmp/claude-1000/-home-abdurahmon-Desktop-law/1b23aff7-656c-46a8-a16f-81213b23ff98/scratchpad/shots/by-service-form.png" });
   await dialog.getByRole("button", { name: "Tezkor Himoya mutaxassis tanlasin" }).click();
   await expect(dialog.getByText("To'lov kutilmoqda")).toBeVisible();
   await expect(dialog).not.toContainText("10%");
-  expect(sent).toMatchObject({ service_id: "v1", source: "marketplace", payment_provider: "click", currency: "UZS", details: { problem: "Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor", note: "Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor", contact_speed: "within_1_hour", preferred_channel: "chat", selected_option_ids: [] } });
+  expect(sent).toMatchObject({ service_id: "v1", source: "marketplace", payment_provider: "click", currency: "UZS", details: { problem: "Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor", note: "Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor", contact_speed: "today", preferred_channel: "chat", selected_option_ids: [] } });
   expect(sent).not.toHaveProperty("lawyer_user_id");
   expect((sent as unknown as { details: Record<string, unknown> }).details).not.toHaveProperty("region");
 });

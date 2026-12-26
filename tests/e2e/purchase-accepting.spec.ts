@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CLIENT, mockBackend, signIn, type Routes } from "./mock";
+import { ADVOCATE, CLIENT, mockBackend, signIn, type Routes, openDirectory } from "./mock";
 import { ORDER_ID, financials, order } from "./fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // TSK-900422 — enterprise contract 2026-10-27 §4: the client pays 100%
 // first (Telegram, or Payme / Click when connected); only a confirmed
@@ -93,7 +96,7 @@ async function openDialog(page: Page) {
   await page.getByRole("button", { name: "Sotib olish" }).last().click();
   const dialog = page.getByRole("dialog", { name: "Xizmatni sotib olish" });
   await dialog.getByRole("textbox").first().fill("Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor");
-  await dialog.getByText("1 soat ichida").click();
+  await dialog.getByText("Kun davomida").click();
   return dialog;
 }
 
@@ -117,7 +120,7 @@ test("pay 100% with Click first (no Telegram, no Payme); the seller gets it only
   await expect(now).toHaveText(/To'liq to'lov/);
   await expect(dialog.getByText(/Telegram/)).toHaveCount(0);
   await expect(dialog.getByText(/To'lov tasdiqlandi/)).toHaveCount(0);
-  expect(bodies[0]).toMatchObject({ payment_provider: "click", currency: "UZS", contact_speed: "within_1_hour" });
+  expect(bodies[0]).toMatchObject({ payment_provider: "click", currency: "UZS", contact_speed: "today" });
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/buy-paying${sfx}.png` });
 
   // Click confirms on the server: now, and only now, the seller has 30 minutes.

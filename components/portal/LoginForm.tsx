@@ -1,5 +1,6 @@
 "use client";
 
+import SupportPhone from "@/components/support/SupportPhone";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { readReferral } from "@/lib/referral";
@@ -45,6 +46,7 @@ type FieldErrs = { phone?: string; pw?: string; code?: string; cred?: boolean };
 export default function LoginForm() {
   const t = useTranslations("portal.login");
   const tc = useTranslations("common");
+  const th = useTranslations("svc.checkout");
   const tDept = useTranslations("ws.reports.spaces");
   // Which department's page sent the visitor here.
   const dept = useSyncExternalStore(never, returnDepartment, () => "");
@@ -557,6 +559,9 @@ export default function LoginForm() {
           </Link>
         </p>
         <p className="plogin__note">{t("note")}</p>
+        <p className="plogin__alt plogin__help">
+          {th("help")} <SupportPhone icon={false} aiId="login.support.phone" />
+        </p>
       </form>
       {exitNote}
     </div>

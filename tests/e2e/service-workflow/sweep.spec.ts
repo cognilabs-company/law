@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn, type Who, type Routes } from "../mock";
+import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn, type Who, type Routes, openDirectory } from "../mock";
 import { financials } from "../fixtures";
 import { COMPLAINT, ORDER_ID, REGIONS, SELLER, SERVICE, SERVICE_CONFIG, agreementRoutes, delivered, shopRoutes, withAgreement } from "./fixture";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // 15 widths × uz/ru/en for the new pieces (SWF_SWEEP=1): no page-wide
 // sideways scroll, no clipped or overflowing text inside them.

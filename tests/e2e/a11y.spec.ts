@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { CLIENT, mockBackend, signIn } from "./mock";
+import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
 import { registrationDocs } from "./registration-docs";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Launch checklist items 6 (contrast), 8 (alt text) and 9 (keyboard): axe
 // runs over the public pages, sign-up / sign-in, the legal pages and the

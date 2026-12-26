@@ -190,6 +190,17 @@ html:not([data-theme="dark"]) .bar.on{--logo-blue:#1668F0;--logo-light:block;--l
 .bar.on .nav a{color:var(--gray)}
 .bar.on .nav a:hover{background:var(--b50);color:var(--dk-acc, var(--b600))}
 .bar__act{display:flex;gap:8px;align-items:center;flex:none}
+/* the help centre's number: written out where the bar has room, the handset
+   alone beside the full menu below 1360px, in the burger's menu on a phone */
+.bar .bar__tel{color:#fff;font-size:.92rem;margin-inline-end:6px}
+.bar.on .bar__tel{color:var(--ink)}
+.bar--ink .bar__tel{color:#fff}
+.sheet__b .sheet__tel{justify-content:center;min-height:44px;color:var(--dk-acc, var(--b600))}
+@media (min-width:1100px) and (max-width:1359px){
+  .bar .bar__tel{width:40px;justify-content:center;margin:0}
+  .bar .bar__tel span:not(.sr-only){display:none}
+}
+@media (max-width:759px){.bar .bar__tel{display:none}}
 .bar.on .btn--glass{background:var(--b100);color:var(--dk-acc-strong, var(--b700));box-shadow:none;backdrop-filter:none}
 .bar.on .btn--glass:hover:where(:not(:disabled,[aria-disabled="true"])){background:var(--b200);color:var(--dk-acc-strong, var(--b700))}
 .burg{display:none;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);backdrop-filter:blur(10px);
@@ -2059,7 +2070,7 @@ body:has(.rf) .fab{display:none}
 .ppv__chips{display:flex;flex-wrap:wrap;gap:7px}
 .ppv .pill--glass{background:var(--b100);color:var(--dk-acc-strong, var(--b700));border:0}
 .ppv__bio{margin:16px 0 0;font-size:.9rem;color:var(--gray);line-height:1.6}
-@media (max-width:520px){.ppv__stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.ppv__stats{grid-template-columns:repeat(2,1fr)}.ppv__badge{position:static;margin-bottom:12px}}
 
 /* ── Plans / subscription ── */
 .plans__head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
@@ -7356,6 +7367,9 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
   box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s}
 .fbar:focus-within{box-shadow:inset 0 0 0 1.5px var(--b400),0 0 0 4px var(--dk-tint-blue, #E6F0FF)}
 .fbar--ai{grid-template-columns:minmax(0,1fr) auto}
+.fbar--svc{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto}
+.fbar__in{width:100%;min-height:34px;padding:0;border:0;background:transparent;outline:0;color:var(--ink);font:inherit;font-size:.98rem;font-weight:600;text-overflow:ellipsis}
+.fbar__in::placeholder{color:var(--gray2);font-weight:400}
 
 /* A field is just a cell now — no box of its own, only the hairline that
    separates it from the next one. */
@@ -7423,7 +7437,7 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
 }
 @media (max-width:560px){
   .fform{padding:10px}
-  .fbar,.fbar--ai{grid-template-columns:minmax(0,1fr)}
+  .fbar,.fbar--ai,.fbar--svc{grid-template-columns:minmax(0,1fr)}
   .fbar__f{border-radius:18px}
   .fbar__f + .fbar__f::before,.fbar__f:nth-child(2)::before{top:0;bottom:auto;left:10px;right:10px;width:auto;height:1px}
   .ftab{padding:12px 12px 13px;font-size:.84rem}
@@ -21375,6 +21389,7 @@ html[data-theme="dark"] .mk-bought,html[data-theme="dark"] .mk-side__bought{colo
 .sup__act{display:flex;flex-direction:column;gap:4px;min-width:0;padding:16px 18px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);text-decoration:none;color:var(--ink)}
 .sup__act:hover{box-shadow:inset 0 0 0 1.5px var(--b400)}
 .sup__act b{font-size:.84rem;font-weight:600;color:var(--gray)}
+.sup__act .supline{min-height:0}
 .sup__act span{font-size:1.02rem;font-weight:700;color:var(--dk-acc, var(--b600));overflow-wrap:anywhere}
 .sup__warn{padding:11px 14px;border-radius:12px;background:var(--b50)}
 .sup__co-name{font-weight:700}

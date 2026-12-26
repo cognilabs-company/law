@@ -1,5 +1,6 @@
 "use client";
 
+import "./help.css";
 import AiTakeover from "@/components/workspace/AiTakeover";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -68,6 +69,9 @@ import {
   IconVideo,
 } from "@/components/icons";
 import { forgetSupportCall, openRaConsole, rememberSupportCall, useRaSupportCall } from "@/lib/remoteAssist/store";
+import SupportFile from "./SupportFile";
+import { AttachButton, FileChips, useSupportFiles } from "./SupportFiles";
+import { serviceFileId } from "@/lib/services/serviceFiles";
 import { SupportStatus, useMinuteNow, useSupportCall, useSupportHours, useSupportLabels, type SupportCallControl } from "./bits";
 
 const PAGE = 50;
@@ -176,7 +180,10 @@ export default function SupportChat({
   onMissing,
   onNewChat,
   onBack,
+  operatorButton = false,
 }: {
+  // The client may call a person into the conversation while TH AI answers.
+  operatorButton?: boolean;
   ticket: SupportTicket;
   meId: string;
   mode: "client" | "operator";
@@ -193,8 +200,10 @@ export default function SupportChat({
 }) {
   const t = useTranslations("support");
   const tl = useTranslations("lxSupport");
+  const th = useTranslations("svc.help");
   const tc = useTranslations("common");
   const locale = useLocale();
+  const files = useSupportFiles();
   const router = useRouter();
   const labels = useSupportLabels();
   const [msgs, setMsgs] = useState<SupportMessage[]>([]);
@@ -272,7 +281,7 @@ export default function SupportChat({
       const have = new Set(msgsRef.current.map((m) => m.id));
       const fresh = items.filter((m) => m.id && !have.has(m.id) && m.senderUserId !== meId && m.messageType !== "system" && m.content.trim());
       const last = fresh[fresh.length - 1];
-      if (last) setAnnounce(`${last.senderName || roleLabel(last.senderRole)}: ${last.content}`);
+      if (last) setAnnounce(`${AI_ROLES.has(last.senderRole) ? roleLabel("ai") : last.senderName || roleLabel(last.senderRole)}: ${last.content}`);
     },
     [meId, roleLabel],
   );
@@ -464,18 +473,22 @@ export default function SupportChat({
     if (el.scrollTop < 40 && hasMore && !older) void loadOlder();
   };
 
-  const send = async () => {
-    const body = text.trim();
-    if (!body || sending || !canWrite || closed) return;
+  const send = async (operator = false) => {
+    const body = operator ? text.trim() || th("operatorAsk") : text.trim() || (files.files.length ? th("fileOnly") : "");
+    if (!body || sending || files.uploading || !canWrite || closed) return;
     setSending(true);
     setError(null);
     try {
-      const m = await sendSupportMessage(ticketId, body, clientUserId);
+      const { answer, ...m } = await sendSupportMessage(ticketId, body, clientUserId, { fileIds: files.files.map((f) => f.fileId), operator, ...(mode === "client" ? { language: locale === "ru" ? "ru" : "uz" } : {}) });
       const sent = { ...m, senderUserId: m.senderUserId || meId, content: m.content || body, createdAt: m.createdAt || new Date().toISOString() };
       stick.current = true;
-      if (sent.id) setMsgs((cur) => merge(cur, [sent]));
+      if (sent.id) setMsgs((cur) => merge(cur, answer ? [sent, answer] : [sent]));
       else refresh();
+      if (answer?.content) setAnnounce(`${roleLabel("ai")}: ${answer.content}`);
+      // Whether a person was called in is in the ticket, not in this answer.
+      if (mode === "client" && ticket.status === "ai_handling") setSyncReq((n) => n + 1);
       setText("");
+      files.clear();
       if (field.current) field.current.style.height = "";
       onMessage?.(sent);
     } catch (e) {
@@ -517,7 +530,7 @@ export default function SupportChat({
   const operatorFromMsgs = useMemo(() => {
     for (let i = msgs.length - 1; i >= 0; i--) {
       const m = msgs[i];
-      if (m.senderUserId && clientUserId && m.senderUserId !== clientUserId && m.messageType !== "system" && m.senderName) return m.senderName;
+      if (m.senderUserId && clientUserId && m.senderUserId !== clientUserId && m.messageType !== "system" && !AI_ROLES.has(m.senderRole) && m.senderName) return m.senderName;
     }
     return "";
   }, [msgs, clientUserId]);
@@ -667,6 +680,24 @@ export default function SupportChat({
         </div>
       ) : null}
 
+      {mode === "operator" && (ticket.summary || ticket.turns.length) ? (
+        <details className="supturns" data-ai-private>
+          <summary>{th("before")}</summary>
+          {ticket.handoffReason ? <p>{th("reasonIs", { reason: th.has(`reason.${ticket.handoffReason}`) ? th(`reason.${ticket.handoffReason}`) : th("reason.other") })}</p> : null}
+          {ticket.summary ? <p>{ticket.summary}</p> : null}
+          {ticket.turns.length ? (
+            <dl>
+              {ticket.turns.map((x, i) => (
+                <div key={i}>
+                  <dt>{x.question}</dt>
+                  <dd>{x.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </details>
+      ) : null}
+
       {connecting ? (
         <div className="supwait" role="status">
           <span className="supwait__ic" aria-hidden="true">
@@ -770,7 +801,7 @@ export default function SupportChat({
                   <span className="supmsg__who">
                     <span className="supmsg__ai">
                       <IconSparkle aria-hidden="true" />
-                      {m.senderName || t("roles.ai")}
+                      {t("roles.ai")}
                     </span>
                   </span>
                 ) : !mine && !sys && !cont && (m.senderName || role) ? (
@@ -782,11 +813,13 @@ export default function SupportChat({
                 {m.content ? <p>{m.content}</p> : null}
                 {ai && m.content ? <AiLabel compact /> : null}
                 {m.attachments.length ? (
-                  <ul className="supmsg__files">
+                  <ul className="supmsg__files" data-private={m.attachments.some((a) => serviceFileId(a.url)) || undefined}>
                     {m.attachments.map((a, k) => (
                       <li key={`${a.url}-${k}`}>
-                        <IconPaperclip />
-                        {a.url ? (
+                        {serviceFileId(a.url) ? null : <IconPaperclip />}
+                        {serviceFileId(a.url) ? (
+                          <SupportFile fileId={serviceFileId(a.url)} kind={a.kind ?? ""} />
+                        ) : a.url ? (
                           <a href={a.url} target="_blank" rel="noreferrer">
                             {a.name || a.url}
                           </a>
@@ -890,6 +923,15 @@ export default function SupportChat({
           ) : null}
           {/* Read-only for anyone but the ticket's writer (assignee-only on
               the backend): no disabled composer left on screen. */}
+          {canWrite && operatorButton && aiNow ? (
+            <div className="supop">
+              <span>{th("operatorHint")}</span>
+              <button type="button" className="btn btn--line btn--sm" disabled={sending} onClick={() => void send(true)} data-ai-target="button:operator-support" data-ai-id="support.operator-handoff.button">
+                <IconHeadset aria-hidden="true" />
+                {th("operator")}
+              </button>
+            </div>
+          ) : null}
           {canWrite && mode === "operator" ? <AiTakeover key={ticketId} ticketId={ticketId} stamp={msgs.length} /> : null}
           {canWrite ? (
             <form
@@ -900,7 +942,9 @@ export default function SupportChat({
                 void send();
               }}
             >
+              <FileChips m={files} />
               <div className="supchat__field">
+                <AttachButton m={files} disabled={!writable || sending} />
                 <textarea
                   ref={field}
                   value={text}
@@ -925,7 +969,7 @@ export default function SupportChat({
                   data-ai-target="support:message-input"
                   data-ai-id={aiInput}
                 />
-                <button type="submit" className="supchat__send" disabled={!writable || sending || !text.trim()} aria-label={t("send")} title={t("send")}>
+                <button type="submit" className="supchat__send" disabled={!writable || sending || files.uploading || (!text.trim() && !files.files.length)} aria-label={t("send")} title={t("send")}>
                   <IconSend />
                 </button>
               </div>

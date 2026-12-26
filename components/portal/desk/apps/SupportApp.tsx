@@ -13,7 +13,8 @@ import { openInstructor } from "@/lib/guide/panel";
 import { assistInfoOf, byMessageTime, createSupportTicket, isClosedStatus, isVisibleMessage, isWaitingTicket, loadLatestMessages, loadNewMessages, loadOlderMessages, reopenSupportTicket, sendSupportMessage, supportCallHref, ticketTitle, timeOf, type MessageCursor, type SupportAssistInfo, type SupportCall, type SupportEventKind, type SupportMessage, type SupportTicket } from "@/lib/services/support";
 import { useMinuteNow, useSupportHours, useSupportLabels } from "@/components/support/bits";
 import { useMyChats } from "@/components/support/useMyChats";
-import { SUPPORT_PHONE, SUPPORT_TEL } from "@/components/support/contact";
+import { useServiceOptions } from "@/lib/useServiceOptions";
+import { prettyLine, telHref } from "@/lib/supportLine";
 import { IconAlert, IconArrowRight, IconBolt, IconCard, IconChat, IconCheckDouble, IconClock, IconFileText, IconHeadset, IconPhone, IconPlus, IconRefresh, IconSend, IconSparkle, IconVideo } from "@/components/icons";
 import { Avatar, Banner, Btn, Dialog, Empty, Field, Loading, Search, Spinner, Tag, TextArea, Toggle, useNarrowNav, useOs, useToast, type Tone } from "../kit/kit";
 import type { NativeProps } from "../native";
@@ -51,6 +52,7 @@ const guess = (text: string) => {
 export default function SupportApp({ route, openApp }: NativeProps) {
   const t = useTranslations("support");
   const d = useTranslations("portal.desk.support");
+  const { options: line } = useServiceOptions();
   const os = useOs();
   const nav = useNarrowNav();
   const locale = useLocale();
@@ -158,7 +160,7 @@ export default function SupportApp({ route, openApp }: NativeProps) {
             <b>{hours ? (hours.open ? d("online") : d("offline")) : t("chat.teamName")}</b>
             {hours ? <small>{hours.schedule}</small> : null}
           </span>
-          <a href={`tel:${SUPPORT_TEL}`} className="dxs-hours__tel" title={t("callUs")}>
+          <a href={telHref(line.phone)} className="dxs-hours__tel" title={t("callUs")}>
             <IconPhone />
           </a>
         </div>
@@ -211,6 +213,7 @@ export default function SupportApp({ route, openApp }: NativeProps) {
 function Compose({ latest, onResume, onCreated }: { latest: SupportTicket | null; onResume: (id: string) => void; onCreated: (tk: SupportTicket) => void }) {
   const t = useTranslations("support");
   const th = useTranslations("support.hub");
+  const { options: line } = useServiceOptions();
   const d = useTranslations("portal.desk.support");
   const labels = useSupportLabels();
   const { session } = useAuth();
@@ -298,7 +301,7 @@ function Compose({ latest, onResume, onCreated }: { latest: SupportTicket | null
       <p className="dxs-phone">
         <IconPhone aria-hidden />
         {t("callUs")}:{" "}
-        <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>
+        <a href={telHref(line.phone)}>{prettyLine(line.phone)}</a>
       </p>
     </div>
   );

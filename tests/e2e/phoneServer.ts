@@ -18,9 +18,9 @@ export function phoneServer(opts: { operator?: boolean; supervisor?: boolean } =
     status: "prepared",
     advice: "",
     invite: "ringing",
-    rings: [] as { call_id: string; caller_number: string }[],
+    rings: [] as { call_id: string; caller_number: string; priority?: string; handoff_reason?: string; ai_history?: { question: string; answer: string }[] }[],
     ringing: [] as { id: string; name: string; mode: string }[],
-    missed: [] as { id: string; last_four: string; when: string }[],
+    missed: [] as { id: string; last_four: string; when: string; priority?: string; handoff_reason?: string }[],
     presence: [] as Record<string, unknown>[],
     log: [] as string[],
     bodies: {} as Record<string, unknown>,
@@ -48,7 +48,7 @@ export function phoneServer(opts: { operator?: boolean; supervisor?: boolean } =
       return {};
     }),
     "/phone/callbacks": () => st.missed,
-    "POST /phone/callbacks/[^/]+": did("takeMissed", { number: "+998901112233" }),
+    "POST /phone/callbacks/[^/]+": did("takeMissed", { number: "+998901112233", lead_id: "m1", ai_history: [{ question: "Pulim qaytadimi?", answer: "Operatorni chaqiraman." }] }),
     "POST /phone/resolve": did("resolve", { lead_id: "m1", contact_id: "k1" }),
     "POST /crm/leads/m1/calls": did("create", () => {
       st.status = "prepared";

@@ -9,17 +9,18 @@ import { CLIENT, mockBackend, signIn } from "./mock";
 test("a sidebar click shows the pending bar at once and the page follows", async ({ page }) => {
   const routes = await signIn(page, CLIENT, {});
   await mockBackend(page, routes);
-  await page.goto("/ru/portal/client");
-  const link = page.locator('a[href$="/portal/client/documents"]').first();
-  await expect(link).toBeVisible();
-
   // Hold the destination's server payload: the navigation stays pending.
+  // Set before the page opens, or a prefetch may already have it.
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));
   await page.route(/\/portal\/client\/documents\?_rsc=/, async (route) => {
     await held;
     await route.continue();
   });
+
+  await page.goto("/ru/portal/client");
+  const link = page.locator('a[href$="/portal/client/documents"]').first();
+  await expect(link).toBeVisible();
 
   await link.click();
   await expect(page.locator("html")).toHaveAttribute("data-nav-pending", "", { timeout: 1000 });

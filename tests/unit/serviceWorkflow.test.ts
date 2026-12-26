@@ -150,7 +150,7 @@ describe("travel", () => {
     expect(travelIntakeReady({ required: true, region: "samarkand", acknowledged: false })).toBe(false);
     expect(travelIntakeReady({ required: false, region: "", acknowledged: false })).toBe(true);
     expect(travelIntakeFields({ required: true, region: "samarkand", acknowledged: true })).toEqual({ travel_required: true, travel_region: "samarkand", travel_costs_acknowledged: true });
-    const body = purchaseBodyOf({ note: "n", preferredChannel: "chat", contactSpeed: "within_1_hour", travel: { required: true, region: "bukhara", acknowledged: true } });
+    const body = purchaseBodyOf({ note: "n", preferredChannel: "chat", contactSpeed: "asap", travel: { required: true, region: "bukhara", acknowledged: true } });
     expect(body).toMatchObject({ travel_required: true, travel_region: "bukhara", details: { travel_region: "bukhara" } });
     expect(purchaseBodyOf({ note: "n", preferredChannel: "chat" })).not.toHaveProperty("travel_required");
   });

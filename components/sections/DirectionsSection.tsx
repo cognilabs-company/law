@@ -3,7 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { IconShield, IconScale, IconBuilding } from "../icons";
 
 const ICONS = [IconShield, IconScale, IconBuilding];
-const LINKS = ["/lawyers?area=criminal", "/lawyers?area=civil", "/business"];
+const LINKS = ["/services?area=criminal", "/services?area=family", "/business"];
 
 export default function DirectionsSection() {
   const t = useTranslations("directions");

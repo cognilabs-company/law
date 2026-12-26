@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Role } from "@/lib/auth";
 import { profileTabHref } from "@/lib/profileTabs";
-import BusinessHoursBadge from "@/components/portal/BusinessHoursBadge";
-import { SUPPORT_PHONE, SUPPORT_TEL } from "@/components/support/contact";
+import { useServiceOptions } from "@/lib/useServiceOptions";
+import { prettyLine, telHref } from "@/lib/supportLine";
 import { IconAlert, IconArrowRight, IconHeadset, IconHelpCircle, IconPhone } from "@/components/icons";
 import { Compass } from "lucide-react";
 import { startOnboarding } from "@/lib/onboarding/store";
@@ -14,6 +14,7 @@ import { tourFor } from "@/lib/onboarding/tour";
 
 export default function SupportMenu({ role, text }: { role: Role; text?: string }) {
   const t = useTranslations("portal.support");
+  const { options: line } = useServiceOptions();
   const tour = useTranslations("onboarding");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -105,14 +106,13 @@ export default function SupportMenu({ role, text }: { role: Role; text?: string 
               </span>
             </Link>
           ) : null}
-          <a role="menuitem" href={`tel:${SUPPORT_TEL}`} className="psup__it" onClick={done} data-ai-id="support.menu.call" data-ai-type="call_button">
+          <a role="menuitem" href={telHref(line.phone)} className="psup__it" onClick={done} data-ai-id="support.menu.call" data-ai-type="call_button">
             <span className="psup__ic psup__ic--call" aria-hidden="true">
               <IconPhone />
             </span>
             <span className="psup__tx">
               <b>{t("call")}</b>
-              <small className="psup__tel">{SUPPORT_PHONE}</small>
-              <BusinessHoursBadge />
+              <small className="psup__tel">{prettyLine(line.phone)} · 24/7</small>
             </span>
           </a>
           {hasTour ? (

@@ -6,13 +6,13 @@ import { Link, usePathname } from "@/i18n/navigation";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import { IconLogo, IconLogoText } from "./icons";
+import SupportPhone from "@/components/support/SupportPhone";
 import { useAuth } from "@/lib/auth";
 
 const MAIN = [
+  { href: "/services", key: "services" },
   { href: "/chat", key: "chat" },
   { href: "/ai", key: "ai" },
-  { href: "/lawyers", key: "lawyers" },
-  { href: "/services", key: "services" },
   { href: "/subscription", key: "subscription" },
   { href: "/for-lawyers", key: "forLawyers" },
 ] as const;
@@ -99,6 +99,7 @@ export default function Navbar() {
               ))}
             </nav>
             <div className="bar__act">
+              <SupportPhone className="bar__tel" hours={false} />
               <ThemeToggle />
               <LanguageSwitcher />
               {signedIn ? (
@@ -158,6 +159,7 @@ export default function Navbar() {
                 </Link>
               </>
             )}
+            <SupportPhone className="sheet__tel" aiId="support.phone.menu" />
             <ThemeToggle variant="segmented" />
             <div style={{ marginTop: 6 }}>
               <LanguageSwitcher />

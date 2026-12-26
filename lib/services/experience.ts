@@ -367,9 +367,10 @@ const queueItemOf = (v: unknown): ExperienceQueueItem | null => {
 export { queueItemOf as experienceQueueItemOf };
 
 // experience_kind filters on the backend (2026-10-29 §13); "" = every kind.
-export async function listExperienceQueue(opts: { status?: string; kind?: string; offset?: number; limit?: number } = {}, signal?: AbortSignal): Promise<{ items: ExperienceQueueItem[]; total: number; hasMore: boolean }> {
+export async function listExperienceQueue(opts: { status?: string; kind?: string; sellerUserId?: string; offset?: number; limit?: number } = {}, signal?: AbortSignal): Promise<{ items: ExperienceQueueItem[]; total: number; hasMore: boolean }> {
   const qs = new URLSearchParams({ status: opts.status ?? "pending_review", limit: String(opts.limit ?? 50), offset: String(opts.offset ?? 0) });
   if (opts.kind) qs.set("experience_kind", opts.kind);
+  if (opts.sellerUserId) qs.set("seller_user_id", opts.sellerUserId);
   const d = asDict(await http(`/call-center/marketplace/experience?${qs}`, { signal }));
   const list = asArr(d.items).map(queueItemOf).filter((x): x is ExperienceQueueItem => !!x);
   return { items: list, total: num(d.total) ?? list.length, hasMore: d.has_more === true };

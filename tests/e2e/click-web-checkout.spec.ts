@@ -1,6 +1,9 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { CLIENT, mockBackend, signIn, type Mock, type Routes } from "./mock";
+import { CLIENT, mockBackend, signIn, type Mock, type Routes, openDirectory } from "./mock";
 import { ORDER_ID, financials, order } from "./fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // TEZKOR_HIMOYA_CLICK_WEB_FRONTEND_INTEGRATION_2026_11_17.md against a mocked
 // backend (no money moves, no real checkout opens):

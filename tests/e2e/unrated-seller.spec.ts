@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { mockBackend } from "./mock";
+import { mockBackend, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // "Unrated sellers must be shown as 'Not rated yet', not as 5.0"
 // (enterprise contract §15), even when the API also sends a 5.

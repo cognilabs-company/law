@@ -111,8 +111,8 @@ const NEEDS_TOOL: Partial<Record<CopilotPromptKey, string[]>> = {
 };
 
 const BY_SURFACE: Record<CopilotSurface, CopilotPromptKey[]> = {
-  client_dashboard: ["findService", "findLawyer", "myWorks", "deadlines", "supportDraft"],
-  service_catalog: ["findService", "findLawyer", "explainSimple"],
+  client_dashboard: ["findService", "myWorks", "deadlines", "supportDraft"],
+  service_catalog: ["findService", "explainSimple"],
   lawyer_marketplace: ["findLawyer", "findService"],
   client_work_detail: ["workStatus", "missingInfo", "explainSimple", "meetingPrep", "secondOpinion", "supportDraft", "myWorks", "deadlines"],
   client_document_detail: ["explainSimple", "missingInfo", "workStatus", "myDocuments", "deadlines"],

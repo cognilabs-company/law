@@ -7,11 +7,10 @@ import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import FieldError from "@/components/ui/FieldError";
 import { ApiError, errDetail, errorCode, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
-import { consentsFor, currentConsents, listLegalConsents, type ConsentDoc, type RegisterStartResult, type RegistrationConsentRef, type RegistrationRole } from "@/lib/services/backend";
-import { useResource } from "@/lib/useResource";
+import { type RegisterStartResult, type RegistrationConsentRef, type RegistrationRole } from "@/lib/services/backend";
 import { consentFault, isTicked, useRegistrationDocs, withTick, type RegistrationTick } from "@/lib/useRegistrationDocs";
-import { clearPendingRegistration, savePendingRegistration } from "@/lib/consents";
-import { LEGAL_FALLBACK_ITEMS, legalLang } from "@/lib/legal";
+import { clearPendingRegistration } from "@/lib/consents";
+import { legalLang } from "@/lib/legal";
 import { isValidUzPhone, maskUzPhone, normUzPhone } from "@/lib/phone";
 import { track } from "@/lib/productAnalytics";
 import { REGISTER_OTP_METHODS, registerOtpMethod, type OtpDeliveryMethod } from "@/lib/otpDelivery";
@@ -38,7 +37,6 @@ import ChipMulti from "./ChipMulti";
 import CheckBox from "../CheckBox";
 import { directionsFor, isDirection } from "@/lib/services/workspaceSos";
 import PasswordInput from "../PasswordInput";
-import ConsentChecklist from "../legal/ConsentChecklist";
 import RegistrationConsents from "./RegistrationConsents";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import { fmtInt } from "@/lib/date";
@@ -64,14 +62,15 @@ const STEPS_BY_TYPE: Record<AccountType, string[]> = {
   advocate: ["personal", "professional", "expertise", "pricing", "review"],
 };
 // T1A-02 / S-38: every step is saved so a half-finished sign-up resumes where
-// it stopped (24 h). The password is never stored, nor what a client or an
-// advocate agreed to: `agreed` is the legal specialist's own list only.
+// it stopped (24 h). The password is never stored, nor what was agreed to.
 const DRAFT_KEY = "lexgo_reg_draft";
-type SavedDraft = { at: number; idx: number; draft: Omit<RegistrationDraft, "password">; agreed?: Record<string, boolean> };
+type SavedDraft = { at: number; idx: number; draft: Omit<RegistrationDraft, "password"> };
 // The documents asked at sign-up are the role's own (contract, 26 December
-// 2026). A legal specialist (yurist) keeps the general list.
-const DOC_ROLE: Record<AccountType, RegistrationRole | null> = { client: "client", advocate: "advokat", lawyer: null };
-const NO_DOCS: ConsentDoc[] = [];
+// 2026): a client's two, an advocate's three, a legal specialist's one.
+const DOC_ROLE: Record<AccountType, RegistrationRole> = { client: "client", advocate: "advokat", lawyer: "yurist" };
+// A language change draws the page anew: what was ticked for this phone and
+// role crosses it here, in memory only, and a reload forgets it.
+let held: { phone: string; type: AccountType; ticks: RegistrationTick[] } | null = null;
 function readSavedDraft(): SavedDraft | null {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
@@ -167,7 +166,7 @@ export default function RegisterFlow() {
   // just created by the time this shows.
   const [tgOfferRole, setTgOfferRole] = useState<string | null>(null);
 
-  // A client's and an advocate's two documents, and what was ticked of them:
+  // The role's own documents, and what was ticked of them:
   // in memory only, for the exact text shown.
   const tl = useTranslations("legal");
   const lang = legalLang(locale);
@@ -175,29 +174,18 @@ export default function RegisterFlow() {
   const regDocs = useRegistrationDocs(docRole, lang);
   const [ticks, setTicks] = useState<RegistrationTick[]>([]);
   const [docsChanged, setDocsChanged] = useState(false);
-  // The legal specialist's list: each current legal document, with
-  // placeholders (terms, privacy, disclaimer) while it loads or fails. A
-  // language change reloads it (ticks are kept by slug).
-  const general = draft.accountType === "lawyer";
-  const legalDocs = useResource(() => (general ? listLegalConsents(lang).then(currentConsents) : Promise.resolve(NO_DOCS)), [lang, general]);
-  const [agreed, setAgreed] = useState<Record<string, boolean>>({});
-  const roleDocs = consentsFor(legalDocs.data, draft.accountType ?? "client");
-  const consentItems = legalDocs.status === "ready" && roleDocs.length ? roleDocs : LEGAL_FALLBACK_ITEMS;
-  const consentsOk = docRole ? regDocs.status === "ready" && regDocs.docs.every((d) => isTicked(ticks, docRole, d)) : consentItems.every((c) => agreed[c.slug]);
+  const consentsOk = !!docRole && regDocs.status === "ready" && regDocs.docs.every((d) => isTicked(ticks, docRole, d));
   // What goes with the request for a code.
   const accepted: RegistrationConsentRef[] = docRole
-    ? ticks.filter((k) => k.role === docRole && regDocs.docs.some((d) => isTicked([k], docRole, d))).map((k) => ({ documentId: k.id, version: k.version }))
-    : legalDocs.status === "ready"
-      ? roleDocs.filter((d) => agreed[d.slug]).map((d) => ({ documentId: d.id, version: d.version }))
-      : [];
+    ? regDocs.docs.filter((d) => isTicked(ticks, docRole, d)).map((d) => ({ documentId: d.id, version: d.version }))
+    : [];
   // Resume a saved sign-up (deferred: not a sync setState in the effect).
   useEffect(() => {
     const s = readSavedDraft();
     if (!s) return;
     const h = setTimeout(() => {
       setDraft((d) => ({ ...d, ...s.draft, profile: { ...emptyProfile(), ...(s.draft.profile || {}) }, otpDeliveryMethod: registerOtpMethod(s.draft.otpDeliveryMethod), password: "" }));
-      // An older draft may hold ticks of the general list for any role.
-      setAgreed(s.draft.accountType === "lawyer" ? s.agreed || {} : {});
+      if (held && held.phone === s.draft.phone && held.type === s.draft.accountType) setTicks(held.ticks);
       setIdx(Math.max(2, Math.min(s.idx, 2 + (STEPS_BY_TYPE[s.draft.accountType!] || []).length - 1)));
       setResumed(true);
     }, 0);
@@ -207,8 +195,11 @@ export default function RegisterFlow() {
     if (!draft.accountType || draft.phoneVerified) return;
     const { password: _pw, ...rest } = draft;
     void _pw;
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), idx, draft: rest, ...(general ? { agreed } : {}) } satisfies SavedDraft)); } catch { /* ignore */ }
-  }, [draft, idx, agreed, general]);
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), idx, draft: rest } satisfies SavedDraft)); } catch { /* ignore */ }
+  }, [draft, idx]);
+  useEffect(() => {
+    if (draft.accountType) held = { phone: draft.phone, type: draft.accountType, ticks };
+  }, [ticks, draft.phone, draft.accountType]);
 
   const steps = useMemo(
     () => ["phone", "type", ...(draft.accountType ? [...STEPS_BY_TYPE[draft.accountType], "verify"] : [])],
@@ -369,21 +360,6 @@ export default function RegisterFlow() {
   // 503 from register/start = the chosen channel's provider is down.
   const channelDown = (e: unknown) => e instanceof ApiError && e.status === 503;
 
-  // Remember what was accepted (real ids/versions only, so nothing while the
-  // list is unavailable — the gate then asks after the first login). Saved only
-  // once the phone is verified; ConsentGate posts it once a token exists: right
-  // after verify, or at the first login for approval-based / 2FA roles.
-  // The legal specialist's list only: a client's and an advocate's pair is
-  // stored by the server itself when the code is verified.
-  function savePendingConsents() {
-    if (docRole) {
-      clearPendingRegistration(normUzPhone(draft.phone));
-      return;
-    }
-    if (legalDocs.status !== "ready") return;
-    savePendingRegistration(normUzPhone(draft.phone), legalDocs.data.filter((d) => agreed[d.slug]));
-  }
-
   // The server refused what was agreed to: the code (if any) is dropped, the
   // texts are loaded anew and asked again. Nothing is ticked for the person.
   function askAgain(fault: "again" | "down") {
@@ -394,13 +370,8 @@ export default function RegisterFlow() {
     setOtpNote(null);
     setVerifyErr(null);
     setTicks([]);
-    setAgreed({});
     setDocsChanged(fault === "again");
-    if (docRole) regDocs.reload();
-    else {
-      void legalDocs.refresh();
-      setStartErr({ msg: fault === "again" ? t("docs.changed") : t("docs.error") });
-    }
+    regDocs.reload();
     setIdx(steps.length - 2);
     setTimeout(() => document.querySelector(".consent")?.scrollIntoView({ block: "center" }), 0);
   }
@@ -525,8 +496,10 @@ export default function RegisterFlow() {
     try {
       const s = await register(draft, verificationId, code);
       track("otp_succeeded", { properties: { account_type: draft.accountType ?? "client" } });
-      // Verified: runs before React renders the new session, so the gate finds it.
-      savePendingConsents();
+      // The server stored what was agreed to with the code: nothing is left
+      // for the consent gate to send again.
+      clearPendingRegistration(normUzPhone(draft.phone));
+      setTicks([]);
       clearRegDraft();
       // Seller roles come back pending admin approval — show a review screen
       // instead of entering a portal (no account exists yet).
@@ -1159,17 +1132,6 @@ export default function RegisterFlow() {
               onTick={(d, on) => setTicks((k) => withTick(k, docRole, d, on))}
               changed={docsChanged}
               disabled={starting}
-            />
-          ) : lastProfileStep ? (
-            <ConsentChecklist
-              items={consentItems}
-              checked={agreed}
-              onToggle={(slug, on) => {
-                setAgreed((a) => ({ ...a, [slug]: on }));
-                // Unticked again: no earlier acceptance for this phone may linger.
-                if (!on) clearPendingRegistration(normUzPhone(draft.phone));
-              }}
-              hint
             />
           ) : null}
         </div>

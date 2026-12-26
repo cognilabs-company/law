@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import DirectoryGate from "@/components/services/DirectoryGate";
 import MarketDirectory from "@/components/marketplace/MarketDirectory";
 
 type Props = {
@@ -14,7 +15,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "lawyers" });
-  return { title: t("metaTitle") };
+  return { title: t("metaTitle"), robots: { index: false, follow: true } };
 }
 
 export default async function Page({ params, searchParams }: Props) {
@@ -24,7 +25,9 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <section className="sec mk-sec">
       <div className="wrap">
-        <MarketDirectory variant="public" initialArea={area || ""} initialMode={mode} initialRadius={radius} initialNearbyService={service} />
+        <DirectoryGate inPortal={false}>
+          <MarketDirectory variant="public" initialArea={area || ""} initialMode={mode} initialRadius={radius} initialNearbyService={service} />
+        </DirectoryGate>
       </div>
     </section>
   );

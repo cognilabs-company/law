@@ -44,14 +44,14 @@ export function useRegistrationDocs(role: RegistrationRole | null, lang: LegalLa
   return got.docs ? { status: "ready", docs: got.docs, reload } : { status: "error", docs: NONE, reload };
 }
 
-// What a person agreed to: this very text, for this role. Another version or
-// wording is another document, and starts unticked.
-export type RegistrationTick = { role: RegistrationRole; id: string; version: string; body: string };
-const same = (t: RegistrationTick, role: RegistrationRole, d: RegistrationDoc) => t.role === role && t.id === d.id && t.version === d.version && t.body === d.body;
+// What a person agreed to: this document at this version, for this role. Read
+// in another language it is the same document; another version starts unticked.
+export type RegistrationTick = { role: RegistrationRole; id: string; version: string };
+const same = (t: RegistrationTick, role: RegistrationRole, d: RegistrationDoc) => t.role === role && t.id === d.id && t.version === d.version;
 export const isTicked = (ticks: readonly RegistrationTick[], role: RegistrationRole, d: RegistrationDoc) => ticks.some((t) => same(t, role, d));
 export function withTick(ticks: readonly RegistrationTick[], role: RegistrationRole, d: RegistrationDoc, on: boolean): RegistrationTick[] {
   const rest = ticks.filter((t) => !same(t, role, d));
-  return on ? [...rest, { role, id: d.id, version: d.version, body: d.body }] : rest;
+  return on ? [...rest, { role, id: d.id, version: d.version }] : rest;
 }
 
 // How a refusal is put right (contract "Recovery"): `again` = the texts are

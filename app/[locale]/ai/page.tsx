@@ -129,7 +129,7 @@ export default async function Page({ params }: Props) {
           </h2>
           <p className="aix-text">{t("lawyer.text")}</p>
           <div className="aix-btns">
-            <Link href="/lawyers" className="aix-btn aix-btn--ghost">
+            <Link href="/services" className="aix-btn aix-btn--ghost">
               {t("lawyer.cta")}
             </Link>
           </div>

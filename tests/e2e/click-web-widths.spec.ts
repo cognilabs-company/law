@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
+import { CLIENT, mockBackend, signIn, type Routes, openDirectory } from "./mock";
 import { ORDER_ID, financials, order } from "./fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // The Click web checkout's new states, at every width the product promises
 // and in uz, ru and en: nothing overflows the page or the Click card, and the

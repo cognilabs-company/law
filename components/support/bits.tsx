@@ -215,6 +215,7 @@ export function TicketCard({
   noAiId?: boolean;
 }) {
   const t = useTranslations("support");
+  const th = useTranslations("svc.help");
   const locale = useLocale();
   const labels = useSupportLabels();
   const title = ticketTitle(ticket, t("untitled"));
@@ -251,6 +252,7 @@ export function TicketCard({
           </span>
           {view === "operator" && heading !== title ? <span className="supitem__sub">{title}</span> : null}
           {last ? <span className={`supitem__last${fresh ? " supitem__last--new" : ""}`}>{last}</span> : null}
+          {view === "operator" && ticket.handoffReason ? <span className="supitem__sub">{th("reasonIs", { reason: th(`reason.${th.has(`reason.${ticket.handoffReason}`) ? ticket.handoffReason : "other"}`) })}</span> : null}
           <span className="supitem__meta">
             <SupportStatus status={ticket.status} />
             {view === "client" && ticket.operatorName ? <span>{t("operatorIs", { name: ticket.operatorName })}</span> : null}
