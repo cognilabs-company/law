@@ -8,6 +8,7 @@ export type AdminUser = {
   lexgoId: string;
   role: string; // backend UserRole: client | yurist | advokat | advokat_tashkiloti | admin | manager | call_center | sales
   roles: string[]; // assigned extra roles (may be empty)
+  permissions?: string[]; // what the account may do now, all roles together
   name: string;
   phone: string;
   region: string;
@@ -22,6 +23,7 @@ function normAdminUser(v: unknown): AdminUser {
     lexgoId: asStr(d.lexgo_id),
     role: asStr(d.role),
     roles: asArr(d.roles).map((r) => asStr(typeof r === "string" ? r : asDict(r).code ?? asDict(r).name)).filter(Boolean),
+    permissions: asArr(d.permissions).map((x) => asStr(x)).filter(Boolean),
     name: asStr(d.name) || [asStr(d.last_name), asStr(d.first_name)].filter(Boolean).join(" "),
     phone: asStr(d.phone),
     region: asStr(d.region),

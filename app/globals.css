@@ -21630,6 +21630,12 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .adm-roles__matrix{grid-area:matrix}
 .adm-roles__list{grid-area:list}
 .adm-roles__assign{grid-area:assign}
+.adm-eff{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:.86rem;color:var(--ink);min-width:0}
+.adm-eff__n{margin:0;color:var(--gray)}
+.adm-eff__l{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.adm-eff__l li{padding:4px 10px;border-radius:999px;background:var(--b50);line-height:1.4;overflow-wrap:anywhere}
+.adm-eff summary{min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+.adm-eff summary:focus-visible{outline:3px solid var(--blue,#1668F0);outline-offset:2px;border-radius:8px}
 @media (max-width:1100px){.adm-roles{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"list" "assign" "matrix"}}
 .adm-bars{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
 .adm-bars li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:.88rem;color:var(--lx-ink,var(--ink))}
