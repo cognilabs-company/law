@@ -1,45 +1,33 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { getSellerCabinetFull, type SellerCabinetFull } from "@/lib/services/dash";
-import { demoCabinet, useDemoForced } from "@/lib/demoStats";
 import type { ResStatus } from "@/lib/useResource";
 
 // Seller cabinet (GET /lawyers/me/cabinet) loaded once by the portal shell and
 // shared with the lawyer/advocate pages, so they don't each fetch on first load.
-// `demo` is true when the numbers shown are the demo fixture, which only the
-// "Demo ko'rsatish" toggle turns on: an empty cabinet shows its own zeros;
-// `real` always keeps the backend payload.
-export type CabinetState = { status: ResStatus; data: SellerCabinetFull | null; real: SellerCabinetFull | null; demo: boolean };
+export type CabinetState = { status: ResStatus; data: SellerCabinetFull | null };
 
-const Ctx = createContext<CabinetState>({ status: "loading", data: null, real: null, demo: false });
+const Ctx = createContext<CabinetState>({ status: "loading", data: null });
 export const CabinetProvider = Ctx.Provider;
 
 export function useSellerCabinet(): CabinetState {
   return useContext(Ctx);
 }
 
-export const isDemoId = (id: string) => id.startsWith("demo-");
-
 // Loads the cabinet and reloads it whenever refreshKey changes (the pathname),
 // keeping the previous data meanwhile so the shell doesn't flash.
 export function useCabinetLoader(enabled: boolean, refreshKey: string): CabinetState {
-  const [state, setState] = useState<{ status: ResStatus; real: SellerCabinetFull | null }>({ status: "loading", real: null });
-  const [forced] = useDemoForced();
+  const [state, setState] = useState<CabinetState>({ status: "loading", data: null });
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
     getSellerCabinetFull()
-      .then((real) => alive && setState({ status: "ready", real }))
-      .catch(() => alive && setState((s) => (s.real ? s : { status: "error", real: null })));
+      .then((data) => alive && setState({ status: "ready", data }))
+      .catch(() => alive && setState((s) => (s.data ? s : { status: "error", data: null })));
     return () => {
       alive = false;
     };
   }, [enabled, refreshKey]);
-  return useMemo(() => {
-    const real = state.real;
-    // A pending/unverified seller sees their verification state, never demo numbers.
-    const demo = Boolean(real && !real.limitedAccess && forced);
-    return { status: state.status, real, demo, data: real && demo ? demoCabinet(real) : real };
-  }, [state, forced]);
+  return state;
 }

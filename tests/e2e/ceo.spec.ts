@@ -167,7 +167,7 @@ test("CEO channels are shown as sent, with no guessed test data", async ({ page 
 
 // Owner decision 2026-10-31: no demo mode on the CEO page. An empty report
 // is said in words, with no invented figures, no "Demo" switch and no demo
-// badges — even when another page left the shared demo switch on.
+// badges.
 const EMPTY_CEO = {
   period: { date_from: "2026-01-01", date_to: "2026-10-30", timezone: "Asia/Tashkent" },
   revenue: 0, users: 0, active_users: 0, conversion_pct: 0, revenue_delta_pct: 0,
@@ -183,8 +183,6 @@ test("an empty CEO report says there is no data yet, with no demo figures or dem
     "/quality/overview": { avg_rating: 4.6, response_sla_pct: 92.5, complaint_rate: 3.1, resolved_pct: 80, flagged: [] },
   } as never);
   await mockBackend(page, routes);
-  // The admin overview's demo switch, left on, must not reach this page.
-  await page.addInitScript(() => localStorage.setItem("lexgo_demo_stats", "1"));
   await page.goto("/ru/admin/ceo");
   const sheet = page.locator(".ceo-sheet");
   const none = sheet.locator(".ceo-none");

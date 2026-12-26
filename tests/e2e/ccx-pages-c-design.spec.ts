@@ -82,10 +82,17 @@ const PROFILE_ROUTES = {
   "/call-center/calls": { items: [] },
 };
 
+const ANALYTICS_ROUTES = {
+  "/calls/analytics": {
+    total: 330, answered: 287, missed: 43, avg_duration_sec: 412,
+    by_day: [38, 41, 52, 47, 60, 33, 59].map((value, i) => ({ date: `2026-12-${20 + i}`, value })),
+    top_agents: [{ name: P.akmal.name, calls: 71 }, { name: P.nodira.name, calls: 64 }],
+  },
+};
+
 async function theme(page: Page, t: "dark" | "light") {
   await page.addInitScript((th) => {
     localStorage.setItem("lexgo_ccx_prefs", JSON.stringify({ theme: th, bg: "night", motion: true, keys: true }));
-    localStorage.setItem("lexgo_demo_stats", "1");
   }, t);
 }
 
@@ -168,9 +175,10 @@ for (const { t, w } of CASES) {
   test(`Analytics ${t} ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 });
     await theme(page, t);
-    await mockBackend(page, await signIn(page, CALL_CENTER, {} as never));
+    await mockBackend(page, await signIn(page, CALL_CENTER, ANALYTICS_ROUTES as never));
     await page.goto("/uz/admin/call-center?view=analytics");
-    await expect(page.locator(".opx-an-tile").first()).toBeVisible();
+    await expect(page.locator(".opx-an-tile").first()).toContainText("330");
+    await expect(page.locator(".opx-an")).not.toContainText(/demo/i);
     await settle(page);
     await noOverflow(page);
     await noIds(page);

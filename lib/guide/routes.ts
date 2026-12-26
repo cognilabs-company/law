@@ -1,5 +1,6 @@
 import type { GuideRole } from "./types";
 import { isPathHidden } from "@/lib/roleNav";
+import { toPage } from "@/lib/spaces";
 
 const SELLER_PAGES: Record<"lawyer" | "advocate", Set<string>> = {
   lawyer: new Set(["", "/ai", "/assistant", "/calendar", "/cases", "/chat", "/clients", "/document-requests", "/documents", "/files", "/marketplace", "/marketplace-orders", "/meetings", "/notifications", "/profile", "/promotion", "/referrals", "/services", "/subscription", "/support", "/tasks", "/urgent"]),
@@ -71,7 +72,7 @@ export function normPath(raw: string): string {
 }
 
 export function samePath(a: string, b: string): boolean {
-  return normPath(a) === normPath(b);
+  return normPath(toPage(a)) === normPath(toPage(b));
 }
 
 // Every AI and guide navigation resolves its target here, so a page the

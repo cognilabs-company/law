@@ -20,7 +20,7 @@ export function writeVacation(uid: string, on: boolean) { try { localStorage.set
 // number until there are enough of them.
 const MIN_REVIEWS_FOR_RATING = 5;
 
-export default function SellerMetrics({ stats, userId, profile, demo }: { stats: SellerStats; userId: string; profile?: BackendLawyer; demo?: boolean }) {
+export default function SellerMetrics({ stats, userId, profile }: { stats: SellerStats; userId: string; profile?: BackendLawyer }) {
   const t = useTranslations("portal.sellerDash.metrics");
   const locale = useLocale();
   const p = stats.performance as Record<string, unknown>;
@@ -59,10 +59,10 @@ export default function SellerMetrics({ stats, userId, profile, demo }: { stats:
       </div>
       {vacation ? <p className="anote anote--err" style={{ marginBottom: 12 }}>{t("vacationNote")}</p> : null}
       <div className="amet">
-        <StatTile variant="amet" icon={<IconTrendingUp />} value={pct(responseRate)} label={t("responseRate")} demo={demo} />
-        <StatTile variant="amet" icon={<IconStar />} value={acceptance == null ? "—" : pct(acceptance)} label={t("acceptanceRate")} demo={demo} />
-        <StatTile variant="amet" icon={<IconClock />} value={avgMin ? t("minutes", { n: avgMin }) : "—"} label={t("avgResponse")} demo={demo} />
-        <StatTile variant="amet" icon={<IconEye />} value={isNew ? t("newBadge") : rating ? fmtRating(rating, locale) : "—"} label={t("rating")} demo={demo} />
+        <StatTile variant="amet" icon={<IconTrendingUp />} value={pct(responseRate)} label={t("responseRate")} />
+        <StatTile variant="amet" icon={<IconStar />} value={acceptance == null ? "—" : pct(acceptance)} label={t("acceptanceRate")} />
+        <StatTile variant="amet" icon={<IconClock />} value={avgMin ? t("minutes", { n: avgMin }) : "—"} label={t("avgResponse")} />
+        <StatTile variant="amet" icon={<IconEye />} value={isNew ? t("newBadge") : rating ? fmtRating(rating, locale) : "—"} label={t("rating")} />
       </div>
       {isNew ? <p className="advmuted" style={{ marginTop: 8, fontSize: ".8rem" }}>{t("newBadgeHint")}</p> : null}
       <p className="advmuted" style={{ marginTop: 10, fontSize: ".82rem" }}>{tip}</p>

@@ -34,10 +34,10 @@ test("the duty lawyer keeps urgent work but has no CRM, operator chats or remote
   await mockBackend(page, await signIn(page, DUTY_LAWYER, {}));
   await page.goto("/uz/admin/call-center");
   // Urgent work is open to call_center_lawyer (2026-11-03): the workspace stays.
-  await expect(page).toHaveURL(/\/admin\/call-center$/);
+  await expect(page).toHaveURL(/\/crm\/call-center$/);
   await expect(page.locator(".opx-tab").first()).toBeVisible();
   const tabs = await page.locator(".opx-tab").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href") ?? ""));
-  expect(tabs.some((h) => h.endsWith("/admin/call-center"))).toBe(true);
+  expect(tabs.some((h) => h.endsWith("/crm/call-center"))).toBe(true);
   for (const gone of ["view=crm", "view=support", "remote-assistance"]) expect(tabs.some((h) => h.includes(gone))).toBe(false);
   await page.goto("/uz/admin/remote-assistance");
   await expect(page).not.toHaveURL(/\/admin\/remote-assistance$/);
@@ -46,14 +46,14 @@ test("the duty lawyer keeps urgent work but has no CRM, operator chats or remote
 test("a plain call-center operator keeps the duty desk", async ({ page }) => {
   await mockBackend(page, await signIn(page, CALL_CENTER, {}));
   await page.goto("/uz/admin/meetings");
-  expect(await sidebarHrefs(page, "/admin")).toContain("/admin/call-center");
+  expect(await sidebarHrefs(page, "/crm")).toContain("/crm/call-center");
 });
 
 test("the sales operator has no marketplace monitoring", async ({ page }) => {
   await mockBackend(page, await signIn(page, SALES_OPERATOR, {}));
   await page.goto("/uz/admin/marketplace");
   await expect(page).not.toHaveURL(/\/admin\/marketplace$/);
-  expect(await sidebarHrefs(page, "/admin")).not.toContain("/admin/marketplace");
+  expect(await sidebarHrefs(page, "/")).not.toContain("/admin/marketplace");
 });
 
 test("advocate and lawyer menus drop opportunities, cases, urgent work, document requests and organization", async ({ page }) => {

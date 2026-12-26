@@ -3,6 +3,7 @@ import { cssEsc, isShown, modalAiId, openModalRoot } from "@/lib/ai/dom";
 import { aiField, aiModalIds, aiModalOpener } from "@/lib/ai/registry";
 import type { RaElement, RaSensitivity, RaState } from "@/lib/services/remoteAssist";
 import { RA_MARK_TTL_MS } from "./marks";
+import { toPage } from "@/lib/spaces";
 
 // The client half of remote assistance (contract §9–§10, §18, §20).
 //
@@ -82,7 +83,7 @@ export const RA_GROUPS: readonly RaGroup[] = ["main", "legal", "market", "accoun
 const LOCALE = /^\/(uz|ru|en)(?=\/|$)/;
 
 export function raPathOf(raw: string): string {
-  return (raw.split(/[?#]/)[0].replace(LOCALE, "").replace(/\/+$/, "") || "/").slice(0, 500);
+  return (toPage(raw).split(/[?#]/)[0].replace(LOCALE, "").replace(/\/+$/, "") || "/").slice(0, 500);
 }
 
 export function raPageOf(pathname: string): RaPageDef | null {

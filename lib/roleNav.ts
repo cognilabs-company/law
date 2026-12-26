@@ -1,3 +1,5 @@
+import { toPage } from "@/lib/spaces";
+
 // Role navigation policy (LEXGO_ROLE_NAVIGATION_FRONTEND_2026_11_02.md).
 //
 // The backend owns which pages a role profile loses: GET /me/navigation
@@ -58,7 +60,7 @@ const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map(asStr).filte
 
 // Path without query, hash, locale prefix or trailing slash.
 export function navPath(raw: string): string {
-  const p = (raw || "").split(/[?#]/)[0].replace(/^\/(uz|ru|en)(?=\/|$)/, "").replace(/\/+$/, "");
+  const p = toPage(raw || "").split(/[?#]/)[0].replace(/^\/(uz|ru|en)(?=\/|$)/, "").replace(/\/+$/, "");
   return p || "/";
 }
 

@@ -10,25 +10,19 @@ import { AwayPanel, FeedPanel } from "./Feed";
 import OfficeFloor from "./OfficeFloor";
 import OfficeMap from "./OfficeMap";
 import PersonPanel from "./PersonPanel";
-import { useDemoOffice } from "./useDemoOffice";
 import { useOffice } from "./useOffice";
 import { useOfficeText } from "./text";
 
-// Demo staff stay on until real traffic is there to watch; the choice is the
-// viewer's own and survives a reload.
-const DEMO_KEY = "lexgo_live_office_demo";
 // Two drawings of the same office: the floor seen from the side, and the
 // earlier one with people walking the hallways.
 const VIEW_KEY = "lexgo_live_office_view";
 
 export default function LiveOffice() {
   const { t, kind, ago } = useOfficeText();
-  const [demo, setDemo] = useState(true);
   const [view, setView] = useState<"floor" | "classic">("floor");
   useEffect(() => {
     const h = setTimeout(() => {
       try {
-        if (localStorage.getItem(DEMO_KEY) === "0") setDemo(false);
         if (localStorage.getItem(VIEW_KEY) === "classic") setView("classic");
       } catch {
         /* storage blocked: keep the default */
@@ -36,20 +30,7 @@ export default function LiveOffice() {
     }, 0);
     return () => clearTimeout(h);
   }, []);
-  const real = useOffice(!demo);
-  const fake = useDemoOffice(demo);
-  const office = demo ? fake : real;
-  const switchDemo = () => {
-    const next = !demo;
-    setDemo(next);
-    setPicked("");
-    setFreshSince(0);
-    try {
-      localStorage.setItem(DEMO_KEY, next ? "1" : "0");
-    } catch {
-      /* storage blocked: the switch still works for this visit */
-    }
-  };
+  const office = useOffice();
   const switchView = (next: "floor" | "classic") => {
     setView(next);
     try {
@@ -96,10 +77,6 @@ export default function LiveOffice() {
               {t("live")}
               {office.updatedAt ? <small>{t("updated", { ago: ago(office.updatedAt, now) })}</small> : null}
             </span>
-            <button type="button" className={`lo-demo-sw${demo ? " is-on" : ""}`} role="switch" aria-checked={demo} onClick={switchDemo}>
-              <i aria-hidden />
-              {t("demo.label")}
-            </button>
             <button type="button" className="btn btn--line btn--sm" onClick={() => void office.reload()} disabled={office.busy}>
               <IconRefresh className={office.busy ? "lo-spin" : undefined} />
               {t("refresh")}
@@ -107,16 +84,6 @@ export default function LiveOffice() {
           </>
         }
       />
-
-      {demo ? (
-        <div className="lo-demo" role="note">
-          <b>{t("demo.title")}</b>
-          <span>{t("demo.text")}</span>
-          <button type="button" className="btn btn--line btn--sm" onClick={switchDemo}>
-            {t("demo.off")}
-          </button>
-        </div>
-      ) : null}
 
       {office.phase === "error" ? (
         <HrmError text={forbidden ? t("forbidden") : t("error")} onRetry={forbidden ? undefined : () => void office.reload()} retryLabel={t("retry")} />

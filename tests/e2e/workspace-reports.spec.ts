@@ -57,7 +57,7 @@ test("figures of a department stand against the period before; a missing one is 
   await page.getByRole("button", { name: "Ko‘rdim" }).click();
   await expect.poll(() => mock.calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "seen", metric_key: "" });
   await page.getByRole("radio", { name: "CRM" }).click();
-  await expect(card("leads")).toContainText("AI yordamchi");
+  await expect(card("leads")).toContainText("TH AI");
   await expect(card("registered")).toHaveCount(0);
   await expect(page.getByRole("radio", { name: "web" })).toHaveCount(0);
 });
@@ -152,6 +152,8 @@ test("a card opens its details with a link to its records; Back brings the same 
   await expect(page).toHaveURL(/region=tashkent/);
   await expect(drawer).toBeVisible({ timeout: 30_000 });
   expect(asked.at(-1)!.get("region")).toBe("tashkent");
+  // Back in place once it has taken the focus; only then does Escape reach it.
+  await expect(page.getByRole("dialog").filter({ has: drawer }).locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(page).not.toHaveURL(/card=/);
@@ -247,7 +249,7 @@ test("an operator finds the reports in the account menu and sees only the CRM", 
   // One department: nothing to switch.
   await expect(page.locator("[data-space-switcher]")).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Hisobotlar" }).click();
-  await expect(page).toHaveURL(/\/admin\/reports/);
+  await expect(page).toHaveURL(/\/crm\/reports/);
   await expect(page.locator('[data-metric="leads"]')).toContainText("12");
 });
 
@@ -272,10 +274,10 @@ test("someone with several departments moves between them; a delivered metric is
   const at = page.locator("[data-space-switcher]").locator('[aria-haspopup="listbox"]');
   await at.click({ timeout: 30_000 });
   await page.getByRole("option", { name: "Yuridik bo‘lim" }).click();
-  await expect(page).toHaveURL(/\/admin\/internal-documents/);
+  await expect(page).toHaveURL(/\/legal-team/);
   await at.click();
   await page.getByRole("option", { name: "Dasturchi" }).click();
-  await expect(page).toHaveURL(/space=developer/);
+  await expect(page).toHaveURL(/\/uz\/developer$/);
   await expect(page.locator('[data-metric="registered"]')).toHaveCount(0);
   const asks = page.locator(".ws-req li");
   await expect(asks.first()).toContainText("Bo‘lim: Rahbariyat");

@@ -6,6 +6,7 @@ import { SELLER_PAGES } from "./seller";
 import { ADMIN_PAGES } from "./admin";
 import { SUPPORT_PAGES } from "./support";
 import { COMPLAINT_PAGES } from "./complaints";
+import { toPage } from "@/lib/spaces";
 
 export const GUIDE_PAGES: GuidePage[] = [...CLIENT_PAGES, ...SELLER_PAGES, ...ADMIN_PAGES, ...SUPPORT_PAGES, ...COMPLAINT_PAGES];
 
@@ -32,7 +33,7 @@ const withAllowedTour = (page: GuidePage): GuidePage => {
 };
 
 export function pageFor(path: string, role: GuideRole): GuidePage | null {
-  const p = normPath(path);
+  const p = normPath(toPage(path));
   let best: { page: GuidePage; len: number } | null = null;
   for (const { page, rules } of COMPILED) {
     if (!fits(page, role)) continue;

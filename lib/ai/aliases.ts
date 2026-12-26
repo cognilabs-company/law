@@ -169,7 +169,6 @@ const REWRITES: [RegExp, string][] = [
   [/^admin\.pipeline\.(?:add-status|add-stage)$/, "admin.pipeline.manage.add-stage"],
   [/^admin\.pipeline\.drawer\.(?:stage|status)[-.]select$/, "admin.pipeline.drawer.stage"],
   [/^admin\.pipeline\.drawer\.(?:operator|assign|assignee)[-.]select$/, "admin.pipeline.drawer.operator"],
-  [/^admin\.ceo\.(?:filters\.|stats\.)?demo(?:-toggle|-switch)?$/, "admin.ceo.actions.demo"],
   [/^admin\.ceo\.(?:filters\.)?(?:refresh|reload)$/, "admin.ceo.actions.refresh"],
   [/^(advocate|organization\.member\.[^.]+)\.services\.filter\.(all|active|paused|inactive)$/, "$1.services.filters.status"],
 ];

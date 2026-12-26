@@ -14,7 +14,7 @@ test("call center keeps its look and its queue after a language switch", async (
 
   await page.getByRole("button", { name: "Меню аккаунта" }).click();
   await page.locator(".opx-me__lang", { hasText: "UZ" }).click();
-  await page.waitForURL(/\/uz\/admin\/call-center\?tab=urgent$/);
+  await page.waitForURL(/\/uz\/crm\/call-center\?tab=urgent$/);
   await page.waitForTimeout(1500);
   await expect(html).toHaveAttribute("data-opx", "1");
   await expect(html).toHaveAttribute("data-opx-theme", /dark|light/);

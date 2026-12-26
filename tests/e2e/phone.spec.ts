@@ -105,7 +105,7 @@ test("an incoming call: only after the microphone test, claimed and joined, neve
   p.status = "active";
   await expect(box.locator(".thp-who")).toContainText("Suhbat");
   // In the workspace the customer's card is the workspace's own lead view.
-  await expect(box.getByRole("link", { name: "Mijoz kartasi" })).toHaveAttribute("href", "/uz/admin/call-center?view=crm&s=leads&lead=m1");
+  await expect(box.getByRole("link", { name: "Mijoz kartasi" })).toHaveAttribute("href", "/uz/crm/call-center?view=crm&s=leads&lead=m1");
   expect(p.log).toEqual(["claim", "join"]);
   await expect.poll(() => p.presence.at(-1)).toMatchObject({ status: "busy" });
 
@@ -237,9 +237,9 @@ test("the supervisor's answered call leads to the CRM's lead page, not into the 
   await box.getByRole("button", { name: "Javob berish" }).click();
   p.status = "active";
   const card = box.getByRole("link", { name: "Mijoz kartasi" });
-  await expect(card).toHaveAttribute("href", "/uz/admin/crm/leads/m1");
+  await expect(card).toHaveAttribute("href", "/uz/crm/leads/m1");
   await card.click();
-  await expect(page).toHaveURL(/\/uz\/admin\/crm\/leads\/m1/);
+  await expect(page).toHaveURL(/\/uz\/crm\/leads\/m1/);
   await expect(page.locator("header.lx-top .thp-launch.is-dock")).toHaveAttribute("data-st", "call");
   expect(missing).toEqual([]);
 });
@@ -254,8 +254,9 @@ test("the phone sits among the admin, HRM and cabinet bars' tools where they hav
   await expect(page.locator(".thp-launch:not(.is-dock)")).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(docked("header.ptop")).toBeVisible();
-  await page.locator("a.ptop__hrm").click();
-  await expect(page).toHaveURL(/\/uz\/internal/);
+  await page.locator("[data-space-switcher]").locator('[aria-haspopup="listbox"]').click();
+  await page.getByRole("option", { name: "HRM" }).click();
+  await expect(page).toHaveURL(/\/uz\/hrm/);
   await expect(docked("header.hn-top")).toBeVisible();
   await page.setViewportSize({ width: 700, height: 900 });
   await expect(page.locator(".thp-launch:not(.is-dock)")).toBeVisible();

@@ -75,7 +75,7 @@ test("AI javob: a rate limit says when to try again", async ({ page }) => {
 
 test("templates: filter, render with variables, create an own one", async ({ page }) => {
   const mock = await open(page, "/uz/portal/advocate/lawyer-ai");
-  await expect(page.getByRole("link", { name: "Advokat AI" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "TH AI advokat uchun" })).toBeVisible();
   await page.getByRole("button", { name: /To'lov eslatmasi \(rasmiy\)/ }).click();
   await page.getByRole("textbox", { name: "Mijoz ismi" }).fill("Akmal");
   await page.getByRole("textbox", { name: "Summa" }).fill("350 000");
@@ -217,7 +217,7 @@ test("not in the pilot: every lawyer AI entry is hidden, the page sends back to 
   await expect.poll(() => mock.count("GET", /^\/lawyer\/ai\/options$/)).toBeGreaterThan(0);
   await page.waitForTimeout(500);
   await expect(page.getByRole("button", { name: "AI javob" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Advokat AI" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "TH AI advokat uchun" })).toHaveCount(0);
   // The pilot answer stops the probe: intake and recordings are not asked.
   expect(mock.count("GET", /^\/lawyer\/ai\/intake\/options$/)).toBe(0);
   await expect(page.locator(".ntf--error, [role=alert]").filter({ hasText: /pilot|xato/i })).toHaveCount(0);

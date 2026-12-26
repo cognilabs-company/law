@@ -129,5 +129,5 @@ test("a specialist with staff work moves between the cabinet and the departments
   await page.goto("/uz/portal/advocate");
   await page.locator("[data-space-switcher] button").first().click({ timeout: 15_000 });
   await page.getByRole("option", { name: "CRM" }).click();
-  await expect(page).toHaveURL(/\/admin\//, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/uz\/crm(\/|$)/, { timeout: 15_000 });
 });

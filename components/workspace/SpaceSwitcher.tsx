@@ -3,14 +3,14 @@
 import "./spaceSwitcher.css";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { useAddress, useRouter } from "@/i18n/navigation";
 import Select from "@/components/Select";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAdminPages } from "@/lib/adminPages";
 import { hasAdminAccess, useAuth } from "@/lib/auth";
 import { isAborted, logApiError } from "@/lib/http";
-import { spaceHomes, spaceOfPath } from "@/lib/workspaceMetrics";
+import { spaceOfAddress } from "@/lib/spaces";
+import { joinHomes, spaceHomes, type SpaceHome } from "@/lib/workspaceMetrics";
 import { getAllSpaces } from "@/lib/services/workspaceReports";
 
 // The departments of an account that works in more than one (2026-12-21 web
@@ -18,16 +18,17 @@ import { getAllSpaces } from "@/lib/services/workspaceReports";
 // (GET /workspace/spaces); one department, or none, shows nothing. Moving on
 // unmounts the page left behind, so none of its data stays.
 // `outside`: drawn where the staff menu is not read (a cabinet, HRM). There
-// a department opens on a page everyone in it may see.
+// a department opens on a page everyone in it may see. `own`: the
+// departments the menu itself has pages in.
 const COMMON = ["/admin", "/internal", "/admin/reports"];
+const NONE: readonly SpaceHome[] = [];
 const commonPage = (path: string) => COMMON.includes(path);
-export default function SpaceSwitcher({ look = "select", outside = false, onGo }: { look?: "select" | "menu"; outside?: boolean; onGo?: () => void }) {
+export default function SpaceSwitcher({ look = "select", outside = false, own = NONE, onGo }: { look?: "select" | "menu"; outside?: boolean; own?: readonly SpaceHome[]; onGo?: () => void }) {
   const t = useTranslations("ws.space");
   const tr = useTranslations("ws.reports");
   const { session } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
+  const address = useAddress();
   const inMenu = useAdminPages();
   const opens = outside ? commonPage : inMenu;
   const me = session?.id ?? "";
@@ -39,17 +40,16 @@ export default function SpaceSwitcher({ look = "select", outside = false, onGo }
     getAllSpaces(ctl.signal)
       .then((spaces) => setGot({ me, spaces }))
       .catch((e) => {
-        // No list, no switcher: every page is still in the menu.
+        // No list: the departments of the menu are still offered.
         if (!isAborted(e)) logApiError("workspace.spaces", e);
       });
     return () => ctl.abort();
   }, [me]);
   const cabinet = session && session.role !== "client" ? `/portal/${session.role}` : session && !hasAdminAccess(session) ? "/portal/client" : "";
-  const homes = useMemo(() => spaceHomes(got.me === me ? got.spaces : [], opens, cabinet), [got, me, opens, cabinet]);
+  const homes = useMemo(() => joinHomes(spaceHomes(got.me === me ? got.spaces : [], opens, cabinet), own), [got, me, opens, cabinet, own]);
   if (homes.length < 2) return null;
 
-  const first = got.spaces.find((s) => homes.some((h) => h.space === s)) ?? "";
-  const at = spaceOfPath(pathname, params.get("space") ?? first);
+  const at: string = spaceOfAddress(address);
   const name = (space: string) => (t.has(space) ? t(space) : tr(`spaces.${space}`));
   async function go(space: string) {
     const href = homes.find((h) => h.space === space)?.href;

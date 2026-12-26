@@ -15,6 +15,7 @@ import { PlannerCard } from "./PlannerCard";
 import { TaskChanges } from "./Approvals";
 import { DESK_FRAME, useDeskOs } from "@/components/portal/desk/deskMode";
 import { PLANNER, approvalRefs, pingDesk, plannerChange } from "./plan";
+import { toPage } from "@/lib/spaces";
 
 type Who = "me" | "agent" | "system" | "approval";
 type Spoken = { type: string; preview: unknown; code: string };
@@ -51,7 +52,7 @@ function Preview({ tour, role, close }: { tour: Tour; role: string; close: () =>
       n++;
       const doc = frame.current?.contentDocument;
       const target = doc?.querySelector<HTMLElement>(aim ? `[data-ai-id="${CSS.escape(aim)}"]` : "main h1,main h2,h1");
-      if (target && doc?.location.pathname === route.split("?")[0]) {
+      if (target && toPage(doc?.location.pathname ?? "") === toPage(route.split("?")[0])) {
         clearInterval(timer);
         target.scrollIntoView({ block: "center" });
         const b = target.getBoundingClientRect();

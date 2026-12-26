@@ -6,11 +6,16 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DOC = join(ROOT, "docs/WEB_ROUTES_AND_INTEGRATIONS_2026_12_26.md");
 const START = "<!-- routes:start -->";
 const END = "<!-- routes:end -->";
+
+// The addresses people see are the app's own list (lib/spaces.ts).
+const { outputText } = ts.transpileModule(readFileSync(join(ROOT, "lib/spaces.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+const { toAddress } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 // First match wins.
 const AREAS = [
@@ -47,7 +52,7 @@ const groups = AREAS.map(([name]) => ({ name, rows: list.filter((r) => AREAS.fin
 const text = [
   START,
   `Pages: ${list.length}. Every address also starts with its language: /uz, /ru or /en.`,
-  ...groups.flatMap((g) => ["", `### ${g.name} (${g.rows.length})`, "", ...g.rows.map((r) => `- \`${r.path}\`${r.on ? " (sends on to another page)" : ""}`)]),
+  ...groups.flatMap((g) => ["", `### ${g.name} (${g.rows.length})`, "", ...g.rows.map((r) => `- \`${r.path}\`${toAddress(r.path) === r.path ? "" : ` → shown at \`${toAddress(r.path)}\``}${r.on ? " (sends on to another page)" : ""}`)]),
   END,
 ].join("\n");
 

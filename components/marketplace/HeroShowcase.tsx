@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { IconArrowRight, IconAward, IconBriefcase, IconStarRate, IconTrendingUp } from "@/components/icons";
@@ -11,12 +10,11 @@ import type { RatingStatus } from "@/lib/services/trust";
 import { regionLabel } from "@/lib/labels";
 import { fmtUzs } from "@/lib/money";
 import { fmtRating } from "@/lib/date";
-import { hasRating, hasSuccess, sellerTypeLabel, specLabel } from "./bits";
+import { Monogram, hasRating, hasSuccess, sellerTypeLabel, specLabel } from "./bits";
 import { aiId } from "@/lib/ai/ids";
 import { targetOf } from "./PromotionSurfaces";
 import { promoClick, usePromoImpression } from "@/lib/services/promoEvents";
 
-const PHOTOS: Record<string, string> = { advokat: "/img/demo-advokat-card.webp", yurist: "/img/demo-yurist-card.webp" };
 const STARS = [0, 1, 2, 3, 4];
 const PROMO_SOURCE = "marketplace_hero_showcase";
 
@@ -118,7 +116,8 @@ function ShowcaseCard({ card, index, depth, base, locale }: { card: ShowCard; in
       data-ai-entity-id={s.userId}
     >
       <div className="mk-show__photo">
-        <Image src={PHOTOS[s.sellerType] ?? PHOTOS.advokat} alt="" fill sizes="344px" />
+        {/* No photo comes with a seller: the initials, never a stranger's portrait. */}
+        <Monogram name={s.name} rating={s.rating} size="lg" showRing={hasRating(s)} />
         {promo ? <span className="mk-show__ad">{t("card.promoted")}</span> : null}
         {s.verified ? <VerifiedBadge className="mk-show__vb" tone="glass" size="md" name={s.name} subtitle={type} /> : null}
       </div>
@@ -214,11 +213,11 @@ export default function HeroShowcase({
       const s = items.find((x) => x.userId === p.sellerUserId) ?? sellerFromPromo(p);
       ads.push({ key: `promo:${p.id || p.sellerUserId}`, s, spec: specOf(s), promo: p });
     }
-    const demos = ["advokat", "yurist"]
+    const picks = ["advokat", "yurist"]
       .map((type) => best(items, type))
       .filter((s): s is MarketSeller => Boolean(s) && !paid.has(s.userId))
       .map((s) => ({ key: `seller:${s.userId}`, s, spec: specOf(s), promo: null }));
-    return [...ads, ...demos];
+    return [...ads, ...picks];
   }, [items, promos, te]);
   const [at, setAt] = useState(0);
 

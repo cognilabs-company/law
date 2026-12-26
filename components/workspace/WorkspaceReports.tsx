@@ -18,6 +18,7 @@ import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { REGION_KEYS } from "@/lib/lawyers";
 import { notify } from "@/lib/toast";
 import { useUrlState } from "@/lib/useUrlState";
+import type { Department } from "@/lib/spaces";
 import { unheeded } from "@/lib/workspaceMetrics";
 import { wsText } from "@/lib/workspaceText";
 import { getAllServices } from "@/lib/services/backend";
@@ -83,8 +84,9 @@ function filterOf(k: FilterKey, v: string): string {
 
 // Reports by department: every figure of a space for a period against another
 // one, what is worth opening further, an Excel file of the same figures, and
-// a personal arrangement of the cards kept on the server.
-export default function WorkspaceReports() {
+// a personal arrangement of the cards kept on the server. `only`: opened at a
+// department's own address, where the others have no place.
+export default function WorkspaceReports({ only = "" }: { only?: Department | "" }) {
   const t = useTranslations("ws.reports");
   const locale = useLocale();
   const te = useTranslations("enums.regions");
@@ -107,7 +109,7 @@ export default function WorkspaceReports() {
     const ctl = new AbortController();
     getSpaces(ctl.signal)
       .then((list) => {
-        setSpaces(list);
+        setSpaces(only ? list.filter((s) => s === only) : list);
         setFailed("");
       })
       .catch((e) => {
@@ -116,7 +118,7 @@ export default function WorkspaceReports() {
         setFailed(e instanceof ApiError && e.status === 403 ? "denied" : "load");
       });
     return () => ctl.abort();
-  }, [tries]);
+  }, [tries, only]);
 
   // Department, period and filters live in the address: Back brings the
   // same report again.

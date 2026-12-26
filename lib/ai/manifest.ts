@@ -4,6 +4,7 @@ import { isSelfTarget } from "./self";
 import { OVERLAY, cssEsc, intersectsViewport, isShown, modalAiId, openModalRoot } from "./dom";
 import { aiField, aiFormState, aiSelections } from "./registry";
 import type { ManifestElement, ManifestEntity, RuntimeState, UiManifest } from "./types";
+import { toPage } from "@/lib/spaces";
 
 export const ELEMENTS_MAX = 80;
 export const VISIBLE_MAX = 100;
@@ -232,13 +233,13 @@ function routeOf(el: HTMLElement): string | undefined {
   const link = el.tagName === "A" ? el : null;
   const href = link?.getAttribute("href") || "";
   if (!href.startsWith("/") || href.startsWith("//")) return undefined;
-  const path = href.split(/[?#]/)[0].replace(/\/+$/, "");
+  const path = toPage(href).split(/[?#]/)[0].replace(/\/+$/, "");
   return path || "/";
 }
 
 export function currentRoute(): string {
   if (typeof window === "undefined") return "";
-  return window.location.pathname.replace(/\/+$/, "") || "/";
+  return toPage(window.location.pathname).replace(/\/+$/, "") || "/";
 }
 
 export function pageTitle(): string {

@@ -14,6 +14,7 @@
 import { API_BASE } from "./http";
 import { getToken } from "./client";
 import { hasConsent } from "./consent";
+import { toPage } from "@/lib/spaces";
 
 export const PRODUCT_EVENTS = [
   "app_installed",
@@ -97,7 +98,7 @@ export function scrubProps(props: Record<string, unknown> | undefined): Record<s
 // "/uz/lawyers/5f2c…" → "lawyers_id"; "/" → "home".
 const LOCALES = new Set(["uz", "ru", "en"]);
 export function screenOf(pathname: string): string {
-  const parts = pathname
+  const parts = toPage(pathname)
     .split("?")[0]
     .split("/")
     .filter(Boolean)

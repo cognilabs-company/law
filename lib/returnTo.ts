@@ -1,3 +1,5 @@
+import { departmentOf, toPage, type Department } from "@/lib/spaces";
+
 const KEY = "lexgo_return_to";
 
 export function isSafeReturnPath(p: string): boolean {
@@ -26,6 +28,16 @@ export function takeReturnTo(): string | null {
   }
 }
 
+// The department whose page asked for the sign-in ("" for anything else).
+export function returnDepartment(): Department | "" {
+  try {
+    const { path } = JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as { path?: unknown };
+    return typeof path === "string" ? departmentOf(path) : "";
+  } catch {
+    return "";
+  }
+}
+
 export function forgetReturnTo(): void {
   try {
     sessionStorage.removeItem(KEY);
@@ -47,7 +59,7 @@ export function rememberHere(signedOut: boolean): void {
 // everyone to their own cabinet and to pages that belong to no role. What the
 // account may open inside is still checked by that page itself.
 export function mayReturnTo(path: string, who: { role: string; staff: boolean; internal: boolean }): boolean {
-  const [first = "", second = ""] = path.split(/[?#]/)[0].split("/").filter(Boolean);
+  const [first = "", second = ""] = toPage(path).split(/[?#]/)[0].split("/").filter(Boolean);
   if (first === "admin") return who.staff;
   if (first === "internal") return who.internal;
   if (first === "portal") {

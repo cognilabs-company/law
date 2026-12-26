@@ -132,66 +132,6 @@
   margin-left: auto;
 }
 
-.opx-an-demo {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 10px 0 12px;
-  border-radius: 12px;
-  border: 1px solid var(--opx-line);
-  background: var(--opx-glass-2);
-  color: var(--opx-ink-2);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
-}
-
-.opx-an-demo:hover {
-  color: var(--opx-ink);
-  border-color: var(--opx-line-2);
-}
-
-.opx-an-demo > i {
-  position: relative;
-  width: 34px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--opx-line-2);
-  transition: background 0.25s;
-}
-
-.opx-an-demo > i::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-  transition: transform 0.3s var(--opx-spring);
-}
-
-.opx-an-demo.is-on {
-  color: var(--opx-ink);
-}
-
-.opx-an-demo.is-on .opx-i {
-  color: var(--opx-warn);
-}
-
-.opx-an-demo.is-on > i {
-  background: linear-gradient(140deg, var(--opx-blue), var(--opx-teal));
-}
-
-.opx-an-demo.is-on > i::after {
-  transform: translateX(14px);
-}
-
 .opx-an-sync {
   display: grid;
   place-items: center;
@@ -220,7 +160,6 @@
 }
 
 .opx-an-seg button:focus-visible,
-.opx-an-demo:focus-visible,
 .opx-an-sync:focus-visible,
 .opx-an-tile:focus-visible {
   outline: none;
@@ -966,10 +905,6 @@
     height: 38px;
   }
 
-  .opx-an-demo span {
-    display: none;
-  }
-
   .opx-an-kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1024,14 +959,11 @@
   transform: scale(0.97);
 }
 
-/* Demo switch and refresh: one family with a top highlight. */
-.opx-an-demo,
 .opx-an-sync {
   box-shadow: none;
   transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.3s, transform 0.3s var(--opx-spring);
 }
 
-.opx-an-demo:hover,
 .opx-an-sync:hover:not(:disabled) {
   background: var(--opx-glass-3);
   border-color: color-mix(in srgb, var(--opx-aqua) 40%, transparent);
@@ -1042,15 +974,6 @@
   transform: scale(0.94);
 }
 
-.opx-an-demo.is-on {
-  border-color: color-mix(in srgb, var(--opx-warn) 35%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-warn) 10%, transparent), transparent 70%), var(--opx-glass-2);
-}
-
-.opx-an-demo.is-on > i {
-  box-shadow: none;
-}
-
 .opx-an-note {
   border-style: solid;
   border-color: color-mix(in srgb, var(--opx-warn) 30%, transparent);
@@ -1058,7 +981,7 @@
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--opx-warn) 70%, transparent);
 }
 
-/* The demo notice (a shared note), lit like the rest of the page. */
+/* A shared note, lit like the rest of the page. */
 .opx-an > .opx-pnote {
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--tone) 12%, transparent), color-mix(in srgb, var(--tone) 3%, transparent) 70%),
@@ -1272,7 +1195,6 @@ html[data-opx-theme="light"] .opx-an-tip {
 
 @media (prefers-reduced-motion: reduce) {
   .opx-an-seg button,
-  .opx-an-demo,
   .opx-an-sync,
   .opx-an-bars li,
   .opx-an-table tbody tr {

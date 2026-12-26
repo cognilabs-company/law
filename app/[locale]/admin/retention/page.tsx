@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { addRetentionQueue } from "@/lib/services/backend";
-import { getRetentionData, isRetentionEmpty, isFiltered, todayIso, type RetentionData, type AtRiskClient } from "@/lib/services/dash";
-import { demoRetention } from "@/lib/demoStats";
+import { getRetentionData, isRetentionEmpty, isFiltered, type RetentionData, type AtRiskClient } from "@/lib/services/dash";
 import { useResourceOne } from "@/lib/useResource";
 import { fmtDate } from "@/lib/date";
 import { fmtUzs } from "@/lib/money";
@@ -25,15 +24,14 @@ export default function AdminRetention() {
   const td = useTranslations("admin.dash");
   const tn = useTranslations("common.notify");
   const locale = useLocale();
-  const { filter, setFilter, demoForced, setDemoForced } = useDashFilter();
+  const { filter, setFilter } = useDashFilter();
   const fkey = `${filter.region}|${filter.from}|${filter.to}`;
   const [attempt, setAttempt] = useState(0);
   const res = useResourceOne(() => getRetentionData(filter), [fkey, attempt]);
   const loaded = res.status !== "loading";
-  const demo = demoForced;
-  const failed = res.status === "error" && !demo;
+  const failed = res.status === "error";
   const empty = loaded && !!res.data && isRetentionEmpty(res.data);
-  const d = useMemo(() => (demo ? demoRetention(todayIso()) : res.data ?? EMPTY), [demo, res.data]);
+  const d = res.data ?? EMPTY;
   const [drill, setDrill] = useState<Drill | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   // A 403 on win-back keeps its message and removes the button for good.
@@ -43,8 +41,7 @@ export default function AdminRetention() {
   const regionHint = filter.region ? td("hint.regionNa") : undefined;
 
   async function winBack(c: AtRiskClient) {
-    const nid = `winback-${c.id || c.phone || "demo"}`;
-    if (demo) { notify.info(t("demoAction"), { id: nid }); return; }
+    const nid = `winback-${c.id || c.phone || "client"}`;
     if (!c.id && !c.phone) { notify.warning(t("noClientId"), { id: nid }); return; }
     setBusy(c.id || c.phone);
     const name = c.name || c.phone;
@@ -70,23 +67,23 @@ export default function AdminRetention() {
   ] });
   const riskList = (): Drill["sections"][number] => ({ kind: "list", title: t("atRiskTitle"), rows: d.atRiskClients.map((c) => ({ label: c.name || c.phone, value: lastPaid(c), sub: c.reasons.map(reason).join(", "), tone: "bad" })), empty: t("noRisk") });
   const upsellList = (): Drill["sections"][number] => ({ kind: "list", title: t("upsellTitle"), rows: d.upsell.map((u) => ({ label: u.name, value: u.price ? fmtUzs(u.price) : "", sub: u.suggestion })), empty: t("noUpsell") });
-  const open = (title: string, value: string, sections: Drill["sections"]) => setDrill({ title, value, demo, sections });
+  const open = (title: string, value: string, sections: Drill["sections"]) => setDrill({ title, value, sections });
 
   return (
     <>
       <div className="ppanel">
         <div className="ppanel__h"><b>{t("title")}</b></div>
-        <DashFilterBar value={filter} onChange={setFilter} demoForced={demoForced} onDemoForced={setDemoForced} note={isFiltered(filter) ? td("filter.regionNote") : undefined} compact />
-        {loaded && (demo || empty) ? <p className="bhnote" role="status"><IconInfo />{demo ? td("demo.forced") : td("demo.banner")}</p> : null}
+        <DashFilterBar value={filter} onChange={setFilter} note={isFiltered(filter) ? td("filter.regionNote") : undefined} compact />
+        {empty ? <p className="bhnote" role="status"><IconInfo />{td("noData")}</p> : null}
         {!loaded ? (
           <Skeleton rows={3} />
         ) : failed ? (
           <ErrorState onRetry={() => setAttempt((n) => n + 1)} />
         ) : (
           <div className="castat" data-ai-target="retention:kpis">
-            <StatTile icon={<IconAlert />} tone="bad" value={String(d.atRisk)} label={t("atRisk")} sub={`${td("drill.atRiskLeads")}: ${d.atRiskLeads}`} demo={demo} hint={regionHint} onClick={() => open(t("atRisk"), String(d.atRisk), [riskList(), periodKv()])} />
-            <StatTile icon={<IconUsers />} value={String(d.churnedThisMonth)} label={t("churned")} demo={demo} hint={regionHint} onClick={() => open(t("churned"), String(d.churnedThisMonth), [periodKv(), riskList()])} />
-            <StatTile icon={<IconTrendingUp />} tone="ok" value={`${d.retainedPct}%`} label={t("retained")} demo={demo} hint={regionHint} onClick={() => open(t("retained"), `${d.retainedPct}%`, [periodKv(), upsellList()])} />
+            <StatTile icon={<IconAlert />} tone="bad" value={String(d.atRisk)} label={t("atRisk")} sub={`${td("drill.atRiskLeads")}: ${d.atRiskLeads}`} hint={regionHint} onClick={() => open(t("atRisk"), String(d.atRisk), [riskList(), periodKv()])} />
+            <StatTile icon={<IconUsers />} value={String(d.churnedThisMonth)} label={t("churned")} hint={regionHint} onClick={() => open(t("churned"), String(d.churnedThisMonth), [periodKv(), riskList()])} />
+            <StatTile icon={<IconTrendingUp />} tone="ok" value={`${d.retainedPct}%`} label={t("retained")} hint={regionHint} onClick={() => open(t("retained"), `${d.retainedPct}%`, [periodKv(), upsellList()])} />
           </div>
         )}
       </div>

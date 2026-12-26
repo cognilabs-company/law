@@ -2,15 +2,14 @@
 
 import "../panel/panel.css";
 import "./analytics.css";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { EMPTY_FILTER, callsShown, getCallAnalyticsFull, isFiltered, todayIso, trimSeries, type DashFilter } from "@/lib/services/dash";
-import { demoCalls, useDemoForced } from "@/lib/demoStats";
+import { EMPTY_FILTER, getCallAnalyticsFull, isCallsEmpty, isFiltered, trimSeries, type DashFilter } from "@/lib/services/dash";
 import { useResourceOne } from "@/lib/useResource";
 import { fmtInt } from "@/lib/date";
 import { Note } from "../panel/bits";
 import PickField from "../tasks/PickField";
-import { IcArrowRight, IcBolt, IcChart, IcCheck, IcClock, IcClose, IcPhone, IcRefresh, IcUser } from "../icons";
+import { IcArrowRight, IcChart, IcCheck, IcClock, IcClose, IcPhone, IcRefresh, IcUser } from "../icons";
 import AnaChart from "./AnaChart";
 import AnaDrill from "./AnaDrill";
 import { EMPTY_CALLS, PERIODS, applyPeriod, mmss, modeOf, periodOf, rates, type DrillKind, type Mode, type Period } from "./model";
@@ -40,7 +39,6 @@ export default function CcxAnalytics() {
   const locale = useLocale();
   const [filter, setFilter] = useState<DashFilter>(EMPTY_FILTER);
   const [mode, setMode] = useState<Mode>("");
-  const [demoForced, setDemoForced] = useDemoForced();
   const [rev, setRev] = useState(0);
   const [drill, setDrill] = useState<DrillKind | null>(null);
   const fkey = `${filter.region}|${filter.from}|${filter.to}|${rev}`;
@@ -51,11 +49,10 @@ export default function CcxAnalytics() {
   const loaded = view !== null;
   const busy = res.status === "loading";
   const viewData = view?.data ?? null;
-  const failed = !demoForced && view?.status === "error";
-  // Sample numbers only when the demo switch is on; otherwise real data, and
-  // a plain "no calls yet" when there are none.
-  const { demo, empty } = callsShown(demoForced, viewData, loaded && !failed);
-  const a = useMemo(() => (demo ? demoCalls(todayIso()) : viewData ?? EMPTY_CALLS), [demo, viewData]);
+  const failed = view?.status === "error";
+  // A plain "no calls yet" when there are none.
+  const empty = viewData !== null && isCallsEmpty(viewData);
+  const a = viewData ?? EMPTY_CALLS;
   const byDay = trimSeries(a.byDay, filter);
   const r = rates(a);
   const period = periodOf(filter, mode);
@@ -96,11 +93,6 @@ export default function CcxAnalytics() {
           </div>
         ) : null}
         <div className="opx-an-head__tools">
-          <button type="button" role="switch" aria-checked={demoForced} className={`opx-an-demo${demoForced ? " is-on" : ""}`} onClick={() => setDemoForced(!demoForced)} title={td("filter.demoTitle")}>
-            <IcBolt size={16} />
-            <span>{td("filter.demo")}</span>
-            <i aria-hidden="true" />
-          </button>
           <button type="button" className={`opx-an-sync${busy ? " is-busy" : ""}`} onClick={() => setRev((v) => v + 1)} aria-label={tx("refresh")} title={tx("refresh")} disabled={busy}>
             <IcRefresh size={17} />
           </button>
@@ -108,7 +100,6 @@ export default function CcxAnalytics() {
       </header>
 
       {isFiltered(filter) ? <p className="opx-an-note">{tx("filterNote")}</p> : null}
-      {demo && loaded ? <Note tone="info">{td("demo.forced")}</Note> : null}
       {empty ? <Note tone="info">{tx("emptyNote")}</Note> : null}
 
       {failed ? (
@@ -150,11 +141,6 @@ export default function CcxAnalytics() {
                   <h3 id="opx-an-byday">{t("byDay")}</h3>
                   <small>{t("total")}</small>
                 </span>
-                {demo ? (
-                  <span className="opx-pill" data-tone="warn">
-                    {td("demo.badge")}
-                  </span>
-                ) : null}
                 {byDay.length ? <b className="opx-an-card__sum opx-num">{tx("inPeriod", { n: fmtInt(daySum, locale) })}</b> : null}
               </header>
               {byDay.length ? (
@@ -237,7 +223,7 @@ export default function CcxAnalytics() {
         </div>
       )}
 
-      {drill ? <AnaDrill kind={drill} data={a} days={byDay} demo={demo} onClose={() => setDrill(null)} /> : null}
+      {drill ? <AnaDrill kind={drill} data={a} days={byDay} onClose={() => setDrill(null)} /> : null}
     </div>
   );
 }

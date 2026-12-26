@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { readReferral } from "@/lib/referral";
-import { mayReturnTo, takeReturnTo } from "@/lib/returnTo";
+import { mayReturnTo, returnDepartment, takeReturnTo } from "@/lib/returnTo";
 import { useAuth, hasAdminAccess, type Session } from "@/lib/auth";
 import { stateHidesPath } from "@/lib/roleNav";
 import { hasInternalAccess } from "@/lib/services/internalHrm";
@@ -39,11 +39,15 @@ const exitFor = (s: Session) => {
   return next && mayReturnTo(next, { role: s.role, staff: hasAdminAccess(s), internal: hasInternalAccess(s) }) ? next : homeFor(s);
 };
 const NID = "login";
+const never = () => () => {};
 type FieldErrs = { phone?: string; pw?: string; code?: string; cred?: boolean };
 
 export default function LoginForm() {
   const t = useTranslations("portal.login");
   const tc = useTranslations("common");
+  const tDept = useTranslations("ws.reports.spaces");
+  // Which department's page sent the visitor here.
+  const dept = useSyncExternalStore(never, returnDepartment, () => "");
   const tOtp = useTranslations("register.otp");
   const tv = useTranslations("register.verify");
   const tr = useTranslations("register");
@@ -488,7 +492,7 @@ export default function LoginForm() {
           <IconLogoText />
         </span>
         <h1 style={{ marginTop: 18 }}>{t("title")}</h1>
-        <p className="sub">{t("subtitle")}</p>
+        <p className="sub">{dept ? t("toDepartment", { name: tDept(dept) }) : t("subtitle")}</p>
 
         <div className="cform" style={{ maxWidth: "none", marginTop: 20 }}>
           {authNotice === "sessionExpired" ? (

@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { Bot, ChartNoAxesColumn, ClipboardCheck, Columns3, Download, FileText, LayoutDashboard, ListChecks, PhoneCall, Rows3, ScrollText, UserCog, Users } from "lucide-react";
+import { REPORTS_AT, toPage } from "@/lib/spaces";
 import { crmCan, type CrmMeta } from "@/lib/services/crm";
 
 // The ROP workspace menu (ROP final contract 2026-11-04 §4). Every row is
@@ -27,7 +28,7 @@ export const ROP_NAV: readonly RopItem[] = [
   { key: "scripts", href: "/admin/crm/scripts", group: "tools", Icon: ScrollText, ok: () => false, perm: "sales_scripts.manage" },
   { key: "exports", href: "/admin/crm/exports", group: "tools", Icon: Download, ok: (m) => crmCan(m, "crm.exports.create") },
   // The department's figures for two periods (2026-12-21 web guide §10).
-  { key: "reports", href: "/admin/reports", group: "tools", Icon: ChartNoAxesColumn, ok: (m) => crmCan(m, "crm.analytics.self") },
+  { key: "reports", href: REPORTS_AT.crm, group: "tools", Icon: ChartNoAxesColumn, ok: (m) => crmCan(m, "crm.analytics.self") },
 ];
 
 export const ropVisible = (m: CrmMeta | null, perms: readonly string[] = []): RopItem[] => ROP_NAV.filter((i) => (i.perm ? perms.includes(i.perm) || perms.includes("*") : i.ok(m)));
@@ -38,7 +39,7 @@ export function ropActive(items: readonly RopItem[], path: string): RopItem | un
   return items
     .slice()
     .sort((a, b) => b.href.length - a.href.length)
-    .find((i) => path === i.href || (!i.exact && path.startsWith(`${i.href}/`)) || (i.key === "robots" && /^\/admin\/crm\/automation\/rules(\/|$)/.test(path)));
+    .find((i) => path === toPage(i.href) || (!i.exact && path.startsWith(`${i.href}/`)) || (i.key === "robots" && /^\/admin\/crm\/automation\/rules(\/|$)/.test(path)));
 }
 
 // Which account opens the ROP workspace instead of the general admin shell:
