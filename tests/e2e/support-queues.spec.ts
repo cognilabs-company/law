@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, CALL_CENTER, mockBackend, signIn } from "./mock";
+import { CALL_CENTER, mockBackend, signIn } from "./mock";
 
 // Guide §7.1 and §7.7 in the operator's desk: tickets waiting for an answer,
 // promised callbacks, and the consent, next task and AI handoff of a ticket.
@@ -54,7 +54,7 @@ test("callbacks list the promised calls and open the client's card", async ({ pa
 
 test("a supervisor sees the whole team's unanswered tickets, or only their own", async ({ page }) => {
   const other = { ...ASKED, assigned_operator_user_id: "op-other", assigned_operator_name: "Olim Saidov" };
-  await mockBackend(page, await signIn(page, ADMIN, { ...backend(), "/call-center/support/tickets": (_b: unknown, url: URL) => ({ items: url.searchParams.get("assigned_to_me") === "true" ? [] : [other, ANSWERED], total: 2, limit: 100, offset: 0 }) }));
+  await mockBackend(page, await signIn(page, { ...OPERATOR, backendRole: "manager", permissions: [...OPERATOR.permissions, "callcenter.access"] }, { ...backend(), "/call-center/support/tickets": (_b: unknown, url: URL) => ({ items: url.searchParams.get("assigned_to_me") === "true" ? [] : [other, ANSWERED], total: 2, limit: 100, offset: 0 }) }));
   await page.goto("/uz/admin/call-center?view=support");
   await page.getByRole("button", { name: /Javob kutmoqda/ }).click({ timeout: 40_000 });
   const rows = page.locator(".opx-sx-item");
