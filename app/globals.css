@@ -4594,6 +4594,10 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .mtg__toast--join{border-color:rgba(0,168,112,.5)}.mtg__toast--leave{border-color:rgba(229,72,77,.5)}
 @keyframes mtgToast{0%{opacity:0;transform:translateY(-10px)}10%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
 .mtg__sound{position:absolute;top:64px;right:18px;z-index:31;border:0;cursor:pointer;font-size:.85rem;font-weight:700;color:var(--b900);background:#fff;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.mtg__mic{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 16px 8px;padding:12px 14px;border-radius:14px;background:#fff;color:var(--b900);font-size:.86rem;line-height:1.45}
+.mtg__mic p{display:grid;gap:2px;margin:0;min-width:0;flex:1 1 240px}
+.mtg__mic div{display:flex;flex-wrap:wrap;gap:8px}
+.mtg__mic .btn{min-height:40px}
 
 /* Phone: portrait tiles, side panel as a bottom sheet, compact bar */
 @media (max-width:760px){

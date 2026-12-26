@@ -7,7 +7,8 @@ import { backoffMs, isConflict, isForbidden, refreshAccessToken } from "@/lib/ht
 import { sosCallLimitOf } from "@/lib/planGate";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
 import { emitVtEvent, parseVtEvent } from "@/lib/stt/voiceTranscript";
-import { playRingtone, primeCallAudio } from "@/lib/callSounds";
+import { primeCallAudio } from "@/lib/callSounds";
+import { announceSettled, onSettled, ringOnce } from "@/lib/ringTab";
 import { VoiceRecorder } from "@/lib/voiceRecorder";
 import { completeUrgentChat, deleteSecureChat, getSecureMessages, isLegacyReaction, listCalls, normSecureMsgCore, normSecureMsgFile, secureSocketUrl, sendSecureMessage, setChatAutoDelete, startCall, uploadSecureMessage, type CallSession, type LiveKitJoin, type SecureMessage } from "@/lib/services/backend";
 import { secureUploadRefusal, type SecureUploadProblem } from "@/lib/secureUpload";
@@ -251,8 +252,10 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
   }, [roomId, me, conn]);
   useEffect(() => {
     if (!incoming || active) return;
-    return playRingtone();
+    return ringOnce(`call:${incoming.callId}`);
   }, [incoming, active]);
+  // Answered or declined in another tab of this browser.
+  useEffect(() => onSettled((id) => (dismissed.current.add(id), setIncoming((cur) => (cur?.callId === id ? null : cur)))), []);
   // A link that says which call to join (?join=…).
   useEffect(() => {
     const id = opts.joinCallId;
@@ -377,7 +380,10 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
     setIncoming(null);
   };
   const dismiss = () => {
-    if (incoming) dismissed.current.add(incoming.callId);
+    if (incoming) {
+      dismissed.current.add(incoming.callId);
+      announceSettled(incoming.callId);
+    }
     setIncoming(null);
   };
   const ttl = (hours: number) =>

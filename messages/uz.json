@@ -19403,7 +19403,7 @@
       "sos": "Shoshilinch yordam kerakmi? SOS"
     }, "fallback": {"note": "Hujjat o'zbek tilida ko'rsatilmoqda: {language} tarjimasi hali e'lon qilinmagan.", "short": "O'zbek tilida", "shortHint": "Tarjima ({language}) hali e'lon qilinmagan", "lang": {"ru": "ruscha", "en": "inglizcha", "uz": "o'zbekcha"}}
   },
-  "call": {"view":"Ko'rinish","soundBlocked":"Brauzer qo'ng'iroq ovozini to'sib qo'ydi",
+  "call": {"micSupport": "Yordam olish", "micRetry": "Qayta urinish", "micFail": "Mikrofon ochilmadi. Uni boshqa dastur band qilmaganini tekshirib, qayta urinib ko‘ring.", "micDenied": "Brauzerda mikrofonga ruxsat bering (manzil qatoridagi qulf belgisi → Mikrofon), keyin qayta urinib ko‘ring.", "micFailTitle": "Sizni eshitishmayapti", "view":"Ko'rinish","soundBlocked":"Brauzer qo'ng'iroq ovozini to'sib qo'ydi",
     "inviteFailed": "Taklif yuborilmadi",
     "inviteFailedN": "{n} ta taklif yuborilmadi",
     "role": {

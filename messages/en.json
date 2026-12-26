@@ -19397,7 +19397,7 @@
       "sos": "Need urgent help? SOS"
     }, "fallback": {"note": "This document is shown in Uzbek because the {language} translation is not published yet.", "short": "In Uzbek", "shortHint": "The {language} translation is not published yet", "lang": {"ru": "Russian", "en": "English", "uz": "Uzbek"}}
   },
-  "call": {"view":"View","soundBlocked":"The browser blocked the call's sound",
+  "call": {"micSupport": "Contact support", "micRetry": "Try again", "micFail": "The microphone did not open. Check that no other program is using it, then try again.", "micDenied": "Allow the microphone in your browser (lock icon in the address bar → Microphone), then try again.", "micFailTitle": "Nobody can hear you", "view":"View","soundBlocked":"The browser blocked the call's sound",
     "inviteFailed": "Invite not sent",
     "inviteFailedN": "{n, plural, one {# invite wasn't sent} other {# invites weren't sent}}",
     "role": {
