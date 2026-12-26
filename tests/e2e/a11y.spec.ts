@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { CLIENT, mockBackend, signIn } from "./mock";
+import { registrationDocs } from "./registration-docs";
 
 // Launch checklist items 6 (contrast), 8 (alt text) and 9 (keyboard): axe
 // runs over the public pages, sign-up / sign-in, the legal pages and the
@@ -110,6 +111,7 @@ for (const theme of THEMES) {
       await setTheme(page, theme);
       await readOnly(page);
       await mockBackend(page, {
+        "/auth/register/consents": registrationDocs,
         "/legal/consents": { items: [{ id: "doc-terms", slug: "terms", version: "2.1", title: "Условия использования", body: "Текст.", language: "ru", is_active: true }] },
       });
       await page.addInitScript(

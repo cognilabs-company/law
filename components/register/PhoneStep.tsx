@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatUzSubscriber, uzSubscriber, isValidUzPhone } from "@/lib/phone";
-import { DEFAULT_OTP_DELIVERY, OTP_DELIVERY_METHODS, type OtpDeliveryMethod } from "@/lib/otpDelivery";
+import { REGISTER_OTP_METHODS, type OtpDeliveryMethod } from "@/lib/otpDelivery";
 import OtpMethodPicker from "@/components/auth/OtpMethodPicker";
 import { IconPhone, IconArrowRight } from "../icons";
 
@@ -70,10 +70,10 @@ export default function PhoneStep({
           name="rf-otp-method"
           legend={tm("pickerLabel")}
           hint={tm("pickerHint")}
-          methods={OTP_DELIVERY_METHODS}
+          methods={REGISTER_OTP_METHODS}
           value={method}
           onChange={onMethod}
-          defaultMethod={DEFAULT_OTP_DELIVERY}
+          defaultMethod={REGISTER_OTP_METHODS[0]}
           compact
         />
         <button className="btn btn--grad btn--full btn--lg" type="button" onClick={submit}>

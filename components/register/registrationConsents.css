@@ -1,0 +1,22 @@
+/* The documents of a client's or an advocate's sign-up
+   (RegistrationConsents.tsx): a card per document, and the full-text reader,
+   which fills the screen on a phone. */
+.rcons .consent__i{padding:13px 14px}
+.rcons__sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rcons__wait{display:block;height:84px;border-radius:12px;background:linear-gradient(100deg,var(--dk-surface-2, #F1F5FA) 30%,var(--dk-tint-blue, #E3ECF7) 50%,var(--dk-surface-2, #F1F5FA) 70%);background-size:200% 100%;animation:sskel 1.4s linear infinite}
+.rcons__err{display:grid;gap:10px;justify-items:start}
+.rcons__err .stn{width:100%}
+.rcons__err .btn svg{width:15px;height:15px}
+.rcons__meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 0 34px;font-size:.8rem;color:var(--gray)}
+.rcons__meta--in{margin:0}
+.rcons__read{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-inline-start:auto;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--dk-acc, var(--b600));font:inherit;font-weight:700;cursor:pointer}
+.rcons__read:hover{background:var(--b50)}
+.rcons__read:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.rcons__read svg{width:15px;height:15px;flex:none}
+.rcons__text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem;line-height:1.65;color:var(--ink)}
+@media (max-width:640px){
+  .amodal>.amodal__c[data-ai-id="register.document"]{height:var(--ov-vh, 100dvh);max-height:var(--ov-vh, 100dvh);border-radius:0}
+  .rcons__meta{margin-inline-start:0}
+  .rcons__meta--in{margin:0}
+}
+@media (prefers-reduced-motion:reduce){.rcons__wait{animation:none}}
