@@ -39,7 +39,7 @@ import {
 } from "@/lib/services/workspaceSos";
 import OfferActions, { SOS_CHANGED } from "./OfferActions";
 import { DUTY_CHANGED, nextShiftText } from "./dutyText";
-import { faultText } from "./format";
+import { docTitle, faultText, offerSummary, situation } from "./format";
 import { useNow } from "./useNow";
 import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
@@ -114,13 +114,13 @@ export default function SosWorkPanel() {
   const offers = queue.offers.map((o) => {
     const doc = o.kind === "urgent_document";
     const visit = o.kind === "urgent_attendance";
-    const title = visit ? t("att.title") : o.summary || t(doc ? "doc.title" : "offer.kind.other");
+    const title = visit ? t("att.title") : offerSummary(t, o) || t(doc ? "doc.title" : "offer.kind.other");
     return { kind: doc ? ("doc" as const) : ("att" as const), id: o.sosId, sosId: o.sosId, title, text: isDirection(o.direction) ? t(`dir.${o.direction}`) : "", deadline: o.deadlineAt };
   });
   const calls = queue.cases.filter((c) => isPlainSos(c) && !FINISHED.includes(c.status));
   const workDocs = allDocs.filter((d) => d.status !== "lawyer_offered" && !FINISHED.includes(d.status));
   const workAtt = allAtt.filter((a) => a.status !== "lawyer_offered" && !FINISHED.includes(a.status));
-  const history = [...allDocs.filter((d) => FINISHED.includes(d.status)).map((d) => ({ id: d.key, title: d.title || t("doc.title"), status: d.status, at: d.createdAt })), ...allAtt.filter((a) => FINISHED.includes(a.status)).map((a) => ({ id: a.uid, title: t("att.title"), status: a.status, at: a.createdAt })), ...queue.cases.filter((c) => isPlainSos(c) && FINISHED.includes(c.status)).map((c) => ({ id: c.sosId, title: c.title || t("offer.kind.other"), status: c.status, at: c.createdAt }))];
+  const history = [...allDocs.filter((d) => FINISHED.includes(d.status)).map((d) => ({ id: d.key, title: docTitle(t, d.code, d.title), status: d.status, at: d.createdAt })), ...allAtt.filter((a) => FINISHED.includes(a.status)).map((a) => ({ id: a.uid, title: t("att.title"), status: a.status, at: a.createdAt })), ...queue.cases.filter((c) => isPlainSos(c) && FINISHED.includes(c.status)).map((c) => ({ id: c.sosId, title: c.title || situation(t, c.kind), status: c.status, at: c.createdAt }))];
   const loading = !ready;
   // Nothing could be read at all: an error block with a retry instead of
   // the list; one list missing (or a refresh that failed over old data): a
@@ -339,7 +339,7 @@ function CallWork({ it, onChanged }: { it: ProSosCase; onChanged: () => Promise<
     <article className="wsx-wdoc" data-case={it.sosId}>
       <div className="wsx-case__top">
         <span className="wsx-case__ic" aria-hidden><Siren /></span>
-        <b className="wsx-case__t">{it.title || t("offer.kind.other")}</b>
+        <b className="wsx-case__t">{it.title || situation(t, it.kind)}</b>
         <span className="wsx-pill wsx-pill--ok">{t(`work.status.${statusKey(it.status)}`)}</span>
       </div>
       <span className="wsx-case__meta">
@@ -427,7 +427,7 @@ function DocWork({ it, onChanged }: { it: UrgentDocItem; onChanged: () => Promis
     <article className="wsx-wdoc" data-case={it.key}>
       <div className="wsx-case__top">
         <span className="wsx-case__ic" aria-hidden><FileText /></span>
-        <b className="wsx-case__t">{it.title || t("doc.title")}</b>
+        <b className="wsx-case__t">{docTitle(t, it.code, it.title)}</b>
         <span className={`wsx-pill wsx-pill--${it.status === "assigned" ? "blue" : "warn"}`}>{t(`work.status.${statusKey(it.status)}`)}</span>
       </div>
       <span className="wsx-case__meta">

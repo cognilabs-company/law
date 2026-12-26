@@ -10,6 +10,7 @@ import { usePoll } from "@/lib/useSupportEvents";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { fmtCountdown, getProSos, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
 import OfferActions, { OFFER_CHANNEL } from "./OfferActions";
+import { offerSummary } from "./format";
 import { useNow } from "./useNow";
 import { useFloatHeight } from "./useFloatHeight";
 
@@ -93,7 +94,7 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
       seenAt.current.set(o.sosId, Date.now());
       setOffers((cur) => (cur.some((x) => x.sosId === o.sosId) ? cur : [...cur.slice(-1), o]));
       // Kind, practice area and the summary come from the queue.
-      if (!o.kind || !o.summary) void read();
+      if (!o.kind) void read();
     });
     let ch: BroadcastChannel | null = null;
     try {
@@ -123,6 +124,7 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
       {offers.map((o) => {
         const left = o.deadlineAt ? secondsLeft(o.deadlineAt, now) : Number.NaN;
         const expired = left === 0;
+        const about = offerSummary(t, o);
         const kind = /doc/.test(o.kind) ? "document" : /attend|consult|visit/.test(o.kind) ? "attendance" : "other";
         return (
           <section key={o.sosId} className="wsx-offer lx-card" data-sos={o.sosId} data-ai-id="sos.offer">
@@ -139,7 +141,7 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
                 <X />
               </button>
             </div>
-            {o.summary ? <p className="wsx-offer__s">{o.summary}</p> : null}
+            {about ? <p className="wsx-offer__s">{about}</p> : null}
             {Number.isFinite(left) && !o.done ? (
               <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer" aria-live="off">
                 {expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}

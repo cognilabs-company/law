@@ -9,7 +9,7 @@ import { goToPaymentPage } from "@/lib/services/paymentProviders";
 import { HOTLINE_TEL } from "@/lib/contact";
 import { fmtUzs } from "@/lib/money";
 import { DOC_DESC_MAX, faultOf, orderUrgentDoc, type DocOffer, type Provider } from "@/lib/services/workspaceSos";
-import { faultText, minutesText, sum } from "./format";
+import { docTitle, faultText, minutesText, sum } from "./format";
 import { rememberCase } from "./pending";
 import { WsxEmpty } from "./WsxState";
 
@@ -136,7 +136,7 @@ export default function UrgentDocOrder({
           >
             <span className="wsx-doc__ic" aria-hidden><FileText /></span>
             <span className="wsx-doc__m">
-              <span className="wsx-doc__t">{c.title || c.code}</span>
+              <span className="wsx-doc__t">{docTitle(t, c.code, c.title)}</span>
               {c.enabled ? (
                 <span className="wsx-doc__s">
                   <b>{sum(t, c.price)}</b>
@@ -174,7 +174,7 @@ export default function UrgentDocOrder({
         <div className="wsx-summary" data-ai-id="sos.doc.summary">
           <b className="wsx-summary__h">{t("doc.summary")}</b>
           <dl className="wsx-summary__dl">
-            <div><dt>{t("doc.title")}</dt><dd>{offer.title}</dd></div>
+            <div><dt>{t("doc.title")}</dt><dd>{docTitle(t, offer.code, offer.title)}</dd></div>
             <div><dt>{t("doc.price")}</dt><dd>{sum(t, offer.price)}</dd></div>
             <div><dt>{t("doc.time")}</dt><dd>{minutesText(t, offer.minutes)}</dd></div>
           </dl>

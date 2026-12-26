@@ -248,6 +248,12 @@ function rawNotifLink(event: string, category: NotifCategory, data: Dict, role: 
     const callId = asStr(data.call_id).trim();
     return `/portal/chat/${roomId}${joinable && callId ? `?join=${encodeURIComponent(callId)}` : ""}`;
   }
+  // An SOS row that names its case (sos.payment_requested, sos.operator_call,
+  // sos.lawyer_assigned …): the client's page for that case; an advocate's
+  // offers and cases are on their urgent work page.
+  const sosId = event.startsWith("sos.") && !staff ? asStr(data.sos_id).trim() : "";
+  if (sosId && role === "client") return `/portal/client/sos/${encodeURIComponent(sosId)}`;
+  if (sosId && role === "advocate") return "/portal/advocate/urgent";
   // §2.3: a refund that needs a person: the call center has it in its
   // queues, other staff (payments.manage) on the payments page.
   if (event === "marketplace.refund_operator_required") return !staff ? "" : callCenter ? "/admin/call-center?tab=refunds" : "/admin/payments#refunds";

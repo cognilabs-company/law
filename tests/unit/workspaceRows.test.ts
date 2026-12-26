@@ -26,6 +26,8 @@ describe("rows that name their event in category", () => {
     expect(notifLink("sos.document_ready", "documents", {}, "client")).toBe("/portal/client/sos");
     expect(notifLink("sos.attendance", "orders", {}, "advocate")).toBe("/portal/advocate/urgent");
     expect(notifLink("sos.attendance", "orders", {}, "", true, true)).toBe("/admin/call-center?view=sos");
+    expect(notifLink("sos.payment_requested", "orders", { sos_id: "s 1", payment_id: "p" }, "client")).toBe("/portal/client/sos/s%201");
+    expect(notifLink("sos.assignment_offer", "orders", { sos_id: "s1" }, "advocate")).toBe("/portal/advocate/urgent");
     expect(notifLink("agent.intake", "orders", {}, "client")).toBe("/portal/client/cases");
     expect(notifLink("agent.intake", "orders", {}, "lawyer")).toBe("/portal/lawyer/agent");
     expect(notifLink("workspace.ready", "system", {}, "", true, false, () => false)).toBe("");

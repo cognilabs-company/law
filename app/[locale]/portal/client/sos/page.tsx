@@ -18,14 +18,15 @@ import {
   getUrgentDocs,
   isLiveAttendance,
   isLiveDoc,
-  isLiveSos,
-  listMySos,
   type Attendance,
-  type SosRecord,
   type UrgentDocs,
 } from "@/lib/services/workspaceSos";
+import { isLiveCase, isSosEvent, listMySos, withPlan, type SosRecord } from "@/lib/services/clientSos";
+import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
+import { usePoll } from "@/lib/useSupportEvents";
 import type { PickOption } from "@/components/payments/PayProviderPicker";
 import ClientCaseCards from "@/components/sos/ClientCaseCards";
+import ClientCaseHistory, { type ClosedCase } from "@/components/sos/ClientCaseHistory";
 import ConsentCards, { useConsents } from "@/components/sos/ConsentCards";
 import UrgentDocOrder from "@/components/sos/UrgentDocOrder";
 import AttendanceStart from "@/components/sos/AttendanceStart";
@@ -135,7 +136,9 @@ export default function ClientSos() {
   // Back from a payment page: the same case reads "Checking payment" and is
   // re-read every 5 s for two minutes, or until it leaves the paying state.
   const docItems = useMemo(() => docs.data?.items ?? [], [docs]);
-  const attItems = useMemo(() => att.data?.items ?? [], [att]);
+  // A visit case paid with plan minutes is known from its record (GET
+  // /sos/me): only such a case may be cancelled while it waits.
+  const attItems = useMemo(() => withPlan(att.data?.items ?? [], records), [att, records]);
   const polls = useRef(0);
   useEffect(() => {
     const p = pendingCase();
@@ -143,7 +146,7 @@ export default function ClientSos() {
   }, []);
   useEffect(() => {
     if (!checking) return;
-    const it = [...docItems.map((d) => ({ key: d.key, status: d.status })), ...attItems.map((a) => ({ key: a.uid, status: a.status }))].find((x) => x.key === checking);
+    const it = [...docItems.map((d) => ({ key: d.key, status: d.status })), ...attItems.map((a) => ({ key: a.uid, status: a.status })), ...records.map((x) => ({ key: x.id, status: x.status }))].find((x) => x.key === checking);
     if ((it && !PAYING.includes(it.status)) || polls.current >= 24) {
       forgetCase();
       void Promise.resolve().then(() => setChecking(""));
@@ -154,11 +157,42 @@ export default function ClientSos() {
       void loadAll();
     }, 5000);
     return () => window.clearTimeout(id);
-  }, [checking, docItems, attItems, loadAll]);
-  const liveDocs = docItems.filter((d) => isLiveDoc(d.status) || (d.status === "completed" && !!d.result));
+  }, [checking, docItems, attItems, records, loadAll]);
+  const shownDoc = (d: { status: string; result: string }) => isLiveDoc(d.status) || (d.status === "completed" && !!d.result);
+  const liveDocs = docItems.filter(shownDoc);
   const liveAtt = attItems.filter((a) => isLiveAttendance(a.status));
-  const liveSos = records.filter(isLiveSos);
+  // Documents and visits have cards of their own, from their own lists.
+  const liveSos = records.filter((x) => x.kind === "call" && isLiveCase(x));
   const caseCount = liveDocs.length + liveAtt.length + liveSos.length;
+  // What is over, newest first: from the records, and from the two lists for
+  // anything the records did not bring.
+  const known = new Set(records.map((x) => x.id));
+  const onTop = new Set([...liveDocs.map((d) => d.key), ...liveAtt.map((a) => a.uid)]);
+  const reasonOf = new Map([...docItems.map((d) => [d.key, d.reason] as const), ...attItems.map((a) => [a.uid, a.reason] as const)]);
+  const closed: ClosedCase[] = [
+    ...records.filter((x) => !isLiveCase(x) && !onTop.has(x.id)).map((x) => ({ ...x, reason: reasonOf.get(x.id) })),
+    ...docItems.filter((d) => !shownDoc(d) && !known.has(d.key)).map((d) => ({ id: d.key, kind: "document" as const, status: d.status, category: "urgent_document", title: d.title, createdAt: d.createdAt, reason: d.reason })),
+    ...attItems.filter((a) => !isLiveAttendance(a.status) && !known.has(a.uid)).map((a) => ({ id: a.uid, kind: "attendance" as const, status: a.status, category: "urgent_attendance", title: "", createdAt: a.createdAt, reason: a.reason })),
+  ].sort((x, y) => (y.createdAt || "").localeCompare(x.createdAt || ""));
+
+  // A case moves without the client: an operator takes it, sends a payment
+  // (sos.payment_requested), an advocate answers. The cases are read again on
+  // every such event, after a lost connection, and every 20 s while one is open.
+  useEffect(() => {
+    let soon = 0;
+    const again = () => {
+      window.clearTimeout(soon);
+      soon = window.setTimeout(() => void loadAll(), 300);
+    };
+    const off = subscribeUserEvents((ev) => isSosEvent(ev) && again());
+    const offSync = onUserSocketResync(again);
+    return () => {
+      window.clearTimeout(soon);
+      off();
+      offSync();
+    };
+  }, [loadAll]);
+  usePoll(() => void loadAll(), 20_000, caseCount > 0 && !checking);
 
   async function trigger() {
     if (busy) return;
@@ -428,6 +462,7 @@ export default function ClientSos() {
               )
             ) : null}
           </div>
+          <ClientCaseHistory items={closed} />
         </div>
 
         <aside className="sos2__side sosi-side" data-ai-target="sos:how">
