@@ -4,6 +4,7 @@ import "./WcDecide.css";
 import { useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { fmtRating } from "@/lib/date";
+import { regionLabel } from "@/lib/labels";
 import { isAborted } from "@/lib/http";
 import { initials } from "@/lib/lawyers";
 import { listAdminMarketplaceSellers, type MkmSeller } from "@/lib/services/adminMarketplace";
@@ -43,6 +44,7 @@ export default function SellerPick({ label, value, onChange, serviceId, excludeU
   const t = useTranslations("admin.callCenter.cancellations");
   const tx = useTranslations("admin.ccx.cancellation");
   const troles = useTranslations("marketplace.roles");
+  const te = useTranslations("enums");
   const locale = useLocale();
   const id = useId();
   const [query, setQuery] = useState("");
@@ -89,7 +91,7 @@ export default function SellerPick({ label, value, onChange, serviceId, excludeU
   const describe = (c: SellerCandidate) =>
     [
       c.sellerType && troles.has(c.sellerType) ? troles(c.sellerType) : "",
-      c.region,
+      regionLabel(te, c.region),
       c.rating > 0 ? `${fmtRating(c.rating, locale)} ★` : "",
       c.verified ? t("dialog.sellerVerified") : "",
       c.offersService ? t("dialog.sellerOffers") : "",

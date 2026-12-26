@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { regionLabel, statusLabel } from "@/lib/labels";
+import { useRegionOptions } from "@/lib/useRegions";
 import {
   listOrganizations,
   createOrganization,
@@ -28,6 +29,8 @@ export default function OrganizationsPanel() {
   const t = useTranslations("portal.org");
   const ts = useTranslations("portal.org.statusMap");
   const te = useTranslations("enums");
+  const tr = useTranslations("register.fields");
+  const regionOpts = useRegionOptions();
   const tcm = useTranslations("portal.common");
   const [key, reload] = useReload();
   const orgs = useResource(listOrganizations, [key]);
@@ -177,7 +180,7 @@ export default function OrganizationsPanel() {
               { name: "name", label: t("name"), required: true },
               { name: "phone", label: t("phone"), placeholder: "+998 __ ___ __ __" },
               { name: "inn", label: t("inn") },
-              { name: "region", label: t("region") },
+              { name: "region", label: t("region"), type: "select", options: regionOpts, placeholder: tr("regionPh") },
               { name: "address", label: t("address"), type: "textarea" },
             ]}
             onSubmit={async (v) => {

@@ -7,6 +7,7 @@ import { errDetail, isConflict, isForbidden } from "@/lib/http";
 import { marketErrorCode } from "@/lib/services/marketplace";
 import { useMarketError } from "@/components/marketplace/useMarketError";
 import { shortDateTime } from "@/lib/date";
+import { regionLabel } from "@/lib/labels";
 import { useOrderStatusLabel } from "@/lib/orderStatus";
 import { IconAlert, IconBriefcase, IconCheck, IconClock, IconClose, IconCoins, IconMapPin, IconRefresh } from "@/components/icons";
 import { App, Banner, Btn, Dialog, Empty, Field, Loading, Select, Tag, TextArea, Tool, Toolbar, useOs, useToast } from "../kit/kit";
@@ -27,6 +28,7 @@ export default function OpportunitiesApp({ openApp, base }: NativeProps) {
   const marketErr = useMarketError();
   const tr = useTranslations("portal.common.declineReasons");
   const d = useTranslations("portal.desk.opps");
+  const te = useTranslations("enums");
   const locale = useLocale();
   const os = useOs();
   const label = useOrderStatusLabel();
@@ -135,7 +137,7 @@ export default function OpportunitiesApp({ openApp, base }: NativeProps) {
                     {o.region ? (
                       <span>
                         <IconMapPin aria-hidden />
-                        {o.region}
+                        {regionLabel(te, o.region)}
                       </span>
                     ) : null}
                     {o.budget ? (
@@ -173,7 +175,7 @@ export default function OpportunitiesApp({ openApp, base }: NativeProps) {
                 ) : null}
                 <div>
                   <dt>{d("region")}</dt>
-                  <dd>{current.region || "—"}</dd>
+                  <dd>{regionLabel(te, current.region) || "—"}</dd>
                 </div>
                 <div>
                   <dt>{d("budget")}</dt>

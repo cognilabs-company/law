@@ -10,6 +10,7 @@ import { Skeleton, ErrorState } from "@/components/portal/DataState";
 import { IconEye, IconClose, IconFileText } from "@/components/icons";
 import { IconCheck, IconClock, IconShieldCheck } from "@/components/icons";
 import { dateTimeFull } from "@/lib/date";
+import { regionLabel } from "@/lib/labels";
 
 const fmt = (v: string | undefined, locale: string) => {
   if (!v) return "";
@@ -105,6 +106,7 @@ function ProofDocPreview({ doc }: { doc: ProofDocument }) {
 // lawyer profile once approved, and the last activity entries.
 export default function RegisterRequestDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
   const t = useTranslations("admin.registerRequests");
+  const te = useTranslations("enums");
   const locale = useLocale();
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<{ error: unknown } | null>(null);
@@ -140,7 +142,7 @@ export default function RegisterRequestDetail({ id, onClose }: { id: string | nu
             <div className="dkv__sect">
               <b>{t("detail.pending")}</b>
               {row(t("detail.fio"), [p.lastName, p.firstName, p.middleName].filter(Boolean).join(" ") || p.name)}
-              {row(t("detail.region"), p.region)}
+              {row(t("detail.region"), regionLabel(te, p.region))}
               {row(t("detail.phone"), p.phone)}
               {row(t("detail.status"), statusLabel(p.status))}
               {row(t("detail.attempts"), p.attempts)}
@@ -161,7 +163,7 @@ export default function RegisterRequestDetail({ id, onClose }: { id: string | nu
           {d.lawyerProfile ? (
             <div className="dkv__sect">
               <b>{t("detail.profile")}</b>
-              {row(t("detail.region"), d.lawyerProfile.region)}
+              {row(t("detail.region"), regionLabel(te, d.lawyerProfile.region))}
               {row(t("detail.specializations"), d.lawyerProfile.specializations.join(", "))}
               {row(t("detail.experience"), d.lawyerProfile.experienceYears)}
               {row(t("detail.verified"), d.lawyerProfile.verified ? "✓" : "—")}

@@ -26,6 +26,7 @@ import { LEGAL_AREAS } from "@/lib/legalAreas";
 import { initials } from "@/lib/lawyers";
 import { regionLabel } from "@/lib/labels";
 import { personName } from "@/lib/labels";
+import { useRegionOptions } from "@/lib/useRegions";
 import { shortDateTime } from "@/lib/date";
 import { useLocale } from "next-intl";
 import Select from "@/components/Select";
@@ -41,7 +42,6 @@ import { IconArrowRight, IconCheck } from "@/components/icons";
 
 const FINAL = new Set(["completed", "rated", "lost", "cancelled", "canceled", "declined", "refunded"]);
 const STEP: Record<string, number> = { request: 1, matching: 1, payment: 2, work: 3, done: 4 };
-const REGIONS = ["tashkent", "samarkand", "fergana", "bukhara", "namangan", "andijan", "kashkadarya", "khorezm", "jizzakh", "navoi"];
 
 // The card pictures live in public/img/xizmatlar: 512px PNG sources (the
 // drawing centred in the same frame on each) and the 192px WebP copies the
@@ -77,6 +77,7 @@ export default function ClientHome() {
   const t = useTranslations("lxClient");
   const ta = useTranslations("portal.client.actions");
   const te = useTranslations("enums");
+  const regionOpts = useRegionOptions();
   const tm = useTranslations("marketplace");
   const locale = useLocale();
   const router = useRouter();
@@ -237,7 +238,7 @@ export default function ClientHome() {
             </label>
             <div className="cx-find__region">
               <MapPin aria-hidden="true" />
-              <Select value={region} onChange={setRegion} ariaLabel={t("areas.region")} options={REGIONS.map((r) => ({ value: r, label: te(`regions.${r}`) }))} />
+              <Select value={region} onChange={setRegion} ariaLabel={t("areas.region")} options={regionOpts} />
             </div>
             <button type="submit" className="btn btn--pri cx-find__go">
               <Search />
