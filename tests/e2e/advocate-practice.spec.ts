@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, mockBackend, signIn } from "./mock";
+import { ADVOCATE, CC_ADMIN, mockBackend, signIn } from "./mock";
 
 // Final contract 2026-10-29 §9–14 (backend 69c11a6): the advocate's verified
 // practice (tenure shown as the backend counts it, the certificate flow with
@@ -192,7 +192,7 @@ test("the operator's experience queue filters the kind on the backend", async ({
   const row = { id: "p9", root_id: "p9", status: "pending_review", version: 1, experience_kind: "pre_advocate_employment", workplace: "Ichki ishlar vazirligi", positions: [], seller: { id: "u-adv", lexgo_id: "LGA-7K2Q", name: "Test Advokat", phone: "+998901112233", role: "advokat", account_status: "active" }, submitted_at: "2026-10-28T08:00:00Z" };
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/service-categories": [],
       "/call-center/marketplace/experience": (_b: unknown, url: URL) => (kinds.push(url.searchParams.get("experience_kind") ?? ""), { items: url.searchParams.get("experience_kind") === "category_experience" ? [] : [row], total: 1, count: 1, limit: 50, offset: 0, has_more: false }),
     }),
@@ -223,7 +223,7 @@ test("the operator verifies a certificate, talks to the advocate, records and ar
   const s2 = { id: "s2", started_at: "2025-01-01", ended_at: "2025-01-31", reason: "Maqom to'xtatilgan", days: 31, evidence_ids: ["d1"] };
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/call-center/marketplace/advocate-licenses": { items: [{ ...record, seller: { id: "u-adv", lexgo_id: "LGA-7K2Q", name: "Test Advokat", phone: "+998901112233", role: "advokat", account_status: "active" } }], total: 1, count: 1, limit: 50, offset: 0, has_more: false },
       "/call-center/marketplace/advocate-licenses/lv1": {
         record,
@@ -312,7 +312,7 @@ test("the operator verifies a certificate, talks to the advocate, records and ar
 });
 
 test("without marketplace.experience.review the three review tabs are not offered", async ({ page }) => {
-  const lawyer = { ...CALL_CENTER, permissions: ["callcenter.access", "leads.manage"] };
+  const lawyer = { ...CC_ADMIN, permissions: ["callcenter.access", "leads.manage", "crm.leads.view"] };
   await mockBackend(page, await signIn(page, lawyer, { "/service-categories": [] }));
   await page.goto("/ru/admin/call-center");
   await expect(page.getByRole("tab", { name: /Лиды/ })).toBeVisible();
@@ -345,7 +345,7 @@ test("registration points to the certificate; the dashboard asks for it until on
   // Verified: no nudge.
   practice = { ...PRACTICE, verification_status: "approved" };
   await page.reload();
-  await expect(page.locator(".dhero")).toBeVisible();
+  await expect(page.locator(".lxs-kpis")).toBeVisible();
   await page.waitForTimeout(800);
   await expect(page.locator(".lnudge")).toHaveCount(0);
 });

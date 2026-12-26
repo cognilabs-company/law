@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn } from "./mock";
+import { ADVOCATE, CC_ADMIN, CLIENT, mockBackend, signIn } from "./mock";
 import { ORDER_ID, PLAN_SNAPSHOT, order } from "./fixtures";
 
 // TSK-906326 — 30-30-22 payouts (shapes from the backend's "gaps closed"
@@ -25,7 +25,7 @@ test("call center: pay a stage with a transfer number; recover a refunded payout
   const st = { payouts: payouts(), recovered: [] as Record<string, unknown>[], paid: [] as Record<string, unknown>[] };
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/call-center/marketplace/payouts": () => ({ items: st.payouts, total: st.payouts.length, limit: 20, offset: 0, has_more: false }),
       "POST /call-center/marketplace/payouts/po-1/mark-paid": (b: unknown) => {
         st.paid.push(b as Record<string, unknown>);

@@ -6,7 +6,7 @@ import { defineConfig } from "@playwright/test";
 const PORT = 3120;
 
 // On GitHub the tests run three at a time, those of one file too, so the
-// suite fits the job's 60 minutes. That needs the production build: `next
+// suite fits the job's 80 minutes. That needs the production build: `next
 // dev` rewrites .next/dev/prerender-manifest.json on the first visit of each
 // page without a lock, so two pages opened at once can leave it broken, and
 // every page answers 500 from then on. Locally it stays `next dev` with one
@@ -15,14 +15,14 @@ const CI = !!process.env.CI;
 
 export default defineConfig({
   testDir: "tests/e2e",
-  testIgnore: /[\\/](advocate-practice|callcenter-cancellation|cancellation-flow|cockpit|complaint-hold|contact-sla|design-audit-shots|double-submit|escalation|hover-probe|experience|orders-answers-shots|payouts|permissions-shots|redesign-tour|remote-assist|resolution-choice|role-menus|support-queue|warranty)\.spec\.ts$/,
+  testIgnore: /[\\/](cancellation-flow|complaint-hold|contact-sla|design-audit-shots|escalation|hover-probe|experience|orders-answers-shots|permissions-shots|redesign-tour|resolution-choice|role-menus)\.spec\.ts$/,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   fullyParallel: CI,
   workers: CI ? 3 : 1,
-  // Stop before GitHub cancels the job at 60 minutes: a cancelled job prints
+  // Stop before GitHub cancels the job at 80 minutes: a cancelled job prints
   // no failure details and uploads no report.
-  globalTimeout: CI ? 55 * 60_000 : 0,
+  globalTimeout: CI ? 75 * 60_000 : 0,
   reporter: [["list"], ["html", { open: "never", outputFolder: "test-results/e2e-report" }]],
   outputDir: "test-results/e2e",
   use: {

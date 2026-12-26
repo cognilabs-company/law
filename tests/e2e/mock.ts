@@ -110,6 +110,10 @@ export const CLIENT: Who = { id: "u-client", name: "Test Mijoz", phone: "+998900
 export const ADVOCATE: Who = { id: "u-adv", name: "Test Advokat", phone: "+998900000006", role: "advocate", backendRole: "advokat" };
 export const ADMIN: Who = { id: "u-admin", name: "Test Superadmin", phone: "+998900000001", role: "client", backendRole: "superadmin" };
 export const CALL_CENTER: Who = { id: "u-cc", name: "Test Operator", phone: "+998900000003", role: "client", backendRole: "call_center", permissions: ["callcenter.access", "leads.manage", "marketplace.experience.review"] };
+// An admin who also holds the call_center role: still gets the older
+// call-center console with its marketplace queues. A plain operator opens the
+// new workspace (components/ccx) instead.
+export const CC_ADMIN: Who = { ...CALL_CENTER, id: "u-cc-admin", name: "Test Admin", backendRole: "admin", roles: ["admin", "call_center"] };
 
 // Signs the browser in the way the app keeps a session (lib/auth.tsx), and
 // answers /auth/me for it.
