@@ -20,8 +20,9 @@ import CcxSearch, { type CcxSearchHandle } from "./CcxSearch";
 import CcxStatus from "./CcxStatus";
 import PhoneDock from "@/components/crm/PhoneDock";
 import SosRing from "@/components/workspace/SosRing";
+import SpaceSwitcher from "@/components/workspace/SpaceSwitcher";
 import { ccxMono, ccxSans } from "./fonts";
-import { IcAppearance, IcBuilding, IcCheck, IcChevron, IcLogout, IcMoon, IcSearch, IcSun, IcUser, navIcon } from "./icons";
+import { IcAppearance, IcBuilding, IcChart, IcCheck, IcChevron, IcLogout, IcMoon, IcSearch, IcSun, IcUser, navIcon } from "./icons";
 import "./ccx.css";
 
 export type CcxNavItem = { href: string; key: string };
@@ -74,7 +75,9 @@ export default function CcxShell({ nav: navIn, activeHref, title, openCount, use
   const isOn = (n: CcxNavItem) => !onProfile && (viewKey ? n.key === viewKey : n.href === activeHref);
   const prefs = useCcxPrefs();
   const shift = useCcShift();
-  const nav = [...navIn].sort((a, b) => rank(a.key) - rank(b.key));
+  // The tab bar is full at laptop widths: reports open from the account menu.
+  const nav = navIn.filter((n) => n.key !== "reports").sort((a, b) => rank(a.key) - rank(b.key));
+  const reports = navIn.find((n) => n.key === "reports");
   const [intro, setIntro] = useState(() => !introSeen(userId));
   const [entered, setEntered] = useState(false);
   const [look, setLook] = useState(false);
@@ -264,10 +267,17 @@ export default function CcxShell({ nav: navIn, activeHref, title, openCount, use
                     <small>{roleBadge}</small>
                   </span>
                 </div>
+                <SpaceSwitcher look="menu" onGo={() => setMenu(false)} />
                 <Link href={profileHref} role="menuitem" className="opx-me__item" onClick={() => setMenu(false)}>
                   <IcUser size={18} />
                   {tx("profile")}
                 </Link>
+                {reports ? (
+                  <Link href={reports.href} role="menuitem" className="opx-me__item" aria-current={activeHref === reports.href ? "page" : undefined} data-ai-target="nav:reports" onClick={() => setMenu(false)}>
+                    <IcChart size={18} />
+                    {label("reports")}
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   role="menuitem"

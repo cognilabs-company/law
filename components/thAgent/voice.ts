@@ -12,6 +12,7 @@ export type VoiceEvent = {
   type: string;
   text?: string;
   challenge?: string;
+  action_type?: string;
   approval_id?: string;
   preview?: unknown;
   status?: string;

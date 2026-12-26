@@ -45,7 +45,8 @@ export function CasePanel({ order, intake, calls, role, label, aim }: { order: s
       pingDesk();
     }
   }
-  const empty = SECTIONS.every((k) => !linesOf(data[k]).length);
+  // Deadlines and tasks can be there before the brief itself is written.
+  const noBrief = data.brief_ready === false || SECTIONS.every((k) => !linesOf(data[k]).length);
   return (
     <section className="lx-card lxp-main tha-case" aria-labelledby="tha-case-h">
       <Head id="tha-case-h" icon={<IconBriefcase />} title={t("title")} lead={data.enabled ? t("on") : t("off")}>
@@ -77,7 +78,7 @@ export function CasePanel({ order, intake, calls, role, label, aim }: { order: s
         </p>
       ) : null}
       {missed ? <p className="tha-warn" role="alert">{t("deadlineGone")}</p> : null}
-      {empty ? <p className="tha-mute">{t("noBrief")}</p> : null}
+      {noBrief ? <p className="tha-mute">{t("noBrief")}</p> : null}
       <div className="tha-brief">
         {SECTIONS.map((k) => {
           const v = data[k];

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import ServiceDocumentRequest from "@/components/portal/ServiceDocumentRequest";
 import { DocChromeContext, clearDraft, hasDraftAnswers, type DocChrome } from "@/components/portal/DocFill";
 import { IconClose, IconEye } from "@/components/icons";
+import { useServiceViewed } from "@/lib/useServiceViewed";
 import { App, Btn, Dialog, Tool, Toolbar } from "../../kit/kit";
 import DeskFill from "./DeskFill";
 import DeskRequest from "./DeskRequest";
@@ -21,6 +22,7 @@ export default function DocBuilder({ serviceId, lawyer, back, preview, openRoute
   const td = useTranslations("portal.client.documents");
   const t = useTranslations("portal.client.services");
   const d = useTranslations("portal.desk.client");
+  useServiceViewed(serviceId);
   const [title, setTitle] = useState("");
   const [draftId, setDraftId] = useState("");
   const [exit, setExit] = useState(false);

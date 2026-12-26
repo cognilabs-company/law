@@ -431,3 +431,59 @@ test("the daily notice carries no case title and opens the overview", async ({ p
   await toast.getByRole("link", { name: "Ko'rish" }).click();
   await expect(page.locator(".tha-plan")).toBeVisible();
 });
+
+test("spoken approval: the exact text and the person it goes to stand before the number", async ({ page }) => {
+  await fakeMic(page);
+  await open(page, ADVOCATE_S, pro({ "/agent/assistant/profile": agentProfile({ permissions: { ...agentProfile().permissions, voice_approvals: true } }) }), AGENT);
+  let voice: { send: (m: string) => void } | undefined;
+  const starts: Record<string, unknown>[] = [];
+  await page.routeWebSocket(/\/ws\/agent\/voice/, (ws) => {
+    voice = ws;
+    ws.onMessage((m) => {
+      if (typeof m !== "string") return;
+      const e = JSON.parse(m);
+      if (e.type !== "start") return;
+      starts.push(e);
+      ws.send(JSON.stringify({ type: "ready", conversation_id: "conv-v" }));
+    });
+  });
+  await page.getByText("muhim amallarni ovozli kod bilan tasdiqlash").click();
+  await page.getByRole("button", { name: "Ovozli suhbat" }).click();
+  await expect(page.locator(".tha-voice")).toContainText("Tinglayapman");
+  expect(starts[0]).toMatchObject({ important_voice_approvals: true });
+  // The server's own shape (voice_agent/approvals.py): preview and number together.
+  voice!.send(JSON.stringify({
+    type: "approval_request", challenge: "407", approval_id: "ap-1", action_type: "agent.client_message.send", summary: "Mijozga xabar yuborish", risk: "medium", voice_allowed: true, payload_hash: "hash-1", expires_at: tkAt(0, "23:59"),
+    preview: { body_text: "Assalomu alaykum, Malika opa! Shartnoma nusxasini yuboring.", client_id: "u-client", client_name: "Malika Namunova", edited: false, order_id: "ord-1" },
+  }));
+  const asked = page.locator(".tha-spoken");
+  await expect(asked).toContainText("Kimga: Malika Namunova");
+  await expect(asked).toContainText("Shartnoma nusxasini yuboring");
+  await expect(asked).toContainText("tasdiqlayman 4 0 7");
+  await expect(asked).toContainText("60 soniya ichida");
+  await expect(page.locator(".tha-log")).not.toContainText("u-client");
+  const [text, code] = [await asked.locator(".tha-quote").boundingBox(), await asked.locator(".tha-spoken__code").boundingBox()];
+  expect(text!.y).toBeLessThan(code!.y);
+});
+
+test("a learned style is edited only after the page says it becomes the person's own note", async ({ page }) => {
+  const patches: unknown[] = [];
+  await open(page, ADVOCATE_S, pro({ "PATCH /agent/assistant/memory/n-style-1": (b: unknown) => (patches.push(b), { id: "n-style-1", revision: 2 }) }), AGENT);
+  await page.getByRole("tab", { name: "Xotira" }).click();
+  const item = page.locator('[data-aim="note:n-style-1"]');
+  await item.getByRole("textbox").fill("Batafsil javoblarni afzal ko'radi.");
+  await item.getByRole("button", { name: "Saqlash" }).click();
+  await expect(page.locator(".amodal__c")).toContainText("agent uni o'zi yangilamaydi");
+  await page.locator(".amodal__c").getByRole("button", { name: "Bekor qilish" }).click();
+  expect(patches).toEqual([]);
+  await item.getByRole("button", { name: "Saqlash" }).click();
+  await page.locator(".amodal__c").getByRole("button", { name: "Saqlash" }).click();
+  await expect.poll(() => patches).toEqual([{ text: "Batafsil javoblarni afzal ko'radi.", revision: 1 }]);
+});
+
+test("alerts speak the page's language, not the server's", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro(), "/ru/portal/advocate/agent");
+  const alert = page.locator(".tha-alert").filter({ hasText: "Проверьте просроченную задачу" });
+  await expect(alert).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".tha-queue")).not.toContainText("Kechikkan vazifani");
+});

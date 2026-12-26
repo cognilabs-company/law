@@ -81,7 +81,7 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "meta" });
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || (host ? `https://${host}` : "https://lexgo.uz")),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || (host ? `https://${host}` : "https://www.tezkorhimoya.uz")),
     title: { default: t("title"), template: t("titleTemplate") },
     description: t("description"),
     openGraph: { type: "website", siteName: "Tezkor Himoya", locale, title: t("title"), description: t("description") },

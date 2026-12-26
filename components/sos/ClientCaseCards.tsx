@@ -3,7 +3,7 @@
 import "./wsos.css";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Clock, Copy, Download, FileText, Gavel, Headset, LifeBuoy, MapPin, MessageSquareText, Phone, RefreshCw, UserRound } from "lucide-react";
+import { ArrowRight, Check, Clock, Copy, Download, FileText, Gavel, Headset, LifeBuoy, MapPin, MessageSquareText, Phone, PhoneCall, RefreshCw, UserRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
@@ -21,22 +21,38 @@ import {
   faultOf,
   fmtCountdown,
   secondsLeft,
-  sosStage,
   type AttendanceItem,
   type Provider,
-  type SosRecord,
   type UrgentDocItem,
 } from "@/lib/services/workspaceSos";
+import { canCancelSos, cancelMySos, needsOperator, operatorCallOf, sosStage, type OperatorCall, type SosRecord } from "@/lib/services/clientSos";
+import { getCall } from "@/lib/services/backend";
+import { getPayment, type PaymentInfo } from "@/lib/services/clickCheckout";
+import { renewCheckout } from "@/lib/services/planCheckout";
+import { isAborted, logApiError } from "@/lib/http";
 import CancelReasonDialog from "./CancelReasonDialog";
-import { faultText, sum } from "./format";
+import { caseHead, docTitle, faultText, sum } from "./format";
 import { rememberCase } from "./pending";
 import { useNow } from "./useNow";
 
 import { freeText, humanText } from "@/lib/humanText";
 type Tone = "red" | "blue" | "warn" | "ok" | "gray";
 const pill = (tone: Tone) => `wsx-pill wsx-pill--${tone}`;
+export const caseHref = (id: string) => `/portal/client/sos/${encodeURIComponent(id)}`;
 
-// The client's live SOS cases (§4: an existing case first — status, the
+// The way to the case's own page; the page itself draws the card without it.
+function Details({ id, own }: { id: string; own?: boolean }) {
+  const t = useTranslations("wsos");
+  if (own) return null;
+  return (
+    <Link className="cx-link wsx-case__go" href={caseHref(id)} data-ai-id="sos.case.details">
+      {t("case.details")}
+      <ArrowRight aria-hidden />
+    </Link>
+  );
+}
+
+// The client's SOS cases (§4: an existing case first — status, the
 // relevant time, who is assigned, one primary action). Payment and delivery
 // are separate lines; "Checking payment" stays until the server says.
 export default function ClientCaseCards({
@@ -46,6 +62,7 @@ export default function ClientCaseCards({
   providers,
   checking,
   onChanged,
+  own,
 }: {
   docs: UrgentDocItem[];
   att: AttendanceItem[];
@@ -53,19 +70,21 @@ export default function ClientCaseCards({
   providers: PickOption[] | null;
   checking: string;
   onChanged: () => Promise<void>;
+  /** On the case's own page: no link to it. */
+  own?: boolean;
 }) {
   const ticking = att.some((a) => !!a.holdUntil) || docs.some((d) => !!d.deadlineAt);
   const now = useNow(ticking);
   return (
     <div className="wsx-cases">
       {att.map((a) => (
-        <AttendanceCard key={a.uid} it={a} now={now} providers={providers} checking={checking === a.uid} onChanged={onChanged} />
+        <AttendanceCard key={a.uid} it={a} now={now} providers={providers} checking={checking === a.uid} onChanged={onChanged} own={own} />
       ))}
       {docs.map((d) => (
-        <DocCard key={d.key} it={d} now={now} checking={checking === d.key} onChanged={onChanged} />
+        <DocCard key={d.key} it={d} now={now} checking={checking === d.key} onChanged={onChanged} own={own} />
       ))}
       {sos.map((r) => (
-        <SosCard key={r.id} it={r} />
+        <SosCard key={r.id} it={r} checking={checking === r.id} onChanged={onChanged} own={own} />
       ))}
     </div>
   );
@@ -87,43 +106,156 @@ function useRefresh(onChanged: () => Promise<void>) {
   };
 }
 
-function SosCard({ it }: { it: SosRecord }) {
+// Whether the operator's in-app call is on, over, or never connected. Read
+// from the call itself, and again whenever the case is.
+function useOperatorCall(it: SosRecord): OperatorCall {
+  const [call, setCall] = useState<{ id: string; state: OperatorCall }>({ id: "", state: "unknown" });
+  const on = sosStage(it.status) === "operator" && !!it.roomId && !!it.callId;
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    getCall(it.roomId, it.callId).then(
+      (c) => alive && setCall({ id: it.callId, state: operatorCallOf(c.status, c.participants.find((p) => p.role === "client")?.status) }),
+      (e) => alive && logApiError("sos.call", e),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [on, it]);
+  return on && call.id === it.callId ? call.state : "unknown";
+}
+
+// The operator's payment for this case: its amount and where it stands.
+function useCasePayment(it: SosRecord): PaymentInfo | null {
+  const [pay, setPay] = useState<PaymentInfo | null>(null);
+  const on = sosStage(it.status) === "pay" && !!it.paymentId;
+  useEffect(() => {
+    if (!on) return;
+    const ctl = new AbortController();
+    getPayment(it.paymentId, ctl.signal).then(setPay, (e) => !isAborted(e) && logApiError("sos.payment", e));
+    return () => ctl.abort();
+  }, [on, it]);
+  return on && pay?.id === it.paymentId ? pay : null;
+}
+
+// A call for help (§4 A). The words follow the case's exact state: an
+// operator taking it is not an advocate being assigned, and "no call is
+// connected yet" is said only while no operator has taken it.
+function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: boolean; onChanged: () => Promise<void>; own?: boolean }) {
   const t = useTranslations("wsos");
   const locale = useLocale();
+  const refresh = useRefresh(onChanged);
   const stage = sosStage(it.status);
+  const head = caseHead(t, it);
+  const call = useOperatorCall(it);
+  const pay = useCasePayment(it);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const paying = stage === "pay";
+  const verifying = paying && (checking || pay?.status === "paid" || it.paymentStatus === "paid");
+
+  // The first link was sent with the notification and lives 20 minutes: a
+  // fresh one for the same payment is asked for on every press.
+  async function openPayment() {
+    if (busy || !it.paymentId) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const url = await renewCheckout(pay?.method ?? "", it.paymentId);
+      if (url) {
+        rememberCase("sos", it.id);
+        goToPaymentPage(url, it.paymentId, pay?.amount ?? 0);
+        return;
+      }
+      // No link for a payment that is already in: the case is read again.
+      await onChanged();
+      if (pay?.status !== "paid") setErr(t("op.payFail"));
+    } catch (e) {
+      logApiError("sos.pay", e);
+      setErr(faultOf(e) === "conflict" || faultOf(e) === "retry" ? t("op.payFail") : faultText(t, e));
+      await onChanged();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <article className="wsx-case" data-case={it.id} data-kind="sos">
+    <article className="wsx-case" data-case={it.id} data-kind="sos" data-status={it.status}>
       <span className="wsx-case__ic wsx-case__ic--op" aria-hidden><Headset /></span>
       <div className="wsx-case__m">
         <div className="wsx-case__top">
-          <b className="wsx-case__t">{t("op.caseTitle")}</b>
-          <span className={pill(stage === "assigned" ? "ok" : "blue")}>{t(`op.status.${stage}`)}</span>
+          <b className="wsx-case__t">{head.title}</b>
+          <span className={pill(head.tone)}>{verifying ? t("doc.checking") : head.status}</span>
         </div>
         <span className="wsx-case__meta">
           {it.ref ? <span>{t("op.ref", { ref: it.ref })}</span> : null}
           {it.createdAt ? <span>{t("op.opened", { time: shortDateTime(it.createdAt, locale) })}</span> : null}
-          {it.assignee ? <span><UserRound aria-hidden />{it.assignee}</span> : null}
+          {it.operator ? <span><Headset aria-hidden />{t("op.operatorName", { name: it.operator })}</span> : null}
         </span>
-        <span className="wsx-case__s">{t("op.notCall")}</span>
+        <span className="wsx-case__s">{call === "unknown" ? head.note : t(`op.call.${call}`)}</span>
+        {paying && pay && pay.amount > 0 ? (
+          <span className="wsx-case__sum">
+            {t("doc.price")}: <b>{sum(t, pay.amount)}</b>
+          </span>
+        ) : null}
+        {err ? <p className="wsx-err" role="alert">{err}</p> : null}
       </div>
       <div className="wsx-case__acts">
-        {it.roomId ? (
-          <Link className="btn btn--pri btn--sm" href={`/portal/chat/${it.roomId}`}>
+        {paying && it.paymentId && !verifying ? (
+          <button type="button" className="btn btn--pri btn--sm" onClick={openPayment} disabled={busy} aria-busy={busy || undefined} data-ai-id="sos.op.pay">
+            {busy ? t("doc.paying") : pay && pay.amount > 0 ? t("att.payTotal", { price: sum(t, pay.amount) }) : t("op.payNow")}
+          </button>
+        ) : null}
+        {call === "live" ? (
+          <Link className="btn btn--pri btn--sm" href={`/portal/chat/${it.roomId}?join=${encodeURIComponent(it.callId)}`} data-ai-id="sos.op.join">
+            <PhoneCall />
+            {t("op.joinCall")}
+          </Link>
+        ) : it.roomId && stage !== "done" && stage !== "cancelled" && stage !== "falseAlarm" && stage !== "expired" ? (
+          <Link className={`btn btn--sm ${paying ? "btn--line" : "btn--pri"}`} href={`/portal/chat/${it.roomId}`} data-ai-id="sos.op.room">
             <MessageSquareText />
             {t("att.openRoom")}
           </Link>
-        ) : (
-          <a className="btn btn--pri btn--sm" href={HOTLINE_TEL}>
+        ) : null}
+        {needsOperator(stage) && call !== "live" ? (
+          <a className={`btn btn--sm ${it.roomId ? "btn--line" : "btn--pri"}`} href={HOTLINE_TEL}>
             <Phone />
             {t("common.callOperator")}
           </a>
-        )}
+        ) : null}
+        {paying ? (
+          <button type="button" className="btn btn--line btn--sm" onClick={refresh.run} disabled={refresh.busy} data-ai-id="sos.op.check">
+            <RefreshCw className={refresh.busy ? "wsx-spin" : undefined} />
+            {t("doc.check")}
+          </button>
+        ) : null}
+        <span className="wsx-case__more">
+          {canCancelSos(it) && !verifying ? (
+            <button type="button" className="btn btn--line btn--sm wsx-btn-quiet" onClick={() => setCancelOpen(true)} data-ai-id="sos.op.cancel">
+              {paying ? t("op.declinePay") : t("op.cancel")}
+            </button>
+          ) : null}
+          <Details id={it.id} own={own} />
+        </span>
       </div>
+      <CancelReasonDialog
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        note={null}
+        onSubmit={async (pick) => {
+          // The route keeps a text note, so the picked reason goes in words.
+          await cancelMySos(it.id, pick.reason || t(`cancel.reason.${pick.reason_code}`));
+          setCancelOpen(false);
+          notify.success(t("op.cancelledToast"));
+          await onChanged();
+        }}
+      />
     </article>
   );
 }
 
-function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: number; checking: boolean; onChanged: () => Promise<void> }) {
+function DocCard({ it, now, checking, onChanged, own }: { it: UrgentDocItem; now: number; checking: boolean; onChanged: () => Promise<void>; own?: boolean }) {
   const t = useTranslations("wsos");
   const locale = useLocale();
   const refresh = useRefresh(onChanged);
@@ -134,6 +266,7 @@ function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: num
   const tone: Tone = st === "completed" ? "ok" : st === "payment_pending" ? "warn" : st === "review_required" ? "warn" : st === "expired" || st === "cancelled" ? "gray" : "blue";
   const left = it.deadlineAt ? secondsLeft(it.deadlineAt, now) : Number.NaN;
   const paying = st === "payment_pending";
+  const searching = st === "ready_for_assignment" || st === "lawyer_offered";
   async function copy() {
     try {
       await navigator.clipboard.writeText(it.result);
@@ -148,7 +281,7 @@ function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: num
       <span className="wsx-case__ic" aria-hidden><FileText /></span>
       <div className="wsx-case__m">
         <div className="wsx-case__top">
-          <b className="wsx-case__t">{it.title || t("doc.title")}</b>
+          <b className="wsx-case__t">{docTitle(t, it.code, it.title)}</b>
           <span className={pill(paying && checking ? "warn" : tone)}>{paying && checking ? t("doc.checking") : t(`doc.status.${st}`)}</span>
         </div>
         <span className="wsx-case__meta">
@@ -163,8 +296,9 @@ function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: num
           {it.advocate ? <span><UserRound aria-hidden />{it.advocate}</span> : null}
         </span>
         {paying ? <span className="wsx-case__s">{t("doc.draftNote")}</span> : null}
+        {searching ? <span className="wsx-case__s">{t("doc.searchNote")}</span> : null}
         {st === "review_required" ? <span className="wsx-case__s">{t("doc.reviewNote")}</span> : null}
-        {(st === "expired" || st === "cancelled") && it.reason ? <span className="wsx-case__s">{freeText(it.reason, "reason")}</span> : null}
+        {st === "expired" || st === "cancelled" ? <span className="wsx-case__s">{it.reason ? freeText(it.reason, "reason") : t(st === "expired" ? "doc.expiredNote" : "doc.cancelledNote")}</span> : null}
         {st === "completed" && it.result && open ? (
           <div className="wsx-result">
             <pre className="wsx-result__text">{it.result}</pre>
@@ -202,12 +336,23 @@ function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: num
             {t("doc.download")}
           </a>
         ) : null}
+        {searching || st === "review_required" ? (
+          <a className="btn btn--line btn--sm" href={HOTLINE_TEL} data-ai-id="sos.doc.call">
+            <Phone />
+            {t("common.callOperator")}
+          </a>
+        ) : null}
+        {own ? null : (
+          <span className="wsx-case__more">
+            <Details id={it.key} />
+          </span>
+        )}
       </div>
     </article>
   );
 }
 
-function AttendanceCard({ it, now, providers, checking, onChanged }: { it: AttendanceItem; now: number; providers: PickOption[] | null; checking: boolean; onChanged: () => Promise<void> }) {
+function AttendanceCard({ it, now, providers, checking, onChanged, own }: { it: AttendanceItem; now: number; providers: PickOption[] | null; checking: boolean; onChanged: () => Promise<void>; own?: boolean }) {
   const t = useTranslations("wsos");
   const locale = useLocale();
   const refresh = useRefresh(onChanged);
@@ -237,7 +382,8 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
   const chosenProvider = (provider || opts[0]?.provider || "click") as Provider;
   const name = it.advocate || t("att.advocate");
   const tone: Tone = stage === "choose" || stage === "visitPay" || stage === "pay" ? "warn" : stage === "review" ? "warn" : stage === "done" || stage === "confirmed" || stage === "arrived" ? "ok" : stage === "closed" ? "gray" : "blue";
-  const closedWord = it.status === "expired" ? t("att.expired") : it.status === "cancelled" || it.status === "canceled" ? t("att.cancelled") : t("att.stage.closed.t");
+  const closedByClient = it.status === "cancelled" || it.status === "canceled";
+  const closedWord = it.status === "expired" ? t("att.expired") : closedByClient ? t("att.cancelled") : t("att.stage.closed.t");
 
   async function payVisit() {
     setTried(true);
@@ -289,7 +435,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
         : stage === "confirmed"
           ? t("att.stage.confirmed.s", { name })
           : stage === "closed"
-            ? it.reason
+            ? it.reason || (it.status === "expired" ? t("att.expiredNote") : closedByClient ? t("att.cancelledNote") : "")
             : t(`att.stage.${stage}.s`);
 
   return (
@@ -390,7 +536,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
             {t("att.helpCentre")}
           </Link>
         ) : null}
-        {canHelp || canCancel ? (
+        {canHelp || canCancel || !own ? (
           <span className="wsx-case__more">
             {canHelp ? (
               <button type="button" className="btn btn--line btn--sm wsx-btn-quiet" onClick={askSupport} disabled={supportSent} data-ai-id="sos.att.support">
@@ -403,6 +549,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
                 {t("att.cancel")}
               </button>
             ) : null}
+            <Details id={it.uid} own={own} />
           </span>
         ) : null}
       </div>

@@ -57,7 +57,7 @@ test("ROP overview: operational cards only — all leads, queue, workload, robot
   const ov = page.locator("[data-rop-overview]");
   await expect(ov).toBeVisible({ timeout: 30000 }); // first page of the run: cold dev compile
   // §4: the whole ROP menu from /crm/meta, no Revenue row.
-  await expect(page.locator("[data-rop-nav]")).toHaveCount(11);
+  await expect(page.locator("[data-rop-nav]")).toHaveCount(12);
   await expect(page.locator(".lx-sb")).not.toContainText(/Daromad|Tushum|Tahlil/);
   const kpis = ov.locator(".rop-kpi");
   await expect(kpis.nth(0)).toContainText("5");

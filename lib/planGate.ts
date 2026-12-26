@@ -31,8 +31,16 @@ export function planGateOf(e: unknown): PlanGate | null {
     used: num(d.used),
     remaining: num(d.remaining),
     unit: typeof d.unit === "string" ? d.unit : "",
-    resetsAt: typeof d.resets_at === "string" ? d.resets_at : "",
+    // the SOS call limit names it reset_at
+    resetsAt: typeof d.resets_at === "string" ? d.resets_at : typeof d.reset_at === "string" ? d.reset_at : "",
   };
+}
+
+// The client's SOS call minutes are used up, met when a call starts in the SOS
+// chat, from either side: when they renew ("" = not said); null = not this.
+export function sosCallLimitOf(e: unknown): { resetsAt: string } | null {
+  const g = planGateOf(e);
+  return g?.code === "feature_limit_exhausted" && g.featureKey === "sos_call_minutes" ? { resetsAt: g.resetsAt } : null;
 }
 
 // A document mode the runtime settings close to this user (contract

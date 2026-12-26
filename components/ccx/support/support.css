@@ -403,6 +403,12 @@
   color: var(--opx-warn);
 }
 
+.opx-sx-urg[data-tone="info"] {
+  border-color: color-mix(in srgb, var(--opx-aqua) 40%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 13%, transparent);
+  color: var(--opx-aqua);
+}
+
 .opx-sx-item__title {
   overflow: hidden;
   color: var(--opx-ink);
@@ -2970,4 +2976,25 @@ html[data-opx-motion="off"] .opx-sx-item:hover:not(.is-on),
 html[data-opx-motion="off"] a.opx-sx-file:hover,
 html[data-opx-motion="off"] .opx-sx-opt:hover:not(.is-on) {
   translate: none;
+}
+
+/* Callbacks (guide 7.1): a row is the way to the client's card. */
+a.opx-sx-item__main {
+  text-decoration: none;
+}
+
+.opx-sx-facts__link {
+  color: var(--opx-ice);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.opx-sx-facts__link:hover {
+  text-decoration: underline;
+}
+
+.opx-sx-facts__link:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--opx-ring);
 }

@@ -14,7 +14,8 @@ import { getToken } from "@/lib/client";
 import { ApiError, backoffMs, contactBlockedOf, errDetail, isConflict, isForbidden, logApiError, refreshAccessToken } from "@/lib/http";
 import { secureUploadProblem, secureUploadRefusal } from "@/lib/secureUpload";
 import { useSecureUploadText } from "./useSecureUploadText";
-import { playRingtone, primeCallAudio } from "@/lib/callSounds";
+import { primeCallAudio } from "@/lib/callSounds";
+import { announceSettled, onSettled, ringOnce } from "@/lib/ringTab";
 import {
   getSecureMessages,
   sendSecureMessage,
@@ -90,7 +91,8 @@ import {
   IconPackage,
 } from "../icons";
 import { orderDetailHref, sellerListHref } from "@/lib/services/marketplace";
-import { timeOnly } from "@/lib/date";
+import { dateOnly, timeOnly } from "@/lib/date";
+import { sosCallLimitOf } from "@/lib/planGate";
 import { localizeApiDetail } from "@/lib/apiMessage";
 import { notify } from "@/lib/toast";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
@@ -993,7 +995,10 @@ export default function SecureChat({
       }
       setIncoming(null);
     } catch (e) {
-      if (isForbidden(e)) {
+      const limit = sosCallLimitOf(e);
+      if (limit) {
+        notify.error(limit.resetsAt ? t("sosCallLimit", { date: dateOnly(limit.resetsAt, locale) }) : t("sosCallLimitNoDate"), { id: `schat-call-${roomId}` });
+      } else if (isForbidden(e)) {
         refuse("call");
         // 2026-11-21 §6: an external seller calls only within a paid, active
         // order, and only its client — say which rule stopped the call.
@@ -1128,9 +1133,10 @@ export default function SecureChat({
   // Ring while an in-room incoming call is pending.
   useEffect(() => {
     if (!incoming || activeCall) return;
-    const stop = playRingtone();
-    return stop;
+    return ringOnce(`call:${incoming.callId}`);
   }, [incoming, activeCall]);
+  // Answered or declined in another tab of this browser.
+  useEffect(() => onSettled((id) => (dismissedCalls.current.add(id), setIncoming((cur) => (cur?.callId === id ? null : cur)))), []);
 
   function push(list: LocalMsg[]) {
     const fresh = list.filter((m) => !m.id || !seen.current.has(m.id));
@@ -2024,7 +2030,7 @@ export default function SecureChat({
               className="btn btn--sm mxr__calloff"
               type="button"
               onClick={() => {
-                if (incoming) dismissedCalls.current.add(incoming.callId);
+                if (incoming) { dismissedCalls.current.add(incoming.callId); announceSettled(incoming.callId); }
                 setIncoming(null);
               }}
             >

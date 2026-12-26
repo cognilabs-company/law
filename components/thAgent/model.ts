@@ -90,6 +90,8 @@ export type Schedule = {
   // One-off changes, keyed "YYYY-MM-DD:morning" or "YYYY-MM-DD:evening".
   overrides?: Record<string, string[]>;
   override_times?: Record<string, string>;
+  // Set by telling the agent "no calls until 15:00"; empty when not paused.
+  calls_paused_until?: string;
 };
 
 export type Command = { type: string; href?: string; target?: string; text?: string; payload?: { action_ids?: string[] } };
@@ -129,8 +131,9 @@ export type Report = {
 
 // The error table of the contract, as a key under thAgent.err.
 // "off": the agent is switched off on the server, for everyone; asking again
-// does not help. The last three are 403/409s that say exactly what is wrong.
-export type ErrKey = "auth" | "denied" | "missing" | "stale" | "invalid" | "busy" | "down" | "generic" | "off" | "callOff" | "callBusy" | "memoryFull";
+// does not help ("reportsOff": the reports alone, the rest works). The others
+// are answers that say exactly what is wrong.
+export type ErrKey = "auth" | "denied" | "missing" | "stale" | "invalid" | "busy" | "down" | "generic" | "off" | "reportsOff" | "callOff" | "callBusy" | "memoryFull" | "optIn" | "clientNeeded" | "sensitive" | "contacts";
 const CODES: Record<string, ErrKey> = {
   agent_core_required: "off",
   agent_core_disabled: "off",
@@ -139,7 +142,16 @@ const CODES: Record<string, ErrKey> = {
   interview_call_disabled: "callOff",
   call_busy: "callBusy",
   memory_full: "memoryFull",
+  agent_outreach_disabled: "reportsOff",
+  briefing_opt_in_required: "optIn",
+  client_required: "clientNeeded",
+  sensitive_memory: "sensitive",
+  chat_policy: "contacts",
 };
+// Asking again answers the same.
+export const switchedOff = (k?: ErrKey) => k === "off" || k === "reportsOff";
+// The account may no longer see what it saw: nothing old stays on screen.
+export const lostAccess = (e: unknown) => e instanceof ApiError && (e.status === 401 || e.status === 403 || e.status === 404);
 export function errKey(e: unknown): ErrKey {
   if (e instanceof ApiError) {
     const named = CODES[errorCode(e)];
@@ -194,7 +206,7 @@ export function useData<T>(path: string | null, keep = false) {
         if (abort.signal.aborted) return;
         const error = errKey(e);
         const status = e instanceof ApiError ? e.status : 0;
-        const gone = error === "auth" || error === "denied" || error === "missing";
+        const gone = lostAccess(e);
         set((old) => ({ path, error, status, data: keep && !gone && old?.path === path ? old.data : undefined }));
       });
     return () => abort.abort();

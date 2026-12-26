@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { fmtDate } from "@/lib/date";
 import { ALERT_EVENT } from "./interview";
-import { RULES, useData, type Decision, type RuleKey, type Schedule } from "./model";
+import { CHANNELS, RULES, useData, type Decision, type RuleKey, type Schedule } from "./model";
 
 // TH AI Agent web planner (contract 2026-12-22, backend bf8d77e): the day
 // agenda, the work watch list, agent.planner.change previews and the report
@@ -56,7 +56,7 @@ export function conflictCount(a: Pick<Agenda, "events" | "conflicts">): number {
 // ---- watch list -------------------------------------------------------------
 
 export const WATCH_KINDS = ["overlap", "late_task", "legal_deadline", "requested", "review", "human", "order_due", "idle"] as const;
-export type WatchItem = { kind: string; id: string; order_id?: string | null; at?: string | null; advice?: string };
+export type WatchItem = { kind: string; id: string; order_id?: string | null; at?: string | null };
 const ORDER_KINDS = new Set(["requested", "review", "human", "order_due", "idle"]);
 
 export type WatchTarget =
@@ -204,6 +204,19 @@ export function slotOn(s: Schedule, day: string, slot: SlotName): { channels: st
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
   const regular = s[`${k}_opt_in`] && (s.work_days ?? []).includes(weekday) ? (s[`${k}_channels`] ?? []) : [];
   return { channels: Array.isArray(only) ? only : regular, time: at || hm(s[`${k}_time`]), once: Array.isArray(only) || !!at };
+}
+// The channels this account can really use. A call in the app needs the
+// agent's voice; the server never says whether it can ring a telephone, so
+// that one is only offered to whoever has it on already. A channel chosen
+// earlier always stays visible, to be switched off.
+export function offeredChannels(s: Schedule, calls: boolean): string[] {
+  const chosen = new Set([...(s.briefing_channels ?? []), ...(s.evening_channels ?? []), ...Object.values(s.overrides ?? {}).flat()]);
+  return CHANNELS.filter((c) => chosen.has(c) || (c === "in_app_call" ? calls : c === "phone" ? s.phone_consent === true : true));
+}
+// Calls are paused until this time ("" when they are not).
+export function pausedUntil(s: Pick<Schedule, "calls_paused_until">, now = Date.now()): string {
+  const m = tk(s.calls_paused_until);
+  return m && m.ms > now ? str(s.calls_paused_until) : "";
 }
 export function oneOffs(s: Schedule, now = Date.now()): OneOff[] {
   const keys = new Set([...Object.keys(s.overrides ?? {}), ...Object.keys(s.override_times ?? {})]);

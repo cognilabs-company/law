@@ -798,7 +798,9 @@ export default function PromoteModal({
 // gave (2026-11-21 contract §1.3); it switches on when the provider confirms.
 function PromoPay({ done }: { done: PromotionCheckout }) {
   const t = useTranslations("sellerServices.promote");
-  const g = useGatePay({ paymentId: done.paymentId, amount: done.amount, provider: done.provider ?? "", paymentUrl: done.paymentUrl ?? "" });
+  // Shown right after the checkout answered: its link is fresh.
+  const [issuedAt] = useState(() => Date.now());
+  const g = useGatePay({ paymentId: done.paymentId, amount: done.amount, provider: done.provider ?? "", paymentUrl: done.paymentUrl ?? "", issuedAt });
   const name = gateProviderName(done.provider ?? "");
   return (
     <>

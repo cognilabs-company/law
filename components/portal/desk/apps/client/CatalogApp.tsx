@@ -19,6 +19,7 @@ import { extFromMime, fetchAndDeliver } from "@/lib/download";
 import { cleanDocTitle } from "@/lib/docTitle";
 import { normalizeSearchText } from "@/lib/searchText";
 import { useIsFreeAiTier } from "@/lib/useAiTier";
+import { useServiceViewed } from "@/lib/useServiceViewed";
 import { fmtUzs } from "@/lib/money";
 import { IconAlert, IconBolt, IconBriefcase, IconDocLines, IconDownload, IconEdit, IconEye, IconFileText, IconFolder, IconGrid, IconLock, IconPlus, IconRefresh, IconScale, IconSparkle, IconUsers } from "@/components/icons";
 import { App, Banner, Btn, Dialog, Empty, Loading, Search, Select, Sidebar, Table, Tag, Tool, Toolbar, useOs, useToast, type Col, type NavSection, type Tone } from "../../kit/kit";
@@ -248,6 +249,7 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
   const listing = searching || !!open?.sub;
   const loadingList = searching ? !remote || remote.q !== term : !!open && svcs?.cat !== open.cat && !svcErr;
   const cur = list.find((s) => s.id === sel) ?? null;
+  useServiceViewed(order?.id ?? cur?.id ?? "");
   const famName = (id: string) => cats?.find((c) => c.id === id)?.name ?? "";
 
   const fill = (s: BackendService) => openApp("services", `${base}/services/document/${encodeURIComponent(s.id)}`);

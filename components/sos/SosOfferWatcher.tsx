@@ -10,6 +10,7 @@ import { usePoll } from "@/lib/useSupportEvents";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { fmtCountdown, getProSos, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
 import OfferActions, { OFFER_CHANNEL } from "./OfferActions";
+import { offerSummary } from "./format";
 import { useNow } from "./useNow";
 import { useFloatHeight } from "./useFloatHeight";
 
@@ -35,7 +36,9 @@ if (typeof window !== "undefined") {
 // tab, after a resync and every 20 seconds, so a reload or a lost socket
 // never costs the advocate an offer (the answer window is about a minute).
 const READ_MS = 20_000;
-export default function SosOfferWatcher() {
+// `onOpen`: the desktop opens its own window for the accepted work instead of
+// leaving for the page.
+export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}) {
   const t = useTranslations("wsos");
   const [offers, setOffers] = useState<(SosOffer & { done?: "accepted" })[]>([]);
   const now = useNow(offers.length > 0);
@@ -91,7 +94,7 @@ export default function SosOfferWatcher() {
       seenAt.current.set(o.sosId, Date.now());
       setOffers((cur) => (cur.some((x) => x.sosId === o.sosId) ? cur : [...cur.slice(-1), o]));
       // Kind, practice area and the summary come from the queue.
-      if (!o.kind || !o.summary) void read();
+      if (!o.kind) void read();
     });
     let ch: BroadcastChannel | null = null;
     try {
@@ -121,6 +124,7 @@ export default function SosOfferWatcher() {
       {offers.map((o) => {
         const left = o.deadlineAt ? secondsLeft(o.deadlineAt, now) : Number.NaN;
         const expired = left === 0;
+        const about = offerSummary(t, o);
         const kind = /doc/.test(o.kind) ? "document" : /attend|consult|visit/.test(o.kind) ? "attendance" : "other";
         return (
           <section key={o.sosId} className="wsx-offer lx-card" data-sos={o.sosId} data-ai-id="sos.offer">
@@ -137,7 +141,7 @@ export default function SosOfferWatcher() {
                 <X />
               </button>
             </div>
-            {o.summary ? <p className="wsx-offer__s">{o.summary}</p> : null}
+            {about ? <p className="wsx-offer__s">{about}</p> : null}
             {Number.isFinite(left) && !o.done ? (
               <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer" aria-live="off">
                 {expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}
@@ -150,7 +154,17 @@ export default function SosOfferWatcher() {
               </span>
             ) : null}
             {o.done ? (
-              <Link className="btn btn--pri btn--sm" href="/portal/advocate/urgent" onClick={() => setOffers((cur) => cur.filter((x) => x.sosId !== o.sosId))}>
+              <Link
+                className="btn btn--pri btn--sm"
+                href="/portal/advocate/urgent"
+                onClick={(e) => {
+                  if (onOpen) {
+                    e.preventDefault();
+                    onOpen();
+                  }
+                  setOffers((cur) => cur.filter((x) => x.sosId !== o.sosId));
+                }}
+              >
                 {t("offer.open")}
               </Link>
             ) : (

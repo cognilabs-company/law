@@ -89,7 +89,6 @@ export type AssistPayGate = {
   amount: number;
   currency: string;
   provider: string;
-  telegramSent: boolean | null;
 };
 
 export type AssistSubscription = {
@@ -184,7 +183,7 @@ export type AssistResolveInput =
   | { action: "full_refund"; reason: string }
   | { action: "partial_refund"; amount: number; reason: string };
 
-export type AssistResolveResult = { status: string; amount: number; telegramSent: boolean; refundId: string; requestId: string };
+export type AssistResolveResult = { status: string; amount: number; refundId: string; requestId: string };
 
 export type AssistPreview = {
   planId: string;
@@ -209,7 +208,6 @@ export type AssistCheckout = {
   planSlug: string;
   amount: number;
   currency: string;
-  telegramSent: boolean;
 };
 
 export type AssistDocResult = {
@@ -223,7 +221,6 @@ export type AssistDocResult = {
   currency: string;
   paid: boolean;
   paymentRequired: boolean;
-  telegramSent: boolean;
   gate: AssistPayGate | null;
   assignmentMode: string;
   poolUrl: string;
@@ -243,7 +240,6 @@ export type AssistMarketResult = {
   nextStatus: string;
   amount: number;
   currency: string;
-  telegramSent: boolean;
   sellerAfterPayment: boolean;
   serviceTitle: string;
   lawyerName: string;
@@ -260,7 +256,6 @@ export type AssistUrgentResult = {
   amount: number;
   currency: string;
   immediateCall: boolean;
-  telegramSent: boolean;
   lawyerName: string;
   clientNotified: boolean | null;
   paymentRequired: boolean;
@@ -278,7 +273,6 @@ export type AssistLive = {
   clientIds: string[];
   status: string;
   phase: AssistPayPhase;
-  telegramSent: boolean | null;
 };
 
 export type AssistBlock = "closed" | "notClient" | "notAssigned" | "missing" | "unavailable";
@@ -336,8 +330,6 @@ const PAY_WAIT = new Set([
   "awaiting_payment",
   "awaiting_approval",
   "pending_approval",
-  "telegram_pending",
-  "admin_telegram_confirm_required",
 ]);
 const PAY_STOP = new Set(["rejected", "declined", "cancelled", "canceled", "payment_cancelled", "payment_canceled", "payment_rejected", "failed", "expired", "refunded", "invalid"]);
 const DOC_PAY_WAIT = new Set(["payment_required", "pending_payment", "payment_pending", "awaiting_payment", "waiting_payment"]);
@@ -374,7 +366,6 @@ function normPayGate(...sources: Dict[]): AssistPayGate | null {
       amount: uzs(g, "amount"),
       currency: currencyOf(g.currency),
       provider: text(g.provider),
-      telegramSent: flag(g.telegram_sent),
     };
   }
   return null;
@@ -675,8 +666,6 @@ export function normAssistPreview(v: unknown): AssistPreview {
 
 export function normAssistCheckout(v: unknown): AssistCheckout {
   const d = asDict(v);
-  const payment = asDict(d.payment);
-  const gate = normPayGate(d, payment);
   return {
     id: asStr(d.id),
     workId: asStr(d.work_id),
@@ -686,7 +675,6 @@ export function normAssistCheckout(v: unknown): AssistCheckout {
     planSlug: asStr(d.plan_slug),
     amount: uzs(d, "amount"),
     currency: currencyOf(d.currency),
-    telegramSent: d.telegram_sent === true || payment.telegram_sent === true || gate?.telegramSent === true,
   };
 }
 
@@ -706,7 +694,6 @@ export function normAssistDocResult(v: unknown): AssistDocResult {
     currency: currencyOf(r.currency),
     paid: r.paid === true,
     paymentRequired: payRequired(d, r, lr, lrp),
-    telegramSent: d.telegram_sent === true || normPayGate(d, r, lr, lrp)?.telegramSent === true,
     gate: normPayGate(d, r, lr, lrp),
     assignmentMode: asStr(d.assignment_mode),
     poolUrl: asStr(d.pool_url),
@@ -735,7 +722,6 @@ export function normAssistMarketResult(v: unknown): AssistMarketResult {
     nextStatus: asStr(d.next_status),
     amount: uzs(pay, "amount") || uzs(o, "price") || uzs(prp, "amount"),
     currency: currencyOf(pay.currency, o.currency, prp.currency),
-    telegramSent: d.telegram_sent === true || pay.telegram_sent === true || gate?.telegramSent === true,
     sellerAfterPayment: d.seller_will_receive_after_payment !== false,
     serviceTitle: titleOf(o.service_title ?? prp.service_title ?? det.service_title),
     lawyerName: asStr(prp.lawyer_name ?? o.lawyer_name ?? det.lawyer_name).trim(),
@@ -760,7 +746,6 @@ export function normAssistUrgentResult(v: unknown): AssistUrgentResult {
     amount: uzs(r, "price") || uzs(p, "price") || uzs(d, "amount", "price"),
     currency: currencyOf(r.currency, p.currency, d.currency),
     immediateCall: flag(d.immediate_call) === true || flag(p.immediate_call) === true,
-    telegramSent: d.telegram_sent === true || gate?.telegramSent === true,
     lawyerName: firstText(lawyer.name, p.assigned_lawyer_name),
     clientNotified: flag(d.client_notified ?? d.notified_client ?? d.client_notification_sent),
     paymentRequired: payRequired(d, r, p),
@@ -838,7 +823,6 @@ export async function resolveAssistSupplemental(ticketId: string, requestId: str
   return {
     status: asStr(d.status ?? refund.status ?? req.status, "pending").toLowerCase(),
     amount: uzs(refund, "amount") || uzs(payment, "amount") || uzs(req, "amount") || uzs(d, "amount"),
-    telegramSent: d.telegram_sent === true || refund.telegram_sent === true || payment.telegram_sent === true,
     refundId: asStr(refund.id ?? d.refund_id),
     requestId: asStr(req.id ?? d.request_id) || requestId,
   };
@@ -1207,14 +1191,13 @@ export function assistLiveOf(raw: Dict): AssistLive | null {
     clientIds: [...clientIds],
     status: firstText(base.status, urgent.status, dictOf(base.document_request).status, dictOf(action.request).status, action.status),
     phase: livePhaseOf(name, base, action),
-    telegramSent: flag(base.telegram_sent ?? action.telegram_sent),
   };
 }
 
 export function mergeAssistLive(cur: AssistLive | null, next: AssistLive): AssistLive {
   if (!cur) return next;
   const phase = isFinalPhase(next.phase) || !isFinalPhase(cur.phase) ? next.phase || cur.phase : cur.phase;
-  return { ...next, phase, status: next.status || cur.status, telegramSent: next.telegramSent ?? cur.telegramSent };
+  return { ...next, phase, status: next.status || cur.status };
 }
 
 export function assistEventOf(raw: Dict): AssistEvent | null {

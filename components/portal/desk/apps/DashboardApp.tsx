@@ -5,9 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { getSellerCabinetFull, type SellerCabinetFull } from "@/lib/services/dash";
 import { listCalendarEvents, listMyTasks, type CalendarEvent, type WorkTask } from "@/lib/services/backend";
+import { marketSignalOf } from "@/lib/services/marketplace";
+import { subscribeUserEvents } from "@/lib/userSocket";
 import { dateOnly, fmtDate } from "@/lib/date";
 import { statusLabel } from "@/lib/labels";
 import { IconAlert, IconArrowRight, IconBell, IconBriefcase, IconCalendar, IconChat, IconCheck, IconClipboardCheck, IconFileText, IconFolder, IconGavel, IconRefresh, IconSparkle, IconTag, IconUser, IconUsers } from "@/components/icons";
+import DutyHome from "@/components/sos/DutyHome";
 import { App, Avatar, Btn, Empty, Loading, Progress, Tag, Tool, Toolbar, useOs } from "../kit/kit";
 import type { NativeProps } from "../native";
 import "./dashboard.css";
@@ -68,7 +71,22 @@ export default function DashboardApp({ base, openApp }: NativeProps) {
       clearTimeout(h);
     };
   }, [tick]);
+  // §8 (2026-11-21): an order the call center gave to another lawyer leaves
+  // the new orders at once, then the cabinet is read again.
+  const [revoked, setRevoked] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(
+    () =>
+      subscribeUserEvents((ev) => {
+        const sig = marketSignalOf(ev);
+        if (!sig || sig.kind !== "reassigned" || sig.sub !== "revoked" || !sig.orderId) return;
+        setRevoked((r) => new Set(r).add(sig.orderId));
+        setTick((n) => n + 1);
+      }),
+    [],
+  );
+  const newOrders = useMemo(() => (cab?.newOrders ?? []).filter((o) => !revoked.has(o.id)), [cab, revoked]);
 
+  const seller = base.endsWith("/advocate") ? "advocate" : base.endsWith("/lawyer") ? "lawyer" : null;
   const name = (cab?.profile.name || session?.name || "").split(/\s+/)[0] ?? "";
   const greet = hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "day" : "evening";
   const todayEvents = useMemo(() => events.filter((e) => e.startsAt && keyOf(new Date(e.startsAt)) === today).sort((a, b) => a.startsAt.localeCompare(b.startsAt)), [events, today]);
@@ -142,6 +160,7 @@ export default function DashboardApp({ base, openApp }: NativeProps) {
           ) : null}
         </header>
 
+        {seller ? <div className="dxh-panel dxh-duty"><DutyHome role={seller} openApp={openApp} /></div> : null}
         {failed ? (
           <Empty icon={<IconAlert />} title={d("loadError")} action={<Btn onClick={() => setTick((n) => n + 1)}>{d("retry")}</Btn>} />
         ) : (
@@ -219,9 +238,9 @@ export default function DashboardApp({ base, openApp }: NativeProps) {
                 d("newOrders"),
                 <IconTag />,
                 "marketplaceOrders",
-                cab?.newOrders.length ? (
+                newOrders.length ? (
                   <ul className="dxh-cases">
-                    {cab.newOrders.slice(0, 5).map((o) => (
+                    {newOrders.slice(0, 5).map((o) => (
                       <li key={o.id}>
                         <span>
                           <b>{o.title || o.serviceName}</b>

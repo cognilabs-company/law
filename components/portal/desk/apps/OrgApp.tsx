@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { isForbidden } from "@/lib/http";
+import { regionLabel } from "@/lib/labels";
+import { useRegionOptions } from "@/lib/useRegions";
 import { addOrgMember, createOrganization, listLawyers, listOrgMembers, listOrganizations, type BackendLawyer, type OrgMember, type Organization } from "@/lib/services/backend";
 import { IconAlert, IconBriefcase, IconBuilding, IconChartBar, IconPlus, IconRefresh, IconUserPlus, IconUsers } from "@/components/icons";
-import { App, Avatar, Banner, Btn, Dialog, Empty, Field, Input, Loading, Search, Sidebar, Tag, TextArea, Tool, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
+import { App, Avatar, Banner, Btn, Dialog, Empty, Field, Input, Loading, Search, Select, Sidebar, Tag, TextArea, Tool, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
 import type { NativeProps } from "../native";
 import { OrgDashboard, OrgMember as MemberWindow, orgRouteOf } from "./org/OrgOwner";
 import "./org.css";
@@ -26,6 +28,7 @@ export default function OrgApp(props: NativeProps) {
 function Orgs({ base, openApp }: NativeProps) {
   const t = useTranslations("portal.org");
   const ts = useTranslations("portal.org.statusMap");
+  const te = useTranslations("enums");
   const d = useTranslations("portal.desk.org");
   const os = useOs();
   const me = useAuth().session?.id ?? "";
@@ -86,7 +89,7 @@ function Orgs({ base, openApp }: NativeProps) {
 
   return (
     <App name="org" sidebar={<Sidebar label={t("title")} sections={sections} value={sel} onChange={setSel} footer={createDenied ? undefined : <Btn kind="plain" small icon={<IconPlus />} onClick={() => setCreating(true)}>{t("create")}</Btn>} />}>
-      <Toolbar title={org?.name || t("title")} subtitle={org ? [org.region, org.inn].filter(Boolean).join(" · ") : t("lead")}>
+      <Toolbar title={org?.name || t("title")} subtitle={org ? [regionLabel(te, org.region), org.inn].filter(Boolean).join(" · ") : t("lead")}>
         {org && owner ? <Tool icon={<IconChartBar />} label={t("manage")} onClick={() => openApp("organization", `${base}/organization/${encodeURIComponent(org.id)}`)} /> : null}
         {org && canAdd ? <Tool icon={<IconUserPlus />} label={t("addMember")} primary onClick={() => setAdding(true)} /> : null}
         {createDenied ? null : <Tool icon={<IconPlus />} label={t("create")} onClick={() => setCreating(true)} />}
@@ -155,6 +158,8 @@ function Orgs({ base, openApp }: NativeProps) {
 function CreateOrg({ open, onClose, onDone, onForbidden }: { open: boolean; onClose: () => void; onDone: () => void; onForbidden: () => void }) {
   const t = useTranslations("portal.org");
   const d = useTranslations("portal.desk.org");
+  const tr = useTranslations("register.fields");
+  const regionOpts = useRegionOptions();
   const [f, setF] = useState({ name: "", phone: "", inn: "", region: "", address: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -203,7 +208,7 @@ function CreateOrg({ open, onClose, onDone, onForbidden }: { open: boolean; onCl
         </Field>
       </div>
       <Field label={t("region")}>
-        <Input value={f.region} onChange={(v) => set({ region: v })} />
+        <Select ariaLabel={t("region")} value={f.region} onChange={(v) => set({ region: v })} options={[{ value: "", label: tr("regionPh") }, ...regionOpts]} />
       </Field>
       <Field label={t("address")}>
         <TextArea value={f.address} onChange={(v) => set({ address: v })} rows={2} />
@@ -216,6 +221,7 @@ function CreateOrg({ open, onClose, onDone, onForbidden }: { open: boolean; onCl
 function AddMember({ open, org, lawyers, onClose, onDone, onForbidden }: { open: boolean; org: Organization; lawyers: BackendLawyer[]; onClose: () => void; onDone: () => void; onForbidden: () => void }) {
   const t = useTranslations("portal.org");
   const d = useTranslations("portal.desk.org");
+  const te = useTranslations("enums");
   const [q, setQ] = useState("");
   const [pick, setPick] = useState<BackendLawyer | null>(null);
   const [title, setTitle] = useState("");
@@ -261,7 +267,7 @@ function AddMember({ open, org, lawyers, onClose, onDone, onForbidden }: { open:
           <Avatar name={pick.name} size={34} />
           <span>
             <b>{pick.name}</b>
-            <small>{[pick.region, pick.phone].filter(Boolean).join(" · ")}</small>
+            <small>{[regionLabel(te, pick.region), pick.phone].filter(Boolean).join(" · ")}</small>
           </span>
           <Btn small kind="plain" onClick={() => setPick(null)}>
             {d("change")}
@@ -283,7 +289,7 @@ function AddMember({ open, org, lawyers, onClose, onDone, onForbidden }: { open:
                   <Avatar name={l.name} size={28} />
                   <span>
                     <b>{l.name}</b>
-                    <small>{[l.region, l.publicId].filter(Boolean).join(" · ")}</small>
+                    <small>{[regionLabel(te, l.region), l.publicId].filter(Boolean).join(" · ")}</small>
                   </span>
                 </button>
               ))

@@ -34,6 +34,8 @@ import {
   type ContactSpeed,
 } from "@/lib/services/marketplace";
 import { useMarketOrderTracker } from "@/lib/useMarketOrderTracker";
+import { useServiceViewed } from "@/lib/useServiceViewed";
+import { useRememberService } from "@/lib/recentServices";
 import { clockOf, useCountdown } from "@/lib/useCountdown";
 import { trackPromoContact } from "@/lib/services/promoEvents";
 import { usePriceOptions, EMPTY_PRICE, type PriceState } from "@/components/marketplace/PriceOptions";
@@ -95,7 +97,10 @@ function Sheet({ sellerUserId, sellerName, service, pkg, openLink, onClose, onSt
   const ta = useTranslations("atmosPay");
   const tm = useTranslations("marketplace");
   const te = useTranslations("enums");
+  const tcm = useTranslations("common");
   const marketErr = useMarketError();
+  useServiceViewed(pkg ? "" : service.id);
+  useRememberService(pkg ? null : service, sellerUserId, sellerName);
   const durText = useDurationText();
   const [note, setNote] = useState("");
   const noteGuard = useGuardedField(note, (v) => setNote(v.slice(0, NOTE_MAX)), "specialist");
@@ -207,6 +212,7 @@ function Sheet({ sellerUserId, sellerName, service, pkg, openLink, onClose, onSt
         if (PROVIDER_LIST_ERRORS.includes(code)) refreshCheckoutProviders();
         setProvErr(via);
       }
+      else if (code === "region_invalid") setErr(tcm("apiErrors.region_invalid"));
       else if (code) {
         setErr(marketErr(e, t("error")));
         if (PRICE_OPTION_ERRORS.includes(code)) setOptReload((n) => n + 1);

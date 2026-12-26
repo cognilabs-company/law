@@ -6,7 +6,7 @@ import { aiId } from "@/lib/ai/ids";
 import { shortDateTime } from "@/lib/date";
 import { humanize } from "@/lib/labels";
 import { openRaConsole } from "@/lib/remoteAssist/store";
-import { isClosedStatus, isUrgentPriority, isWaitingTicket, timeOf, type SupportCallKind, type SupportMessage, type SupportTicket } from "@/lib/services/support";
+import { isActiveTicket, isClosedStatus, isUrgentPriority, isWaitingTicket, timeOf, type SupportCallKind, type SupportMessage, type SupportTicket } from "@/lib/services/support";
 import type { AssistContext } from "@/lib/services/supportAssist";
 import { minutesSince, useSupportLabels, waitText } from "@/components/support/bits";
 import PersonName from "@/components/ui/PersonName";
@@ -14,6 +14,7 @@ import { CopyButton } from "../now/NowFocus";
 import { Loading, PartyCard, Timeline, type Step } from "../panel/bits";
 import { IcCheck, IcClock, IcDoc, IcFlag, IcInbox, IcLayers, IcPhone, IcShield, IcTimeline, IcUser } from "../icons";
 import { IcBubble, IcScreen, IcVideo } from "./icons";
+import { ConsentRow, NextTaskRow } from "./CaseRows";
 import { priorityTone, statusTone, waitTone, whoOf } from "./model";
 
 type Props = {
@@ -183,6 +184,33 @@ export default function Details({ ticket, ctx, msgs, meId, now, mine, callable, 
         <Row icon={<IcUser size={16} />} label={t("operator")}>
           {ticket.operatorUserId || ticket.operatorName ? <PersonName id={ticket.operatorUserId} name={ticket.operatorName} /> : tc("none")}
         </Row>
+        {ticket.aiHandoff ? (
+          <Row icon={<IcBubble size={16} />} label={tx("handoff.label")}>
+            <span>{tx("handoff.why")}</span>
+            {ticket.aiHandoffAt ? <small className="opx-num">{shortDateTime(ticket.aiHandoffAt, locale)}</small> : null}
+          </Row>
+        ) : null}
+        {/* Only the operator who holds the conversation may read the consent. */}
+        {mine && isActiveTicket(ticket) ? (
+          <ConsentRow
+            ticketId={tid}
+            row={(label, children) => (
+              <Row icon={<IcShield size={16} />} label={label}>
+                {children}
+              </Row>
+            )}
+          />
+        ) : null}
+        <NextTaskRow
+          key={ticket.crmLeadId}
+          leadId={ticket.crmLeadId ?? ""}
+          now={now}
+          row={(label, children) => (
+            <Row icon={<IcFlag size={16} />} label={label}>
+              {children}
+            </Row>
+          )}
+        />
         {ticket.workId ? (
           <Row icon={<IcDoc size={16} />} label={tx("ticketId")}>
             <span className="opx-sx-wid opx-num">

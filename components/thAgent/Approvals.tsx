@@ -113,7 +113,7 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
 
 // agent.task.apply_changes: each task, its previous due date and what will
 // happen. A null due_at completes the task; a timestamp reschedules it.
-function TaskChanges({ payload }: { payload: unknown }) {
+export function TaskChanges({ payload }: { payload: unknown }) {
   const t = useTranslations("thAgent.approvals");
   const locale = useLocale();
   const rows = taskChanges(payload);

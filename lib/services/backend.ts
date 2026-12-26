@@ -873,55 +873,11 @@ export async function getServiceCategories(opts?: { includeHidden?: boolean }): 
 // advocate flow are separate catalogs: an item of one is never shown in, or
 // used as a fallback for, another.
 
-// The marketplace's professional services by category
-// (GET /marketplace/service-categories, public). Only what advocates and
-// lawyers may offer through the marketplace; no document templates here.
-export type MarketServiceCategory = {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  servicesCount: number;
-  subcategories: { title: string; servicesCount: number }[];
-  // Where the category's services are read; the backend's own URL.
-  servicesUrl: string;
-};
-
 // Only the backend's own catalog paths are followed from a response.
 const catalogPath = (url: string, prefix: string): string => {
   const u = (url || "").trim();
   return u.startsWith(prefix) && !u.includes("..") && !u.startsWith("//") ? u : "";
 };
-
-export async function getMarketplaceServiceCategories(signal?: AbortSignal): Promise<MarketServiceCategory[]> {
-  const data = await http("/marketplace/service-categories", { signal });
-  return listFrom(data, "categories", "items", "data")
-    .map((v) => {
-      const d = asDict(v);
-      return {
-        id: asStr(d.id),
-        slug: asStr(d.slug),
-        title: asStr(d.title ?? d.name),
-        description: asStr(d.description),
-        servicesCount: asNum(d.services_count),
-        subcategories: asArr(d.subcategories)
-          .map((x) => ({ title: asStr(asDict(x).title ?? asDict(x).name), servicesCount: asNum(asDict(x).services_count) }))
-          .filter((x) => x.title),
-        servicesUrl: catalogPath(asStr(d.services_url), "/services?"),
-      };
-    })
-    .filter((c) => c.id);
-}
-
-// A marketplace category's services, through the URL the backend gave. A
-// row tied to a document template is not a professional service: left out.
-export async function getMarketplaceCategoryServices(cat: Pick<MarketServiceCategory, "id" | "servicesUrl">, locale = "uz", signal?: AbortSignal): Promise<BackendService[]> {
-  const url = cat.servicesUrl || `/services?category_id=${encodeURIComponent(cat.id)}&catalog_only=true&summary=true`;
-  const data = await http(url, { signal });
-  return listFrom(data, "services", "items", "data")
-    .map((v) => normService(v, locale))
-    .filter((x) => x.id && !x.documentTemplateId);
-}
 
 // The document templates a client picks from, by category
 // (GET /document-template-categories, public). Not marketplace services.
@@ -9126,12 +9082,19 @@ export async function setUrgentStatus(id: string, status: string, note?: string)
     await http(ccUrgent(id, "/status"), { method: "PATCH", body: JSON.stringify({ status, note: note ?? "" }) }),
   );
 }
-// Cancelling lives under the call-center prefix but is open to the client who
-// owns the record too — verified against production, where a client bearer
-// token cancels its own request and is refused (403) on anyone else's. That is
-// why the client screen calls this same function.
+// The operator's cancel: the call-center route takes call-center staff only
+// (ensure_urgent_advokat_operator), a client gets 403 on it.
 export async function cancelUrgentRequest(id: string, reason: string): Promise<UrgentRequest> {
   return normUrgentRequest(await http(ccUrgent(id, "/cancel"), { method: "POST", body: JSON.stringify({ reason }) }));
+}
+// The client's own cancel. The route takes one field, `reason`, a text of up
+// to 1,000 characters (no reason_code): the words of the picked reason, or
+// the client's own. 409 urgent_request_not_cancellable once it is over.
+export const URGENT_CANCEL_MAX = 1_000;
+export async function cancelMyUrgentRequest(id: string, reason: string): Promise<UrgentRequest> {
+  return normUrgentRequest(
+    await http(`/urgent-advokat/requests/${encodeURIComponent(id)}/cancel`, { method: "POST", body: JSON.stringify({ reason: reason.trim().slice(0, URGENT_CANCEL_MAX) }) }),
+  );
 }
 
 // ── Realtime ──────────────────────────────────────────────────────

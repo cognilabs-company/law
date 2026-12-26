@@ -18,9 +18,14 @@ import "./intake.css";
 // option always open. No telephone button: an incoming in-app call from the
 // professional rings here and on every cabinet page. While a reply is
 // processed, under review or a call is live, the state is re-read every 6 s
-// on a visible tab. A failed read stops that until a good one (a refresh, the
+// on a visible tab, otherwise (an invitation or a call may come) every 40 s
+// until the interview is over. A failed read stops that until a good one (a refresh, the
 // tab or the network coming back), but what is on screen and the typed answer
 // stay. After a failed send the state is read first: nothing goes twice.
+const FAST_MS = 6000;
+const IDLE_MS = 40_000;
+const OVER = ["human", "declined", "completed", "refused"];
+
 export function IntakePanel({ order, status }: { order: string; status: string }) {
   if (!intakeEligible(order, status)) return null;
   return <ClientInterview key={order} order={order} />;
@@ -63,12 +68,12 @@ function ClientInterview({ order }: { order: string }) {
   }, [path]);
 
   useEffect(() => {
-    if (hidden || busy || warning || (item && !watch)) return;
+    if (hidden || busy || warning || (item && !watch && OVER.includes(item.state))) return;
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
       if (item && document.visibilityState !== "visible") setTick((n) => n + 1);
       else void load(ctrl.signal);
-    }, item ? 6000 : 0);
+    }, item ? (watch ? FAST_MS : IDLE_MS) : 0);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
@@ -142,6 +147,8 @@ function ClientInterview({ order }: { order: string }) {
   const lines = recentLines(item, (id) => id === me, 4);
   const ring = live.ring?.order_id === order ? live.ring : null;
   const inRoom = live.order === order && (live.phase === "connected" || live.phase === "connecting");
+  // A call this page is not in: it was reloaded, or answered elsewhere.
+  const away = !inRoom && !ring && callLive(item.app_call) && item.app_call?.state !== "ringing" && (live.callId !== item.app_call?.id || !!live.error);
   const stateKey = isInterviewState(state) ? `state.${state}` : "state.unknown";
   return (
     <section className="thai-intake" aria-busy={busy} aria-label={t("title")}>
@@ -156,6 +163,7 @@ function ClientInterview({ order }: { order: string }) {
       )}
       {ring && !inRoom ? <RingCard key={ring.call_id} ring={ring} inline /> : null}
       {inRoom ? <p className="thai-intake__call" role="status"><IconPhone aria-hidden="true" />{t("inCall")}</p> : null}
+      {away ? <p className="thai-intake__call" role="status"><IconPhone aria-hidden="true" />{t(item.app_call?.state === "human" ? "callHuman" : "callAway")}</p> : null}
       {item.answers?.length ? (
         <details className="thai-intake__ans">
           <summary>{t("answers", { n: item.answers.length })}</summary>

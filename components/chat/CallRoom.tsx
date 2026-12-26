@@ -3,7 +3,7 @@
 import "./messenger/comms1920.css";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ComponentType, type ReactNode, type RefObject } from "react";
 import { chatContacts } from "@/lib/chatFilter";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Room,
   RoomEvent,
@@ -59,7 +59,8 @@ import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/c
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { CaptureShield, MeetingWatermark, useCaptureGuard, type GuardTrip } from "./MeetingGuard";
 import { backoffMs, refreshAccessToken } from "@/lib/http";
-import { useAuth, canMakeCalls, isExternalSeller } from "@/lib/auth";
+import { useAuth, canMakeCalls, hasAdminAccess, isExternalSeller } from "@/lib/auth";
+import { announceSettled } from "@/lib/ringTab";
 import { initials } from "@/lib/lawyers";
 import { makeInviteSearch, type InviteSearch } from "@/lib/inviteSearch";
 import SearchSelect, { type SearchOption } from "@/components/SearchSelect";
@@ -369,6 +370,8 @@ export type CallView = {
   hangUp: () => void;
 };
 
+const refusedByUser = (e: unknown) => e instanceof Error && (e.name === "NotAllowedError" || e.name === "SecurityError");
+
 // In-app audio/video meeting over LiveKit (managed SFU + coturn on the
 // backend). Everything stays inside Tezkor Himoya: a tile per participant with name,
 // mic state and speaking ring, screen share on a stage, in-call chat over the
@@ -379,6 +382,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const te = useTranslations("enums");
   const tn = useTranslations("common.notify");
   const { session } = useAuth();
+  const locale = useLocale();
+  const helpHref = session && ["client", "advocate", "lawyer"].includes(session.role) && !hasAdminAccess(session) ? `/${locale}/portal/${session.role}/support` : "";
   const roomRef = useRef<Room | null>(null);
   // The Room object is also kept in state so participants can be read during
   // render; a new one is created per call (see the connect effect).
@@ -393,6 +398,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const publishedRef = useRef(false);
   const [status, setStatus] = useState<"connecting" | "ringing" | "live" | "ended" | "error">("connecting");
   const [micOn, setMicOn] = useState(true);
+  // Why the microphone could not be opened; "" while there is nothing to say.
+  const [micFault, setMicFault] = useState<"" | "denied" | "failed">("");
   const [camOn, setCamOn] = useState(callType === "video");
   const [camBusy, setCamBusy] = useState(false);
   // The adaptive controller's verdict on the link, mirrored into state
@@ -620,6 +627,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   useEffect(() => { rosterRef.current = roster; }, [roster]);
   // Mount bookkeeping for isCallRoomMounted() + the window event.
   useEffect(() => trackCallRoomMount(), []);
+  // In the call here: no other tab of this browser rings for it any more.
+  useEffect(() => announceSettled(callId), [callId]);
   // Remote assistance just started: fold the room into its panel so the
   // operator's pointer and the client's page are not hidden behind it.
   useEffect(() => {
@@ -1070,7 +1079,16 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
               // It published, so an audio-only fallback later on is allowed to
               // bring it back — see micWantedRef.
               micWantedRef.current = true;
-            } catch { /* mic denied */ }
+            } catch (e) {
+              // Refused: the call goes on, but the person is told and offered
+              // another try — nobody else in the room can hear them.
+              if (alive) {
+                setMicOn(false);
+                setMicFault(refusedByUser(e) ? "denied" : "failed");
+                prevMicRef.current = false;
+                if (session?.id) updateCallParticipant(roomId, callId, session.id, { mic_enabled: false }).catch(() => {});
+              }
+            }
             // video_enabled is the truth, not the callType prop: an express
             // request opens an audio session for a service whose name says
             // "video", and that session must not publish a camera.
@@ -1603,7 +1621,15 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     // §quality_policy L53 again — a mic re-published after a mute has to carry
     // the 24 kbit/s ceiling too, or the second half of the call runs on the
     // SDK's music preset.
-    await r.localParticipant.setMicrophoneEnabled(on, undefined, on ? micPublishOf(qualityRef.current) : undefined);
+    try {
+      await r.localParticipant.setMicrophoneEnabled(on, undefined, on ? micPublishOf(qualityRef.current) : undefined);
+    } catch (e) {
+      micWantedRef.current = false;
+      setMicOn(false);
+      setMicFault(refusedByUser(e) ? "denied" : "failed");
+      return;
+    }
+    setMicFault("");
     setMicOn(on);
     bump();
     syncSelf({ mic_enabled: on });
@@ -2507,6 +2533,19 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
       </div>
       {audioBlocked ? (
         <button type="button" className="mtg__sound" onClick={enableSound}>{t("enableSound")}</button>
+      ) : null}
+      {micFault && !micOn ? (
+        <div className="mtg__mic" role="alert" data-ai-id="call.mic-fault">
+          <p>
+            <b>{t("micFailTitle")}</b>
+            <span>{t(micFault === "denied" ? "micDenied" : "micFail")}</span>
+          </p>
+          <div>
+            <button type="button" className="btn btn--pri btn--sm" onClick={() => void toggleMic()} disabled={hostMuted}>{t("micRetry")}</button>
+            {/* In a new tab: leaving this page would end the call. */}
+            {helpHref ? <a className="btn btn--line btn--sm" href={helpHref} target="_blank" rel="noopener">{t("micSupport")}</a> : null}
+          </div>
+        </div>
       ) : null}
 
       <div className="mtg__body">

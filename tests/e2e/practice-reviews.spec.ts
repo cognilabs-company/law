@@ -48,11 +48,13 @@ test("staff decide every chosen area; the decision goes with its revision", asyn
   await expect(page.locator(".wsx-prv")).toHaveCount(2);
 });
 
-test("a changed profile or an unverified licence is said in the backend's words", async ({ page }) => {
+test("an unverified licence is said on the card, and stays after the list is read again", async ({ page }) => {
+  // The 409 also brings a newer record: the card stays, with what was said.
+  let revision = 2;
   await mockBackend(
     page,
     await signIn(page, ADMIN, {
-      "/workspace/practice/reviews": [pendingOne()],
+      "/workspace/practice/reviews": () => [{ ...pendingOne(), revision: revision++ }],
       "PUT /workspace/practice/reviews/u-a1": { status: 409, json: { detail: "Avval profil va litsenziyani tekshiring" } },
     }),
   );
@@ -60,5 +62,41 @@ test("a changed profile or an unverified licence is said in the backend's words"
   const card = page.locator(".wsx-prv").first();
   await card.getByRole("button", { name: "Hammasini tasdiqlash" }).click();
   await card.getByRole("button", { name: "Qarorni saqlash" }).click();
-  await expect(card.getByRole("alert")).toContainText("Avval profil va litsenziyani tekshiring");
+  await expect(card.getByRole("alert")).toContainText("Avval profil va litsenziyani tasdiqlang");
+  await expect(card.getByRole("button", { name: "Qarorni saqlash" })).toBeDisabled();
+  await expect(card.getByRole("alert")).toBeVisible();
+});
+
+test("the card names the specialties, the last decision and the licence with its dates", async ({ page }) => {
+  const record = { id: "lic-1", status: "approved", version: 1, holder_name: "Ergashev Javlonbek", certificate_number: "AA-1024", license_number: "TK-77", issuing_authority: "Adliya vazirligi", advocate_status_started_at: "2019-05-14", submitted_at: "2026-09-01T08:00:00+00:00", seller_user_id: "u-a2", seller: { id: "u-a2", name: "Javlonbek Ergashev", role: "advokat" } };
+  await mockBackend(
+    page,
+    await signIn(page, ADMIN, {
+      "/workspace/practice/reviews": [{ ...decided, specialties: ["Ko‘chmas mulk"], reviewer: "u-someone", reviewed_at: "2026-12-20T09:30:00+00:00" }],
+      "/call-center/marketplace/advocate-licenses": { items: [record], total: 1, count: 1, limit: 200, offset: 0, has_more: false },
+      "/call-center/marketplace/advocate-licenses/lic-1": {
+        record,
+        practice: { seller_user_id: "u-a2", verification_status: "approved", verified_at: "2026-09-02T08:00:00+00:00" },
+        evidence: { id: "ev-1", file_name: "guvohnoma.pdf", mime_type: "application/pdf", size: 1000, download_url: "/marketplace/advocate-license/evidence/ev-1/download" },
+        mismatched_fields: [{ field: "license_number", submitted_value: "TK-77", extracted_value: "TK-71", matches: false }],
+        history: [],
+        reviews: [],
+        diff: [],
+      },
+    }),
+  );
+  await page.goto("/ru/admin/practice-reviews");
+  await page.getByRole("tab", { name: /Все/ }).click();
+  // The tab is in the address: Back and a reload return to it.
+  await expect(page).toHaveURL(/tab=all/);
+  await page.reload();
+  const card = page.locator(".wsx-prv").first();
+  await expect(card).toContainText("Недвижимость");
+  await expect(card).toContainText("Последнее решение");
+  await expect(card).not.toContainText("u-someone");
+  await card.getByRole("button", { name: "Лицензия и удостоверение" }).click();
+  await expect(card).toContainText("AA-1024");
+  await expect(card).toContainText("Действует до");
+  await expect(card).toContainText("2027");
+  await expect(card.getByRole("button", { name: "Скачать документ" })).toBeVisible();
 });

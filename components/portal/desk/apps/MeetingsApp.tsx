@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { canMakeCalls, useAuth } from "@/lib/auth";
+import { canMakeCalls, isExternalSeller, useAuth } from "@/lib/auth";
 import { ApiError, asArr, asDict, asNum, asStr, http, parseServerTime } from "@/lib/http";
 import { createSecureChat, startCall, type LiveKitJoin } from "@/lib/services/backend";
 import { dateOnly, fmtDuration, localDay, shortDateTime, timeOnly } from "@/lib/date";
@@ -150,7 +150,10 @@ export default function MeetingsApp({ tell, pip }: NativeProps) {
     return { show: true, ok: true, why: "" };
   };
   const join = (c: Item) => setActive({ roomId: c.roomId, callId: c.callId, callType: c.callType, isCaller: c.callerUserId === me, title: c.title || undefined, lk: null });
-  const canHost = canMakeCalls(session);
+  // An advocate or lawyer from the marketplace calls only from the chat of a
+  // paid, active order (2026-11-21 §6): no new meeting here.
+  const external = isExternalSeller(session);
+  const canHost = canMakeCalls(session) && !external;
 
   if (active && session)
     return (
@@ -275,7 +278,7 @@ export default function MeetingsApp({ tell, pip }: NativeProps) {
       </Toolbar>
       {!canHost && session ? (
         <div className="dxk-ban">
-          <Banner tone="warn">{t("noPermission")}</Banner>
+          {external ? <Banner tone="info">{t("externalNote")}</Banner> : <Banner tone="warn">{t("noPermission")}</Banner>}
         </div>
       ) : null}
       <div className="dxk-body">

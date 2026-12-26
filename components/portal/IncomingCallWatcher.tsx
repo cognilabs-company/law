@@ -8,7 +8,8 @@ import { useAuth } from "@/lib/auth";
 import { listInvitedCalls, listLawyers, getCall, updateCallParticipant } from "@/lib/services/backend";
 import { connectUserSocket, disconnectUserSocket, subscribeUserEvents, subscribeUserSocketState, type UserEvent } from "@/lib/userSocket";
 import { CALLROOM_EVENT, CALLROOM_OPEN_EVENT, isCallRoomMounted, subscribeRoomCallEvents, type CallRoomOpen } from "@/lib/callEvents";
-import { playRingtone, primeCallAudio, stopAllCallTones } from "@/lib/callSounds";
+import { primeCallAudio, stopAllCallTones } from "@/lib/callSounds";
+import { announceSettled, onSettled, ringOnce } from "@/lib/ringTab";
 import { openRoomId } from "@/components/chat/messenger/rooms";
 import { IconPhone, IconVideo, IconClose } from "@/components/icons";
 
@@ -276,19 +277,24 @@ export default function IncomingCallWatcher() {
     };
   }, [sid, t]);
 
-  // Ring while an incoming call is pending.
+  // Answered or declined in another tab of this browser: the card goes here too.
+  useEffect(() => onSettled(settle), [settle]);
+
+  // Ring while an incoming call is pending — in one tab only, however many
+  // are open (guide §13.2).
+  const ringing = inc?.callId ?? "";
   useEffect(() => {
-    if (!inc) return;
-    const stop = playRingtone();
+    if (!ringing) return;
+    const stop = ringOnce(`call:${ringing}`);
     // Also on unmount/navigation, and on a hidden tab: a ring nobody can see
-    // a card for is a ring nobody can stop.
-    const onHide = () => { if (document.visibilityState === "hidden") stopAllCallTones(); };
+    // a card for is a ring nobody can stop. Another open tab rings on.
+    const onHide = () => { if (document.visibilityState === "hidden") stop(); };
     document.addEventListener("visibilitychange", onHide);
     return () => {
       stop();
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [inc]);
+  }, [ringing]);
 
   // Resume an active meeting after a page reload (the call is in memory only).
   useEffect(() => {
@@ -364,6 +370,7 @@ export default function IncomingCallWatcher() {
     stopAllCallTones();
     primeCallAudio(); // user gesture → tones allowed in the room
     dismissed.current.add(inc.callId);
+    announceSettled(inc.callId);
     const target = inc;
     setInc(null);
     if (target.kind === "meet") {
@@ -376,6 +383,7 @@ export default function IncomingCallWatcher() {
     if (!inc) return;
     stopAllCallTones();
     dismissed.current.add(inc.callId);
+    announceSettled(inc.callId);
     const target = inc;
     if (target.resume) { try { sessionStorage.removeItem("lexgo_active_call"); } catch { /* ignore */ } }
     setInc(null);

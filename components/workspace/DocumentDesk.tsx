@@ -21,7 +21,7 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
   const t = useTranslations("ws.docs");
   const locale = useLocale();
   const uid = useId();
-  const [view, setView] = useState<"text" | "compare" | "history">("text");
+  const [chosen, setView] = useState<"text" | "preview" | "compare" | "history">("text");
   const [title, setTitle] = useState(doc.title);
   const [body, setBody] = useState(doc.body);
   const [other, setOther] = useState(0);
@@ -30,6 +30,7 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
   // Someone else's newer version, met while saving ours.
   const [theirs, setTheirs] = useState<InternalDoc | null>(null);
   const editable = legal && doc.status === "draft";
+  const view = chosen === "preview" && !editable ? "text" : chosen;
   const dirty = title.trim() !== doc.title || body.trim() !== doc.body;
   const empty = !title.trim() || !body.trim();
   const older = doc.versions.filter((v) => v.revision < doc.revision);
@@ -117,7 +118,7 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
         </div>
         <span className={`wsx-pill wsx-pill--${STATE_TONE[doc.status]}`}>{t(`states.${doc.status}`)}</span>
       </div>
-      <Segmented value={view} onChange={setView} label={t("views")} options={[{ value: "text", label: t("text") }, ...(older.length ? [{ value: "compare" as const, label: t("compare") }] : []), { value: "history", label: t("history", { n: doc.versions.length }) }]} />
+      <Segmented value={view} onChange={setView} label={t("views")} options={[{ value: "text", label: t("text") }, ...(editable ? [{ value: "preview" as const, label: t("preview") }] : []), ...(older.length ? [{ value: "compare" as const, label: t("compare") }] : []), { value: "history", label: t("history", { n: doc.versions.length }) }]} />
 
       {view === "text" ? (
         editable ? (
@@ -137,6 +138,13 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
             <article className="ws-paper">{doc.body}</article>
           </>
         )
+      ) : null}
+      {/* The draft as its readers will see it, unsaved words included. */}
+      {view === "preview" ? (
+        <article className="ws-paper" aria-label={t("preview")}>
+          <h3>{title.trim() || doc.title}</h3>
+          {body.trim() || t("noBody")}
+        </article>
       ) : null}
       {view === "compare" && picked ? (
         <div className="ws-form">

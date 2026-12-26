@@ -258,7 +258,14 @@ describe("price editors (§6)", () => {
     expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 481, holdMinutes: 10, options: opts })).toBe("minutes");
     expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 30, holdMinutes: 1441, options: opts })).toBe("hold");
     expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 30, holdMinutes: 10, options: [...opts.slice(0, 2), { label: "", price: 3 }] })).toBe("options");
-    expect(attendancePriceIssue({ enabled: false, fee: null, minutes: null, holdMinutes: null, options: [] })).toBe("");
+    expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 30, holdMinutes: 10, options: opts })).toBe("");
+  });
+  it("checks an entry that is off sale too: the server takes only a full set", () => {
+    expect(docPriceIssue({ price: null, minutes: null, enabled: false })).toBe("price");
+    expect(docPriceIssue({ price: 100, minutes: null, enabled: false })).toBe("minutes");
+    expect(docPriceIssue({ price: 100, minutes: 60, enabled: false })).toBe("");
+    expect(docPriceIssue({ price: 2_147_483_648, minutes: 60, enabled: true })).toBe("price");
+    expect(attendancePriceIssue({ enabled: false, fee: null, minutes: null, holdMinutes: null, options: [] })).toBe("fee");
   });
 });
 
@@ -292,6 +299,17 @@ describe("operator permission for an action (§4A)", () => {
     expect(consentCovers(c("pending"), "plan", now)).toBe(false);
     expect(consentCovers(c("used"), "plan", now)).toBe(false);
     expect(consentCovers(c("session"), "plan", Date.parse("2026-12-21T10:06:00Z"))).toBe(false);
+  });
+  it("reads the backend's own words for a refusal and a withdrawal", () => {
+    // consent.py stores the decision as the state: reject | revoke.
+    expect(c("reject").status).toBe("rejected");
+    expect(c("revoke").status).toBe("revoked");
+    expect(c("revoked").status).toBe("revoked");
+    for (const s of ["reject", "revoke"]) {
+      expect(consentPending(c(s), now)).toBe(false);
+      expect(consentWithdrawable(c(s), now)).toBe(false);
+      expect(consentCovers(c(s), "plan", now)).toBe(false);
+    }
   });
   it("knows the backend's refusal for a missing permission", () => {
     expect(isConsentRequired(new ApiError(403, "Mijozning ruxsatini oling", undefined, { code: "client_consent_required" }))).toBe(true);

@@ -1,22 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { MessageSquarePlus } from "lucide-react";
+import { Eye, MessageSquarePlus } from "lucide-react";
 import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
-import { errDetail, logApiError } from "@/lib/http";
+import { errDetail, isAborted, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
+import { deliverable, METRICS } from "@/lib/workspaceMetrics";
 import { wsText } from "@/lib/workspaceText";
-import { requestMetric, resolveRequest, type DevRequest, type Metric, type ReportSpace } from "@/lib/services/workspaceReports";
+import { getOverview, rangeOf, requestMetric, resolveRequest, type DevRequest, type Metric, type ReportSpace } from "@/lib/services/workspaceReports";
 
 const TONE = { new: "gray", doing: "blue", done: "ok" } as const;
 
 // A figure that is not there yet: asked for here, taken up and finished by
 // the developer, and marked "new" for its owner until they have seen it. The
 // owner's cards are never rearranged for them.
-export default function MetricRequests({ space, items, developer, metrics, asking, onAsk, onChanged }: { space: ReportSpace; items: DevRequest[]; developer: boolean; metrics: Metric[]; asking: boolean; onAsk: (v: boolean) => void; onChanged: () => void }) {
+export default function MetricRequests({ space, spaces, items, developer, metrics, hidden, asking, onAsk, onReveal, onChanged }: { space: ReportSpace; spaces: ReportSpace[]; items: DevRequest[]; developer: boolean; metrics: Metric[]; hidden: string[]; asking: boolean; onAsk: (v: boolean) => void; onReveal: (key: string) => Promise<void>; onChanged: () => void }) {
   const t = useTranslations("ws.requests");
+  const te = useTranslations("ws.reports.spaces");
   const locale = useLocale();
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -25,6 +27,29 @@ export default function MetricRequests({ space, items, developer, metrics, askin
   const [ready, setReady] = useState<Record<string, string>>({});
   // Only in the developer's own space are other people's requests listed.
   const works = developer && space === "developer";
+  // The figures of each department a request came from: what the developer
+  // hands over is one of those, not one of their own page.
+  const [live, setLive] = useState<Record<string, Metric[]>>({});
+  const wanted = works ? spaces.filter((x) => x !== space && items.some((r) => r.space === x && r.status !== "done")).join() : "";
+  useEffect(() => {
+    if (!wanted) return;
+    const ctl = new AbortController();
+    const q = { ...rangeOf("d30"), region: "", platform: "", source: "", role: "", status: "", service: "" };
+    for (const s of wanted.split(",") as ReportSpace[]) {
+      getOverview(s, q, ctl.signal)
+        .then((o) => setLive((old) => ({ ...old, [s]: o.metrics })))
+        .catch((e) => {
+          // The known list of that department is offered instead.
+          if (!isAborted(e)) logApiError("workspace.overview", e);
+        });
+    }
+    return () => ctl.abort();
+  }, [wanted]);
+  const offered = (r: DevRequest) => deliverable(r.space, r.space === space ? metrics : (live[r.space] ?? []));
+  const named = (k: string) => {
+    const label = metrics.find((m) => m.key === k)?.label ?? (Object.hasOwn(METRICS, k) ? METRICS[k].label : "");
+    return label ? wsText(label, locale) : "";
+  };
 
   async function send() {
     if (busy || !title.trim()) return;
@@ -43,6 +68,12 @@ export default function MetricRequests({ space, items, developer, metrics, askin
     } finally {
       setBusy("");
     }
+  }
+  // Looking at the delivered card is seeing it; a hidden one is put back only
+  // because its owner pressed the button.
+  async function look(r: DevRequest) {
+    await onReveal(r.metricKey);
+    if (r.unseen) await set(r, "seen");
   }
   async function set(r: DevRequest, status: "doing" | "done" | "seen") {
     if (busy) return;
@@ -72,17 +103,22 @@ export default function MetricRequests({ space, items, developer, metrics, askin
                 <div className="ws-req__m">
                   <b>{r.title}</b>
                   {r.description ? <p>{r.description}</p> : null}
+                  {works && te.has(r.space) ? <p>{t("from", { space: te(r.space) })}</p> : null}
+                  {r.status === "done" && named(r.metricKey) ? <p>{t("delivered", { name: named(r.metricKey) })}</p> : null}
                 </div>
                 {r.unseen && !works ? <span className="wsx-pill wsx-pill--warn">{t("fresh")}</span> : null}
                 <span className={`wsx-pill wsx-pill--${TONE[r.status]}`}>{t(`status.${r.status}`)}</span>
                 {works && r.status !== "done" ? (
                   <div className="ws-req__acts">
                     {r.status === "new" ? <button type="button" className="btn btn--line btn--sm" disabled={!!busy} onClick={() => void set(r, "doing")}>{t("take")}</button> : null}
-                    <Select value={ready[r.id] ?? ""} onChange={(v) => setReady({ ...ready, [r.id]: v })} ariaLabel={t("metric")} options={[{ value: "", label: t("noMetric") }, ...metrics.map((m) => ({ value: m.key, label: wsText(m.label, locale) }))]} />
+                    <Select value={ready[r.id] ?? ""} onChange={(v) => setReady({ ...ready, [r.id]: v })} ariaLabel={t("metric")} options={[{ value: "", label: t("noMetric") }, ...offered(r).map((m) => ({ value: m.key, label: wsText(m.label, locale) }))]} />
                     <button type="button" className="btn btn--pri btn--sm" disabled={!!busy} onClick={() => void set(r, "done")}>{t("finish")}</button>
                   </div>
-                ) : r.unseen && !works ? (
-                  <button type="button" className="btn btn--line btn--sm" disabled={!!busy} onClick={() => void set(r, "seen")}>{t("seen")}</button>
+                ) : !works && r.status === "done" ? (
+                  <div className="ws-req__own">
+                    {metrics.some((m) => m.key === r.metricKey) ? <button type="button" className="btn btn--line btn--sm" disabled={!!busy} onClick={() => void look(r)}><Eye />{t(hidden.includes(r.metricKey) ? "addCard" : "showCard")}</button> : null}
+                    {r.unseen ? <button type="button" className="btn btn--line btn--sm" disabled={!!busy} onClick={() => void set(r, "seen")}>{t("seen")}</button> : null}
+                  </div>
                 ) : null}
               </li>
             ))}

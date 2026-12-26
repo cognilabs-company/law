@@ -155,7 +155,10 @@ test("external advocate: no new meeting and no people search, only the rule and 
 });
 
 test("order page: the extra payment the lawyer asked for is paid with Click on its own page", async ({ page, context }) => {
+  // The stored link lives 20 minutes and opens once (§1.2), so the press asks
+  // the backend for a new one and opens that.
   const URL = "https://lexgo.api.cognilabs.org/payments/click/checkout/opaque-extra";
+  const FRESH = `${URL}-fresh`;
   await context.route(/payments\/click\/checkout\/opaque-extra/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<h1>Click</h1>" }));
   const o = order({
     status: "in_progress",
@@ -163,12 +166,13 @@ test("order page: the extra payment the lawyer asked for is paid with Click on i
     can_start_chat: true,
     additional_payment_request: { id: "ap-1", status: "pending", additional_amount: 50000, new_total: 450000, note: "Qo'shimcha hujjat", payload: { provider: "click", payment_url: URL, payment_id: "pay-x" } },
   });
-  await mockBackend(page, await signIn(page, CLIENT, { [`/marketplace/me/orders/${ORDER_ID}`]: o, [`/marketplace/me/orders/${ORDER_ID}/timeline`]: { items: [] } }));
+  const mock = await mockBackend(page, await signIn(page, CLIENT, { [`/marketplace/me/orders/${ORDER_ID}`]: o, [`/marketplace/me/orders/${ORDER_ID}/timeline`]: { items: [] }, "POST /payments/pay-x/click/checkout": { payment_id: "pay-x", status: "pending", provider: "click", payment_url: FRESH, provider_payment_id: "c-x" } }));
   await page.goto(`/uz/portal/client/marketplace-orders/${ORDER_ID}`);
   await hideDev(page);
   const pay = page.locator('[data-ai-id="marketplace.orders.supplemental.pay"]');
   await expect(pay).toHaveText(/Click orqali to'lash/);
   const [tab] = await Promise.all([context.waitForEvent("page"), pay.click()]);
-  await tab.waitForURL(URL);
+  await tab.waitForURL(FRESH);
+  expect(mock.count("POST", /^\/payments\/pay-x\/click\/checkout$/)).toBe(1);
   await tab.close();
 });

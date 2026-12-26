@@ -122,7 +122,9 @@ test("client: an expired reservation closes payment and re-reads the case (W12)"
   await hideDev(page);
   await expect(page.locator('[data-case="att-71"]')).toContainText("Tashrif variantini tanlang");
   await expect.poll(() => reads, { timeout: 15_000 }).toBeGreaterThan(1);
-  await expect(page.locator('[data-case="att-71"]')).toHaveCount(0);
+  // Off the live cases, and in the history with the reason instead of gone.
+  await expect(page.locator('[data-ai-id="sos.active"] [data-case="att-71"]')).toHaveCount(0);
+  await expect(page.locator('[data-ai-id="sos.history"] [data-case="att-71"]')).toContainText("Band qilish vaqti tugadi");
 });
 
 test("client: cancelling with Other needs a written reason; nothing is preselected (W13)", async ({ page }) => {

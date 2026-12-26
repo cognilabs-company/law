@@ -2,15 +2,21 @@
 
 import "./wsos.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { BadgeCheck, CloudOff, RotateCcw, UserCheck } from "lucide-react";
 import { ApiError, errDetail, isAborted, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
+import { shortDateTime } from "@/lib/date";
 import { useAuth } from "@/lib/auth";
+import { can, REVIEW_PERMISSION } from "@/lib/permissions";
 import { initials } from "@/lib/lawyers";
-import { getPracticeReviews, reviewPending, savePracticeReview, type Direction, type PracticeReview } from "@/lib/services/workspaceSos";
+import { faultOf, getPracticeReviews, reviewPending, savePracticeReview, specialtyKey, type Direction, type PracticeReview } from "@/lib/services/workspaceSos";
+import { useUrlTab } from "@/lib/useUrlTab";
+import { faultText } from "./format";
+import ReviewLicence from "./ReviewLicence";
 import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
+const TABS = ["pending", "all"] as const;
 type Pick = "approved" | "rejected" | "";
 type Load = { state: "loading" | "ready" | "missing"; items: PracticeReview[] };
 
@@ -23,9 +29,12 @@ export default function PracticeReviewsAdmin() {
   const t = useTranslations("wsos");
   const td = useTranslations("wsos.dir");
   const tc = useTranslations("wsos.common");
-  const me = useAuth().session?.id ?? "";
+  const { session } = useAuth();
+  const me = session?.id ?? "";
+  // Licences are read through the verification queue, for its own reviewers.
+  const mayLicence = can(session, REVIEW_PERMISSION);
   const [load, setLoad] = useState<Load>({ state: "loading", items: [] });
-  const [tab, setTab] = useState<"pending" | "all">("pending");
+  const [tab, setTab] = useUrlTab(TABS, "pending");
 
   const read = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -77,7 +86,7 @@ export default function PracticeReviewsAdmin() {
           ) : (
             <div className="wsx-prv__list">
               {shown.map((r) => (
-                <ReviewCard key={`${r.userId}:${r.revision}`} r={r} self={!!me && r.userId === me} td={td} onSaved={() => void read()} />
+                <ReviewCard key={r.userId} r={r} me={me} licence={mayLicence && r.role !== "lawyer"} td={td} onSaved={() => void read()} />
               ))}
             </div>
           )}
@@ -87,12 +96,21 @@ export default function PracticeReviewsAdmin() {
   );
 }
 
-function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean; td: (k: string) => string; onSaved: () => void }) {
+function ReviewCard({ r, me, licence, td, onSaved }: { r: PracticeReview; me: string; licence: boolean; td: (k: string) => string; onSaved: () => void }) {
   const t = useTranslations("wsos");
+  const locale = useLocale();
+  const self = !!me && r.userId === me;
   const initial = (d: Direction): Pick => (r.approved.includes(d) ? "approved" : r.rejected.includes(d) ? "rejected" : "");
   const [picks, setPicks] = useState<Record<string, Pick>>(() => Object.fromEntries(r.directions.map((d) => [d, initial(d)])));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // A newer record (after a save or a 409) starts the choices again; what was
+  // said about it stays on the card.
+  const [seen, setSeen] = useState(r.revision);
+  if (seen !== r.revision) {
+    setSeen(r.revision);
+    setPicks(Object.fromEntries(r.directions.map((d) => [d, initial(d)])));
+  }
   const done = r.directions.every((d) => picks[d]);
   const changed = r.directions.some((d) => picks[d] !== initial(d));
 
@@ -113,9 +131,9 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
       onSaved();
     } catch (e) {
       // 409: the profile changed, or its licence is not verified yet — the
-      // backend's own sentence says which; the list is read again.
+      // backend's sentence says which; the list is read again.
       const conflict = e instanceof ApiError && e.status === 409;
-      setErr(errDetail(e) || (conflict ? t("review.conflict") : t("review.needAll")));
+      setErr(conflict ? (/litsenziya/i.test(errDetail(e)) ? t("review.needLicence") : t("review.conflict")) : faultOf(e) === "invalid" ? t("review.needAll") : faultText(t, e));
       if (conflict) onSaved();
     } finally {
       setBusy(false);
@@ -136,9 +154,11 @@ function ReviewCard({ r, self, td, onSaved }: { r: PracticeReview; self: boolean
             {r.sos ? <span className="wsx-pill wsx-pill--blue">{t("review.sos")}</span> : null}
             {r.active ? <span className="wsx-pill wsx-pill--ok">{t("review.activeNow")}</span> : null}
           </span>
-          {r.specialties.length ? <span className="wsx-prv__spec">{t("review.specialties", { list: r.specialties.join(", ") })}</span> : null}
+          {r.specialties.length ? <span className="wsx-prv__spec">{t("review.specialties", { list: r.specialties.map((s) => (specialtyKey(s) ? t(`pro.spec.${specialtyKey(s)}`) : s)).join(", ") })}</span> : null}
+          {r.reviewedAt ? <span className="wsx-prv__spec">{t(r.reviewer && r.reviewer === me ? "review.reviewedByMe" : "review.reviewedBy", { time: shortDateTime(r.reviewedAt, locale) })}</span> : null}
         </div>
       </div>
+      {licence ? <ReviewLicence userId={r.userId} /> : null}
 
       <ul className="wsx-prv__areas">
         {r.directions.map((d) => {

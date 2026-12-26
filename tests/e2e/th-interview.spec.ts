@@ -258,16 +258,17 @@ test("client: a ring event outside the case is verified against the order first"
   await expect(page.locator("h1").first()).toBeVisible({ timeout: 30000 });
   await expect.poll(() => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).length).toBeGreaterThan(0);
   const sock = () => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).at(-1)!.ws;
-  const exp = Math.floor(Date.now() / 1000) + 40;
+  // As the server sends it: named in `type`, no `event`.
+  const ringEvent = { type: "agent.interview.ring", order_id: "o-1", call_id: "call-1", expires_at: Math.floor(Date.now() / 1000) + 40, revision: 9, title: "TH AI Agent", body: "Ilova ichida suhbat taklifi" };
   // Not confirmed by the order state: nothing rings.
-  sock().send(JSON.stringify({ event: "agent.interview.ring", order_id: "o-1", call_id: "call-1", expires_at: exp, revision: 9 }));
+  sock().send(JSON.stringify(ringEvent));
   await page.waitForTimeout(1500);
   await expect(page.locator(".thc-ring")).toHaveCount(0);
   ringing = true;
-  sock().send(JSON.stringify({ event: "agent.interview.ring", order_id: "o-1", call_id: "call-1", expires_at: exp, revision: 9 }));
+  sock().send(JSON.stringify(ringEvent));
   await expect(page.locator(".thc-ring")).toContainText("TH AI Agent qo'ng'iroq qilmoqda");
   // A duplicate of the same ring adds nothing.
-  sock().send(JSON.stringify({ event: "agent.interview.ring", order_id: "o-1", call_id: "call-1", expires_at: exp, revision: 9 }));
+  sock().send(JSON.stringify(ringEvent));
   await page.waitForTimeout(800);
   await expect(page.locator(".thc-ring")).toHaveCount(1);
 });
@@ -290,4 +291,181 @@ test("professional: text being edited survives a newer draft and a failed refres
   await again();
   await expect(page.locator(".tha-ivr")).toContainText("Oxirgi ma'lumot ko'rsatilmoqda");
   await expect(box.getByRole("textbox")).toHaveValue("Mening matnim.");
+});
+
+const CASES = "/uz/portal/client/cases";
+const client = (extra: Record<string, unknown> = {}) => ({ ...mocksFor("client"), "/orders": { orders: CLIENT_ORDERS }, ...extra });
+const talking = (state: string, over: Record<string, unknown> = {}) => clientRinging("o-1", { revision: 11, app_call: { id: "call-1", state, expires_at: Math.floor(Date.now() / 1000) + 600, joined: false }, ...over });
+async function openCase(page: Page) {
+  await page.locator(".tha-orders .dsel__btn").click();
+  await page.getByRole("option").filter({ hasText: "MP-10427" }).click();
+  await page.getByRole("tab", { name: "Ish kartasi" }).click();
+  return page.locator(".tha-case .thai-intake");
+}
+
+test("professional: a refused microphone joins nothing and says what to do", async ({ page }) => {
+  await mic(page, false);
+  const mock = await open(page, ADVOCATE_S, pro({ [`/agent/assistant/intake/${AGENT_ORDER}`]: proReview(AGENT_ORDER, { state: "active", revision: 12, draft: "", app_call: { id: "call-7", state: "connected", expires_at: Math.floor(Date.now() / 1000) + 600, joined: false } }) }), "/uz/portal/advocate/agent");
+  const panel = await openCase(page);
+  await panel.getByRole("button", { name: "Qo'ng'iroqqa qo'shilish" }).click({ timeout: 15000 });
+  await expect(panel).toContainText("Mikrofonga ruxsat berilmadi");
+  await expect(panel.getByRole("button", { name: "Qo'ng'iroqqa qo'shilish" })).toBeEnabled();
+  expect(mock.count("POST", /\/app-call$/)).toBe(0);
+});
+
+test("professional: joining sends the revision the call has now, not the one on screen", async ({ page }) => {
+  await mic(page, true);
+  let revision = 12;
+  const mock = await open(page, ADVOCATE_S, pro({
+    [`/agent/assistant/intake/${AGENT_ORDER}`]: () => proReview(AGENT_ORDER, { state: "active", revision: revision++, draft: "", app_call: { id: "call-7", state: "connected", expires_at: Math.floor(Date.now() / 1000) + 600, joined: false } }),
+    [`POST /agent/assistant/intake/${AGENT_ORDER}/app-call`]: { status: 409, json: { detail: "call_changed" } },
+  }), "/uz/portal/advocate/agent");
+  const panel = await openCase(page);
+  const join = panel.getByRole("button", { name: "Qo'ng'iroqqa qo'shilish" });
+  await expect(join).toBeVisible({ timeout: 15000 });
+  const shown = revision - 1;
+  await join.click();
+  await expect.poll(() => posted(mock, /\/app-call$/).length).toBe(1);
+  expect((posted(mock, /\/app-call$/)[0] as { revision: number }).revision).toBeGreaterThan(shown);
+  await expect(panel).toContainText("Ma'lumot o'zgargan");
+});
+
+test("professional: a call already under way is said in so many words", async ({ page }) => {
+  const active = proReview(AGENT_ORDER, { state: "active", revision: 8, draft: "", answers: [] });
+  const mock = await open(page, ADVOCATE_S, pro({
+    "/agent/assistant/profile": agentProfile({ permissions: { ...agentProfile().permissions, client_calls: true } }),
+    [`/agent/assistant/intake/${AGENT_ORDER}`]: active,
+    [`POST /agent/assistant/cases/${AGENT_ORDER}/interview`]: { status: 409, json: { detail: "call_busy" } },
+  }), "/uz/portal/advocate/agent");
+  const panel = await openCase(page);
+  await panel.getByRole("button", { name: "Mijozga qo'ng'iroq" }).click({ timeout: 15000 });
+  await page.locator(".amodal__c").getByRole("button", { name: "Mijozga qo'ng'iroq" }).click();
+  await expect(panel).toContainText("qo'ng'iroq allaqachon ketmoqda");
+  expect(posted(mock, /\/interview$/)).toHaveLength(1);
+});
+
+test("professional: a list that is no longer theirs leaves the drawer", async ({ page }) => {
+  let list: unknown = interviewInbox();
+  await open(page, ADVOCATE_S, pro({ "/agent/assistant/interviews": () => list }), "/uz/portal/advocate/agent");
+  await page.locator(".tha-inbox-btn").click({ timeout: 30000 });
+  await expect(page.locator(".tha-inbox__i")).toHaveCount(2);
+  const again = page.locator(".tha-sheet").getByRole("button", { name: "Yangilash" });
+  // A lost connection keeps the last list, a lost right does not.
+  list = { status: 502, json: { detail: "x" } };
+  await again.click();
+  await expect(page.locator(".tha-sheet").getByRole("alert")).toBeVisible();
+  await expect(page.locator(".tha-inbox__i")).toHaveCount(2);
+  list = { status: 403, json: { detail: "forbidden" } };
+  await again.click();
+  await expect(page.locator(".tha-inbox__i")).toHaveCount(0);
+});
+
+test("client: one invitation in two tabs is accepted once; the other tab reads the new state", async ({ page, context }) => {
+  let state = agentIntake("o-1", { state: "pending", revision: 1, answers: [], question: "" }) as Record<string, unknown>;
+  let accepted = 0;
+  const routes = client({
+    "/agent/assistant/intake/o-1": () => state,
+    "POST /agent/assistant/intake/o-1": (b: { revision: number }) => {
+      if (b.revision !== state.revision) return { status: 409, json: { detail: "refresh_required" } };
+      accepted++;
+      return (state = agentIntake("o-1", { revision: 2, answers: [] }));
+    },
+  });
+  await open(page, CLIENT_M, routes, CASES);
+  const other = await context.newPage();
+  await open(other, CLIENT_M, routes, CASES);
+  const yes = (p: Page) => p.locator(".thai-intake").getByRole("button", { name: "Roziman, boshlash" });
+  await expect(yes(page)).toBeVisible({ timeout: 30000 });
+  await expect(yes(other)).toBeVisible({ timeout: 30000 });
+  await yes(other).click();
+  await expect(other.locator(".thai-intake").getByRole("textbox")).toBeVisible();
+  // The first tab still shows the old invitation until it is pressed.
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll<HTMLButtonElement>(".thai-intake button")].find((x) => x.textContent === "Roziman, boshlash");
+    b?.click();
+  });
+  await expect(page.locator(".thai-intake").getByRole("textbox")).toBeVisible();
+  expect(accepted).toBe(1);
+});
+
+test("client: a call answered in another window says so instead of going quiet", async ({ page }) => {
+  await mic(page, true);
+  let taken = false;
+  const mock = await open(page, CLIENT_M, client({
+    "/agent/assistant/intake/o-1": () => (taken ? talking("connected") : clientRinging()),
+    "POST /agent/assistant/intake/o-1/app-call": () => ((taken = true), { status: 409, json: { detail: "call_changed" } }),
+  }), CASES);
+  const card = page.locator(".thc-ring").first();
+  await expect(card).toBeVisible({ timeout: 30000 });
+  await card.getByText("AI bilan suhbatga").click();
+  await card.getByRole("button", { name: "Javob berish" }).click();
+  await expect(page.locator(".ntf")).toContainText("boshqa oynada qabul qilingan");
+  await expect(page.locator(".thc-ring")).toHaveCount(0);
+  await expect(page.locator(".thai-intake__call")).toContainText("bu oyna unga ulanmagan");
+  expect(posted(mock, /\/app-call$/)).toHaveLength(1);
+});
+
+test("client: after a reload the open call is described, and never joined by itself", async ({ page }) => {
+  let state = talking("connected");
+  const mock = await open(page, CLIENT_M, client({ "/agent/assistant/intake/o-1": () => state }), CASES);
+  await page.reload();
+  const line = page.locator(".thai-intake__call");
+  await expect(line).toContainText("bu oyna unga ulanmagan", { timeout: 30000 });
+  await expect(page.locator(".thc-ring")).toHaveCount(0);
+  expect(mock.count("POST", /\/app-call$/)).toBe(0);
+  // The end of the call is found by the page itself.
+  state = talking("ended");
+  await expect(line).toHaveCount(0, { timeout: 15000 });
+  await expect(page.locator(".thai-intake").getByRole("textbox")).toBeVisible();
+});
+
+test("client: an answer that comes after hanging up opens nothing", async ({ page }) => {
+  await mic(page, true);
+  const sent: { action: string; revision: number }[] = [];
+  let over = false;
+  await open(page, CLIENT_M, client({ "/agent/assistant/intake/o-1": () => (over ? talking("ended") : clientRinging()) }), CASES);
+  let answer: () => void = () => undefined;
+  const late = new Promise<void>((r) => (answer = r));
+  await page.route(/\/intake\/o-1\/app-call$/, async (route) => {
+    const b = route.request().postDataJSON();
+    sent.push(b);
+    if (b.action === "accept") await late;
+    else over = true;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...talking("joining"), media: { url: "ws://127.0.0.1:9", room: "r", token: "t", expires_at: 0 } }) });
+  });
+  const card = page.locator(".thc-ring").first();
+  await expect(card).toBeVisible({ timeout: 30000 });
+  await card.getByText("AI bilan suhbatga").click();
+  await card.getByRole("button", { name: "Javob berish" }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  await page.locator(".thc-bar").getByRole("button", { name: "Yakunlash" }).click();
+  await expect(page.locator(".thc-bar")).toContainText("Qo'ng'iroq yakunlandi");
+  answer();
+  await expect.poll(() => sent.map((b) => b.action)).toEqual(["accept", "hangup"]);
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".thc-bar.is-connecting, .thc-bar.is-connected, .thc-ring")).toHaveCount(0);
+});
+
+test("client: a hidden tab asks for nothing and catches up when it is back", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __hidden: boolean };
+    w.__hidden = false;
+    Object.defineProperty(document, "visibilityState", { get: () => (w.__hidden ? "hidden" : "visible") });
+    Object.defineProperty(document, "hidden", { get: () => w.__hidden });
+  });
+  let state = agentIntake("o-1", { state: "processing", question: "", revision: 3 }) as Record<string, unknown>;
+  const mock = await open(page, CLIENT_M, client({ "/agent/assistant/intake/o-1": () => state }), CASES);
+  const reads = () => mock.count("GET", /\/agent\/assistant\/intake\/o-1$/);
+  await expect(page.locator(".thai-intake")).toContainText("Keyingi savol tayyorlanmoqda", { timeout: 30000 });
+  await page.evaluate(() => ((window as unknown as { __hidden: boolean }).__hidden = true));
+  await page.waitForTimeout(500);
+  const before = reads();
+  state = agentIntake("o-1", { revision: 4 });
+  await page.waitForTimeout(8000);
+  expect(reads()).toBe(before);
+  await page.evaluate(() => {
+    (window as unknown as { __hidden: boolean }).__hidden = false;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(page.locator(".thai-intake").getByRole("textbox")).toBeVisible();
 });

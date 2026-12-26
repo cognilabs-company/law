@@ -35,3 +35,39 @@ test("a call opened through the host survives page changes", async ({ page }) =>
   await expect(page).toHaveURL(/\/portal\/client\/notifications$/);
   await expect(page.locator('.mtg[data-keep="1"]')).toHaveCount(1);
 });
+
+// Guide §13.2: with two tabs open one incoming call rings once, and declining
+// it in one tab takes the card away in the other without waiting for a word
+// from the server.
+test("an incoming call declined in one tab is gone in the other", async ({ page, context }) => {
+  const invite = { call_id: "call-in-1", room_id: "room-in-1", call_type: "audio", call_status: "active", status: "invited", caller_name: "Dilnoza Karimova" };
+  const extra = {
+    "/calls/invited": [invite],
+    "/secure-chats/room-in-1/calls/call-in-1": { id: "call-in-1", room_id: "room-in-1", call_type: "audio", status: "active", participants: [{ user_id: CLIENT.id, status: "invited" }] },
+  };
+  // Every tone starts an oscillator: counted per tab.
+  await context.addInitScript(() => {
+    const w = window as unknown as { __tones: number };
+    w.__tones = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...a) {
+      w.__tones += 1;
+      return start.apply(this, a);
+    };
+  });
+  await mockBackend(page, await signIn(page, CLIENT, extra));
+  await page.goto("/uz/portal/client/profile");
+  const other = await context.newPage();
+  await mockBackend(other, await signIn(other, CLIENT, extra));
+  await other.goto("/uz/portal/client/profile");
+  await expect(page.locator(".incall")).toBeVisible({ timeout: 20_000 });
+  await expect(other.locator(".incall")).toBeVisible({ timeout: 20_000 });
+  const tones = (p: typeof page) => p.evaluate(() => (window as unknown as { __tones: number }).__tones);
+  const before = [await tones(page), await tones(other)];
+  await page.waitForTimeout(5500);
+  const rang = [(await tones(page)) - before[0], (await tones(other)) - before[1]];
+  expect(rang.filter((n) => n > 0).length).toBeLessThanOrEqual(1);
+  await other.locator(".incall__btn--decline").click();
+  await expect(other.locator(".incall")).toHaveCount(0);
+  await expect(page.locator(".incall")).toHaveCount(0);
+});

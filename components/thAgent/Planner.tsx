@@ -81,8 +81,9 @@ export function Planner({ orders, onOpen }: { orders?: BackendOrder[]; onOpen: (
       return onOpen(to);
     }
     const day = tk(to.at)?.day;
-    const next = day ? dayOffset(day) : offset;
-    if (next < 0 || next > HORIZON) return setNote(t("outOfRange"));
+    // One that began before midnight is still going on: it is on today's page.
+    const next = day ? Math.max(0, dayOffset(day)) : offset;
+    if (next > HORIZON) return setNote(t("outOfRange"));
     setOffset(next);
     setAim({ key: `event:${to.id}`, n: (aim?.n ?? 0) + 1 });
   }
@@ -178,7 +179,7 @@ function Alert({ item, order, untitled, onPick }: { item: WatchItem; order?: Bac
       <span className="tha-alert__ic" aria-hidden="true"><KindIcon kind={item.kind} /></span>
       <span className="tha-alert__t">
         <b>{t(`kind.${known ? item.kind : "unknown"}`)}</b>
-        {item.advice ? <span>{item.advice}</span> : null}
+        {known ? <span>{t(`advice.${item.kind}`)}</span> : null}
         {order || at ? (
           <small>
             {order ? <span><CaseName text={orderLabel(order, untitled)} /></span> : null}

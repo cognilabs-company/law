@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { checkConflict, createLawyerClient, getLawyerClientDetail, getLawyerClients, type ConflictResult, type LawyerClient, type LawyerClientDetail } from "@/lib/services/backend";
 import { ApiError } from "@/lib/http";
 import { dateOnly } from "@/lib/date";
-import { statusLabel } from "@/lib/labels";
+import { regionLabel, statusLabel } from "@/lib/labels";
 import { IconAlert, IconBriefcase, IconCard, IconChat, IconClock, IconCopy, IconFileText, IconPhone, IconPlus, IconShieldCheck, IconTag, IconUsers } from "@/components/icons";
 import { App, Avatar, Banner, Btn, Dialog, Empty, Field, Input, Loading, Search, Seg, Sidebar, Tag, TextArea, Tool, Toolbar, useHost, useOs, useToast, type NavSection } from "../kit/kit";
 import type { NativeProps } from "../native";
@@ -178,6 +178,7 @@ function Card({ c, onChat, onOrder, onCopy }: { c: LawyerClient; onChat: (roomId
   const t = useTranslations("portal.clientDetail");
   const tc = useTranslations("portal.common");
   const tl = useTranslations("portal.advocate.clients");
+  const te = useTranslations("enums");
   const d = useTranslations("portal.desk.clients");
   const locale = useLocale();
   const os = useOs();
@@ -252,7 +253,7 @@ function Card({ c, onChat, onOrder, onCopy }: { c: LawyerClient; onChat: (roomId
         {det?.client.region ? (
           <div>
             <dt>{d("region")}</dt>
-            <dd>{det.client.region}</dd>
+            <dd>{regionLabel(te, det.client.region)}</dd>
           </div>
         ) : null}
         {det?.client.createdAt ? (

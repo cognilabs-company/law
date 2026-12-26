@@ -13,7 +13,8 @@ import { matchesSearch } from "@/lib/searchText";
 import { regionKeyOf, regionLabel, personName } from "@/lib/labels";
 import { fmtUzs } from "@/lib/money";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
-import { initials } from "@/lib/lawyers";
+import { REGION_KEYS, initials } from "@/lib/lawyers";
+import { useRegionOptions } from "@/lib/useRegions";
 import Select from "@/components/Select";
 import CheckBox from "@/components/CheckBox";
 import PurchaseDialog from "@/components/marketplace/PurchaseDialog";
@@ -23,7 +24,6 @@ import { langLabel, sellerTypeLabel, specLabel } from "@/components/marketplace/
 // the search bar, the legal-area checklist, the type switch and one card per
 // verified specialist with their own services and prices.
 
-const REGIONS = ["tashkent", "samarkand", "fergana", "bukhara", "namangan", "andijan", "kashkadarya", "khorezm", "jizzakh", "navoi"];
 const KINDS = ["all", "advokat", "yurist"] as const;
 const PAGE = 10;
 
@@ -33,6 +33,7 @@ export default function ClientSpecialists({ initialQuery = "", initialArea = "",
   const t = useTranslations("lxSpec");
   const tc = useTranslations("lxClient");
   const te = useTranslations("enums");
+  const regionOpts = useRegionOptions();
   const [qPh, qRef] = useFitPlaceholder([t("searchPh"), t("searchPhShort")]);
   const tm = useTranslations("marketplace");
   const res = useResource<MarketSeller>(async () => (await listMarketplace({ sort: "recommended" })).items, []);
@@ -40,7 +41,7 @@ export default function ClientSpecialists({ initialQuery = "", initialArea = "",
   const [draft, setDraft] = useState(initialQuery);
   const [q, setQ] = useState(initialQuery);
   const [areas, setAreas] = useState<string[]>(() => (areaByKey(initialArea) ? [initialArea] : []));
-  const [region, setRegion] = useState(REGIONS.includes(initialRegion) ? initialRegion : "");
+  const [region, setRegion] = useState((REGION_KEYS as readonly string[]).includes(initialRegion) ? initialRegion : "");
   const [kind, setKind] = useState<(typeof KINDS)[number]>(initialType === "advokat" || initialType === "yurist" ? initialType : "all");
   const [shown, setShown] = useState(PAGE);
   const [buy, setBuy] = useState<{ seller: MarketSeller; service: MarketService | null } | null>(null);
@@ -98,7 +99,7 @@ export default function ClientSpecialists({ initialQuery = "", initialArea = "",
         </div>
         <div className="sp-bar__sel">
           <MapPin aria-hidden="true" />
-          <Select value={region} onChange={setRegion} ariaLabel={t("region")} options={[{ value: "", label: t("allRegions") }, ...REGIONS.map((r) => ({ value: r, label: te(`regions.${r}`) }))]} />
+          <Select value={region} onChange={setRegion} ariaLabel={t("region")} options={[{ value: "", label: t("allRegions") }, ...regionOpts]} />
         </div>
         <button type="submit" className="btn btn--pri sp-bar__go"><Search />{t("search")}</button>
       </form>

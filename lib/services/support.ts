@@ -38,6 +38,13 @@ export type SupportTicket = {
   createdAt: string;
   updatedAt: string;
   closedAt: string;
+  // The AI passed the conversation to a person at the client's own request
+  // (inbox.py confirmed_support), and the CRM inquiry opened with it.
+  aiHandoff?: boolean;
+  aiHandoffAt?: string;
+  crmLeadId?: string;
+  // The client wrote last. Known only where the conversation was read.
+  awaiting?: boolean;
 };
 
 export type SupportAttachment = { name: string; url: string; size: number; mime: string };
@@ -123,6 +130,9 @@ export function normSupportTicket(v: unknown): SupportTicket {
     createdAt: asStr(d.created_at),
     updatedAt: asStr(d.updated_at ?? d.created_at),
     closedAt: asStr(d.closed_at ?? p.closed_at),
+    aiHandoff: (d.ai_handoff ?? p.ai_handoff) === true,
+    aiHandoffAt: asStr(d.ai_handoff_at ?? p.ai_handoff_at),
+    crmLeadId: asStr(d.crm_lead_id ?? p.crm_lead_id),
   };
 }
 
@@ -524,7 +534,6 @@ export type SupportAssistInfo = {
   amount: number;
   currency: string;
   status: string;
-  telegramSent: boolean | null;
   targetId: string;
   pay: SupportAssistPay;
 };
@@ -580,7 +589,6 @@ export function assistInfoOf(name: string, action: unknown, locale = ""): Suppor
     amount: Math.max(0, amount),
     currency: asStr(a.currency ?? gate.currency ?? urgent.currency ?? order.currency ?? request.currency ?? payment.currency, "UZS"),
     status: asStr(a.status ?? urgent.status ?? request.status ?? order.status),
-    telegramSent: typeof a.telegram_sent === "boolean" ? a.telegram_sent : typeof gate.telegram_sent === "boolean" ? gate.telegram_sent : null,
     targetId,
     pay: kind === "document_request" ? assistDocPay(a, request, lawyerRequest, gate) : "",
   };

@@ -1,0 +1,3 @@
+/* The department switcher above the staff menu. */
+.ws-space{margin:0 10px 10px;min-width:0}
+.ws-space > *{width:100%}

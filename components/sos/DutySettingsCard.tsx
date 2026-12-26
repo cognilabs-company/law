@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarClock, CloudOff, Plus, RotateCcw, Trash2 } from "lucide-react";
 import TimePicker from "@/components/TimePicker";
-import { shortDateTime } from "@/lib/date";
 import { isAborted, isRouteMissing, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import {
@@ -22,6 +21,7 @@ import {
   type ProRole,
   type Shift,
 } from "@/lib/services/workspaceSos";
+import { DUTY_CHANGED, nextShiftText } from "./dutyText";
 import { faultText } from "./format";
 import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
@@ -144,6 +144,7 @@ export default function DutySettingsCard({ role }: { role: ProRole }) {
       setTried(false);
       setSavedAt(Date.now());
       notify.success(t("common.saved"));
+      window.dispatchEvent(new Event(DUTY_CHANGED));
     } catch (e) {
       if (faultOf(e) === "conflict") {
         await load();
@@ -158,7 +159,7 @@ export default function DutySettingsCard({ role }: { role: ProRole }) {
   // The server's verdict: off, taking work now, or the next shift.
   const statusTone = !p.onDuty ? "gray" : p.active ? "ok" : "warn";
   const statusText = !p.onDuty ? t("pro.offNow") : p.active === false ? t("pro.inactiveNow") : t("pro.activeNow");
-  const next = p.onDuty && p.active === false && p.nextShiftStart ? (p.nextShiftEnd ? t("pro.next", { from: shortDateTime(p.nextShiftStart, locale), to: shortDateTime(p.nextShiftEnd, locale) }) : t("pro.nextFrom", { from: shortDateTime(p.nextShiftStart, locale) })) : "";
+  const next = nextShiftText(t, p, locale, new Date());
 
   return (
     <section className="lx-card wsx-duty" id="duty" aria-labelledby="wsx-duty-h" data-ai-id="profile.duty">

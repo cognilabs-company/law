@@ -103,7 +103,8 @@ describe("rings", () => {
   const ring = { order_id: "o-1", call_id: "call-1", expires_at: NOW + 30_000, revision: 9 };
   const latest = iv({ revision: 9, app_call: { id: "call-1", state: "ringing", expires_at: (NOW + 30_000) / 1000 } });
   it("reads agent.interview.ring with Unix seconds or ISO expiry", () => {
-    expect(ringOf({ event: "agent.interview.ring", order_id: "o-1", call_id: "call-1", expires_at: (NOW + 30_000) / 1000, revision: 9 })).toEqual(ring);
+    // As the server sends it: the name is in `type`, there is no `event`.
+    expect(ringOf({ type: "agent.interview.ring", order_id: "o-1", call_id: "call-1", expires_at: (NOW + 30_000) / 1000, revision: 9, title: "TH AI Agent", body: "Ilova ichida suhbat taklifi" })).toEqual(ring);
     expect(ringOf({ event: "agent.interview.ring", payload: { order_id: "o-1", call_id: "call-1", expires_at: new Date(NOW + 30_000).toISOString(), revision: 9 } })).toEqual(ring);
     expect(ringOf({ event: "agent.interview.ring", order_id: "o-1" })).toBeNull();
     expect(ringOf({ event: "call.incoming", order_id: "o-1", call_id: "x", expires_at: 1 })).toBeNull();
@@ -137,8 +138,11 @@ describe("notifications", () => {
     expect(alertOf({ event: "agent.outreach", payload: { event: "agent.daily_briefing" } })).toBeNull();
   });
   it("reads join, takeover and ended events", () => {
-    expect(interviewEventOf({ event: "agent.interview.takeover", order_id: "o-1", call_id: "c" })).toEqual({ event: "agent.interview.takeover", order_id: "o-1", call_id: "c" });
-    expect(interviewEventOf({ event: "agent.interview.ring", order_id: "o-1" })).toBeNull();
+    for (const type of ["agent.interview.join", "agent.interview.takeover", "agent.interview.ended"]) {
+      expect(interviewEventOf({ type, order_id: "o-1", call_id: "c" })).toEqual({ event: type, order_id: "o-1", call_id: "c" });
+    }
+    expect(interviewEventOf({ event: "agent.interview.ended", type: "agent.interview.ended", order_id: "o-1", call_id: "c" })?.event).toBe("agent.interview.ended");
+    expect(interviewEventOf({ type: "agent.interview.ring", order_id: "o-1" })).toBeNull();
   });
 });
 
@@ -156,6 +160,16 @@ describe("review and messages", () => {
     // The client's page and the professional's agree on whose line it is.
     expect(recentLines(item, (id) => id === "u-c")).toEqual(want);
     expect(recentLines(item, (id) => id !== "u-pro")).toEqual(want);
+  });
+  it("keeps the client's second identical answer, drops only the agent's repeats", () => {
+    const messages = [
+      { sender_user_id: "u-pro", text: "Hujjat bormi?", at: "2026-12-21T10:00:00Z" },
+      { sender_user_id: "u-c", text: "Yo'q", at: "2026-12-21T10:01:00Z" },
+      { sender_user_id: "u-pro", text: "Guvoh bormi?", at: "2026-12-21T10:02:00Z" },
+      { sender_user_id: "u-c", text: "Yo'q", at: "2026-12-21T10:03:00Z" },
+      { sender_user_id: "u-pro", text: "Guvoh bormi?", at: "2026-12-21T10:04:00Z" },
+    ];
+    expect(recentLines(iv({ messages }), (id) => id === "u-c").map((l) => l.text)).toEqual(["Hujjat bormi?", "Yo'q", "Guvoh bormi?", "Yo'q"]);
   });
   it("opens the approvals for what waits for a decision", () => {
     expect(["legal_reply", "sensitive_document", "contact", "missed"].map(alertTab)).toEqual(["approvals", "approvals", "case", "case"]);

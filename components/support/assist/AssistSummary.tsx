@@ -316,7 +316,6 @@ export function AssistAiHistory({ history }: { history: AssistAiHistory }) {
               </li>
             ))}
           </ol>
-          {history.sessionId ? <p className="sasst__aisid">{t("aiHistory.session", { id: history.sessionId })}</p> : null}
         </div>
       ) : null}
     </div>

@@ -138,10 +138,10 @@ function blank(value: unknown): boolean {
 function addressOf(code: string, view: View, page: DraftPage, payload: SxValues): string {
   if (code === "K01") {
     const slug = str(payload.slug);
-    return view === "client" ? `lexgo.uz/portal/client/lawyers${slug ? `?category=${slug}` : ""}` : "lexgo.uz/portal/lawyer";
+    return view === "client" ? `tezkorhimoya.uz/portal/client/lawyers${slug ? `?category=${slug}` : ""}` : "tezkorhimoya.uz/portal/lawyer";
   }
-  if (view === "client") return page === "service" ? "lexgo.uz/portal/client/lawyers/…" : "lexgo.uz/portal/client/marketplace-orders/…";
-  return `lexgo.uz/portal/${performerRole(payload)}/marketplace-orders/…`;
+  if (view === "client") return page === "service" ? "tezkorhimoya.uz/portal/client/lawyers/…" : "tezkorhimoya.uz/portal/client/marketplace-orders/…";
+  return `tezkorhimoya.uz/portal/${performerRole(payload)}/marketplace-orders/…`;
 }
 
 const READERS: readonly { v: View; icon: typeof UserRound; lead: string }[] = [

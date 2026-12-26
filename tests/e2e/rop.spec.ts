@@ -35,7 +35,7 @@ test("menu follows /crm/meta: a revoked permission takes its rows away on the ne
   const mock = await mockBackend(page, await signIn(page, ROP, routes as never));
   await page.goto("/uz/admin/crm/leads");
   const nav = page.locator(".lx-sb");
-  await expect(nav.locator("[data-rop-nav]")).toHaveCount(11, { timeout: 30000 });
+  await expect(nav.locator("[data-rop-nav]")).toHaveCount(12, { timeout: 30000 });
   await expect(nav.locator("[data-rop-nav=robots]")).toBeVisible();
   // A superadmin revokes robots; the backend announces a resync.
   perms = ROP_PERMS.filter((p) => p !== "crm.automation.manage");

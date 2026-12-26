@@ -62,8 +62,6 @@ export type MkmOrder = {
   deadlinePaused: boolean;
 };
 
-export type MkmDelivery = { chatId: string; ok: boolean; messageId: string; error: string };
-
 export type MkmConfirm = {
   id: string;
   workId: string;
@@ -72,8 +70,6 @@ export type MkmConfirm = {
   categoryTitle: string;
   amount: number;
   currency: string;
-  deliveries: MkmDelivery[];
-  reviewedByChatId: string;
   reviewedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -256,16 +252,6 @@ export function normMkmOrder(v: unknown): MkmOrder {
   };
 }
 
-function normDelivery(v: unknown): MkmDelivery {
-  const d = asDict(v);
-  return {
-    chatId: asStr(d.chat_id),
-    ok: d.ok === true,
-    messageId: asStr(d.message_id),
-    error: asStr(d.error ?? d.description).trim(),
-  };
-}
-
 function normConfirm(v: unknown): MkmConfirm {
   const d = asDict(v);
   const p = asDict(d.payload);
@@ -277,8 +263,6 @@ function normConfirm(v: unknown): MkmConfirm {
     categoryTitle: asStr(p.category_title).trim(),
     amount: uzs(p, "amount") || uzs(d, "price"),
     currency: asStr(p.currency ?? d.currency, "UZS") || "UZS",
-    deliveries: asArr(p.telegram_results).map(normDelivery).filter((x) => x.chatId),
-    reviewedByChatId: asStr(p.reviewed_by_chat_id),
     reviewedAt: asStr(p.reviewed_at),
     createdAt: asStr(d.created_at),
     updatedAt: asStr(d.updated_at),

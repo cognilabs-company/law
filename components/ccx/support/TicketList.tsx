@@ -119,6 +119,7 @@ function TicketRow({
   onClaim: (tk: SupportTicket) => void;
 }) {
   const t = useTranslations("support");
+  const tx = useTranslations("admin.ccx.support");
   const locale = useLocale();
   const labels = useSupportLabels();
   const title = ticketTitle(ticket, t("untitled"));
@@ -160,6 +161,11 @@ function TicketRow({
           {isUrgentPriority(ticket.priority) ? (
             <span className="opx-sx-urg" data-tone={priorityTone(ticket.priority)}>
               {labels.priority(ticket.priority) || t("urgent")}
+            </span>
+          ) : null}
+          {ticket.aiHandoff ? (
+            <span className="opx-sx-urg" data-tone="info" title={tx("handoff.why")}>
+              {tx("handoff.badge")}
             </span>
           ) : null}
           {waiting ? (

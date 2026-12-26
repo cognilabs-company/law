@@ -59,10 +59,10 @@ describe("status (§11)", () => {
     const i = paymentInfoOf({ id: "p1", amount: 1000, currency: "UZS", status: "paid", method: "click", kind: "marketplace_full", order_id: "o1", receipt_url: "/payments/p1/receipt" });
     expect(i).toMatchObject({ id: "p1", status: "paid", amount: 1000, method: "click", orderId: "o1", receiptUrl: "/payments/p1/receipt" });
   });
-  it("polls every 3 s for a minute, then every 10 s, and stops at 20 minutes", () => {
+  it("polls every 3 s for a minute, then every 5 s, and stops at 20 minutes", () => {
     expect(pollDelayMs(0)).toBe(POLL_FAST_MS);
     expect(pollDelayMs(59_000)).toBe(POLL_FAST_MS);
-    expect(pollDelayMs(61_000)).toBe(POLL_SLOW_MS);
+    expect(pollDelayMs(61_000)).toBe(5_000);
     expect(pollDelayMs(19 * 60_000)).toBe(POLL_SLOW_MS);
     expect(pollDelayMs(20 * 60_000)).toBeNull();
   });

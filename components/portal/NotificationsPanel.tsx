@@ -13,6 +13,7 @@ import { listNotificationsRich, getNotificationCategoryCounts, richNotificationO
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { setUnreadCount } from "@/lib/unread";
 import { NOTIF_CATEGORIES, templateVars, notifLink, type NotifTab, type NotifCategory } from "@/lib/notifications";
+import { serverTexts } from "@/lib/notifTexts";
 import { useOrderStatusLabel } from "@/lib/orderStatus";
 import { humanizeSlug } from "@/lib/lawyers";
 import { useAiField, useAiSelection } from "@/lib/ai/registry";
@@ -112,6 +113,13 @@ export function useNotifText() {
   return useCallback(
     (n: RichNotification): { title: string; body: string } => {
       const ev = n.event;
+      const fixed = serverTexts(ev, n.title, n.body);
+      if (fixed.title || fixed.body) {
+        return {
+          title: fixed.title ? t(`server.${fixed.title.key}`, fixed.title.vars) : n.title,
+          body: fixed.body ? t(`server.${fixed.body.key}`, fixed.body.vars) : n.body,
+        };
+      }
       if (!ev || !(t.has(`events.${ev}.title`) || t.has(`events.${ev}.body`))) return { title: n.title, body: n.body };
       const vars = templateVars(n.data, n.title, n.body);
       vars.status = vars.status ? statusLabel(vars.status) : "—";

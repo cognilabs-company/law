@@ -6,14 +6,16 @@ import { useTranslations } from "next-intl";
 import { ShieldAlert, ShieldCheck, Clock3 } from "lucide-react";
 import { ApiError, errDetail, isAborted, logApiError } from "@/lib/http";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
-import { askConsent, consentCovers, fmtCountdown, getTicketConsent, secondsLeft, type Consent, type ConsentAction } from "@/lib/services/workspaceSos";
+import { askConsent, consentCovers, consentWithdrawable, fmtCountdown, getTicketConsent, secondsLeft, type Consent, type ConsentAction } from "@/lib/services/workspaceSos";
 
 const POLL_MS = 5_000;
+const DECISION_EVENT = /^assist\.(consent|decision)/;
 
 // The client's permission for the action the operator is about to do for
 // them (2026-12-21 web guide §4A): asked from here, answered by the client in
 // their app ("once" or "this conversation", 10 minutes to answer), read back
-// every few seconds while it waits. Purchases done for the client answer 403
+// every few seconds while it waits and while the grant lasts, so a refusal, a
+// withdrawal, a use or the end of the time is seen here at once. Purchases done for the client answer 403
 // client_consent_required without it; `nudge` re-reads after such a refusal.
 export default function AssistConsent({ ticketId, action, nudge = 0 }: { ticketId: string; action: ConsentAction; nudge?: number }) {
   const t = useTranslations("support.assist.consent");
@@ -26,7 +28,9 @@ export default function AssistConsent({ ticketId, action, nudge = 0 }: { ticketI
   const read = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        setConsent(await getTicketConsent(ticketId, signal));
+        const next = await getTicketConsent(ticketId, signal);
+        // The server leaves a run-out request or grant off the list.
+        setConsent((cur) => next ?? (cur && (cur.status === "pending" || cur.status === "once" || cur.status === "session") ? { ...cur, status: "expired" } : cur));
         setReady(true);
       } catch (e) {
         if (isAborted(e)) return;
@@ -40,8 +44,8 @@ export default function AssistConsent({ ticketId, action, nudge = 0 }: { ticketI
     const ctl = new AbortController();
     void Promise.resolve().then(() => read(ctl.signal));
     const off = subscribeUserEvents((ev) => {
-      const inner = ev.notification && typeof ev.notification === "object" ? (ev.notification as { data?: { event?: string } }).data?.event : "";
-      if (String(ev.event ?? "").startsWith("assist.consent") || inner === "assist.consent") void read();
+      const n = (ev.notification && typeof ev.notification === "object" ? ev.notification : {}) as { category?: string; data?: { event?: string } };
+      if ([ev.event, n.category, n.data?.event].some((x) => DECISION_EVENT.test(String(x ?? "")))) void read();
     });
     const offSync = onUserSocketResync(() => void read());
     return () => {
@@ -52,16 +56,19 @@ export default function AssistConsent({ ticketId, action, nudge = 0 }: { ticketI
   }, [read, nudge]);
 
   const waiting = consent?.status === "pending" && !(consent.expiresAt && secondsLeft(consent.expiresAt, now) === 0);
-  // While the client has not answered: a countdown, and the answer read again.
+  const granted = !!consent && consentWithdrawable(consent, now);
+  const live = waiting || granted;
+  // While the client has not answered, and while their grant lasts: a
+  // countdown, and the state read again.
   useEffect(() => {
-    if (!waiting) return;
+    if (!live) return;
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
     const poll = window.setInterval(() => void read(), POLL_MS);
     return () => {
       window.clearInterval(tick);
       window.clearInterval(poll);
     };
-  }, [waiting, read]);
+  }, [live, read]);
 
   async function ask() {
     if (busy) return;
@@ -84,10 +91,9 @@ export default function AssistConsent({ ticketId, action, nudge = 0 }: { ticketI
   const otherWaiting = waiting && consent?.action !== action;
   const status = consent?.status ?? "";
   const tone = covered ? "ok" : waiting ? "wait" : "need";
+  const left = granted && consent?.expiresAt ? ` · ${t("left", { time: fmtCountdown(secondsLeft(consent.expiresAt, now)) })}` : "";
   const line = covered
-    ? status === "session"
-      ? t("session")
-      : t("once")
+    ? `${status === "session" ? t("session") : t("once")}${left}`
     : waiting
       ? otherWaiting
         ? t("otherAction")
@@ -98,7 +104,7 @@ export default function AssistConsent({ ticketId, action, nudge = 0 }: { ticketI
           ? t("used")
           : status === "revoked"
             ? t("revoked")
-            : status === "expired" || (status === "pending" && !waiting)
+            : status === "expired" || (status === "pending" && !waiting) || ((status === "once" || status === "session") && !granted)
               ? t("expired")
               : nudge > 0
                 ? t("refused")

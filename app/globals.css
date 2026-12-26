@@ -4594,6 +4594,10 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .mtg__toast--join{border-color:rgba(0,168,112,.5)}.mtg__toast--leave{border-color:rgba(229,72,77,.5)}
 @keyframes mtgToast{0%{opacity:0;transform:translateY(-10px)}10%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
 .mtg__sound{position:absolute;top:64px;right:18px;z-index:31;border:0;cursor:pointer;font-size:.85rem;font-weight:700;color:var(--b900);background:#fff;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.mtg__mic{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 16px 8px;padding:12px 14px;border-radius:14px;background:#fff;color:var(--b900);font-size:.86rem;line-height:1.45}
+.mtg__mic p{display:grid;gap:2px;margin:0;min-width:0;flex:1 1 240px}
+.mtg__mic div{display:flex;flex-wrap:wrap;gap:8px}
+.mtg__mic .btn{min-height:40px}
 
 /* Phone: portrait tiles, side panel as a bottom sheet, compact bar */
 @media (max-width:760px){
@@ -7252,21 +7256,6 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
 .uamore__hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .uamore__hist li{display:flex;justify-content:space-between;gap:10px;font-size:.8rem}
 .uamore__hist em{font-style:normal;font-size:.74rem;color:var(--gray2);white-space:nowrap}
-/* The cancel confirmation. The reason field was a bare browser input wedged
-   between two styled buttons - no background, no border, no padding, and
-   181px of it on a row that also had to carry both answers. It is a framed
-   block now: the field owns its row and the two answers sit under it,
-   right-aligned, with the destructive one last. */
-.uamore__cancel{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:12px;border-radius:14px;
-  background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line)}
-.uamore__cancel input{flex:1 0 100%;min-width:0;width:100%;border:0;border-radius:12px;padding:11px 13px;
-  font:inherit;font-size:.9rem;background:var(--dk-surface, #fff);color:var(--ink);
-  box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .18s}
-.uamore__cancel input::placeholder{color:var(--gray2)}
-.uamore__cancel input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--dk-txt-err, #C0392B)}
-/* Pushes the pair to the right edge of the block. */
-.uamore__cancel button:first-of-type{margin-left:auto}
-
 /* ── The second-opinion gate ─────────────────────────────────────── */
 /* A refusal the client can act on: the sentence, then the three services that
    would qualify them, as buttons rather than as prose. */
@@ -7300,7 +7289,6 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
 @media (max-width:560px){
   .ucand{flex-wrap:wrap}
   .uad__acts .btn{flex:1 1 auto}
-  .uamore__cancel input{min-width:0;flex-basis:100%}
 }
 
 /* The client's own list uses .ua__st--<status>; only claimed/completed had a
@@ -11957,23 +11945,6 @@ html[data-theme="dark"] .mkm{--mkm-active:#3987e5}
 .mkm-chip--on{color:var(--dk-txt-ok, #0A6B0A)}
 .mkm-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;font-weight:700}
 
-.mkm-tg{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--line)}
-.mkm-tg--done{box-shadow:inset 0 0 0 1px var(--dk-bd-ok, rgba(12,163,12,.3))}
-.mkm-tg--cancel{box-shadow:inset 0 0 0 1px var(--dk-bd-err, rgba(208,59,59,.3))}
-.mkm-tg__h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.mkm-tg__ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#2AABEE,#229ED9);color:#fff}
-.mkm-tg__ic svg{width:15px;height:15px}
-.mkm-tg__h em{margin-left:auto;font-style:normal;font-size:.78rem;color:var(--gray)}
-.mkm-deliv{display:flex;flex-direction:column;gap:8px}
-.mkm-deliv>span{font-size:.8rem;font-weight:700;color:var(--gray)}
-.mkm-deliv ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.mkm-deliv li{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;font-size:.74rem;font-weight:700;background:var(--dk-surface-2, #F2F6FC);color:var(--ink)}
-.mkm-deliv li svg{width:12px;height:12px}
-.mkm-deliv li.ok svg{color:var(--mkm-done)}
-.mkm-deliv li.bad{background:var(--dk-tint-err, #FDECEC);color:var(--dk-txt-err, #B02E2E)}
-.mkm-deliv li.is-rev{box-shadow:inset 0 0 0 1.5px var(--mkm-done)}
-.mkm-deliv code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.74rem}
-.mkm-deliv li em{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dk-txt-ok, #0A6B0A)}
 
 .mkm-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .mkm-tl li{position:relative;display:flex;gap:12px;padding:0 0 14px}
@@ -14811,7 +14782,6 @@ body[data-guide="on"][data-guide-self] .ains__launch{display:inline-flex!importa
 .sasst__aiqq p,.sasst__aiqa p{margin:0;font-size:.82rem;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
 .sasst__aiqq p{font-weight:700}
 .sasst__aiqq+.sasst__aiqa{padding-top:7px;border-top:1px dashed var(--line)}
-.sasst__aisid{margin:0;font-size:.68rem;line-height:1.4;overflow-wrap:anywhere;color:var(--gray2)}
 .sasst__pick--all{max-height:none;overflow:visible}
 .sasst__pick.is-bad,.sasst__chips.is-bad{border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--dk-txt-err, #C0392B)}
 .sasst__chips.is-bad{padding:6px}
@@ -21663,6 +21633,12 @@ a.calev__ical{display:grid;place-items:center;color:inherit}
 .adm-roles__matrix{grid-area:matrix}
 .adm-roles__list{grid-area:list}
 .adm-roles__assign{grid-area:assign}
+.adm-eff{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:.86rem;color:var(--ink);min-width:0}
+.adm-eff__n{margin:0;color:var(--gray)}
+.adm-eff__l{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.adm-eff__l li{padding:4px 10px;border-radius:999px;background:var(--b50);line-height:1.4;overflow-wrap:anywhere}
+.adm-eff summary{min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+.adm-eff summary:focus-visible{outline:3px solid var(--blue,#1668F0);outline-offset:2px;border-radius:8px}
 @media (max-width:1100px){.adm-roles{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"list" "assign" "matrix"}}
 .adm-bars{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
 .adm-bars li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:.88rem;color:var(--lx-ink,var(--ink))}

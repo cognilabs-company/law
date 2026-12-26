@@ -209,7 +209,7 @@ export default function LiveScreen({
                 </div>
                 <div className="lvs__addr">
                   <IconLock aria-hidden />
-                  <span>lexgo.uz{screen?.route || "/"}</span>
+                  <span>tezkorhimoya.uz{screen?.route || "/"}</span>
                   {screen?.viewMode ? <em>{t.has(`screen.mode.${screen.viewMode}`) ? t(`screen.mode.${screen.viewMode}`) : humanText(screen.viewMode)}</em> : null}
                 </div>
                 <div className="lvs__app">

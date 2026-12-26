@@ -210,6 +210,10 @@ html[data-theme="dark"] .wsx-doc:hover{border-color:#3A4E75}
 .wsx-case__acts .btn svg{width:16px;height:16px;flex:none}
 /* the quiet ones (ask for help, cancel) keep to the right */
 .wsx-case__more{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;min-width:0}
+.wsx-case__more:empty{display:none}
+.wsx-case__go{min-height:40px}
+.wsx-case__sum{font-size:.88rem;color:var(--lx-gray)}
+.wsx-case__sum b{color:var(--lx-ink)}
 .wsx-hold{display:inline-flex;align-items:center;gap:6px;justify-self:start;align-self:start;padding:5px 10px;border-radius:999px;background:var(--lx-warn-bg);color:var(--lx-warn);font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
 .wsx-hold svg{width:14px;height:14px;flex:none}
 .wsx-hold.is-late{background:var(--lx-err-bg);color:var(--wsx-err-ink)}
@@ -226,6 +230,59 @@ html[data-theme="dark"] .wsx-doc:hover{border-color:#3A4E75}
 .wsx-opt__p{font-size:.9rem;white-space:nowrap}
 .wsx-result{margin-top:4px;border-radius:12px;background:var(--lx-card);border:1px solid var(--lx-line);max-height:360px;overflow:auto}
 .wsx-result__text{margin:0;padding:14px;font:inherit;font-size:.88rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--lx-ink)}
+
+/* ── closed cases: one row each, the whole row opens the case ── */
+/* the dashboard's SOS line, when no case is open */
+.wsx-home{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;padding:18px 24px}
+.wsx-home__ic{width:44px;height:44px;flex:none;border-radius:12px;background:var(--lx-chip);color:var(--lx-err);display:grid;place-items:center}
+.wsx-home__ic svg{width:22px;height:22px}
+.wsx-home__m{flex:1 1 280px;min-width:0;display:grid;gap:2px}
+.wsx-home__m p{margin:0;font-size:.88rem;line-height:1.5;color:var(--lx-gray)}
+.wsx-home__acts{display:flex;flex-wrap:wrap;gap:8px}
+.wsx-home__acts .btn{white-space:nowrap}
+.wsx-home__acts .btn svg{width:16px;height:16px}
+@container cx (max-width:539px){
+  .wsx-home{padding:16px}
+  .wsx-home__m{flex-basis:calc(100% - 60px)}
+  .wsx-home__acts,.wsx-home__acts .btn{flex:1 1 auto;justify-content:center}
+}
+
+.wsx-hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+.wsx-histrow{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 14px;align-items:center;min-width:0;padding:12px 14px;border-radius:16px;
+  background:var(--lx-chip);border:1px solid transparent;color:var(--lx-ink);text-decoration:none;
+}
+.wsx-histrow:hover{border-color:var(--lx-line)}
+.wsx-histrow:focus-visible{outline:3px solid var(--lx-blue);outline-offset:2px}
+.wsx-histrow .wsx-case__m{gap:4px}
+.wsx-histrow__go{width:18px;height:18px;color:var(--lx-gray)}
+
+/* ── one case on its own page ── */
+.wsx-back{justify-self:start;min-height:40px}
+.wsx-case__situ{margin:0;font-size:.9rem;line-height:1.55;color:var(--lx-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.wsx-steps{list-style:none;margin:0;padding:0;display:grid;min-width:0}
+.wsx-steps > li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 12px;padding-bottom:18px;min-width:0}
+.wsx-steps > li:last-child{padding-bottom:0}
+.wsx-steps > li:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--lx-line)}
+.wsx-steps__ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--lx-chip);color:var(--lx-gray)}
+.wsx-steps__ic svg{width:15px;height:15px}
+.wsx-steps > li.is-now .wsx-steps__ic{background:var(--lx-blue);color:#fff}
+.wsx-steps__m{display:grid;gap:2px;min-width:0;padding-top:4px}
+.wsx-steps__m b{font-size:.92rem;font-weight:600;line-height:1.35;color:var(--lx-ink);overflow-wrap:anywhere}
+.wsx-side{display:grid;gap:16px;align-content:start;min-width:0}
+.wsx-side > .lx-card{display:grid;gap:14px;padding:20px;border-radius:24px;background:var(--lx-card);border:1px solid var(--lx-line-2);min-width:0}
+.wsx-side .cx-h3{margin:0}
+.wsx-side .btn{justify-content:center;white-space:normal;text-align:center}
+.wsx-facts{margin:0;display:grid;gap:12px}
+.wsx-facts > div{display:grid;gap:2px;min-width:0}
+.wsx-facts dt{font-size:.8rem;color:var(--lx-gray)}
+.wsx-facts dd{margin:0;font-size:.92rem;font-weight:600;line-height:1.4;color:var(--lx-ink);overflow-wrap:anywhere}
+.wsx-rcpts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wsx-rcpt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 14px;border-radius:14px;background:var(--lx-chip);min-width:0}
+.wsx-rcpt__t{font-size:.9rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.wsx-rcpt__s{grid-column:1 / -1;font-size:.82rem;color:var(--lx-gray);line-height:1.4;overflow-wrap:anywhere}
+.wsx-rcpt__p{font-size:.92rem;font-weight:700;white-space:nowrap}
+.wsx-rcpt .wsx-pill{grid-column:1 / -1}
 
 /* ── the operator's permission request ── */
 .wsx-consents{display:grid;gap:12px;min-width:0}
@@ -611,3 +668,51 @@ html:not([data-theme="dark"]) :is(.wsx-case,.wsx-wdoc) .wsx-pill--blue{backgroun
   .wsx-prv__areas{grid-template-columns:minmax(0,1fr)}
   .wsx-prv__acts > .btn{flex:1 1 100%}
 }
+
+/* ── the top of the professional's home: duty, offers, SOS work ── */
+.wsx-dhome{display:grid;gap:14px;min-width:0;container:wsxhome / inline-size}
+.wsx-dhome.is-setup{border-color:var(--lx-warn, #9A5B00)}
+.wsx-dhome__top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center}
+.wsx-dhome__ic{width:42px;height:42px;border-radius:12px;background:var(--lx-chip);color:var(--lx-ink);display:grid;place-items:center}
+.wsx-dhome__ic svg{width:20px;height:20px}
+.wsx-dhome__m{display:grid;gap:2px;min-width:0}
+.wsx-dhome__m .wsx-note{margin:0}
+.wsx-dhome__h{margin:0;font-size:1.02rem;font-weight:700;line-height:1.35;color:var(--lx-ink)}
+.wsx-dhome__acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.wsx-dhome__acts .cx-link{min-height:40px}
+.wsx-dhome__sos{display:grid;gap:10px;min-width:0}
+.wsx-dhome__sos > h3{margin:0}
+.wsx-dhome__work{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding-top:12px;border-top:1px solid var(--lx-line-2)}
+.wsx-dhome .btn.btn--sm{min-height:40px}
+@container wsxhome (max-width:620px){
+  .wsx-dhome__top{grid-template-columns:auto minmax(0,1fr)}
+  .wsx-dhome__top > .btn,.wsx-dhome__acts{grid-column:1 / -1}
+  .wsx-dhome__acts{justify-content:space-between}
+}
+/* the same offers are in sight in the duty card: no second copy */
+:root[data-sos-offers-seen] .wsx-offers{display:none}
+/* wide screens: the SOS work and the Quick Advocate work side by side */
+@media (min-width:1680px){
+  .wsx-urgentpage:has(> .wsx-work):not(:has(> .uasg__none)){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+}
+/* in the desktop view the offer stands over the windows, above the bar */
+.wd .wsx-offers{z-index:10001;bottom:96px;max-height:calc(100dvh - 140px)}
+/* the SOS work and the duty settings inside a desktop program's window */
+.dx-sosfill{padding:18px;min-width:0}
+.dx-sosfill :is(.wsx-work,.wsx-duty){padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+/* the program's own `.dx button{color:inherit}` turned the filled button's words dark */
+.dx :is(.dx-sosfill,.dxh-duty) .btn.btn--pri{color:#fff}
+.dx .dxh-duty .cx-link{color:var(--x-acc)}
+.dxh-duty .wsx-dhome{padding:14px 16px;border:0;border-radius:inherit;background:none;box-shadow:none}
+
+/* the licence behind the practice areas under review */
+.wsx-lic{display:grid;gap:10px;min-width:0;border-radius:14px;background:var(--lx-chip);padding:2px 12px}
+.wsx-lic__t{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:0;border:0;background:none;color:var(--lx-ink);font:inherit;font-size:.88rem;font-weight:600;text-align:left;cursor:pointer}
+.wsx-lic__t:focus-visible{outline:3px solid var(--lx-blue);outline-offset:2px;border-radius:8px}
+.wsx-lic__t > svg{width:18px;height:18px;flex:none}
+.wsx-lic__t[aria-expanded="true"] .wsx-work__chev{transform:rotate(180deg)}
+.wsx-lic > :not(.wsx-lic__t){margin-bottom:12px}
+.wsx-lic__b{display:grid;gap:10px;min-width:0}
+.wsx-lic dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px;margin:0}
+.wsx-lic dt{font-size:.78rem;color:var(--lx-gray)}
+.wsx-lic dd{margin:0;font-size:.88rem;font-weight:600;color:var(--lx-ink);overflow-wrap:anywhere}

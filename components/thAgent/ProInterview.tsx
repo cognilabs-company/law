@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { useAuth } from "@/lib/auth";
@@ -34,25 +34,33 @@ const enc = encodeURIComponent;
 
 type Load = { data?: Interview; error?: ErrKey };
 const RETRY_DAYS = 7;
+const CALL_MS = 5000;
 
 // The professional's read of one order's interview: the review-only fields
 // (draft, kind, summary, room). Re-read after an alert for this order, on
-// focus, and after every action. A passing failure keeps the last answer (and
+// focus, on the network coming back, every few seconds while a call is live
+// (its state and revision move without us) and after every action. A passing failure keeps the last answer (and
 // a half-edited draft) on screen beside the error; losing access removes it.
 // Never cached across orders or accounts.
 export function useInterview(order: string) {
   const [load, setLoad] = useState<Load>({});
   const [count, tick] = useState(0);
   const reload = useCallback(() => tick((n) => n + 1), []);
+  const reading = useRef(false);
   useEffect(() => {
     const ctrl = new AbortController();
+    reading.current = true;
     http<Interview>(`${root}/intake/${enc(order)}`, { signal: ctrl.signal })
-      .then((data) => !ctrl.signal.aborted && setLoad({ data }))
+      // A read that left before an action was answered never takes it back.
+      .then((data) => !ctrl.signal.aborted && setLoad((old) => ({ data: old.data?.order_id === data.order_id && old.data.revision > data.revision ? old.data : data })))
       .catch((e) => {
         if (ctrl.signal.aborted) return;
         const error = errKey(e);
         const gone = error === "off" || error === "auth" || error === "denied" || error === "missing";
         setLoad((old) => ({ error, data: gone || old.data?.order_id !== order ? undefined : old.data }));
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) reading.current = false;
       });
     return () => ctrl.abort();
   }, [order, count]);
@@ -64,11 +72,19 @@ export function useInterview(order: string) {
     const onFocus = () => document.visibilityState === "visible" && reload();
     window.addEventListener(ALERT_EVENT, onAlert);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onFocus);
     return () => {
       window.removeEventListener(ALERT_EVENT, onAlert);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onFocus);
     };
   }, [order, reload]);
+  const calling = callLive(load.data?.app_call);
+  useEffect(() => {
+    if (!calling) return;
+    const timer = setInterval(() => document.visibilityState === "visible" && !reading.current && reload(), CALL_MS);
+    return () => clearInterval(timer);
+  }, [calling, reload]);
   return { ...load, reload, set: (data: Interview) => setLoad({ data }) };
 }
 
@@ -174,10 +190,20 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
       return;
     }
     setBusy(true);
-    const err = await enterCall({ order, label, callId: c.id, revision: iv.revision, role: "pro", action });
-    setBusy(false);
-    if (err && err !== "mic") setError(callErr(err));
-    q.reload();
+    setError("");
+    try {
+      // The revision on screen may be seconds old; the room wants the latest.
+      const now = await http<Interview>(`${root}/intake/${enc(order)}`);
+      q.set(now);
+      if (now.app_call?.id !== c.id || !callLive(now.app_call)) return setError("stale");
+      const err = await enterCall({ order, label, callId: c.id, revision: now.revision, role: "pro", action });
+      if (err && err !== "mic") setError(callErr(err));
+      q.reload();
+    } catch (e) {
+      setError(errKey(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (!intakeEligible(order, status)) return null;
@@ -219,9 +245,10 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
           <IconPhone aria-hidden="true" />
           {t.has(`call.${c.state}`) ? t(`call.${c.state}`) : t("call.other")}
           {retryPending(c) ? ` · ${t("retryAt", { at: tkWhen(new Date(toMs(c.retry_at)).toISOString(), locale) })}` : ""}
-          {c.joined ? ` · ${t("youJoined")}` : ""}
+          {c.joined && c.state !== "human" ? ` · ${t("youJoined")}` : ""}
         </p>
       ) : null}
+      {c?.state === "human" && !inRoom && live.callId !== c.id ? <p className="tha-mute">{t("callAway")}</p> : null}
       {iv.summary && (iv.state === "completed" || iv.state === "review" || iv.state === "human") ? (
         <div className="thai-pro__sum">
           <b>{t("summary")}</b>

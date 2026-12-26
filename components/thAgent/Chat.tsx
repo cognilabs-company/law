@@ -12,10 +12,13 @@ import { startVoice, type Voice } from "./voice";
 import { REPORT_CALL_EVENT } from "./interview";
 import { Head, Lines } from "./bits";
 import { PlannerCard } from "./PlannerCard";
+import { TaskChanges } from "./Approvals";
+import { DESK_FRAME, useDeskOs } from "@/components/portal/desk/deskMode";
 import { PLANNER, approvalRefs, pingDesk, plannerChange } from "./plan";
 
 type Who = "me" | "agent" | "system" | "approval";
-type Line = { from: Who; text: string; data?: unknown; approval?: string };
+type Spoken = { type: string; preview: unknown; code: string };
+type Line = { from: Who; text: string; data?: unknown; approval?: string; spoken?: Spoken };
 type Tour = { commands: Command[]; run: string };
 
 // Guided preview: a permitted page of the professional's own portal in an
@@ -26,14 +29,24 @@ function Preview({ tour, role, close }: { tour: Tour; role: string; close: () =>
   const locale = useLocale();
   const [point, setPoint] = useState<{ x: number; y: number }>();
   const [failed, setFailed] = useState(false);
+  const os = useDeskOs();
   const frame = useRef<HTMLIFrameElement>(null);
+  const told = useRef(false);
   const command = tour.commands.find((c) => c.type === "navigate");
   const href = safeDestination(command?.href || "", role);
   const aim = tour.commands.find((c) => c.type === "highlight")?.target;
   const route = "/" + locale + href;
   useEffect(() => {
-    if (!href) return;
+    if (!command) return;
     let n = 0;
+    // One result for one preview.
+    const say = (status: "ok" | "failed", code?: string) => {
+      if (told.current) return;
+      told.current = true;
+      for (const action_id of command.payload?.action_ids || []) void write("/agent/ui/results", { run_id: tour.run, action_id, status, ...(code ? { code } : {}), locale }).catch(() => undefined);
+    };
+    // An address outside this portal is never opened; the agent hears why.
+    if (!href) return say("failed", "unsupported_route");
     const timer = setInterval(() => {
       n++;
       const doc = frame.current?.contentDocument;
@@ -44,39 +57,67 @@ function Preview({ tour, role, close }: { tour: Tour; role: string; close: () =>
         const b = target.getBoundingClientRect();
         setPoint({ x: b.x + Math.min(48, b.width / 2), y: b.y + b.height / 2 });
         target.style.outline = "3px solid #1668F0";
-        for (const action_id of command?.payload?.action_ids || []) void write("/agent/ui/results", { run_id: tour.run, action_id, status: "ok" }).catch(() => undefined);
+        say("ok");
       } else if (n > 40) {
         clearInterval(timer);
         setFailed(true);
-        for (const action_id of command?.payload?.action_ids || []) void write("/agent/ui/results", { run_id: tour.run, action_id, status: "failed", code: "target_not_found" }).catch(() => undefined);
+        say("failed", "target_not_found");
       }
     }, 200);
     return () => clearInterval(timer);
-  }, [href, aim, route, tour, command]);
-  if (!href) return null;
+  }, [href, aim, route, tour, command, locale]);
+  if (!command) return null;
   return (
     <section className="lx-card lxp-main tha-preview" aria-label={t("previewTitle")}>
       <div className="tha-row">
-        <b className="tha-row__grow">{command?.text || t("previewTitle")}</b>
-        <Link className="btn btn--line btn--sm" href={href} target="_blank" rel="noopener noreferrer">
-          <IconExternal aria-hidden="true" />
-          {t("openPage")}
-        </Link>
+        <b className="tha-row__grow">{command.text || t("previewTitle")}</b>
+        {href ? (
+          <Link className="btn btn--line btn--sm" href={href} target="_blank" rel="noopener noreferrer">
+            <IconExternal aria-hidden="true" />
+            {t("openPage")}
+          </Link>
+        ) : null}
         <button type="button" className="btn btn--line btn--sm" onClick={close}>
           <IconClose aria-hidden="true" />
           {t("closePreview")}
         </button>
       </div>
-      <div className="tha-demo">
-        <iframe ref={frame} src={route} title={t("previewTitle")} inert tabIndex={-1} />
-        {point ? <span className="tha-pointer" style={{ left: point.x, top: point.y }} aria-hidden="true" /> : null}
-      </div>
+      {href ? (
+        <div className="tha-demo">
+          {/* Named as a desktop window's page: the page alone, never the whole desktop inside. */}
+          <iframe ref={frame} name={`${DESK_FRAME}${os}:preview`} src={route} title={t("previewTitle")} inert tabIndex={-1} />
+          {point ? <span className="tha-pointer" style={{ left: point.x, top: point.y }} aria-hidden="true" /> : null}
+        </div>
+      ) : (
+        <p className="tha-mute" role="status">{t("previewClosed")}</p>
+      )}
       {failed ? <p className="tha-mute" role="status">{t("previewMissing")}</p> : null}
     </section>
   );
 }
 
+// What this page can do of the contract's features.
+const FEATURES = ["navigate", "filters", "focus"];
 const justNow = (a: Decision) => Date.parse(a.requested_at || "") > Date.now() - 180_000;
+
+// What the spoken number approves, word for word (the same payload the server
+// tied the number to), then the number. A planner change is shown in full on
+// its own card right below.
+function SpokenPreview({ type, preview, code, summary }: Spoken & { summary: string }) {
+  const t = useTranslations("thAgent.chat");
+  const ta = useTranslations("thAgent.approvals");
+  const o = (preview && typeof preview === "object" ? preview : {}) as { body_text?: unknown; client_name?: unknown };
+  const body = typeof o.body_text === "string" ? o.body_text.trim() : "";
+  return (
+    <div className="tha-spoken">
+      {typeof o.client_name === "string" && o.client_name ? <b>{ta("to", { name: o.client_name })}</b> : null}
+      {body && body !== summary.trim() ? <blockquote className="tha-quote">{body}</blockquote> : null}
+      {type === "agent.task.apply_changes" ? <TaskChanges payload={preview} /> : !body ? <Lines data={preview} /> : null}
+      <p className="tha-spoken__code">{t("sayCode", { code })}</p>
+      <small>{t("sayWithin")}</small>
+    </div>
+  );
+}
 
 // One conversation per order (contract 2026-12-22): the page keeps it mounted
 // while other tabs or cases are open, so the typed draft, the conversation id
@@ -98,7 +139,7 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
   const t = useTranslations("thAgent.chat");
   const te = useTranslations("thAgent.err");
   const locale = useLocale();
-  const contract = useData<{ screens: { key: string }[] }>(guidance ? "/agent/ui/contract" : null);
+  const contract = useData<{ screens: { key: string }[]; features?: string[] }>(guidance ? "/agent/ui/contract" : null);
   const [ring, setRing] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [message, setMessage] = useState("");
@@ -164,10 +205,12 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
     el.scrollTop = card.offsetHeight > el.clientHeight ? top - 4 : Math.min(top - 4, el.scrollHeight);
   }, []);
 
-  const showGuide = guide && guidance;
+  // Without the server's own list of screens there is nothing to show on.
+  const canGuide = guidance && !!contract.data;
+  const showGuide = guide && canGuide;
   const ui =
     showGuide && contract.data
-      ? { platform: "web", app_version: "1.0.0", role_tree: role, screens: (contract.data.screens || []).map((s) => s.key).slice(0, 64), features: ["navigate", "filters", "focus"], locale }
+      ? { platform: "web", app_version: "1.0.0", role_tree: role, screens: (contract.data.screens || []).map((s) => s.key).slice(0, 64), features: FEATURES.filter((f) => contract.data?.features?.includes(f) ?? true), locale }
       : undefined;
   const context = () => ({ conversation_id: thread.current, order_id: order || undefined, ui });
   const add = (text: string, from: Who = "agent", data?: unknown) => setLines((old) => [...old, { text, from, data }]);
@@ -234,11 +277,12 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
           // Turning spoken approvals on or off is never itself spoken.
           const change = plannerChange({ payload: e.preview });
           const inApp = change.type === "permission" && change.switches.some((s) => s.key === "voice_approvals");
-          const how = e.challenge && e.voice_allowed && !inApp ? t("sayCode", { code: String(e.challenge).split("").join(" ") }) : t("reviewInApp");
-          if (e.approval_id) {
-            add(how, "approval");
-            addCards([e.approval_id]);
-          } else add([e.summary, how].filter(Boolean).join("\n"), "approval", e.preview);
+          if (e.challenge && e.voice_allowed && !inApp) {
+            // The exact content the number is bound to is read first, then
+            // the number.
+            setLines((old) => [...old, { from: "approval", text: e.summary || "", spoken: { type: e.action_type || "", preview: e.preview, code: String(e.challenge).split("").join(" ") } }]);
+          } else add([e.approval_id ? "" : e.summary, t("reviewInApp")].filter(Boolean).join("\n"), "approval", e.approval_id ? undefined : e.preview);
+          if (e.approval_id) addCards([e.approval_id]);
         }
         if (e.type === "approval_result") {
           add(t.has(`outcome.${e.status}`) ? t(`outcome.${e.status}`) : t("decision", { status: e.status || "—" }), "approval");
@@ -346,8 +390,9 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
             ) : (
               <article key={i} className={`tha-msg tha-msg--${l.from}`}>
                 <small>{who(l.from)}</small>
-                <div className="tha-msg__b">{l.text}</div>
+                {l.text ? <div className="tha-msg__b">{l.text}</div> : null}
                 {l.data ? <Lines data={l.data} /> : null}
+                {l.spoken ? <SpokenPreview {...l.spoken} summary={l.text} /> : null}
               </article>
             ))
           )}
@@ -403,9 +448,9 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
           </form>
         )}
 
-        {guidance || voiceApprovals ? (
+        {canGuide || voiceApprovals ? (
           <div className="tha-opts">
-            {guidance ? (
+            {canGuide ? (
               <CheckBox
                 checked={guide}
                 onChange={(v) => {

@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Siren, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useFloatHeight } from "@/components/sos/useFloatHeight";
-import { playRingtone } from "@/lib/callSounds";
+import { announceSettled, onSettled, ringOnce } from "@/lib/ringTab";
 import { fmtAge } from "@/lib/date";
 import { useSosDesk } from "./useSosDesk";
 import { useSosKind } from "./sosText";
@@ -33,13 +33,24 @@ export default function SosRing({ on, href }: { on: boolean; href: string }) {
     const fresh = ids ? ids.split(",").filter((id) => !rung.current.has(id)) : [];
     if (!fresh.length) return;
     fresh.forEach((id) => rung.current.add(id));
-    const stop = playRingtone();
-    const timer = window.setTimeout(stop, RING_MS);
+    // One of the operator's tabs makes the sound; opened or hidden in any of
+    // them, it stops in all (guide §13.2).
+    const stop = ringOnce("sos", RING_MS);
+    const off = onSettled((id) => {
+      if (id.startsWith("sos:") && fresh.includes(id.slice(4).replace(/^hide:/, ""))) stop();
+    });
     return () => {
-      window.clearTimeout(timer);
+      off();
       stop();
     };
   }, [ids]);
+  useEffect(
+    () =>
+      onSettled((id) => {
+        if (id.startsWith("sos:hide:")) setHidden((cur) => (cur.includes(id.slice(9)) ? cur : [...cur, id.slice(9)]));
+      }),
+    [],
+  );
 
   if (!first) return null;
   return (
@@ -51,11 +62,11 @@ export default function SosRing({ on, href }: { on: boolean; href: string }) {
             <b className="wsx-offer__t">{t("ringTitle")}</b>
             <span className="wsx-note">{[kindOf(first.kind), first.createdAt ? fmtAge(first.createdAt, locale) : ""].filter(Boolean).join(" · ")}</span>
           </div>
-          <button type="button" className="ws-ico" aria-label={t("hide")} onClick={() => setHidden([...hidden, first.id])}><X /></button>
+          <button type="button" className="ws-ico" aria-label={t("hide")} onClick={() => (setHidden([...hidden, first.id]), announceSettled(`sos:hide:${first.id}`))}><X /></button>
         </div>
         <div className="ws-doc__acts">
           {waiting.length > 1 ? <span className="wsx-note">{t("ringMore", { n: waiting.length - 1 })}</span> : null}
-          <Link href={`${href}${href.includes("?") ? "&" : "?"}sos=${encodeURIComponent(first.id)}`} className="btn btn--pri btn--sm">{t("open")}</Link>
+          <Link href={`${href}${href.includes("?") ? "&" : "?"}sos=${encodeURIComponent(first.id)}`} className="btn btn--pri btn--sm" onClick={() => announceSettled(`sos:${first.id}`)}>{t("open")}</Link>
         </div>
       </section>
     </div>

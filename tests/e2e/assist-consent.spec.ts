@@ -45,4 +45,19 @@ test("operator asks the client for permission; the answer arrives while waiting"
   latest = [{ ...latest[0], status: "session" }];
   await expect(strip).toContainText("Mijoz shu suhbat davomida ruxsat berdi", { timeout: 12_000 });
   await expect(strip.getByRole("button")).toHaveCount(0);
+  await expect(strip).toContainText(/\d:\d\d qoldi/);
+  // They take it back: the panel notices while the grant is still running.
+  latest = [{ ...latest[0], status: "revoke" }];
+  await expect(strip).toContainText("Mijoz ruxsatni qaytarib oldi", { timeout: 12_000 });
+  await strip.getByRole("button", { name: "Mijozdan ruxsat so‘rash" }).click();
+  await expect(strip).toContainText("Mijoz javobini kutyapmiz");
+  // Declined, in the backend's own word for it.
+  latest = [{ ...latest[0], status: "reject" }];
+  await expect(strip).toContainText("Mijoz ruxsat bermadi", { timeout: 12_000 });
+  await expect(strip.getByRole("button", { name: "Mijozdan ruxsat so‘rash" })).toBeVisible();
+  // Asked again; the server drops a request that ran out from its list.
+  await strip.getByRole("button", { name: "Mijozdan ruxsat so‘rash" }).click();
+  await expect(strip).toContainText("Mijoz javobini kutyapmiz");
+  latest = [];
+  await expect(strip).toContainText("So‘rov muddati tugadi", { timeout: 12_000 });
 });

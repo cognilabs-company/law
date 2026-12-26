@@ -56,6 +56,13 @@ const EVENT_CATEGORY: Record<string, NotifCategory> = {
   marketplace_purchase_approved: "orders",
   marketplace_order_paid: "orders",
   marketplace_purchase_rejected: "orders",
+  "assist.consent": "system",
+  "assist.decision": "system",
+  "workspace.ready": "system",
+  "sos.document_ready": "documents",
+  "sos.attendance": "orders",
+  "agent.watch": "system",
+  "agent.intake": "orders",
 };
 
 const REVIEW_EVENT = /^marketplace[._]cancellation_review(?:_|$)/;
@@ -175,6 +182,7 @@ export function templateVars(data: Dict, title: string, body: string): NotifTemp
 // prefix first.
 const ADMIN_LINK_GATES: readonly [prefix: string, perm: string | readonly string[], opts: CanOptions][] = [
   ["/admin/call-center/support", "callcenter.access", { roles: ["call_center", "call_center_lawyer"] }],
+  ["/admin/reports", ["executive.analytics.view", "crm.analytics.global", "internal_hr.manage", "workspace.expenses", "workspace.approve", "workspace.marketing", "workspace.legal", "workspace.publish", "workspace.developer"], {}],
   ["/admin/call-center", ["leads.manage", "callcenter.access"], { roles: ["call_center_lawyer"] }],
   ["/admin/marketplace", "orders.manage", {}],
 ];
@@ -205,6 +213,31 @@ export function notifLink(
   return link;
 }
 
+// Rows that name only their category and carry no ids (workspaces/consent.py,
+// attendance.py, urgent_docs.py, routes.py; ai_agent/intake_flow.py): each
+// opens the page where the thing it speaks of is waiting. null: not one of them.
+function workspaceLink(event: string, role: string, staff: boolean): string | null {
+  const pro = role === "advocate" || role === "lawyer";
+  switch (event) {
+    // The client answers on the SOS page, where the open requests are listed.
+    case "assist.consent":
+      return !staff && role === "client" ? "/portal/client/sos" : "";
+    case "assist.decision":
+      return staff ? "/admin/call-center/support" : "";
+    case "workspace.ready":
+      return staff ? "/admin/reports" : "";
+    case "sos.document_ready":
+    case "sos.attendance":
+      if (staff) return "/admin/call-center?view=sos";
+      return role === "client" ? "/portal/client/sos" : role === "advocate" ? "/portal/advocate/urgent" : "";
+    case "agent.intake":
+      if (staff) return "";
+      return pro ? `/portal/${role}/agent` : role === "client" ? "/portal/client/cases" : "";
+    default:
+      return null;
+  }
+}
+
 function rawNotifLink(event: string, category: NotifCategory, data: Dict, role: string, staff: boolean, callCenter: boolean): string {
   const roomId = asStr(data.room_id).trim();
   // 2026-11-21 contract §7.4: a meeting still running that this user did not
@@ -215,11 +248,19 @@ function rawNotifLink(event: string, category: NotifCategory, data: Dict, role: 
     const callId = asStr(data.call_id).trim();
     return `/portal/chat/${roomId}${joinable && callId ? `?join=${encodeURIComponent(callId)}` : ""}`;
   }
+  // An SOS row that names its case (sos.payment_requested, sos.operator_call,
+  // sos.lawyer_assigned …): the client's page for that case; an advocate's
+  // offers and cases are on their urgent work page.
+  const sosId = event.startsWith("sos.") && !staff ? asStr(data.sos_id).trim() : "";
+  if (sosId && role === "client") return `/portal/client/sos/${encodeURIComponent(sosId)}`;
+  if (sosId && role === "advocate") return "/portal/advocate/urgent";
   // §2.3: a refund that needs a person: the call center has it in its
   // queues, other staff (payments.manage) on the payments page.
   if (event === "marketplace.refund_operator_required") return !staff ? "" : callCenter ? "/admin/call-center?tab=refunds" : "/admin/payments#refunds";
   // §8: the order went to another lawyer — it is no longer this one's.
   if (event === "marketplace.assignment_revoked" && role !== "client") return `/portal/${role}/marketplace-orders`;
+  const direct = workspaceLink(event, role, staff);
+  if (direct !== null) return direct;
   if (!role) return "";
   // FINAL agent contract §5/§6: an approval opens on the AI page, a deadline
   // reminder on its order, an agent call or missed call on the agent tab.

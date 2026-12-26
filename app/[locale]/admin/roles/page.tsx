@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { getRoles, getPermissions, createRole, assignRole } from "@/lib/services/admin";
 import { getPermissionMatrix } from "@/lib/services/backend";
-import { listAdminUsers } from "@/lib/services/users";
+import { listAdminUsers, type AdminUser } from "@/lib/services/users";
 import { useResource, useResourceOne } from "@/lib/useResource";
 import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { useReload, AdminItem, UserSelect } from "@/components/admin/AdminBits";
@@ -69,6 +69,8 @@ export default function AdminRoles() {
   // assign form
   const [userId, setUserId] = useState("");
   const [roleId, setRoleId] = useState("");
+  // The people the search has shown, for what the chosen one may do now.
+  const [people, setPeople] = useState<Record<string, AdminUser>>({});
   const [aBusy, setABusy] = useState(false);
   const [aBad, setABad] = useState<{ user?: boolean; role?: boolean }>({});
   const fid = (k: string) => `${uid}-${k}`;
@@ -125,6 +127,7 @@ export default function AdminRoles() {
     }
   }
 
+  const pickedRole = roles.data.find((r) => r.id === roleId);
   if (!everReady) {
     return (
       <div className="ppanel">
@@ -187,7 +190,7 @@ export default function AdminRoles() {
               }}
               label={t("roles.user")}
               placeholder={t("roles.selectUser")}
-              search={(q) => listAdminUsers({ q }).then((users) => users.map((u) => ({ value: u.id, label: u.name || u.phone || u.lexgoId, sub: [u.phone, u.lexgoId].filter(Boolean).join(" · ") })))}
+              search={(q) => listAdminUsers({ q }).then((users) => (setPeople((cur) => ({ ...cur, ...Object.fromEntries(users.map((u) => [u.id, u])) })), users).map((u) => ({ value: u.id, label: u.name || u.phone || u.lexgoId, sub: [u.phone, u.lexgoId].filter(Boolean).join(" · ") })))}
               invalid={aBad.user}
               describedBy={aBad.user ? fid("user-err") : undefined}
             />
@@ -209,6 +212,7 @@ export default function AdminRoles() {
             />
             <FieldError id={fid("role-err")} msg={aBad.role ? t("roles.selectRole") : null} />
           </div>
+          {pickedRole ? <RoleEffect role={pickedRole} person={people[userId]} label={permLabel} /> : null}
           <button className="btn btn--pri" type="submit" disabled={aBusy}>
             {aBusy ? t("form.saving") : t("roles.assign")}
           </button>
@@ -312,6 +316,40 @@ export default function AdminRoles() {
           </button>
         </form>
       </Modal>
+    </div>
+  );
+}
+
+// What assigning would change (§6.5): roles add up, so the new permissions
+// are the role's own minus what the person can already do. Until a person is
+// chosen, everything the role allows.
+function RoleEffect({ role, person, label }: { role: { name: string; permissions: string[] }; person?: AdminUser; label: (code: string) => string }) {
+  const t = useTranslations("admin");
+  const held = new Set(person?.permissions ?? []);
+  const added = role.permissions.filter((p) => !held.has(p));
+  const chips = (codes: string[]) => (
+    <ul className="adm-eff__l">
+      {codes.map((c) => (
+        <li key={c}>{label(c)}</li>
+      ))}
+    </ul>
+  );
+  if (!role.permissions.length) return <p className="advmuted">{t("roles.effectiveEmpty")}</p>;
+  return (
+    <div className="adm-eff" role="group" aria-label={t(person ? "roles.effective" : "roles.effectiveRole")} data-ai-id="roles.effect">
+      {person?.roles.includes(role.name) ? <p className="adm-eff__n">{t("roles.effectiveHasRole")}</p> : null}
+      <b>
+        {t(person ? "roles.effective" : "roles.effectiveRole")} <span className="advmuted">{added.length}</span>
+      </b>
+      {added.length ? chips(added) : <p className="advmuted">{t("roles.effectiveNone")}</p>}
+      {held.size ? (
+        <details>
+          <summary>
+            {t("roles.effectiveHave")} <span className="advmuted">{held.size}</span>
+          </summary>
+          {chips([...held])}
+        </details>
+      ) : null}
     </div>
   );
 }

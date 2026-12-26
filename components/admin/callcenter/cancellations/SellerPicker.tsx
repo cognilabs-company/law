@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Picker } from "@/components/admin/studio/sx/form/Picker";
 import type { SxOption } from "@/components/admin/studio/sx/types";
 import { fmtRating } from "@/lib/date";
+import { regionLabel } from "@/lib/labels";
 import { listAdminMarketplaceSellers, type MkmSeller } from "@/lib/services/adminMarketplace";
 import { searchMarketplaceSellers, type MarketSeller } from "@/lib/services/marketplace";
 import { ArrowRightLeftIcon } from "./icons";
@@ -29,6 +30,7 @@ export function SellerPicker(props: SellerPickerProps): ReactElement {
   const { id, value, onChange, serviceId, excludeUserId, invalid, required, disabled } = props;
   const t = useTranslations("admin.callCenter.cancellations");
   const troles = useTranslations("marketplace.roles");
+  const te = useTranslations("enums");
   const locale = useLocale();
   const seen = useRef(new Map<string, SxOption>());
 
@@ -44,7 +46,7 @@ export function SellerPicker(props: SellerPickerProps): ReactElement {
       const type = c.sellerType && troles.has(c.sellerType) ? troles(c.sellerType) : "";
       const description = [
         type,
-        c.region,
+        regionLabel(te, c.region),
         c.rating > 0 ? `${fmtRating(c.rating, locale)} ★` : "",
         c.verified ? t("dialog.sellerVerified") : "",
         c.offersService ? t("dialog.sellerOffers") : "",

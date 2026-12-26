@@ -3,7 +3,7 @@
 // data in the URL — only this tab's storage, for half an hour).
 const KEY = "wsx.pendingCase";
 const TTL = 30 * 60 * 1000;
-export type PendingCase = { kind: "doc" | "att"; key: string; at: number };
+export type PendingCase = { kind: "doc" | "att" | "sos"; key: string; at: number };
 
 export function rememberCase(kind: PendingCase["kind"], key: string): void {
   if (!key) return;

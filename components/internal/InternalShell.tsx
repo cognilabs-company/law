@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { hasAdminAccess, useAuth } from "@/lib/auth";
+import { rememberHere } from "@/lib/returnTo";
 import { asDict, asNum } from "@/lib/http";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { hasInternalAccess, canInternal, getMyMessages, getMyToday, internalRoles } from "@/lib/services/internalHrm";
@@ -12,6 +13,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import FeedbackButton from "@/components/internal/feedback/FeedbackButton";
 import PhoneDock from "@/components/crm/PhoneDock";
 import CommandPalette from "@/components/internal/CommandPalette";
+import SpaceSwitcher from "@/components/workspace/SpaceSwitcher";
 import { IconChevronDown, IconChevronLeft, IconClose, IconLogo, IconLogoText, IconMenu, IconMoreHorizontal } from "@/components/icons";
 import { NAV_GROUPS, activeNav, navAllowed, navHref, navId, navMatches, type NavBadge, type NavItem } from "./nav";
 import { useExecScope } from "@/lib/useExecScope";
@@ -94,7 +96,8 @@ export default function InternalShell({ children }: { children: ReactNode }) {
 
 function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations("internal");
-  const { session, ready } = useAuth();
+  const { session, ready, authNotice } = useAuth();
+  const hadSession = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
   const typeParam = useSearchParams().get("type") ?? "";
@@ -140,9 +143,11 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!session) {
+      rememberHere(hadSession.current && authNotice !== "sessionExpired");
       router.replace("/login");
       return;
     }
+    hadSession.current = true;
     if (!allowed) router.replace(`/portal/${session.role}`);
     else if (!asking && !visible.some((item) => navMatches(pathname, item))) router.replace("/internal");
     // Route access is checked again by the backend; this only prevents an
@@ -176,6 +181,7 @@ function Shell({ children }: { children: ReactNode }) {
           <div className="psb__logo"><span className="logo__m"><IconLogo /></span><span className="hn__word"><IconLogoText stacked /></span></div>
           <span className="psb__role hn__role">{t(`roles.${role}`)}</span>
         </div>
+        {rail ? null : <SpaceSwitcher outside onGo={() => setDrawerPath(null)} />}
         <nav className="hn__nav" aria-label={t("menu")}>
           {groups.map((group) => {
             const open = isOpen(group.key);

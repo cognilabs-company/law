@@ -442,6 +442,14 @@ function ServiceDialog({ item, data, uid, scope, onClose, onSaved, onRules, onDe
       setNoteRefused({ message: r.error.detail });
       return setErr(tcg("title"));
     }
+    // The price limit in words, with the backend's own number.
+    const above = r.stage === "manage" ? r.error.kind === "aboveMax" : r.error.code === "seller_price_above_maximum";
+    const below = r.stage === "manage" ? r.error.kind === "belowMin" : r.error.code === "seller_price_below_minimum";
+    if (above || below) {
+      const limit = r.stage === "manage" ? (above ? r.error.max : r.error.min) : ((above ? r.error.maximum : r.error.minimum) ?? 0);
+      if (above) return setErr(limit > 0 ? t("config.aboveMax", { max: som(limit) }) : t("errors.aboveMax"));
+      return setErr(limit > 0 ? t("config.belowMin", { min: som(limit) }) : t("config.belowMinNoValue"));
+    }
     setErr(r.stage === "manage" ? (t.has(`errors.${r.error.kind}`) ? t(`errors.${r.error.kind}`, { min: som(r.error.min), max: som(r.error.max) }) : t("errors.unknown")) : r.error.message || t("errors.unknown"));
   }
   return (

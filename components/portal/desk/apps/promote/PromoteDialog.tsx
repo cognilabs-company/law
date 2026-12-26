@@ -272,7 +272,9 @@ export default function PromoteDialog({ open, start, services, onClose, onSent, 
 // Paid through Click or ATMOS on the checkout's own page (2026-11-21 §1.3).
 function DeskPromoPay({ done }: { done: PromotionRequest }) {
   const t = useTranslations("sellerServices.promote");
-  const g = useGatePay({ paymentId: done.paymentId ?? "", amount: done.amount, provider: done.provider ?? "", paymentUrl: done.paymentUrl ?? "" });
+  // Shown right after the checkout answered: its link is fresh.
+  const [issuedAt] = useState(() => Date.now());
+  const g = useGatePay({ paymentId: done.paymentId ?? "", amount: done.amount, provider: done.provider ?? "", paymentUrl: done.paymentUrl ?? "", issuedAt });
   if (!g.can) return null;
   const name = gateProviderName(done.provider ?? "");
   return (

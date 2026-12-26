@@ -21,6 +21,8 @@ export type ReportQuery = {
   platform: string;
   source: string;
   role: string;
+  status: string;
+  service: string;
 };
 
 // A missing value stays missing: it must never read as a measured zero.
@@ -54,15 +56,19 @@ export function overviewOf(raw: unknown): Overview {
   };
 }
 
+// Every space of the account, the cabinets of clients and advocates too.
+export async function getAllSpaces(signal?: AbortSignal): Promise<string[]> {
+  return asArr(asDict(await http("/workspace/spaces", { signal })).spaces).map((s) => asStr(s)).filter(Boolean);
+}
 export async function getSpaces(signal?: AbortSignal): Promise<ReportSpace[]> {
-  const list = asArr(asDict(await http("/workspace/spaces", { signal })).spaces).map((s) => asStr(s));
+  const list = await getAllSpaces(signal);
   return REPORT_SPACES.filter((s) => list.includes(s));
 }
 
 export function reportParams(space: ReportSpace, q: ReportQuery): string {
   const p = new URLSearchParams({ space, date_from: q.from, date_to: q.to, compare_from: q.prevFrom, compare_to: q.prevTo });
   const can = SPACE_FILTERS[space];
-  for (const k of can) if (q[k]) p.set(k, q[k]);
+  for (const k of can) if (q[k]) p.set(k === "service" ? "service_id" : k, q[k]);
   return p.toString();
 }
 export async function getOverview(space: ReportSpace, q: ReportQuery, signal?: AbortSignal): Promise<Overview> {
@@ -89,14 +95,31 @@ export async function resolveRequest(id: string, status: "doing" | "done" | "see
 }
 
 // ── What each space can be narrowed by ──────────────────────────────────
-type FilterKey = "region" | "platform" | "source" | "role";
+export const FILTER_KEYS = ["region", "role", "platform", "source", "status", "service"] as const;
+export type FilterKey = (typeof FILTER_KEYS)[number];
 export const SPACE_FILTERS: Record<ReportSpace, readonly FilterKey[]> = {
-  admin: ["region", "role", "platform", "source"],
-  marketing: ["region", "role", "platform", "source"],
-  crm: ["region", "source"],
+  admin: ["region", "role", "platform", "source", "status", "service"],
+  marketing: ["region", "role", "platform", "source", "status", "service"],
+  crm: ["region", "source", "service"],
   hrm: [],
   legal: [],
   developer: [],
+};
+
+// Order states in the server's own words (wsText puts them in the page's language).
+export const ORDER_STATES: Record<string, string> = {
+  new: "Yangi",
+  pending_payment: "To‘lov kutilmoqda",
+  waiting_payment: "To‘lov navbatida",
+  paid: "To‘langan",
+  sent_to_seller: "Mutaxassisga yuborilgan",
+  seller_selection: "Mutaxassis tanlanmoqda",
+  accepted: "Qabul qilingan",
+  started: "Boshlangan",
+  in_progress: "Bajarilmoqda",
+  completed: "Yakunlangan",
+  rated: "Baholangan",
+  cancelled: "Bekor qilingan",
 };
 
 // ── Periods, in Tashkent calendar days ──────────────────────────────────
@@ -148,27 +171,138 @@ export function toneOf(key: string, diff: number): "good" | "bad" | "flat" {
 }
 export const FUNNELS = new Set(["entry_funnel", "client_views"]);
 
+// What each stage kept and lost against the one before it, and where the most
+// people and the largest share of them were lost.
+export type Stage = { row: MetricRow; ofFirst: number | null; kept: number | null; lost: number; lostPct: number | null; mostLost: boolean; worstShare: boolean };
+export function stagesOf(rows: readonly MetricRow[]): Stage[] {
+  const first = rows[0]?.value ?? 0;
+  const out: Stage[] = rows.map((row, i) => {
+    const prior = i ? rows[i - 1].value : null;
+    const known = prior !== null && prior > 0 && row.value !== null;
+    const lost = prior !== null && row.value !== null ? Math.max(0, prior - row.value) : 0;
+    return { row, ofFirst: first && row.value !== null ? (row.value * 100) / first : null, kept: known ? (row.value! * 100) / prior : null, lost, lostPct: known ? (lost * 100) / prior : null, mostLost: false, worstShare: false };
+  });
+  const most = Math.max(0, ...out.map((s) => s.lost));
+  const worst = Math.max(0, ...out.map((s) => s.lostPct ?? 0));
+  for (const s of out) {
+    s.mostLost = most > 0 && s.lost === most;
+    s.worstShare = worst > 0 && s.lostPct === worst;
+  }
+  return out;
+}
+// Shares are shown only where the rows are parts of the total.
+export function hasShares(m: Pick<Metric, "value" | "unit" | "rows" | "key">): boolean {
+  if (FUNNELS.has(m.key) || m.unit === "%" || !m.value || m.rows.length < 2) return false;
+  return Math.abs(m.rows.reduce((n, r) => n + (r.value ?? 0), 0) - m.value) < 0.5;
+}
+// Stages keep their order; anything else goes largest first.
+export const rowsOf = (m: Pick<Metric, "key" | "rows">): MetricRow[] =>
+  FUNNELS.has(m.key) || /^\d\. /.test(m.rows[0]?.label ?? "") ? m.rows : [...m.rows].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+
 // ── The person's own arrangement ────────────────────────────────────────
 export const TONES = ["teal", "violet", "amber", "slate"] as const;
 export const BACKDROPS = ["dawn", "dots", "lines"] as const;
+// Pictures already published with the site; a layout names one of these and
+// never carries an address of its own.
+export const PHOTOS = ["law-library", "tashkent", "modern-office", "blue-wall"] as const;
+export const CHARTS = ["bars", "columns", "table", "none"] as const;
 export type Tone = (typeof TONES)[number];
-export type Backdrop = (typeof BACKDROPS)[number];
-// No tone is the usual blue, no backdrop the plain page.
-export type Arrangement = { hidden: string[]; order: string[]; wide: string[]; tones: Record<string, Tone>; backdrop: Backdrop | "" };
-export const PLAIN: Arrangement = { hidden: [], order: [], wide: [], tones: {}, backdrop: "" };
+export type Backdrop = (typeof BACKDROPS)[number] | (typeof PHOTOS)[number];
+export type Chart = (typeof CHARTS)[number];
+export type SavedPeriod = Exclude<Period, "custom">;
+
+// A report put together by hand and kept under a name.
+export const GROUPS = ["none", "section", "rows"] as const;
+export const COLUMNS = ["now", "before", "diff", "pct", "share"] as const;
+export const ORDERS = ["own", "change", "name"] as const;
+export type Column = (typeof COLUMNS)[number];
+export type Build = { keys: string[]; group: (typeof GROUPS)[number]; view: "table" | "bars" | "columns"; columns: Column[]; order: (typeof ORDERS)[number] };
+export type Preset = Build & { name: string; period: SavedPeriod | ""; filters: Partial<Record<FilterKey, string>> };
+export const BUILD: Build = { keys: [], group: "section", view: "table", columns: ["now", "before", "diff", "pct"], order: "own" };
+export const PRESET_MAX = 20;
+export const PRESET_NAME_MAX = 60;
+
+// No tone is the usual blue, no backdrop the plain page, no chart the usual
+// one, no period the last 30 days.
+export type Arrangement = { hidden: string[]; order: string[]; wide: string[]; tones: Record<string, Tone>; charts: Record<string, Chart>; backdrop: Backdrop | ""; period: SavedPeriod | ""; presets: Preset[] };
+export const PLAIN: Arrangement = { hidden: [], order: [], wide: [], tones: {}, charts: {}, backdrop: "", period: "", presets: [] };
 const keys = (v: unknown) => asArr(v).filter((x): x is string => typeof x === "string");
+const oneOf = <T extends string>(list: readonly T[], v: unknown): T | undefined => list.find((x) => x === v);
+const known = <T extends string>(list: readonly T[], v: unknown): Record<string, T> =>
+  Object.fromEntries(Object.entries(asDict(v)).flatMap(([k, x]) => { const hit = oneOf(list, x); return hit ? [[k, hit]] : []; }));
+const periodOf = (v: unknown): SavedPeriod | "" => { const p = oneOf(PERIODS, v); return p && p !== "custom" ? p : ""; };
+
+export function presetOf(raw: unknown): Preset | null {
+  const d = asDict(raw);
+  const name = asStr(d.name).trim().slice(0, PRESET_NAME_MAX);
+  const list = [...new Set(keys(d.keys))];
+  if (!name || !list.length) return null;
+  const f = asDict(d.filters);
+  const columns = COLUMNS.filter((c) => keys(d.columns).includes(c));
+  return {
+    name,
+    keys: list,
+    group: oneOf(GROUPS, d.group) ?? BUILD.group,
+    view: oneOf(["table", "bars", "columns"] as const, d.view) ?? BUILD.view,
+    columns: columns.length ? columns : BUILD.columns,
+    order: oneOf(ORDERS, d.order) ?? BUILD.order,
+    period: periodOf(d.period),
+    filters: Object.fromEntries(FILTER_KEYS.flatMap((k) => (typeof f[k] === "string" && f[k] ? [[k, f[k]]] : []))),
+  };
+}
 export const arrangementOf = (config: Dict): Arrangement => ({
   hidden: keys(config.hidden),
   order: keys(config.order),
   wide: keys(config.wide),
-  tones: Object.fromEntries(Object.entries(asDict(config.tones)).flatMap(([k, v]) => TONES.filter((x) => x === v).map((x) => [k, x]))),
-  backdrop: BACKDROPS.find((x) => x === config.backdrop) ?? "",
+  tones: known(TONES, config.tones),
+  charts: known(CHARTS, config.charts),
+  backdrop: oneOf([...BACKDROPS, ...PHOTOS], config.backdrop) ?? "",
+  period: periodOf(config.period),
+  presets: asArr(config.presets).map(presetOf).filter((p): p is Preset => !!p).slice(0, PRESET_MAX),
 });
+// The server refuses a larger layout; said before sending, not after.
+export const LAYOUT_MAX_BYTES = 307_200;
+export const fitsLayout = (config: Dict): boolean => new TextEncoder().encode(JSON.stringify(config)).length <= LAYOUT_MAX_BYTES;
+
 // Cards the layout does not know keep the server's order, after the known.
-export function arrange(metrics: Metric[], a: Arrangement): Metric[] {
+export function arrange(metrics: Metric[], a: Pick<Arrangement, "order">): Metric[] {
   const at = new Map(a.order.map((k, i) => [k, i]));
   return metrics
     .map((m, i) => ({ m, n: at.get(m.key) ?? a.order.length + i }))
     .sort((x, y) => x.n - y.n)
     .map((x) => x.m);
 }
+
+// ── The report put together by hand ─────────────────────────────────────
+// Only chosen figures, in the chosen order; a key that is not in this
+// answer (another filter, a right taken away) is simply not there.
+export function built(metrics: readonly Metric[], b: Pick<Build, "keys" | "order">, say: (m: Metric) => string): Metric[] {
+  const list = b.keys.flatMap((k) => metrics.find((m) => m.key === k) ?? []);
+  if (b.order === "name") return list.sort((x, y) => say(x).localeCompare(say(y)));
+  if (b.order === "change") {
+    const size = (m: Metric) => { const c = changeOf(m); return c ? Math.abs(c.pct ?? (m.unit === "%" ? c.diff : c.diff ? Infinity : 0)) : -1; };
+    return list.sort((x, y) => (size(y) === size(x) ? 0 : size(y) - size(x)));
+  }
+  return list;
+}
+// The report being put together lives in the address, so Back and a shared
+// link bring it back as it was.
+export const BUILD_PARAMS = ["keys", "group", "show", "cols", "sort"] as const;
+export function buildOf(p: { get: (k: string) => string | null }): Build {
+  const cut = (k: string) => (p.get(k) ?? "").split(",").filter(Boolean);
+  const columns = COLUMNS.filter((c) => cut("cols").includes(c));
+  return {
+    keys: [...new Set(cut("keys"))],
+    group: oneOf(GROUPS, p.get("group")) ?? BUILD.group,
+    view: oneOf(["table", "bars", "columns"] as const, p.get("show")) ?? BUILD.view,
+    columns: columns.length ? columns : BUILD.columns,
+    order: oneOf(ORDERS, p.get("sort")) ?? BUILD.order,
+  };
+}
+export const buildParams = (b: Build): Record<(typeof BUILD_PARAMS)[number], string> => ({
+  keys: b.keys.join(","),
+  group: b.group === BUILD.group ? "" : b.group,
+  show: b.view === BUILD.view ? "" : b.view,
+  cols: b.columns.join() === BUILD.columns.join() ? "" : b.columns.join(","),
+  sort: b.order === BUILD.order ? "" : b.order,
+});

@@ -6,7 +6,7 @@ import { http } from "@/lib/http";
 import type { BackendOrder } from "@/lib/services/backend";
 import { IconAlert, IconArrowRight, IconClose, IconHourglass, IconInbox, IconPhone, IconRefresh, IconUser } from "@/components/icons";
 import { CaseName } from "./bits";
-import { errKey, root, type ErrKey } from "./model";
+import { errKey, lostAccess, root, type ErrKey } from "./model";
 import { ALERT_EVENT, callLive, callRinging, isInterviewState, needsMe, rankInbox, type InboxItem } from "./interview";
 
 // The professional's interview inbox (guide 2026-12-21): a badge next to the
@@ -23,7 +23,7 @@ export function useInbox() {
     const ctrl = new AbortController();
     http<{ items?: InboxItem[] }>(`${root}/interviews`, { signal: ctrl.signal })
       .then((d) => !ctrl.signal.aborted && setState({ items: rankInbox(Array.isArray(d?.items) ? d.items : []) }))
-      .catch((e) => !ctrl.signal.aborted && setState((s) => ({ items: s.items, error: errKey(e) })));
+      .catch((e) => !ctrl.signal.aborted && setState((s) => ({ items: lostAccess(e) ? undefined : s.items, error: errKey(e) })));
     return () => ctrl.abort();
   }, [count]);
   useEffect(() => {

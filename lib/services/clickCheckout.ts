@@ -166,10 +166,11 @@ export function sendCheckoutTab(tab: Window | null, url: string, sameTab: () => 
   return "same";
 }
 
-// §11 polling: every 3 s for the first minute, then every 10 s, and no more
+// §11 polling: every 3 s for the first minute, then every 5 s (2026-11-21
+// contract §1.2: 3–5 s on the waiting screen), and no more
 // after 20 minutes (null = stop).
 export const POLL_FAST_MS = 3000;
-export const POLL_SLOW_MS = 10_000;
+export const POLL_SLOW_MS = 5000;
 export const POLL_GIVE_UP_MS = 20 * 60 * 1000;
 export function pollDelayMs(elapsedMs: number): number | null {
   if (elapsedMs >= POLL_GIVE_UP_MS) return null;
