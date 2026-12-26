@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { servicesFor } from "@/components/services/DirectoryGate";
 import { ApiError } from "@/lib/http";
 import { ageOn, phoneOptional } from "@/lib/services/family";
-import { normSupportOverview, tierRatesProblem } from "@/lib/services/serviceAccessAdmin";
+import { normExpertState, normSupportOverview, tierRatesProblem } from "@/lib/services/serviceAccessAdmin";
 import { acceptOf, checkFile, fileProblemOf, kindOf, serviceFileId } from "@/lib/services/serviceFiles";
 import { checkoutBody, normPreferences, normSelectionQuote, normServiceOptions, selectionBody, selectionProblem, type SelectionInput } from "@/lib/services/serviceSelection";
 import { nextPackageSeller, PACKAGE_TRIES } from "@/lib/usePackageOrder";
@@ -117,5 +117,12 @@ describe("no person is picked", () => {
     expect(to("q=ijara&region=Toshkent&sort=rating")).toBe("/portal/client/services?q=ijara");
     expect(to("service=s%201")).toBe("/portal/client/services/order/s%201");
     expect(to("service=s1", false)).toBe("/services");
+  });
+});
+
+describe("the Expert level of one service", () => {
+  it("keeps the decision apart from whether the documents still prove it", () => {
+    expect(normExpertState({ status: "approved", evidence_valid: false, experience_ids: ["e1", null], reason: " 9 yil " })).toEqual({ status: "approved", evidenceValid: false, experienceIds: ["e1"], reason: "9 yil", reviewedAt: "" });
+    expect(normExpertState({ status: "something_new" }).status).toBe("unknown");
   });
 });

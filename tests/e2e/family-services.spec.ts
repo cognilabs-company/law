@@ -378,6 +378,49 @@ test("administration: level prices of a service and who a plan covers", async ({
   await shoot(page, "10-tarif-oila");
 });
 
+test("administration: an expert in one service, by approved work records and a reason", async ({ page }) => {
+  let state: Record<string, unknown> = { status: "unassigned", evidence_valid: false };
+  const rec = (id: string, workplace: string, from: string, to: string | null) => ({ id, status: "approved", experience_kind: "category_experience", workplace, positions: [{ title: "Advokat", started_at: from, ended_at: to, is_current: !to }], evidence: [{ id: `f-${id}`, file_name: "mehnat-daftarchasi.pdf", mime_type: "application/pdf", size: 1000, download_url: `/marketplace/experience/evidence/f-${id}` }], seller: { id: "u-adv", name: "Dilnoza Karimova" } });
+  let short = true;
+  const mock = await open(page, ADMIN, {
+    "/admin/services": { services: SERVICES },
+    "/services/categories": { categories: [] },
+    "/marketplace/lawyers": { items: [{ user_id: "u-adv", name: "Dilnoza Karimova", region: "Toshkent shahri", rating: 4.8 }, { user_id: "u-2", name: "Akmal Yusupov", region: "Buxoro viloyati", rating: 0 }], total: 2 },
+    "/admin/services/s-ish/experts/u-adv": () => state,
+    "/call-center/marketplace/experience": { items: [rec("e1", "Mehnat huquqi markazi", "2017-03-01", null), rec("e2", "Adolat firmasi", "2015-01-10", "2017-02-01")], total: 2 },
+    "PUT /admin/services/s-ish/experts/u-adv": (b: unknown) => {
+      const d = b as { action: string; experience_ids: string[]; reason: string };
+      if (d.action === "approve" && short) return ((short = false), { status: 422, json: { detail: { code: "seven_years_documented_experience_required" } } });
+      return (state = { status: d.action === "approve" ? "approved" : "revoked", evidence_valid: true, experience_ids: ["e1", "e2"], reason: d.reason, reviewed_at: now });
+    },
+  }, "/uz/admin/services");
+  await page.locator(".aitem", { hasText: "Ish haqini undirish" }).getByRole("button", { name: "Ekspert darajasi" }).click();
+  const box = page.locator(".amodal__c");
+  await expect(box).toContainText("Akmal Yusupov");
+  await box.getByRole("button", { name: /Dilnoza Karimova/ }).click();
+  await expect(box).toContainText("Ekspert darajasi berilmagan");
+  await box.getByRole("button", { name: "Ekspert darajasini berish" }).click();
+  await expect(box.getByRole("alert")).toHaveText("Kamida bitta tajriba yozuvini belgilang.");
+  await box.locator(".cbx__row").nth(0).click();
+  await box.getByRole("button", { name: "Ekspert darajasini berish" }).click();
+  await expect(box.getByRole("alert")).toHaveText("Qaror asosini yozing.");
+  await box.getByLabel("Qaror asosi").fill("Mehnat nizolari bo‘yicha 9 yil.");
+  await shoot(page, "15-ekspert");
+  await box.getByRole("button", { name: "Ekspert darajasini berish" }).click();
+  await expect(box.getByRole("alert")).toHaveText("Belgilangan yozuvlar 7 yillik tajribani tasdiqlamaydi.");
+  await box.locator(".cbx__row").nth(1).click();
+  await box.getByRole("button", { name: "Ekspert darajasini berish" }).click();
+  await expect(box).toContainText("Ekspert darajasi berilgan");
+  await expect(box).toContainText("7 yillik talabga javob beradi");
+  expect(mock.calls.filter((c) => c.method === "PUT").at(-1)?.body).toEqual({ action: "approve", experience_ids: ["e1", "e2"], reason: "Mehnat nizolari bo‘yicha 9 yil." });
+  await fits(page);
+  await box.getByLabel("Qaror asosi").fill("Hujjat eskirgan.");
+  await box.getByRole("button", { name: "Darajani olib qo‘yish" }).click();
+  await expect(box).toContainText("Ekspert darajasi olib qo‘yilgan");
+  expect(mock.calls.filter((c) => c.method === "PUT").at(-1)?.body).toEqual({ action: "revoke", experience_ids: [], reason: "Hujjat eskirgan." });
+  await expect(box).not.toContainText(/seven_years|u-adv|unassigned/);
+});
+
 test("a package is ordered without choosing who does it", async ({ page }) => {
   const seller = (id: string) => ({ user_id: id, first_name: "Yashirin", last_name: "Ism", role: "advokat", package_purchase_url: `/marketplace/packages/pk-1/purchase?seller=${id}`, package_eligibility: { eligible: true } });
   const pkg = { id: "pk-1", package_code: "BIZ_STANDARD", title: "Biznes start STANDARD", tariff: "STANDARD", price: 900000, category_title: "Biznes", duration: "1 oy", included: ["Shartnoma"], is_active: true };

@@ -1,4 +1,4 @@
-import { asDict, asNum, asStr, http } from "@/lib/http";
+import { asArr, asDict, asNum, asStr, http } from "@/lib/http";
 import type { Tier } from "@/lib/services/serviceSelection";
 
 // The superadmin's side of family plans, service levels and the help centre
@@ -55,6 +55,27 @@ export function tierRatesProblem(r: TierRates): "range" | "order" | "" {
   const all = [r.trusted, r.experienced, r.expert];
   if (all.some((n) => !Number.isFinite(n) || n < 1 || n > 10 || Math.abs(n * 100 - Math.round(n * 100)) > 1e-6)) return "range";
   return r.trusted < r.experienced && r.experienced < r.expert ? "" : "order";
+}
+
+// One specialist's Expert level for one service (guide 2026-12-26 §5): the
+// decision and whether the documents still prove seven years are two things.
+export type ExpertState = { status: "unassigned" | "approved" | "revoked" | "unknown"; evidenceValid: boolean; experienceIds: string[]; reason: string; reviewedAt: string };
+export function normExpertState(raw: unknown): ExpertState {
+  const d = asDict(raw);
+  const s = asStr(d.status);
+  return {
+    status: s === "unassigned" || s === "approved" || s === "revoked" ? s : "unknown",
+    evidenceValid: d.evidence_valid === true,
+    experienceIds: asArr(d.experience_ids).map((x) => asStr(x)).filter(Boolean),
+    reason: asStr(d.reason).trim(),
+    reviewedAt: asStr(d.reviewed_at),
+  };
+}
+const expertUrl = (serviceId: string, uid: string) => `/admin/services/${encodeURIComponent(serviceId)}/experts/${encodeURIComponent(uid)}`;
+export const getExpertState = async (serviceId: string, uid: string, signal?: AbortSignal): Promise<ExpertState> => normExpertState(await http(expertUrl(serviceId, uid), { signal }));
+export async function decideExpert(serviceId: string, uid: string, d: { action: "approve"; experienceIds: string[]; reason: string } | { action: "revoke"; reason: string }): Promise<ExpertState> {
+  const body = { action: d.action, experience_ids: d.action === "approve" ? [...new Set(d.experienceIds)] : [], reason: d.reason.trim() };
+  return normExpertState(await http(expertUrl(serviceId, uid), { method: "PUT", body: JSON.stringify(body) }));
 }
 
 // A count the backend did not send is unknown, never zero.

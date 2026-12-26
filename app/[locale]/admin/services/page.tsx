@@ -23,11 +23,12 @@ import { matchesSearch } from "@/lib/searchText";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
 import { AdminForm, AdminItem, useReload } from "@/components/admin/AdminBits";
 import Modal from "@/components/admin/Modal";
+import ExpertsModal from "@/components/admin/access/ExpertsModal";
 import TierRatesModal from "@/components/admin/access/TierRatesModal";
 import FilterBar from "@/components/filters/FilterBar";
 import ServiceEditModal from "@/components/admin/ServiceEditModal";
 import { useAiSelection } from "@/lib/ai/registry";
-import { IconAlert, IconBriefcase, IconChevronRight, IconPlus, IconSearch, IconEdit, IconTrash, IconRefresh, IconInfo, IconEye, IconLayers, IconCircleCheck } from "@/components/icons";
+import { IconAlert, IconBriefcase, IconChevronRight, IconAward, IconPlus, IconSearch, IconEdit, IconTrash, IconRefresh, IconInfo, IconEye, IconLayers, IconCircleCheck } from "@/components/icons";
 import "./categoryTree.css";
 import { useStudioCatalog } from "@/lib/studio/catalogLink";
 import { useStudioAccess } from "@/lib/services/studio";
@@ -131,6 +132,8 @@ export default function AdminServices() {
   const [edit, setEdit] = useState<AdminService | null>(null);
   const [rates, setRates] = useState<AdminService | null>(null);
   const tl = useTranslations("svc.rates");
+  const [experts, setExperts] = useState<AdminService | null>(null);
+  const tx = useTranslations("svc.experts");
   const [del, setDel] = useState<AdminService | null>(null);
   const [delBusy, setDelBusy] = useState(false);
   const [reactivating, setReactivating] = useState("");
@@ -413,6 +416,11 @@ export default function AdminServices() {
                         </button>
                       ) : null}
                       {s.isActive ? (
+                        <button className="aitem__act" type="button" aria-label={tx("title")} title={tx("title")} onClick={() => setExperts(s)}>
+                          <IconAward />
+                        </button>
+                      ) : null}
+                      {s.isActive ? (
                         <button
                           className="aitem__act aitem__act--danger"
                           type="button"
@@ -433,6 +441,7 @@ export default function AdminServices() {
       </div>
 
       {rates && canManage ? <TierRatesModal key={rates.id} service={{ id: rates.id, name: rates.name }} onClose={() => setRates(null)} /> : null}
+      {experts && canManage ? <ExpertsModal key={experts.id} service={{ id: experts.id, name: experts.name }} onClose={() => setExperts(null)} /> : null}
 
       <Modal open={svcOpen && canManage} onClose={() => setSvcOpen(false)} title={t("services.svcCreate")}>
         <AdminForm
