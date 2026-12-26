@@ -7359,7 +7359,7 @@
     "aria": "Quick navigation"
   },
   "footer": {
-    "about": "Uzbekistan's legal services ecosystem: AI, online services, a lawyer marketplace and a personal-lawyer subscription.",
+    "about": "Uzbekistan's legal services ecosystem: TH AI, online services, a lawyer marketplace and a personal-lawyer subscription.",
     "phoneNote": "Advocate on duty · calls are free",
     "servicesTitle": "Services",
     "directionsTitle": "Practice areas",
@@ -8455,14 +8455,7 @@
         "text": "Manager-level escalation and support from Tezkor Himoya."
       }
     ],
-    "rules": [
-      "All payments only through the platform. If paid outside, Tezkor Himoya takes on no warranty obligation.",
-      "Until payment, the lawyer's and client's contact details are hidden from each other.",
-      "Sharing external contacts in platform chats is detected by AI and blocked.",
-      "Every 5 days the client is notified in writing of what was done and the next steps.",
-      "Every lawyer and client receives a personal ID number upon registration.",
-      "A 30-minute online discussion per case with 1 to 5 independent lawyers."
-    ],
+    "rules": ["All payments only through the platform. If paid outside, Tezkor Himoya takes on no warranty obligation.", "Until payment, the lawyer's and client's contact details are hidden from each other.", "Sharing external contacts in platform chats is detected by TH AI and blocked.", "Every 5 days the client is notified in writing of what was done and the next steps.", "Every lawyer and client receives a personal ID number upon registration.", "A 30-minute online discussion per case with 1 to 5 independent lawyers."],
     "processTitle": "How the guarantee works",
     "process": [
       {
@@ -13911,11 +13904,7 @@
         "name": "Client",
         "tagline": "I need legal help",
         "desc": "Describe your problem and let Tezkor Himoya guide you to the right lawyer or advocate and service.",
-        "benefits": [
-          "AI legal guidance",
-          "Lawyers and advocates held to quality standards",
-          "Track every request"
-        ],
+        "benefits": ["Legal guidance with TH AI", "Lawyers and advocates held to quality standards", "Track every request"],
         "cta": "Continue as client"
       },
       "lawyer": {
@@ -14351,8 +14340,8 @@
   },
   "auth": {
     "headline": "Legal help, reimagined.",
-    "sub": "Resolve legal matters faster with Tezkor Himoya — AI guidance, verified lawyers and advocates, and every request tracked from start to finish.",
-    "features": ["AI-powered legal guidance", "Verified lawyers & advocates", "Track every request end-to-end", "Prices and terms shown before you pay"]
+    "sub": "Resolve legal matters faster with Tezkor Himoya — TH AI guidance, verified lawyers and advocates, and every request tracked from start to finish.",
+    "features": ["Legal guidance with TH AI", "Verified lawyers & advocates", "Track every request end-to-end", "Prices and terms shown before you pay"]
   },
   "admin": {
     "leadCard": {

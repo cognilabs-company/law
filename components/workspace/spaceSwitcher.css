@@ -3,3 +3,5 @@
 .ws-space > *{width:100%}
 /* A department's own menu is one list under its name. */
 .psb__dept{margin:0;padding:8px 12px 6px;font-size:.8rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The switcher already shows the name; the list keeps it for screen readers. */
+.ws-space + .psb__nav .psb__dept{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}

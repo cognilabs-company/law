@@ -7359,7 +7359,7 @@
     "aria": "Tez navigatsiya"
   },
   "footer": {
-    "about": "O'zbekistonning yuridik xizmatlar ekotizimi: Sun'iy intellekt, onlayn xizmatlar, advokatlar marketplace va shaxsiy advokat obunasi.",
+    "about": "O'zbekistonning yuridik xizmatlar ekotizimi: TH AI, onlayn xizmatlar, advokatlar marketplace va shaxsiy advokat obunasi.",
     "phoneNote": "Navbatchi advokat · qo'ng'iroq bepul",
     "servicesTitle": "Xizmatlar",
     "directionsTitle": "Yo'nalishlar",
@@ -8461,14 +8461,7 @@
         "text": "Menejer darajasidagi eskalatsiya va Tezkor Himoya tomonidan yordam."
       }
     ],
-    "rules": [
-      "Barcha to'lovlar faqat platforma orqali. Tashqaridan to'lov qilinsa, Tezkor Himoya kafolat majburiyatini o'z zimmasiga olmaydi.",
-      "To'lov bo'lgunga qadar advokat va mijozning kontakt ma'lumotlari bir-biriga ko'rinmaydi.",
-      "Platforma chatlarida tashqi kontaktlarni ulashish Sun'iy intellekt orqali aniqlanadi va bloklanadi.",
-      "Har 5 kunda mijozga nima qilingani va keyingi qadamlar yozma xabar qilinadi.",
-      "Har bir advokat va mijozga ro'yxatdan o'tgach shaxsiy ID raqam beriladi.",
-      "Ish bo'yicha 1 tadan 5 tagacha mustaqil advokat ishtirokida 30 daqiqalik onlayn muhokama."
-    ],
+    "rules": ["Barcha to'lovlar faqat platforma orqali. Tashqaridan to'lov qilinsa, Tezkor Himoya kafolat majburiyatini o'z zimmasiga olmaydi.", "To'lov bo'lgunga qadar advokat va mijozning kontakt ma'lumotlari bir-biriga ko'rinmaydi.", "Platforma chatlarida tashqi kontaktlarni ulashish TH AI orqali aniqlanadi va bloklanadi.", "Har 5 kunda mijozga nima qilingani va keyingi qadamlar yozma xabar qilinadi.", "Har bir advokat va mijozga ro'yxatdan o'tgach shaxsiy ID raqam beriladi.", "Ish bo'yicha 1 tadan 5 tagacha mustaqil advokat ishtirokida 30 daqiqalik onlayn muhokama."],
     "processTitle": "Kafolat qanday ishlaydi",
     "process": [
       {
@@ -13917,11 +13910,7 @@
         "name": "Mijoz",
         "tagline": "Menga yuridik yordam kerak",
         "desc": "Muammoyingizni yozing — Tezkor Himoya sizni to'g'ri yurist yoki advokat va xizmatga yo'naltiradi.",
-        "benefits": [
-          "Sun'iy intellekt yuridik yo'l-yo'riq",
-          "Sifat standartlari asosida xizmat ko'rsatuvchi yurist va advokatlar",
-          "Har bir so'rovni kuzatish"
-        ],
+        "benefits": ["TH AI bilan yuridik yo‘l-yo‘riq", "Sifat standartlari asosida xizmat ko'rsatuvchi yurist va advokatlar", "Har bir so'rovni kuzatish"],
         "cta": "Mijoz sifatida davom etish"
       },
       "lawyer": {
@@ -14357,8 +14346,8 @@
   },
   "auth": {
     "headline": "Yuridik yordam — yangicha.",
-    "sub": "Tezkor Himoya bilan yuridik masalalarni tezroq hal qiling — sun'iy intellekt yo‘l-yo‘rig‘i, tasdiqlangan yurist va advokatlar, har bir so‘rov boshidan oxirigacha nazoratda.",
-    "features": ["Sun'iy intellekt asosidagi yuridik yo‘l-yo‘riq", "Tasdiqlangan yurist va advokatlar", "Har bir so‘rovni boshdan-oxir kuzatish", "Narx va shartlar to‘lovdan oldin ko‘rsatiladi"]
+    "sub": "Tezkor Himoya bilan yuridik masalalarni tezroq hal qiling — TH AI yo‘l-yo‘rig‘i, tasdiqlangan yurist va advokatlar, har bir so‘rov boshidan oxirigacha nazoratda.",
+    "features": ["TH AI bilan yuridik yo‘l-yo‘riq", "Tasdiqlangan yurist va advokatlar", "Har bir so‘rovni boshdan-oxir kuzatish", "Narx va shartlar to‘lovdan oldin ko‘rsatiladi"]
   },
   "admin": {
     "leadCard": {
