@@ -55,45 +55,72 @@ The list is generated: `node scripts/web-routes.mjs`. A page being listed does
 not mean everyone in that group sees it; the menu and the server both check
 permissions.
 
+## Departments: an address each
+
+`lib/spaces.ts` is the one list. The page files stay in `app/[locale]/admin` and
+`app/[locale]/internal`; `middleware.ts` draws them at the department's address
+and sends the old address there, `i18n/navigation.ts` writes the links.
+
+- Administration: `/admin`
+- CRM (operators, sales): `/crm`, with `/crm/call-center`, `/crm/meetings`, `/crm/call-analytics`, `/crm/b2b`, `/crm/reports`
+- Marketing: `/marketing`, with `/marketing/ads`, `/marketing/promotions`, `/marketing/reports`
+- HRM: `/hrm`, with `/hrm/reports`
+- In-house legal: `/legal-team`, with `/legal-team/reports` (`/legal` is the public legal texts)
+- Developers: `/developer` (requests for figures), `/developer/ai-rules`
+- Professionals: `/pro` opens the cabinet of the role; clients: `/portal/client`
+
+Hosts. Without settings every department is a path of the one site. Once a
+domain is connected, `NEXT_PUBLIC_SPACE_HOSTS` gives a department its host
+(both variables are read at build time, so a new deployment is needed):
+
+    NEXT_PUBLIC_SITE_URL=https://www.tezkorhimoya.uz
+    NEXT_PUBLIC_SPACE_HOSTS=admin=admin.tezkorhimoya.uz,crm=crm.tezkorhimoya.uz,marketing=marketing.tezkorhimoya.uz,hrm=hrm.tezkorhimoya.uz,legal=legal.tezkorhimoya.uz,developer=developer.tezkorhimoya.uz
+
+The host's root opens the department, the paths stay the same, and an address of
+another department moves to its host. A space left out stays on the main site.
+The session is kept per host, so each department has its own sign-in. `pro` and
+`web` are ready too; before giving them hosts, the MyID callback and the payment
+return addresses must be allowed for those hosts on the backend.
+
 <!-- routes:start -->
-Pages: 270. Every address also starts with its language: /uz, /ru or /en.
+Pages: 271. Every address also starts with its language: /uz, /ru or /en.
 
 ### Administrators and staff (87)
 
 - `/admin`
-- `/admin/ads`
+- `/admin/ads` → shown at `/marketing/ads`
 - `/admin/ai-reglaments`
 - `/admin/approvals`
 - `/admin/audit-trail`
-- `/admin/b2b`
+- `/admin/b2b` → shown at `/crm/b2b`
 - `/admin/bootstrap`
-- `/admin/call-analytics`
-- `/admin/call-center`
-- `/admin/call-center/experience/[id]`
-- `/admin/call-center/sos`
-- `/admin/call-center/support`
-- `/admin/call-center/support/[ticketId]`
+- `/admin/call-analytics` → shown at `/crm/call-analytics`
+- `/admin/call-center` → shown at `/crm/call-center`
+- `/admin/call-center/experience/[id]` → shown at `/crm/call-center/experience/[id]`
+- `/admin/call-center/sos` → shown at `/crm/call-center/sos`
+- `/admin/call-center/support` → shown at `/crm/call-center/support`
+- `/admin/call-center/support/[ticketId]` → shown at `/crm/call-center/support/[ticketId]`
 - `/admin/ceo`
 - `/admin/ceo/agent`
 - `/admin/ceo/platform`
-- `/admin/crm`
-- `/admin/crm/analytics`
-- `/admin/crm/automation`
-- `/admin/crm/automation/drafts`
-- `/admin/crm/automation/runs`
-- `/admin/crm/calls`
-- `/admin/crm/customers`
-- `/admin/crm/customers/[id]`
-- `/admin/crm/exports`
-- `/admin/crm/kanban`
-- `/admin/crm/leads`
-- `/admin/crm/leads/[id]`
-- `/admin/crm/live`
-- `/admin/crm/me`
-- `/admin/crm/operators`
-- `/admin/crm/scripts`
-- `/admin/crm/sms`
-- `/admin/crm/templates`
+- `/admin/crm` → shown at `/crm`
+- `/admin/crm/analytics` → shown at `/crm/analytics`
+- `/admin/crm/automation` → shown at `/crm/automation`
+- `/admin/crm/automation/drafts` → shown at `/crm/automation/drafts`
+- `/admin/crm/automation/runs` → shown at `/crm/automation/runs`
+- `/admin/crm/calls` → shown at `/crm/calls`
+- `/admin/crm/customers` → shown at `/crm/customers`
+- `/admin/crm/customers/[id]` → shown at `/crm/customers/[id]`
+- `/admin/crm/exports` → shown at `/crm/exports`
+- `/admin/crm/kanban` → shown at `/crm/kanban`
+- `/admin/crm/leads` → shown at `/crm/leads`
+- `/admin/crm/leads/[id]` → shown at `/crm/leads/[id]`
+- `/admin/crm/live` → shown at `/crm/live`
+- `/admin/crm/me` → shown at `/crm/me`
+- `/admin/crm/operators` → shown at `/crm/operators`
+- `/admin/crm/scripts` → shown at `/crm/scripts`
+- `/admin/crm/sms` → shown at `/crm/sms`
+- `/admin/crm/templates` → shown at `/crm/templates`
 - `/admin/dashboard`
 - `/admin/document-routing`
 - `/admin/document-settings`
@@ -101,14 +128,14 @@ Pages: 270. Every address also starts with its language: /uz, /ru or /en.
 - `/admin/expenses`
 - `/admin/help`
 - `/admin/integrations`
-- `/admin/internal-documents`
+- `/admin/internal-documents` → shown at `/legal-team`
 - `/admin/leads`
 - `/admin/legal`
 - `/admin/legal-aid`
 - `/admin/live-office`
-- `/admin/marketing-inbox`
+- `/admin/marketing-inbox` → shown at `/marketing`
 - `/admin/marketplace`
-- `/admin/meetings`
+- `/admin/meetings` → shown at `/crm/meetings`
 - `/admin/mobile-testing`
 - `/admin/mobile-testing/devices/[id]`
 - `/admin/mobile-testing/releases`
@@ -123,7 +150,7 @@ Pages: 270. Every address also starts with its language: /uz, /ru or /en.
 - `/admin/policies`
 - `/admin/practice-reviews`
 - `/admin/profile`
-- `/admin/promotions`
+- `/admin/promotions` → shown at `/marketing/promotions`
 - `/admin/register-requests`
 - `/admin/remote-assistance`
 - `/admin/reports`
@@ -150,43 +177,43 @@ Pages: 270. Every address also starts with its language: /uz, /ru or /en.
 
 ### Staff HRM (37)
 
-- `/internal`
-- `/internal/analytics`
-- `/internal/department`
-- `/internal/documents`
-- `/internal/employees`
-- `/internal/employees/[id]`
-- `/internal/execution`
-- `/internal/feedback`
-- `/internal/hr` (sends on to another page)
-- `/internal/hrm`
-- `/internal/hrm/[domain]`
-- `/internal/it`
-- `/internal/kpi`
-- `/internal/learning`
-- `/internal/leave`
-- `/internal/live-office`
-- `/internal/me`
-- `/internal/me/approvals`
-- `/internal/me/attendance`
-- `/internal/me/messages`
-- `/internal/me/notifications`
-- `/internal/me/payslips`
-- `/internal/me/records`
-- `/internal/me/tasks`
-- `/internal/movements`
-- `/internal/offboarding`
-- `/internal/onboarding`
-- `/internal/org`
-- `/internal/payroll`
-- `/internal/policies`
-- `/internal/recruiting`
-- `/internal/schedules`
-- `/internal/sections`
-- `/internal/skills`
-- `/internal/time`
-- `/internal/today`
-- `/internal/travel`
+- `/internal` → shown at `/hrm`
+- `/internal/analytics` → shown at `/hrm/analytics`
+- `/internal/department` → shown at `/hrm/department`
+- `/internal/documents` → shown at `/hrm/documents`
+- `/internal/employees` → shown at `/hrm/employees`
+- `/internal/employees/[id]` → shown at `/hrm/employees/[id]`
+- `/internal/execution` → shown at `/hrm/execution`
+- `/internal/feedback` → shown at `/hrm/feedback`
+- `/internal/hr` → shown at `/hrm/hr` (sends on to another page)
+- `/internal/hrm` → shown at `/hrm/hrm`
+- `/internal/hrm/[domain]` → shown at `/hrm/hrm/[domain]`
+- `/internal/it` → shown at `/hrm/it`
+- `/internal/kpi` → shown at `/hrm/kpi`
+- `/internal/learning` → shown at `/hrm/learning`
+- `/internal/leave` → shown at `/hrm/leave`
+- `/internal/live-office` → shown at `/hrm/live-office`
+- `/internal/me` → shown at `/hrm/me`
+- `/internal/me/approvals` → shown at `/hrm/me/approvals`
+- `/internal/me/attendance` → shown at `/hrm/me/attendance`
+- `/internal/me/messages` → shown at `/hrm/me/messages`
+- `/internal/me/notifications` → shown at `/hrm/me/notifications`
+- `/internal/me/payslips` → shown at `/hrm/me/payslips`
+- `/internal/me/records` → shown at `/hrm/me/records`
+- `/internal/me/tasks` → shown at `/hrm/me/tasks`
+- `/internal/movements` → shown at `/hrm/movements`
+- `/internal/offboarding` → shown at `/hrm/offboarding`
+- `/internal/onboarding` → shown at `/hrm/onboarding`
+- `/internal/org` → shown at `/hrm/org`
+- `/internal/payroll` → shown at `/hrm/payroll`
+- `/internal/policies` → shown at `/hrm/policies`
+- `/internal/recruiting` → shown at `/hrm/recruiting`
+- `/internal/schedules` → shown at `/hrm/schedules`
+- `/internal/sections` → shown at `/hrm/sections`
+- `/internal/skills` → shown at `/hrm/skills`
+- `/internal/time` → shown at `/hrm/time`
+- `/internal/today` → shown at `/hrm/today`
+- `/internal/travel` → shown at `/hrm/travel`
 
 ### Client cabinet (39)
 
@@ -327,7 +354,7 @@ Pages: 270. Every address also starts with its language: /uz, /ru or /en.
 - `/register`
 - `/reset-password`
 
-### Public pages (25)
+### Public pages (26)
 
 - `/`
 - `/academy`
@@ -349,6 +376,7 @@ Pages: 270. Every address also starts with its language: /uz, /ru or /en.
 - `/legal/account-deletion`
 - `/legal/licenses`
 - `/marketplace-preview`
+- `/pro`
 - `/services`
 - `/subscription`
 - `/support`

@@ -1,3 +1,5 @@
 /* The department switcher above the staff menu. */
 .ws-space{margin:0 10px 10px;min-width:0}
 .ws-space > *{width:100%}
+/* A department's own menu is one list under its name. */
+.psb__dept{margin:0;padding:8px 12px 6px;font-size:.8rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

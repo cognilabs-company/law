@@ -146,11 +146,11 @@ test.describe("role navigation policy", () => {
     });
     await page.goto("/ru/admin/meetings");
     await page.waitForTimeout(3000);
-    await expect(page).toHaveURL(/\/ru\/admin\/call-center\?view=meetings$/);
+    await expect(page).toHaveURL(/\/ru\/crm\/call-center\?view=meetings$/);
     // Once in the workspace it never goes back to /admin/meetings.
-    const first = seen.findIndex((p) => p.includes("/admin/call-center"));
+    const first = seen.findIndex((p) => p.includes("/crm/call-center"));
     expect(first).toBeGreaterThanOrEqual(0);
-    expect(seen.slice(first).filter((p) => p.includes("/admin/meetings"))).toEqual([]);
+    expect(seen.slice(first).filter((p) => /\/(admin|crm)\/meetings/.test(p))).toEqual([]);
   });
 
   test("navbatchi yurist with urgent work open: the workspace shows the urgent queue, CRM stays closed", async ({ page }) => {
@@ -165,7 +165,7 @@ test.describe("role navigation policy", () => {
     await expect(page).toHaveURL(/\/ru\/portal\/lawyer$/);
     // The admin entry point opens the workspace on urgent work.
     await page.goto("/ru/admin");
-    await expect(page).toHaveURL(/\/ru\/admin\/call-center$/);
+    await expect(page).toHaveURL(/\/ru\/crm\/call-center$/);
     await expect(page.getByText("Dilnoza Karimova").first()).toBeVisible();
     expect(mock.count("GET", /^\/call-center\/urgent-advokat\/requests/)).toBeGreaterThan(0);
     // No CRM or operator-chat tab; a CRM view link still shows urgent work.

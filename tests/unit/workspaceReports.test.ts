@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILD, PLAIN, arrange, arrangementOf, before, buildOf, buildParams, built, changeOf, fitsLayout, hasShares, overviewOf, presetOf, rangeOf, reportParams, stagesOf, toneOf, type Metric } from "@/lib/services/workspaceReports";
-import { METRICS, deliverable, placeOf, spaceHomes, spaceOfPath, unheeded } from "@/lib/workspaceMetrics";
+import { METRICS, deliverable, joinHomes, placeOf, spaceHomes, unheeded } from "@/lib/workspaceMetrics";
 import { wsText, wsUnit } from "@/lib/workspaceText";
 import uz from "@/messages/uz.json";
 
@@ -126,9 +126,9 @@ describe("moving between departments", () => {
   const menu = (...paths: string[]) => (p: string) => paths.includes(p);
   it("opens the first page the account's own menu has", () => {
     expect(spaceHomes(["admin", "crm", "legal"], menu("/admin/reports", "/admin/call-center"), "")).toEqual([
-      { space: "admin", href: "/admin/reports?space=admin" },
+      { space: "admin", href: "/admin/reports" },
       { space: "crm", href: "/admin/call-center" },
-      { space: "legal", href: "/admin/reports?space=legal" },
+      { space: "legal", href: "/legal-team/reports" },
     ]);
     expect(spaceHomes(["admin", "unknown"], () => false, "")).toEqual([]);
   });
@@ -136,12 +136,13 @@ describe("moving between departments", () => {
     expect(spaceHomes(["pro", "web"], () => false, "/portal/advocate")).toEqual([{ space: "pro", href: "/portal/advocate" }]);
     expect(spaceHomes(["web"], () => false, "")).toEqual([]);
   });
-  it("knows whose page is open", () => {
-    expect(spaceOfPath("/admin/crm/leads", "admin")).toBe("crm");
-    expect(spaceOfPath("/admin/reports", "legal")).toBe("legal");
-    expect(spaceOfPath("/admin/roles", "legal")).toBe("admin");
-    expect(spaceOfPath("/portal/advocate/cases", "crm")).toBe("pro");
-    expect(spaceOfPath("/portal/client", "crm")).toBe("web");
+  it("offers the departments of the menu when the server names fewer", () => {
+    const own = [{ space: "admin", href: "/admin" }, { space: "marketing", href: "/admin/ads" }];
+    expect(joinHomes([{ space: "web", href: "/portal/client" }, { space: "admin", href: "/admin/reports" }], own)).toEqual([
+      { space: "admin", href: "/admin/reports" },
+      { space: "marketing", href: "/admin/ads" },
+      { space: "web", href: "/portal/client" },
+    ]);
   });
 });
 describe("server words", () => {
@@ -151,7 +152,7 @@ describe("server words", () => {
     expect(wsText("O‘sish", "uz")).toBe("O‘sish");
   });
   it("never shows a bare code", () => {
-    expect(wsText("ai_platform_instructor", "uz")).toBe("AI yordamchi");
+    expect(wsText("ai_platform_instructor", "uz")).toBe("TH AI");
     expect(wsText("some_new_source", "uz")).toBe("Some new source");
     expect(wsText("Namangan", "en")).toBe("Namangan");
     expect(wsUnit("so‘m", "ru")).toBe("сум");

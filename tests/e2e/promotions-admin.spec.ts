@@ -137,7 +137,7 @@ test("the admin menu and the ads page lead to promotions", async ({ page }) => {
   const routes = await signIn(page, ADMIN, { "/ads/products": { items: [] } });
   await mockBackend(page, routes);
   await page.goto("/uz/admin/ads");
-  await expect(page.getByRole("link", { name: "Aksiyalar" }).first()).toHaveAttribute("href", /\/admin\/promotions$/);
+  await expect(page.getByRole("link", { name: "Aksiyalar" }).first()).toHaveAttribute("href", /\/marketing\/promotions$/);
 });
 
 // Answers 2026-10-31 §2.5 / §4.7: whether a published promotion has started,

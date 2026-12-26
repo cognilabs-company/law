@@ -73,7 +73,7 @@ test("ROP overview: operational cards only — all leads, queue, workload, robot
   await shot(page, "rop-overview");
   // The workload row opens the leads of that operator.
   await ov.getByRole("link", { name: /Akmal Operator/ }).first().click();
-  await expect(page).toHaveURL(/\/admin\/crm\/leads\?tab=all&operator=op-2/);
+  await expect(page).toHaveURL(/\/crm\/leads\?tab=all&operator=op-2/);
   expect(missing).toEqual([]);
 });
 
@@ -388,7 +388,7 @@ test("realtime: another user's move slides the card over; an actionable event po
   const card = page.locator(".ntf").filter({ hasText: "Sizga lid biriktirildi" });
   await expect(card).toBeVisible();
   await card.getByRole("link", { name: "Ochish" }).click();
-  await expect(page).toHaveURL(/\/admin\/crm\/leads\/m1$/);
+  await expect(page).toHaveURL(/\/crm\/leads\/m1$/);
 });
 
 test("calls: a phone contact, the consent text, a live transcript with AI assist, and a no-answer completion", async ({ page }) => {
@@ -538,7 +538,7 @@ test("a section the ROP lacks is out of the menu, and its URL leads back into th
   const { routes } = crmServer(CORE);
   await mockBackend(page, await signIn(page, ROP, routes as never));
   await page.goto("/uz/admin/crm/live");
-  await expect(page).toHaveURL(/\/admin\/crm$/);
+  await expect(page).toHaveURL(/\/crm$/);
   const nav = page.locator(".lx-sb");
   await expect(nav.locator("[data-rop-nav=live]")).toHaveCount(0);
   await expect(nav.locator("[data-rop-nav=robots]")).toHaveCount(0);
@@ -662,7 +662,7 @@ test("new lead: one customer select, a new customer above the form, region from 
   // Sources read as words, never codes.
   await expect(lead.locator(".crm-field", { hasText: "Manba" })).toContainText("Telefon");
   await lead.getByRole("button", { name: "Lidni yaratish" }).click();
-  await expect(page).toHaveURL(/\/admin\/crm\/leads\/m1$/);
+  await expect(page).toHaveURL(/\/crm\/leads\/m1$/);
   const body = (created[1] as { lead: Record<string, unknown> }).lead;
   expect(body).toMatchObject({ customer_id: "c-new", title: "Shartnomani tekshirish", region: "Buxoro", source: "phone" });
   expect(body).not.toHaveProperty("category");

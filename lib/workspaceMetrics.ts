@@ -3,7 +3,8 @@
 // server really applies to it, and the page its records are opened on. The
 // definitions shown to people are ws.reports.defs.<key>. A metric that is
 // not here still works: its card has no definition and no link.
-import type { FilterKey, Metric, ReportSpace } from "@/lib/services/workspaceReports";
+import type { FilterKey, Metric } from "@/lib/services/workspaceReports";
+import { DEPARTMENTS, REPORTS_AT, toPage, type Department } from "@/lib/spaces";
 
 type Place = { href: string; perms: readonly string[]; roles?: readonly string[] };
 type Known = {
@@ -72,7 +73,7 @@ export const METRICS: Record<string, Known> = {
   paid: { label: "Mijozlardan tushgan to‘lovlar", spaces: ["admin"], filters: [], page: PAYMENTS },
   sos: { label: "SOS murojaatlari", spaces: ["admin"], filters: [], page: { href: "/admin/call-center/sos", perms: ["callcenter.access"] } },
   expenses: { label: "To‘langan xarajatlar", spaces: ["admin"], filters: [], page: { href: "/admin/expenses", perms: ["workspace.expenses", "workspace.approve", "executive.analytics.view"] } },
-  suggestion: { label: "Dasturchiga yuborilgan so‘rovlar", spaces: ["admin", "developer"], filters: [], page: { href: "/admin/reports?space=developer", perms: ["workspace.developer"] } },
+  suggestion: { label: "Dasturchiga yuborilgan so‘rovlar", spaces: ["admin", "developer"], filters: [], page: { href: "/developer", perms: ["workspace.developer"] } },
   document: { label: "Davrda ochilgan hujjatlar · joriy holat", spaces: ["admin", "legal"], filters: [], page: DOCS },
   editions: { label: "Hujjat versiyalari", spaces: ["admin", "legal"], filters: [], page: DOCS },
 };
@@ -102,36 +103,27 @@ export function deliverable(space: string, live: readonly Metric[]): { key: stri
 
 // ── Moving between departments ──────────────────────────────────────────
 // Where each space of GET /workspace/spaces is worked in: the first page the
-// account's own menu has. `open` answers for a path without its query.
-const HOMES: Record<string, readonly string[]> = {
-  admin: ["/admin", "/admin/reports?space=admin"],
-  crm: ["/admin/crm", "/admin/call-center", "/admin/reports?space=crm"],
-  marketing: ["/admin/marketing-inbox", "/admin/reports?space=marketing"],
-  hrm: ["/internal", "/admin/reports?space=hrm"],
-  legal: ["/admin/internal-documents", "/admin/reports?space=legal"],
-  developer: ["/admin/reports?space=developer"],
+// account's own menu has. `open` answers for a page's own path.
+const HOMES: Record<Department, readonly string[]> = {
+  admin: ["/admin", REPORTS_AT.admin],
+  crm: ["/admin/crm", "/admin/call-center", REPORTS_AT.crm],
+  marketing: ["/admin/marketing-inbox", REPORTS_AT.marketing],
+  hrm: ["/internal", REPORTS_AT.hrm],
+  legal: ["/admin/internal-documents", REPORTS_AT.legal],
+  developer: [REPORTS_AT.developer],
 };
 export type SpaceHome = { space: string; href: string };
 // `cabinet`: the account's own client or specialist cabinet, where it has one.
 export function spaceHomes(spaces: readonly string[], open: (path: string) => boolean, cabinet: string): SpaceHome[] {
   return spaces.flatMap((space) => {
     if (space === "pro" || space === "web") return cabinet && (cabinet === "/portal/client") === (space === "web") ? [{ space, href: cabinet }] : [];
-    const href = Object.hasOwn(HOMES, space) ? HOMES[space].find((h) => open(h.split("?")[0])) : undefined;
+    const href = Object.hasOwn(HOMES, space) ? HOMES[space as Department].find((h) => open(toPage(h))) : undefined;
     return href ? [{ space, href }] : [];
   });
 }
-const PATHS: [string, ReportSpace][] = [
-  ["/admin/crm", "crm"],
-  ["/admin/call-center", "crm"],
-  ["/admin/call-analytics", "crm"],
-  ["/admin/marketing-inbox", "marketing"],
-  ["/admin/internal-documents", "legal"],
-  ["/internal", "hrm"],
-];
-// The department a page belongs to; the reports say it themselves.
-export function spaceOfPath(path: string, named: string): string {
-  if (path === "/admin/reports") return named;
-  if (path.startsWith("/portal/")) return path === "/portal/client" || path.startsWith("/portal/client/") ? "web" : "pro";
-  const hit = PATHS.find(([p]) => path === p || path.startsWith(`${p}/`));
-  return hit ? hit[1] : "admin";
+// The server's list and the departments the menu itself has pages in: a page
+// the account may open always has a way to it, whatever the list says.
+const SPACE_ORDER = [...DEPARTMENTS, "pro", "web"] as readonly string[];
+export function joinHomes(named: readonly SpaceHome[], own: readonly SpaceHome[]): SpaceHome[] {
+  return [...named, ...own.filter((o) => !named.some((n) => n.space === o.space))].sort((a, b) => SPACE_ORDER.indexOf(a.space) - SPACE_ORDER.indexOf(b.space));
 }

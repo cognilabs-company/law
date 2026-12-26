@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { Link, useAddress, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, sessionRoles, canMakeCalls, isCallCenterUser, type AdminPermission } from "@/lib/auth";
 import { rememberHere } from "@/lib/returnTo";
 import { initials } from "@/lib/lawyers";
@@ -64,6 +64,7 @@ import { useRaSupervisor } from "@/lib/remoteAssist/useRaSupervisor";
 import { isDutyDesk } from "@/lib/ccx/duty";
 import { navPath } from "@/lib/roleNav";
 import CcxViewLoading from "../ccx/ViewLoading";
+import { DEPARTMENTS, departmentOf, REPORTS_AT, toAddress, type Department } from "@/lib/spaces";
 
 const AiSystemAssistant = dynamic(() => import("../portal/AiSystemAssistant"), { ssr: false });
 const RopShell = dynamic(() => import("../crm/rop/RopShell"), { ssr: false, loading: () => <div className="portal portal--redirect" aria-busy="true"><span className="rf__spinner" /></div> });
@@ -225,6 +226,22 @@ const startsOn = (n: NavItem, perms: readonly string[]) =>
 const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 const groupOfKey = (key: string) => NAV_GROUPS.find((g) => g.items.some((n) => n.key === key))?.group ?? "";
 
+// ── Departments ─────────────────────────────────────────────────────────
+// Each department is a workspace with its own address and menu (web guide
+// §1, lib/spaces.ts): the CRM's pages are not among the administration's.
+type MenuItem = Pick<NavItem, "href" | "key" | "Icon">;
+type MenuSection = { id: string; label: string; items: MenuItem[]; fold: boolean };
+const SPACE_ICONS: Record<Department, SvgC> = { admin: NavOverview, crm: NavPipeline, marketing: NavAds, hrm: NavInternal, legal: NavLegal, developer: NavIntegrations };
+// Whose figures a permission opens; the server names the departments again.
+const REPORT_PERMS: Record<Department, readonly string[]> = {
+  admin: ["executive.analytics.view", "workspace.expenses", "workspace.approve"],
+  crm: ["executive.analytics.view", "crm.analytics.global", "crm.analytics.self"],
+  marketing: ["executive.analytics.view", "workspace.marketing"],
+  hrm: ["executive.analytics.view", "internal_hr.manage"],
+  legal: ["executive.analytics.view", "workspace.legal", "workspace.publish"],
+  developer: ["workspace.developer"],
+};
+
 // Which nav groups the user opened or closed by hand ("sales:1,system:0"),
 // kept per browser. A group without an entry is open only while it holds
 // the current page.
@@ -284,16 +301,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const hadSession = useRef(false);
   const roleNav = useRoleNav();
   const pathname = usePathname();
+  const address = useAddress();
+  const tr = useTranslations("ws.reports");
   const router = useRouter();
-  // The mobile sidebar is open only on the path it was opened on, so navigating closes it.
+  // The mobile sidebar is open only on the address it was opened on, so navigating closes it.
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [revealed, setRevealed] = useState("");
   useAiReveal(/^nav:/, (id) => {
-    setRevealed(groupOfKey(String(id).replace(/^nav:/, "")));
-    if (window.matchMedia(MOBILE).matches) setOpenPath(pathname);
+    setRevealed(String(id).replace(/^nav:/, ""));
+    if (window.matchMedia(MOBILE).matches) setOpenPath(address);
   });
-  const open = openPath === pathname;
+  const open = openPath === address;
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const navRaw = useSyncExternalStore(subscribeNav, readNav, () => "");
@@ -317,7 +336,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     const at = document.activeElement;
     if (at && at !== document.body && at !== document.documentElement && !at.closest(".psb")) return;
     bodyEl.focus({ preventScroll: true });
-  }, [pathname, bodyEl]);
+  }, [address, bodyEl]);
   const current = NAV.slice()
     .sort((a, b) => b.href.length - a.href.length)
     .find((n) => onItem(pathname, n));
@@ -402,9 +421,50 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // The same answer for links drawn inside a page (lib/adminPages.ts).
   const opens = (path: string) =>
     path.startsWith("/internal") ? hasInternalAccess(session) : visibleNav.some((n) => onItem(path, n)) && (!ropAccount || path === "/admin/reports" || path.startsWith("/admin/crm"));
+  const has = (list: readonly string[]) => isSuper || list.some((p) => perms.includes(p));
+  const reportsIn = visibleNav.some((n) => n.key === "reports") ? DEPARTMENTS.filter((d) => has(REPORT_PERMS[d])) : [];
+  const menuOf = (d: Department): MenuItem[] => [
+    ...(d === "hrm" && hasInternalAccess(session) ? [{ href: "/internal", key: "internal", Icon: NavInternal }] : []),
+    ...visibleNav.filter((n) => !n.hidden && n.key !== "reports" && departmentOf(n.href) === d && (n.key !== "marketingInbox" || has(["workspace.marketing"]))),
+    ...(reportsIn.includes(d) ? [{ href: REPORTS_AT[d], key: d === "developer" ? "devRequests" : "reports", Icon: NavReports }] : []),
+    ...(d === "developer" && has(["workspace.developer"]) ? [{ href: "/developer/ai-rules", key: "aiRules", Icon: NavAiReglaments }] : []),
+  ];
+  const menus = DEPARTMENTS.map((d) => ({ d, items: menuOf(d) })).filter((m) => m.items.length);
+  const homes = menus.map(({ d, items }) => ({ space: d, href: items[0].href }));
+  const dept = departmentOf(address) || "admin";
+  const nameOf = (key: string) => (key.startsWith("space:") ? tr(`spaces.${key.slice(6)}`) : t(`nav.${key}`));
+  const section = (d: Department): MenuSection => ({ id: d, label: tr(`spaces.${d}`), items: menus.find((m) => m.d === d)?.items ?? [], fold: false });
+  const administration = (): MenuSection[] => [
+    ...NAV_GROUPS.map((g) => ({
+      id: g.group,
+      label: t(`groups.${g.group}`),
+      items: g.items.flatMap((n): MenuItem[] => (n.key === "reports" ? (reportsIn.includes("admin") ? [n] : []) : !n.hidden && departmentOf(n.href) === "admin" && visibleNav.includes(n) ? [n] : [])),
+      fold: true,
+    })),
+    { id: "departments", label: t("groups.departments"), items: homes.filter((h) => h.space !== "admin").map((h) => ({ href: h.href, key: `space:${h.space}`, Icon: SPACE_ICONS[h.space] })), fold: true },
+  ];
   const q = query.trim();
-  const matches = (n: NavItem) => !q || fuzzyContains(q, t(`nav.${n.key}`));
-  const firstMatch = q ? visibleNav.find((n) => !n.hidden && matches(n)) : undefined;
+  // The search looks through every department; an entry the guide points at
+  // brings its department's menu along until the next page.
+  const pointed = revealed && !q ? menus.find((m) => m.d !== dept && m.items.some((n) => n.key === revealed))?.d : undefined;
+  const sections = [
+    ...(dept === "admin" || q || pointed === "admin" ? administration() : []),
+    ...menus.filter((m) => m.d !== "admin" && (m.d === dept || q || m.d === pointed)).map((m) => section(m.d)),
+  ].map((g) => ({ ...g, items: g.items.filter((n) => !q || fuzzyContains(q, nameOf(n.key))) })).filter((g) => g.items.length && !(q && g.id === "departments"));
+  const firstMatch = q ? sections[0]?.items[0] : undefined;
+  const lit = (menus.find((m) => m.d === dept)?.items ?? [])
+    .filter((n) => { const at = toAddress(n.href); return address === at || (n.href !== "/admin" && address.startsWith(`${at}/`)); })
+    .sort((a, b) => toAddress(b.href).length - toAddress(a.href).length)[0];
+  // A page two departments share, opened at the one this account is not in.
+  const moveTo =
+    pathname === "/admin/reports" && reportsIn.length && !(reportsIn as readonly string[]).includes(dept)
+      ? REPORTS_AT[reportsIn[0]]
+      : address === "/marketing" && !has(["workspace.marketing"]) && has(["workspace.developer"])
+        ? "/developer/ai-rules"
+        : "";
+  useEffect(() => {
+    if (ready && moveTo) router.replace(moveTo + window.location.search);
+  }, [ready, moveTo, router]);
   // The bootstrap page (needs the bootstrap key) serves first-time setup:
   // signed-out users, non-staff and full admins. Limited staff (sales,
   // call-center…) must not open it by URL.
@@ -444,7 +504,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         }
         const landing = policyLanding(roleNav.state, session);
         const landingOk = !!landing && (!navPath(landing).startsWith("/admin") || visibleNav.some((n) => onItem(navPath(landing), n)));
-        router.replace(landingOk ? landing : (visibleNav.find((n) => startsOn(n, perms)) ?? visibleNav.find((n) => !n.hidden))?.href ?? `/portal/${session.role}`);
+        router.replace(landingOk ? landing : (visibleNav.find((n) => startsOn(n, perms)) ?? visibleNav.find((n) => !n.hidden))?.href.replace(/^\/admin\/reports$/, reportsIn.length ? REPORTS_AT[reportsIn[0]] : "$&") ?? `/portal/${session.role}`);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,7 +518,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   if (session && !isSuper && !bootstrapOk && !visibleNav.some((n) => onItem(pathname, n))) return placeholder;
 
   const active = current;
-  const title = active ? t(`nav.${active.key}`) : t("title");
+  const title = lit ? t(`nav.${lit.key}`) : active ? t(`nav.${active.key}`) : t("title");
   // Clicking your own name goes to your own profile.
   const role = session?.role ?? "client";
   // Backend staff roles map to the UI's client role for shared auth storage,
@@ -490,11 +550,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   if (ccOperator) {
     const dock = visibleNav.filter((n) => !n.hidden);
-    const dockActive = active ? (active.hidden ? dock.find((n) => n.key === active.key)?.href ?? "" : active.href) : "";
+    const dockActive = active ? (active.hidden ? dock.find((n) => n.key === active.key)?.href ?? "" : active.key === "reports" ? REPORTS_AT.crm : active.href) : "";
     return (
       <AdminPages value={opens}>
       <CcxShell
-        nav={dock.map((n) => ({ href: CCX_NAV_HREF[n.key] ?? n.href, key: n.key }))}
+        nav={dock.map((n) => ({ href: n.key === "reports" ? REPORTS_AT.crm : CCX_NAV_HREF[n.key] ?? n.href, key: n.key }))}
         activeHref={dockActive}
         title={title}
         openCount={ccOpen}
@@ -546,40 +606,43 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           />
           <kbd aria-hidden="true">Ctrl K</kbd>
         </div>
-        <SpaceSwitcher />
+        <SpaceSwitcher own={homes} />
         <nav className="psb__nav" aria-label={t("menu")}>
-          {NAV_GROUPS.map((g) => {
-            const items = g.items.filter((n) => !n.hidden && canSee(n) && matches(n));
-            if (!items.length) return null;
-            const holdsCurrent = g.group === currentGroup;
-            const expanded = Boolean(q) || g.group === revealed || (navState[g.group] ?? (holdsCurrent || g.group === "command"));
-            const id = `psb-g-${g.group}`;
+          {sections.map((g) => {
+            const holdsCurrent = g.fold ? g.id === currentGroup : g.id === dept;
+            const pointedAt = g.items.some((n) => n.key === revealed);
+            const expanded = Boolean(q) || !g.fold || pointedAt || (navState[g.id] ?? (holdsCurrent || g.id === "command" || g.id === "departments"));
+            const id = `psb-g-${g.id}`;
             return (
-              <div className={`psb__group${expanded ? " is-open" : ""}${holdsCurrent ? " has-current" : ""}`} key={g.group}>
-                <button
-                  type="button"
-                  className="psb__gbtn"
-                  aria-expanded={expanded}
-                  aria-controls={id}
-                  disabled={Boolean(q)}
-                  onClick={() => {
-                    if (g.group === revealed) setRevealed("");
-                    writeNav({ ...navState, [g.group]: !expanded });
-                  }}
-                >
-                  <span className="psb__glabel2" title={t(`groups.${g.group}`)}>{t(`groups.${g.group}`)}</span>
-                  {holdsCurrent ? <i className="psb__gdot" aria-hidden="true" /> : null}
-                  <NavChevron className="psb__gchev" />
-                </button>
+              <div className={`psb__group${expanded ? " is-open" : ""}${holdsCurrent ? " has-current" : ""}`} key={g.id}>
+                {g.fold ? (
+                  <button
+                    type="button"
+                    className="psb__gbtn"
+                    aria-expanded={expanded}
+                    aria-controls={id}
+                    disabled={Boolean(q)}
+                    onClick={() => {
+                      if (pointedAt) setRevealed("");
+                      writeNav({ ...navState, [g.id]: !expanded });
+                    }}
+                  >
+                    <span className="psb__glabel2" title={g.label}>{g.label}</span>
+                    {holdsCurrent ? <i className="psb__gdot" aria-hidden="true" /> : null}
+                    <NavChevron className="psb__gchev" />
+                  </button>
+                ) : (
+                  <p className="psb__dept">{g.label}</p>
+                )}
                 <div className="psb__gitems" id={id} inert={!expanded}>
                   <div className="psb__gwrap">
                     <div className="psb__glist">
-                      {items.map(({ href, key, Icon }, i) => {
-                        const on = active?.href === href || (active?.hidden === true && active.key === key);
+                      {g.items.map(({ href, key, Icon }, i) => {
+                        const on = lit ? lit.href === href : active?.hidden === true && active.key === key;
                         return (
                           <Link key={href} href={href} style={{ "--i": i } as CSSProperties} className={`psb__link${on ? " on" : ""}${firstMatch?.href === href ? " is-first" : ""}`} aria-current={on ? "page" : undefined} data-ai-target={`nav:${key}`} onClick={() => setQuery("")}>
                             <span className="psb__ic"><Icon /></span>
-                            <span className="psb__lt" title={t(`nav.${key}`)}>{t(`nav.${key}`)}</span>
+                            <span className="psb__lt" title={nameOf(key)}>{nameOf(key)}</span>
                             {key === "callCenter" && ccOpen ? <b className="psb__count" aria-label={`${t("cc.openWork")}: ${ccOpen}`}>{ccOpen > 99 ? "99+" : ccOpen}</b> : null}
                           </Link>
                         );
@@ -614,19 +677,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
       <div className="pmain">
         <header className="ptop">
-          <button className="ptop__burger" type="button" aria-label={t("menu")} onClick={() => setOpenPath(open ? null : pathname)}>
+          <button className="ptop__burger" type="button" aria-label={t("menu")} onClick={() => setOpenPath(open ? null : address)}>
             {open ? <IconClose /> : <IconMenu />}
           </button>
           <h1 data-ai-target="ai-help:current-page">{title}</h1>
           <div className="ptop__sp">
-            {/* HRM is a workspace of its own, so its door sits up here
-                rather than among the admin pages in the sidebar. */}
-            {hasInternalAccess(session) ? (
-              <Link className="ptop__hrm" href="/internal" title={t("nav.internal")}>
-                <NavInternal />
-                <span>HRM</span>
-              </Link>
-            ) : null}
             {/* The call-center phone, where it is on; a phone's bar has no
                 room for it, so there it floats at the bottom corner. */}
             <PhoneDock media="(min-width: 561px)" />

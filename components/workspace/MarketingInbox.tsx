@@ -24,8 +24,9 @@ type Space = "marketing" | "developer";
 
 // Marketing reads how the AI talks to clients (masked, never answered from
 // here) and writes how it should talk; a developer other than the author
-// approves the text, and until then the previous one stays in force.
-export default function MarketingInbox() {
+// approves the text, and until then the previous one stays in force. Each
+// has its own address; `only` is the department it was opened at.
+export default function MarketingInbox({ only = "" }: { only?: string }) {
   const t = useTranslations("ws.inbox");
   const can = useCan();
   const [spaces, setSpaces] = useState<Space[] | null>(null);
@@ -49,7 +50,8 @@ export default function MarketingInbox() {
     };
     void (async () => {
       try {
-        const mine = (await getSpaces(ctl.signal)).filter((s): s is Space => s === "marketing" || s === "developer");
+        const both = (await getSpaces(ctl.signal)).filter((s): s is Space => s === "marketing" || s === "developer");
+        const mine = both.some((s) => s === only) ? both.filter((s) => s === only) : both;
         setSpaces(mine);
         const at = space && mine.includes(space) ? space : mine[0];
         if (!at) return setFailed("denied");
@@ -62,7 +64,7 @@ export default function MarketingInbox() {
       }
     })();
     return () => ctl.abort();
-  }, [space, tries]);
+  }, [space, tries, only]);
 
   const here = data && (!space || data.space === space) ? data : null;
   const review = here?.space === "developer";
