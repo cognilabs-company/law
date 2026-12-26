@@ -114,8 +114,8 @@ export default function DutyHome({ role }: { role: ProRole }) {
       <div className="wsx-home__top">
         <span className="wsx-home__ic" aria-hidden><CalendarClock /></span>
         <div className="wsx-home__m">
-          <h2 id="wsx-home-h" className="wsx-home__h">{t(`home.title.${block || "active"}`)}</h2>
-          <p className="wsx-note">{next || t(`home.text.${block || "active"}`)}</p>
+          <h2 id="wsx-home-h" className="wsx-home__h">{t(`dutyHome.title.${block || "active"}`)}</h2>
+          <p className="wsx-note">{next || t(`dutyHome.text.${block || "active"}`)}</p>
         </div>
         {setup ? (
           <Link className={`btn btn--sm ${block === "pending" ? "btn--line" : "btn--pri"}`} href={settings} data-ai-id="home.duty.areas">
