@@ -1,0 +1,162 @@
+"use client";
+
+import "./wsos.css";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { CalendarClock, RotateCcw, Siren } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { isAborted, isRouteMissing, logApiError } from "@/lib/http";
+import { notify } from "@/lib/toast";
+import { usePoll } from "@/lib/useSupportEvents";
+import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
+import { faultOf, getPractice, getProSos, isDirection, type Practice, type ProRole, type ProSosQueue } from "@/lib/services/workspaceSos";
+import { SOS_CHANGED } from "./OfferActions";
+import { OfferRow } from "./SosWorkPanel";
+import { DUTY_CHANGED, dutyBlock, nextShiftText, setDuty } from "./dutyText";
+import { faultText } from "./format";
+
+const FINISHED = ["completed", "expired", "cancelled", "canceled"];
+
+// The top of the professional's home (§2.5, §3): whether new work can come
+// and why not, the duty switch, and for an advocate the SOS offers waiting
+// for an answer and the SOS work in hand, before any routine work. The full
+// settings and the SOS work itself are one step away.
+export default function DutyHome({ role }: { role: ProRole }) {
+  const t = useTranslations("wsos");
+  const locale = useLocale();
+  const [p, setP] = useState<Practice | null>(null);
+  const [queue, setQueue] = useState<ProSosQueue>({ offers: [], cases: [] });
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [now, setNow] = useState(() => new Date());
+
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const [pr, q] = await Promise.allSettled([getPractice(signal), role === "advocate" ? getProSos(signal) : Promise.resolve({ offers: [], cases: [] } as ProSosQueue)]);
+      if (q.status === "fulfilled") setQueue(q.value);
+      else if (!isAborted(q.reason)) logApiError("home.sos", q.reason);
+      setNow(new Date());
+      if (pr.status === "fulfilled") {
+        setP(pr.value);
+        setState("ready");
+        return;
+      }
+      if (isAborted(pr.reason)) return;
+      logApiError("home.duty", pr.reason);
+      setState(isRouteMissing(pr.reason) || faultOf(pr.reason) === "gone" ? "missing" : "failed");
+    },
+    [role],
+  );
+  useEffect(() => {
+    const ctl = new AbortController();
+    void Promise.resolve().then(() => load(ctl.signal));
+    const re = () => void load();
+    const off = subscribeUserEvents((ev) => {
+      if (/^(sos|workspace|attendance)[._]/.test(ev.event)) re();
+    });
+    const offSync = onUserSocketResync(re);
+    window.addEventListener(SOS_CHANGED, re);
+    window.addEventListener(DUTY_CHANGED, re);
+    window.addEventListener("focus", re);
+    return () => {
+      ctl.abort();
+      off();
+      offSync();
+      window.removeEventListener(SOS_CHANGED, re);
+      window.removeEventListener(DUTY_CHANGED, re);
+      window.removeEventListener("focus", re);
+    };
+  }, [load]);
+  // An offer waits about a minute, and a shift begins without an event.
+  usePoll(() => void load(), role === "advocate" ? 20_000 : 120_000, state === "ready");
+
+  if (state === "loading" || state === "missing") return null;
+  const settings = `/portal/${role}/profile?tab=work#duty`;
+  if (state === "failed" && !p) {
+    return (
+      <div className="wsx-warn wsx-warn--row" role="alert" data-ai-id="home.duty.failed">
+        <span>{t("pro.loadFail")}</span>
+        <button type="button" className="btn btn--line btn--sm" onClick={() => void load()}>
+          <RotateCcw />
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  }
+  if (!p) return null;
+
+  async function toggle() {
+    if (!p || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      // The switch turns the settings as they are now, not as first read.
+      const fresh = await getPractice();
+      const next = await setDuty(fresh, !p.onDuty);
+      setP(next);
+      notify.success(next.onDuty ? t("home.turnedOn") : t("home.turnedOff"));
+    } catch (e) {
+      notify.error(faultText(t, e));
+      void load();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  const block = dutyBlock(p);
+  const next = nextShiftText(t, p, locale, now);
+  const working = queue.cases.filter((c) => !FINISHED.includes(c.status));
+  const setup = block === "areas" || block === "pending" || block === "rejected";
+  return (
+    <section className={`lx-card wsx-home${setup ? " is-setup" : ""}`} aria-labelledby="wsx-home-h" data-ai-id="home.duty" data-duty={block || "active"}>
+      <div className="wsx-home__top">
+        <span className="wsx-home__ic" aria-hidden><CalendarClock /></span>
+        <div className="wsx-home__m">
+          <h2 id="wsx-home-h" className="wsx-home__h">{t(`home.title.${block || "active"}`)}</h2>
+          <p className="wsx-note">{next || t(`home.text.${block || "active"}`)}</p>
+        </div>
+        {setup ? (
+          <Link className={`btn btn--sm ${block === "pending" ? "btn--line" : "btn--pri"}`} href={settings} data-ai-id="home.duty.areas">
+            {t(block === "areas" ? "home.chooseAreas" : "home.openAreas")}
+          </Link>
+        ) : (
+          <div className="wsx-home__acts">
+            <button type="button" role="switch" aria-checked={p.onDuty} className="wsx-switch wsx-switch--mini" onClick={toggle} disabled={busy} data-ai-id="home.duty.on">
+              <span className="wsx-switch__sw" aria-hidden />
+              <span className="wsx-switch__t">{t("pro.onDuty")}</span>
+            </button>
+            <Link className="cx-link" href={settings}>{t("pro.settings")}</Link>
+          </div>
+        )}
+      </div>
+      {role === "advocate" && !setup && p.onDuty && !p.sos ? <p className="wsx-note">{t("work.sosOff")}</p> : null}
+      {queue.offers.length ? (
+        <div className="wsx-home__sos">
+          <h3 className="wsx-field__l">{t("work.offers")}</h3>
+          {queue.offers.map((o) => (
+            <OfferRow
+              key={o.sosId}
+              kind={/doc/.test(o.kind) ? "doc" : "att"}
+              sosId={o.sosId}
+              title={/doc/.test(o.kind) && o.summary ? o.summary : t(`offer.kind.${/doc/.test(o.kind) ? "document" : /attend|consult|visit/.test(o.kind) ? "attendance" : "other"}`)}
+              text={isDirection(o.direction) ? t(`dir.${o.direction}`) : ""}
+              deadline={o.deadlineAt}
+              onDone={() => void load()}
+            />
+          ))}
+        </div>
+      ) : null}
+      {working.length ? (
+        <div className="wsx-home__work" data-ai-id="home.sos">
+          <span className="wsx-pill wsx-pill--blue">
+            <Siren aria-hidden />
+            {t("home.working", { n: working.length })}
+          </span>
+          <Link className="btn btn--pri btn--sm" href="/portal/advocate/urgent">{t("offer.open")}</Link>
+        </div>
+      ) : null}
+    </section>
+  );
+}

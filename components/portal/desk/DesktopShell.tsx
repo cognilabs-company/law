@@ -40,6 +40,7 @@ import {
   IconTag,
 } from "@/components/icons";
 import MarketWatcher from "@/components/marketplace/MarketWatcher";
+import SosOfferWatcher from "@/components/sos/SosOfferWatcher";
 import ThAgentCallWatcher from "@/components/thAgent/CallWatcher";
 import ContextMenu, { type MenuItem } from "./ContextMenu";
 import DeskWindow, { MIN_H, MIN_W, boxOf, type Area, type Box, type Snap, type Win } from "./DeskWindow";
@@ -686,7 +687,7 @@ export default function DesktopShell({ os, role, apps: navApps, name, isAdmin, o
       rows: [
         [t("props.type"), t("props.app")],
         [t("props.where"), folderOf(app.key) ? `${t("desktop")} › ${folderName(folderOf(app.key)!)}` : t("desktop")],
-        [t("props.address"), `lexgo.uz/${locale}${app.href}`],
+        [t("props.address"), `tezkorhimoya.uz/${locale}${app.href}`],
         [t("props.related"), (RELATED[app.key] ?? []).map((k) => byKey.get(k)?.label).filter(Boolean).join(", ") || "—"],
         [t("props.status"), app.locked ? t("props.locked") : t("props.ready")],
       ],
@@ -966,6 +967,8 @@ export default function DesktopShell({ os, role, apps: navApps, name, isAdmin, o
       }}
     >
       <MarketWatcher role={role} />
+      {/* An SOS offer waits about a minute: it reaches the advocate over any window. */}
+      {role === "advocate" ? <SosOfferWatcher onOpen={() => openApp("urgent", false, "/portal/advocate/urgent?part=sos")} /> : null}
       {/* An open agent window tells its own news; one already there keeps its typed text. */}
       <ThAgentCallWatcher
         quiet={wins.some((w) => w.kind === "app" && w.key === "thAgent" && !w.min)}

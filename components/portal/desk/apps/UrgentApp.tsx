@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getUrgentRequest, isUrgentEvent, listAssignedUrgentRequests, urgentEventInfo, type UrgentRequest } from "@/lib/services/backend";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
@@ -8,6 +8,11 @@ import { dateTimeFull } from "@/lib/date";
 import { humanize, regionLabel, statusLabel, statusSpecOf } from "@/lib/labels";
 import { fmtUzs } from "@/lib/money";
 import { matchesSearch } from "@/lib/searchText";
+import { useAuth } from "@/lib/auth";
+import { getProSos } from "@/lib/services/workspaceSos";
+import { usePoll } from "@/lib/useSupportEvents";
+import SosWorkPanel from "@/components/sos/SosWorkPanel";
+import { SOS_CHANGED } from "@/components/sos/OfferActions";
 import { useUrgentStatuses } from "@/components/admin/UrgentAdvocateQueue";
 import { IconAlert, IconBolt, IconCalendar, IconChat, IconCheck, IconClock, IconClose, IconFileText, IconMapPin, IconPhone, IconRefresh, IconUser, IconUsers, IconVideo } from "@/components/icons";
 import { App, Banner, Btn, Empty, Loading, Search, Sidebar, Tag, Tool, Toolbar, useOs, type NavSection, type Tone } from "../kit/kit";
@@ -18,7 +23,9 @@ import "./urgent.css";
 // first (a meeting running, one scheduled, one taken), then the rest; the
 // chosen case in full — the client, what they need, files and voice notes,
 // the advocate panel, the terms, the result, the history — with the way
-// into its meeting and its chat.
+// into its meeting and its chat. An advocate's SOS work (offers, urgent
+// documents, consultations and visits) is a section of its own, opened first
+// while there is any.
 
 type Stage = "active" | "completed" | "cancelled" | "all";
 const RANK = new Map([["meeting_active", 0], ["scheduled", 1], ["claimed", 2], ["in_progress", 2], ["open_pool", 3]]);
@@ -27,7 +34,12 @@ const rank = (s: string) => RANK.get(s) ?? (DONE.has(s) ? 9 : 5);
 const stageOf = (r: UrgentRequest): Stage => (r.status === "completed" ? "completed" : r.status === "cancelled" || r.status === "expired" ? "cancelled" : "active");
 const toneOf = (s: string): Tone => (s === "meeting_active" ? "err" : s === "scheduled" ? "warn" : s === "completed" ? "ok" : DONE.has(s) ? "neutral" : "accent");
 
-export default function UrgentApp({ openApp }: NativeProps) {
+const SOS_DONE = new Set(["completed", "expired", "cancelled", "canceled"]);
+
+export default function UrgentApp({ openApp, openLink, route, base }: NativeProps) {
+  const { session } = useAuth();
+  const advocate = session?.role === "advocate";
+  const ts = useTranslations("wsos");
   const t = useTranslations("portal.seller.urgent");
   const tk = useTranslations("portal.client.urgent");
   const tcm = useTranslations("portal.common");
@@ -38,7 +50,8 @@ export default function UrgentApp({ openApp }: NativeProps) {
   const os = useOs();
   const [items, setItems] = useState<UrgentRequest[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [stage, setStage] = useState<Stage>("active");
+  const [picked, setPicked] = useState<Stage | "sos" | "">("");
+  const [sos, setSos] = useState(0);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState("");
   const load = useCallback(
@@ -62,6 +75,41 @@ export default function UrgentApp({ openApp }: NativeProps) {
     };
   }, [load]);
 
+  // How much SOS work is open: an offer counts, it waits about a minute.
+  const loadSos = useCallback(async () => {
+    if (!advocate) return;
+    const q = await getProSos().catch(() => null);
+    if (!q) return;
+    const n = q.offers.length + q.cases.filter((c) => !SOS_DONE.has(c.status)).length;
+    setSos(n);
+    // Opened on SOS while there is any; from then on the section stays put.
+    if (n) setPicked((p) => p || "sos");
+  }, [advocate]);
+  useEffect(() => {
+    const re = () => void loadSos();
+    const h = setTimeout(re, 0);
+    const off = subscribeUserEvents((e) => /^(sos|workspace|attendance)[._]/.test(e.event) && re());
+    window.addEventListener(SOS_CHANGED, re);
+    return () => {
+      clearTimeout(h);
+      off();
+      window.removeEventListener(SOS_CHANGED, re);
+    };
+  }, [loadSos]);
+  usePoll(() => void loadSos(), 30_000, advocate);
+
+  const section: Stage | "sos" = picked || (advocate && /[?&]part=sos\b/.test(route) ? "sos" : "active");
+  const stage: Stage = section === "sos" ? "active" : section;
+  // The panel's links open the desktop's own programs, not the web page.
+  const keepInDesk = (e: MouseEvent) => {
+    const href = (e.target as HTMLElement).closest("a")?.getAttribute("href") || "";
+    const m = /^(?:\/(?:uz|ru|en))?(\/portal\/.*)$/.exec(href);
+    if (!m) return;
+    e.preventDefault();
+    if (/\/profile\b/.test(m[1])) openApp("profile", `${base}/profile?tab=duty`);
+    else openLink({ appId: "", route: m[1] });
+  };
+
   const all = useMemo(() => items ?? [], [items]);
   const kind = (r: UrgentRequest) => (tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || humanize(r.serviceKind));
   const shown = all
@@ -71,6 +119,7 @@ export default function UrgentApp({ openApp }: NativeProps) {
   const label = (s: string) => statusSpecOf(urg, s, statusLabel(tcm, s))?.label ?? s;
   const count = (s: Stage) => all.filter((r) => s === "all" || stageOf(r) === s).length;
   const sections: NavSection[] = [
+    ...(advocate ? [{ id: "sos", items: [{ id: "sos", label: ts("work.title"), icon: <IconAlert />, count: sos || undefined }] }] : []),
     {
       id: "s",
       title: os === "mac" ? tf("stageLabel") : undefined,
@@ -85,42 +134,55 @@ export default function UrgentApp({ openApp }: NativeProps) {
   const join = (r: UrgentRequest) => openApp("messages", `/portal/chat/${encodeURIComponent(r.secureChatRoomId)}?join=${encodeURIComponent(r.callId)}`);
 
   return (
-    <App name="urgent" sidebar={<Sidebar label={t("title")} sections={sections} value={stage} onChange={(id) => setStage(id as Stage)} header={os === "win" ? <Search value={q} onChange={setQ} placeholder={tf("searchUrgent")} wide /> : undefined} />}>
-      <Toolbar title={t("title")} subtitle={items ? d("count", { n: shown.length }) : undefined} end={os === "mac" ? <Search value={q} onChange={setQ} placeholder={tf("searchUrgent")} /> : undefined}>
-        <Tool icon={<IconRefresh />} label={d("refresh")} onClick={() => void load()} />
-      </Toolbar>
-      <div className="dxu-body">
-        <section className="dxu-list" aria-label={t("title")}>
-          {items === null ? (
-            failed ? (
-              <Empty icon={<IconAlert />} title={d("loadError")} />
-            ) : (
-              <Loading label={d("loading")} />
-            )
-          ) : !shown.length ? (
-            <Empty icon={<IconBolt />} title={q ? tf("emptyFiltered") : t("empty")} text={q ? undefined : t("emptyText")} />
-          ) : (
-            <div className="dxu-scroll" role="listbox" aria-label={t("title")}>
-              {shown.map((r) => (
-                <div key={r.id} role="option" tabIndex={sel === r.id ? 0 : -1} aria-selected={sel === r.id} className={`dxu-row${sel === r.id ? " is-on" : ""}${r.status === "meeting_active" ? " is-live" : ""}`} onClick={() => setSel(r.id)}>
-                  <span className="dxu-row__top">
-                    <b>{kind(r)}</b>
-                    <Tag tone={toneOf(r.status)}>{label(r.status)}</Tag>
-                  </span>
-                  <small>{[r.workId, r.clientName].filter(Boolean).join(" · ")}</small>
-                  {r.scheduledAt && (r.status === "scheduled" || r.status === "meeting_active") ? (
-                    <span className="dxu-when">
-                      <IconCalendar aria-hidden />
-                      {dateTimeFull(r.scheduledAt, locale)}
-                    </span>
-                  ) : null}
-                </div>
-              ))}
+    <App name="urgent" sidebar={<Sidebar label={t("title")} sections={sections} value={section} onChange={(id) => setPicked(id as Stage | "sos")} header={os === "win" ? <Search value={q} onChange={setQ} placeholder={tf("searchUrgent")} wide /> : undefined} />}>
+      {section === "sos" ? (
+        <>
+          <Toolbar title={ts("work.title")} />
+          <div className="dx-scroll" onClickCapture={keepInDesk}>
+            <div className="dx-sosfill">
+              <SosWorkPanel />
             </div>
-          )}
-        </section>
-        {current ? <Detail key={current.id} fallback={current} kind={kind(current)} label={label} onJoin={() => join(current)} onChat={() => openApp("messages", `/portal/chat/${encodeURIComponent(current.secureChatRoomId)}`)} /> : <div className="dxu-none"><Empty icon={<IconBolt />} title={d("pick")} text={t("lead")} /></div>}
-      </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <Toolbar title={t("title")} subtitle={items ? d("count", { n: shown.length }) : undefined} end={os === "mac" ? <Search value={q} onChange={setQ} placeholder={tf("searchUrgent")} /> : undefined}>
+            <Tool icon={<IconRefresh />} label={d("refresh")} onClick={() => void load()} />
+          </Toolbar>
+          <div className="dxu-body">
+            <section className="dxu-list" aria-label={t("title")}>
+              {items === null ? (
+                failed ? (
+                  <Empty icon={<IconAlert />} title={d("loadError")} />
+                ) : (
+                  <Loading label={d("loading")} />
+                )
+              ) : !shown.length ? (
+                <Empty icon={<IconBolt />} title={q ? tf("emptyFiltered") : t("empty")} text={q ? undefined : t("emptyText")} />
+              ) : (
+                <div className="dxu-scroll" role="listbox" aria-label={t("title")}>
+                  {shown.map((r) => (
+                    <div key={r.id} role="option" tabIndex={sel === r.id ? 0 : -1} aria-selected={sel === r.id} className={`dxu-row${sel === r.id ? " is-on" : ""}${r.status === "meeting_active" ? " is-live" : ""}`} onClick={() => (setSel(r.id), setPicked(stage))}>
+                      <span className="dxu-row__top">
+                        <b>{kind(r)}</b>
+                        <Tag tone={toneOf(r.status)}>{label(r.status)}</Tag>
+                      </span>
+                      <small>{[r.workId, r.clientName].filter(Boolean).join(" · ")}</small>
+                      {r.scheduledAt && (r.status === "scheduled" || r.status === "meeting_active") ? (
+                        <span className="dxu-when">
+                          <IconCalendar aria-hidden />
+                          {dateTimeFull(r.scheduledAt, locale)}
+                        </span>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+            {current ? <Detail key={current.id} fallback={current} kind={kind(current)} label={label} onJoin={() => join(current)} onChat={() => openApp("messages", `/portal/chat/${encodeURIComponent(current.secureChatRoomId)}`)} /> : <div className="dxu-none"><Empty icon={<IconBolt />} title={d("pick")} text={t("lead")} /></div>}
+          </div>
+        </>
+      )}
     </App>
   );
 }

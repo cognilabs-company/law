@@ -5,7 +5,7 @@ import { findContacts } from "@/lib/contactGuard";
 import ContactGuardNote, { useContactStrip, type ContactRefusal } from "@/components/ui/ContactGuardNote";
 import { useLocale, useTranslations } from "next-intl";
 import { requiresTwoFactor, useAuth } from "@/lib/auth";
-import { contactBlockedOf } from "@/lib/http";
+import { contactBlockedOf, errorCode } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { shortDateTime } from "@/lib/date";
 import { useRegionOptions } from "@/lib/useRegions";
@@ -15,8 +15,9 @@ import { enabledDays, getMyAvailability, putMyAvailability, weeklyFrom, DEFAULT_
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
 import type { ProfessionalProfile } from "@/lib/types";
 import { verificationStatusOf } from "@/lib/services/advocatePractice";
-import { IconAward, IconBell, IconBriefcase, IconClock, IconCopy, IconDownload, IconExternal, IconHistory, IconLock, IconSend, IconShieldCheck, IconSun, IconTrash, IconUser } from "@/components/icons";
+import { IconAward, IconBell, IconBriefcase, IconCalendar, IconClock, IconCopy, IconDownload, IconExternal, IconHistory, IconLock, IconSend, IconShieldCheck, IconSun, IconTrash, IconUser } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
+import DutySettingsCard from "@/components/sos/DutySettingsCard";
 import { DeletionDialog } from "@/components/account/AccountDeletion";
 import { ActivityChanges, deviceMeta, loginRowText } from "@/components/portal/AccountAudit";
 import { App, Avatar, Btn, Check, Empty, Field, Group, Input, Loading, Progress, Select, SettingRow, Sidebar, Tag, TextArea, Toggle, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
@@ -29,26 +30,28 @@ import "./profile.css";
 // notifications), each a page of grouped rows. Edits are kept in a draft
 // and saved with one button; security and notifications act at once.
 
-type Sec = "account" | "pro" | "hours" | "security" | "notes";
+type Sec = "account" | "pro" | "hours" | "duty" | "security" | "notes";
 const LANGS = ["uz", "ru", "en", "kaa", "tr", "ar"] as const;
 const AREAS = ["criminal", "economic", "civil", "family", "labor", "administrative", "tax", "ip", "migration", "realEstate"] as const;
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const SPECS = ["criminalAdmin", "economicCivil", "both"] as const;
 type Draft = ProfessionalProfile & { workDays: string[]; workFrom: string; workTo: string };
 
-export default function ProfileApp(_props: NativeProps) {
-  void _props;
+export default function ProfileApp({ route }: NativeProps) {
   const t = useTranslations("portal.advocate.profile");
   const d = useTranslations("portal.desk.profile");
   const os = useOs();
   const { session, update } = useAuth();
   const isAdvocate = session?.role !== "lawyer";
-  const [sec, setSec] = useState<Sec>("account");
+  const tw = useTranslations("wsos");
+  // The web page keeps duty on its "work" tab; a link to either opens it here.
+  const [sec, setSec] = useState<Sec>(() => (/[?&]tab=(duty|work)\b/.test(route) ? "duty" : "account"));
   const [saved, setSaved] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   // The backend's refusal of contact details in "about me", shown under it.
   const [bioRefused, setBioRefused] = useState<ContactRefusal | null>(null);
   const tcg = useTranslations("common.contactGuard");
+  const tc = useTranslations("common");
   const [vacation, setVacation] = useState(false);
   const [deadlines, setDeadlines] = useState<ResponseDeadlines>(DEFAULT_DEADLINES);
   const [failed, setFailed] = useState(false);
@@ -111,15 +114,15 @@ export default function ProfileApp(_props: NativeProps) {
     } catch (e) {
       const cb = contactBlockedOf(e);
       if (cb) setBioRefused({ message: cb.message, preview: cb.filteredPreview });
-      say(cb ? tcg("title") : t("saveError"), "err");
+      say(cb ? tcg("title") : errorCode(e) === "region_invalid" ? tc("apiErrors.region_invalid") : t("saveError"), "err");
     } finally {
       setBusy(false);
     }
   }
 
-  const icon = (k: Sec): ReactNode => ({ account: <IconUser />, pro: <IconAward />, hours: <IconClock />, security: <IconShieldCheck />, notes: <IconBell /> })[k];
-  const label = (k: Sec) => ({ account: d("account"), pro: d("pro"), hours: d("hours"), security: d("security"), notes: d("notes") })[k];
-  const sections: NavSection[] = [{ id: "s", items: (["account", "pro", "hours", "security", "notes"] as Sec[]).map((k) => ({ id: k, label: label(k), icon: icon(k) })) }];
+  const icon = (k: Sec): ReactNode => ({ account: <IconUser />, pro: <IconAward />, hours: <IconClock />, duty: <IconCalendar />, security: <IconShieldCheck />, notes: <IconBell /> })[k];
+  const label = (k: Sec) => ({ account: d("account"), pro: d("pro"), hours: d("hours"), duty: tw("pro.title"), security: d("security"), notes: d("notes") })[k];
+  const sections: NavSection[] = [{ id: "s", items: (["account", "pro", "hours", "duty", "security", "notes"] as Sec[]).map((k) => ({ id: k, label: label(k), icon: icon(k) })) }];
   const header = draft ? (
     <div className="dxq-me">
       <Avatar name={draft.name || "?"} size={os === "mac" ? 44 : 40} />
@@ -136,6 +139,10 @@ export default function ProfileApp(_props: NativeProps) {
       <div className="dxq dx-scroll">
         {sec === "security" ? (
           <Security say={say} />
+        ) : sec === "duty" ? (
+          <div className="dx-sosfill">
+            <DutySettingsCard role={isAdvocate ? "advocate" : "lawyer"} />
+          </div>
         ) : sec === "notes" ? (
           <Notes />
         ) : failed ? (

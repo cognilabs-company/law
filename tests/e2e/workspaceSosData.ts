@@ -91,7 +91,6 @@ export const advocatePractice = () => ({
   ordinary_during_sos: false,
   schedule: [{ days: [1, 2, 3, 4, 5], start: "22:00", end: "06:00" }],
   active: false,
-  next_shift: { start: inMin(60 * 5), end: inMin(60 * 13) },
   revision: 7,
 });
 

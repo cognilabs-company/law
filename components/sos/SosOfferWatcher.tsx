@@ -35,7 +35,9 @@ if (typeof window !== "undefined") {
 // tab, after a resync and every 20 seconds, so a reload or a lost socket
 // never costs the advocate an offer (the answer window is about a minute).
 const READ_MS = 20_000;
-export default function SosOfferWatcher() {
+// `onOpen`: the desktop opens its own window for the accepted work instead of
+// leaving for the page.
+export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}) {
   const t = useTranslations("wsos");
   const [offers, setOffers] = useState<(SosOffer & { done?: "accepted" })[]>([]);
   const now = useNow(offers.length > 0);
@@ -150,7 +152,17 @@ export default function SosOfferWatcher() {
               </span>
             ) : null}
             {o.done ? (
-              <Link className="btn btn--pri btn--sm" href="/portal/advocate/urgent" onClick={() => setOffers((cur) => cur.filter((x) => x.sosId !== o.sosId))}>
+              <Link
+                className="btn btn--pri btn--sm"
+                href="/portal/advocate/urgent"
+                onClick={(e) => {
+                  if (onOpen) {
+                    e.preventDefault();
+                    onOpen();
+                  }
+                  setOffers((cur) => cur.filter((x) => x.sosId !== o.sosId));
+                }}
+              >
                 {t("offer.open")}
               </Link>
             ) : (

@@ -44,6 +44,7 @@ import { useRoleNav } from "../../RoleNavHost";
 import { useSellerCabinet } from "../SellerCabinet";
 import SellerDashboard from "../SellerDashboard";
 import OrderActions from "../OrderActions";
+import DutyHome from "@/components/sos/DutyHome";
 import LicenseNudge from "../LicenseNudge";
 import OrgInvitations from "../OrgInvitations";
 import AgentApprovals from "../AgentApprovals";
@@ -163,6 +164,9 @@ export default function SellerHome({ role }: { role: "advocate" | "lawyer" }) {
 
   return (
     <div className="lxs sh">
+      {/* Whether new work can come, and the SOS offers and work, before
+          everything routine (§2.5, §3). */}
+      {live ? <DutyHome role={role} /> : null}
       {/* Shown only while the advocate's license still needs to be sent. */}
       {role === "advocate" ? <LicenseNudge /> : null}
       {/* Waiting invitations to an organization (backend dc210de); nothing

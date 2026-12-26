@@ -38,6 +38,7 @@ import {
   type UrgentDocItem,
 } from "@/lib/services/workspaceSos";
 import OfferActions, { SOS_CHANGED } from "./OfferActions";
+import { DUTY_CHANGED, nextShiftText } from "./dutyText";
 import { faultText } from "./format";
 import { useNow } from "./useNow";
 import { WsxEmpty, WsxSkeleton } from "./WsxState";
@@ -92,12 +93,14 @@ export default function SosWorkPanel() {
     });
     const offSync = onUserSocketResync(re);
     window.addEventListener(SOS_CHANGED, re);
+    window.addEventListener(DUTY_CHANGED, re);
     window.addEventListener("focus", re);
     return () => {
       ctl.abort();
       off();
       offSync();
       window.removeEventListener(SOS_CHANGED, re);
+      window.removeEventListener(DUTY_CHANGED, re);
       window.removeEventListener("focus", re);
     };
   }, [load]);
@@ -139,6 +142,8 @@ export default function SosWorkPanel() {
   const dutyTone = !practice ? "" : !practice.onDuty ? "gray" : practice.active === false ? "warn" : "ok";
   const dutyText = !practice ? "" : !practice.onDuty ? t("pro.offNow") : practice.active === false ? t("pro.inactiveNow") : t("pro.activeNow");
 
+  const nextDuty = practice ? nextShiftText(t, practice, locale, new Date()) : "";
+
   return (
     <section className="wsx-work lx-card" aria-labelledby="wsx-work-h" data-ai-id="sos.work">
       <div className="wsx-work__head">
@@ -153,6 +158,7 @@ export default function SosWorkPanel() {
               {dutyText}
             </span>
           ) : null}
+          {nextDuty ? <span className="wsx-note">{nextDuty}</span> : null}
           <Link className="cx-link" href="/portal/advocate/profile?tab=work#duty">{t("pro.settings")}</Link>
           <button
             type="button"
@@ -251,7 +257,7 @@ export default function SosWorkPanel() {
   );
 }
 
-function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind: "doc" | "att"; sosId: string; title: string; text: string; deadline: string; onDone: () => void }) {
+export function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind: "doc" | "att"; sosId: string; title: string; text: string; deadline: string; onDone: () => void }) {
   const t = useTranslations("wsos");
   const now = useNow(!!deadline);
   const left = deadline ? secondsLeft(deadline, now) : Number.NaN;
