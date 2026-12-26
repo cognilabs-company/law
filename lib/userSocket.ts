@@ -7,6 +7,15 @@ import { keepAlive, type KeepAlive } from "./socketKeepalive";
 
 export type UserEvent = { event: string } & Record<string, unknown>;
 type Handler = (e: UserEvent) => void;
+
+// The TH AI Agent's messages name themselves in `type` and carry no `event`
+// (ai_agent/app_interview.py: agent.interview.ring, .end …). They are app
+// events all the same.
+export function eventOf(o: Record<string, unknown>): UserEvent | null {
+  if (typeof o.event === "string") return o as UserEvent;
+  if (typeof o.type === "string" && o.type.startsWith("agent.")) return { ...o, event: o.type };
+  return null;
+}
 type State = "offline" | "connecting" | "online";
 
 let ws: WebSocket | null = null;
@@ -86,8 +95,8 @@ function open() {
     let o: unknown;
     try { o = JSON.parse(String(e.data)); } catch { return; }
     if (!o || typeof o !== "object") return;
-    const ev = o as UserEvent;
-    if (typeof ev.event !== "string") return;
+    const ev = eventOf(o as Record<string, unknown>);
+    if (!ev) return;
     if (ev.event === "pong") {
       // keepalive answer, not an app event
       if (ws === sock) ping?.pong();

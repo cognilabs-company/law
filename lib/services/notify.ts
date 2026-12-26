@@ -42,7 +42,13 @@ function normRow(v: unknown): RichNotification {
   // `kind` is the channel today; a future backend may put a real kind there.
   const rawChannel = asStr(d.channel ?? d.channel_type ?? meta.channel).trim() || (isNotifChannel(normChannel(kind)) ? kind : "");
   const channel = normChannel(rawChannel);
-  const event = asStr(data.event ?? d.event ?? d.event_type ?? (kind && !isNotifChannel(normChannel(kind)) ? kind : "")).trim();
+  // Rows written straight into the inbox (assist.consent, sos.attendance,
+  // workspace.ready, agent.intake, agent.watch …) name their event in
+  // `category` and nowhere else.
+  const named = asStr(d.category).trim();
+  const event =
+    asStr(data.event ?? d.event ?? d.event_type ?? (kind && !isNotifChannel(normChannel(kind)) ? kind : "")).trim() ||
+    (/^(assist|sos|workspace|agent)\./.test(named) ? named : "");
   const id = asStr(d.id);
   const title = asStr(d.title);
   const status = asStr(d.status).trim().toLowerCase();
