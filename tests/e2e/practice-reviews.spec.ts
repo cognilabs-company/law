@@ -87,6 +87,9 @@ test("the card names the specialties, the last decision and the licence with its
   );
   await page.goto("/ru/admin/practice-reviews");
   await page.getByRole("tab", { name: /Все/ }).click();
+  // The tab is in the address: Back and a reload return to it.
+  await expect(page).toHaveURL(/tab=all/);
+  await page.reload();
   const card = page.locator(".wsx-prv").first();
   await expect(card).toContainText("Недвижимость");
   await expect(card).toContainText("Последнее решение");
