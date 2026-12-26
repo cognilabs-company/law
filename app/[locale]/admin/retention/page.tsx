@@ -9,7 +9,7 @@ import { useResourceOne } from "@/lib/useResource";
 import { fmtDate } from "@/lib/date";
 import { fmtUzs } from "@/lib/money";
 import { humanizeSlug } from "@/lib/lawyers";
-import { Skeleton } from "@/components/portal/DataState";
+import { Skeleton, ErrorState } from "@/components/portal/DataState";
 import { ApiError, isForbidden } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import StatTile from "@/components/admin/StatTile";
@@ -27,9 +27,12 @@ export default function AdminRetention() {
   const locale = useLocale();
   const { filter, setFilter, demoForced, setDemoForced } = useDashFilter();
   const fkey = `${filter.region}|${filter.from}|${filter.to}`;
-  const res = useResourceOne(() => getRetentionData(filter), [fkey]);
+  const [attempt, setAttempt] = useState(0);
+  const res = useResourceOne(() => getRetentionData(filter), [fkey, attempt]);
   const loaded = res.status !== "loading";
-  const demo = demoForced || (loaded && (!res.data || isRetentionEmpty(res.data)));
+  const demo = demoForced;
+  const failed = res.status === "error" && !demo;
+  const empty = loaded && !!res.data && isRetentionEmpty(res.data);
   const d = useMemo(() => (demo ? demoRetention(todayIso()) : res.data ?? EMPTY), [demo, res.data]);
   const [drill, setDrill] = useState<Drill | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,9 +77,11 @@ export default function AdminRetention() {
       <div className="ppanel">
         <div className="ppanel__h"><b>{t("title")}</b></div>
         <DashFilterBar value={filter} onChange={setFilter} demoForced={demoForced} onDemoForced={setDemoForced} note={isFiltered(filter) ? td("filter.regionNote") : undefined} compact />
-        {demo && loaded ? <p className="bhnote" role="status"><IconInfo />{demoForced ? td("demo.forced") : td("demo.banner")}</p> : null}
+        {loaded && (demo || empty) ? <p className="bhnote" role="status"><IconInfo />{demo ? td("demo.forced") : td("demo.banner")}</p> : null}
         {!loaded ? (
           <Skeleton rows={3} />
+        ) : failed ? (
+          <ErrorState onRetry={() => setAttempt((n) => n + 1)} />
         ) : (
           <div className="castat" data-ai-target="retention:kpis">
             <StatTile icon={<IconAlert />} tone="bad" value={String(d.atRisk)} label={t("atRisk")} sub={`${td("drill.atRiskLeads")}: ${d.atRiskLeads}`} demo={demo} hint={regionHint} onClick={() => open(t("atRisk"), String(d.atRisk), [riskList(), periodKv()])} />
@@ -86,7 +91,7 @@ export default function AdminRetention() {
         )}
       </div>
 
-      <div className="pgrid2">
+      {failed ? null : <div className="pgrid2">
         <div className="ppanel" data-ai-target="retention:at-risk">
           <div className="ppanel__h"><b>{t("atRiskTitle")}</b></div>
           {!loaded ? <Skeleton rows={2} /> : !d.atRiskClients.length ? (
@@ -121,7 +126,7 @@ export default function AdminRetention() {
             </div>
           )}
         </div>
-      </div>
+      </div>}
       <StatDrillModal drill={drill} onClose={() => setDrill(null)} />
     </>
   );

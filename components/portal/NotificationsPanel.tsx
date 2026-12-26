@@ -23,9 +23,10 @@ import { useAgentFilters } from "@/lib/agent/selection";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
 import { notify } from "@/lib/toast";
 import { Skeleton, EmptyState, ErrorState } from "./DataState";
-import { IconArrowRight, IconBell, IconCheckDouble, IconLayers, IconRefresh, IconSearch } from "@/components/icons";
+import { IconArrowRight, IconBell, IconCard, IconCheckDouble, IconLayers, IconRefresh, IconSearch } from "@/components/icons";
 import ClickPayDialog, { ClickMark } from "@/components/payments/ClickPay";
 import { notifPaymentOf, type ClickPayment } from "@/lib/services/clickCheckout";
+import { goToPaymentPage } from "@/lib/services/paymentProviders";
 
 // Fired whenever notifications are read so the header bell can refresh its
 // unread count without a full reload.
@@ -452,11 +453,13 @@ export default function NotificationsPanel({ internal = false }: { internal?: bo
                     className="cx-link ntitem__go ntitem__pay"
                     onClick={() => {
                       void readOne(n);
-                      setPayN({ payment: pay, title, at: Date.parse(n.createdAt) || 0 });
+                      // ATMOS opens its own page; Click keeps its dialog.
+                      if (pay.provider === "atmos") goToPaymentPage(pay.url, pay.id, pay.amount);
+                      else setPayN({ payment: pay, title, at: Date.parse(n.createdAt) || 0 });
                     }}
                     data-ai-id={`notifications.pay.${n.id}`}
                   >
-                    <ClickMark className="ckp-opt-mark" />
+                    {pay.provider === "atmos" ? <IconCard className="ckp-opt-mark" aria-hidden="true" /> : <ClickMark className="ckp-opt-mark" />}
                     {tcp("pay")}
                   </button>
                 ) : link ? (

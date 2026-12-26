@@ -146,7 +146,8 @@ export function atmosErrorOf(e: unknown): AtmosError {
   if (code === "payment_provider_auth_failed") return { key: "authFailed", ...none };
   if (code === "payment_invoice_rejected") return { key: "rejected", message: safeProviderText(e), orderId: "" };
   if (code === "payment_provider_unavailable") return { key: "unavailable", ...none };
-  if (code === "marketplace_payment_provider_invalid") return { key: "providerInvalid", ...none };
+  // 2026-11-21 contract §1.1/§1.4: not allowed (422) or removed (410).
+  if (code === "marketplace_payment_provider_invalid" || code === "payment_provider_not_allowed" || code === "payment_provider_removed") return { key: "providerInvalid", ...none };
   if (code === "payment_provider_not_configured" || e.status === 503) return { key: "notConfigured", ...none };
   // No answer at all, or the gateway gave up waiting: the order may exist.
   if ((e.status === 0 && e.detail !== "aborted") || e.status === 408 || e.status === 504) return { key: "timeout", ...none };

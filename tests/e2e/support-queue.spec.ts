@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CALL_CENTER, mockBackend, signIn } from "./mock";
+import { CC_ADMIN, mockBackend, signIn } from "./mock";
 
 // The operator's support queue: the "new" tab asks once per waiting status
 // (waiting_operator, reopened) and merges the answers. A ticket that moves
@@ -15,7 +15,7 @@ test("a ticket returned for both waiting statuses is listed once", async ({ page
   });
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       // The mock answers every status with the same page, as a status that
       // changed between the two requests would.
       "/call-center/support/tickets": { items: [TICKET], total: 1 },

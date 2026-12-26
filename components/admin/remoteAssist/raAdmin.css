@@ -1,26 +1,8 @@
 /* Admin remote-assistance monitoring (app/[locale]/admin/remote-assistance). */
 .raa { display: grid; align-content: start; gap: 18px; }
 
-.raa-hero {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 14px 16px;
-  align-items: start;
-  padding: 18px;
-  border-radius: 18px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--ra-acc-2) 18%, transparent), transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--ra-acc) 10%, transparent), transparent 60%),
-    var(--ra-soft);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.raa-hero__ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, var(--ra-acc), var(--ra-acc-2)); color: #fff; box-shadow: 0 10px 22px -12px var(--ra-acc); }
-.raa-hero__ico svg { width: 24px; height: 24px; }
-.raa-hero__txt { display: grid; gap: 6px; min-width: 0; }
-.raa-hero__txt h2 { margin: 0; font-size: 1.25rem; line-height: 1.25; color: var(--ink); }
-.raa-hero__txt p { margin: 0; max-width: 72ch; font-size: .86rem; line-height: 1.5; color: var(--gray); }
-.raa-hero__re { display: inline-flex; align-items: center; gap: 6px; }
-.raa-hero__re svg { width: 15px; height: 15px; }
+/* Head: figures and actions only; the page name is in the top bar. */
+.raa-hero { display: grid; gap: 12px; min-width: 0; }
 .raa-tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 0; }
 .raa-tiles > div { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--ra-card); box-shadow: inset 0 0 0 1px var(--line); }
 .raa-tiles dt { display: flex; align-items: center; gap: 6px; font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gray); }
@@ -89,8 +71,6 @@
 .raa-pager { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: .82rem; color: var(--gray); }
 
 @media (max-width: 640px) {
-  .raa-hero { grid-template-columns: auto minmax(0, 1fr); }
-  .raa-hero__re { grid-column: 1 / -1; justify-self: start; }
   .raa-row__head .ra-tag--soft { display: none; }
   .raa-revoke { flex-wrap: wrap; }
   .raa-revoke input { flex-basis: 100%; }
@@ -99,3 +79,4 @@
   .raa-search input { flex-basis: 100%; }
   .raa-live li .btn { width: 100%; justify-content: center; }
 }
+.raa-hero__re { justify-self: end; }

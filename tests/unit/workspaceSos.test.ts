@@ -6,6 +6,11 @@ import {
   attendancePriceIssue,
   attendanceStage,
   canCancelAttendance,
+  consentCovers,
+  isConsentRequired,
+  practiceReviewOf,
+  reviewPending,
+  canSupportAttendance,
   cancelIssue,
   consentOf,
   consentPending,
@@ -56,7 +61,8 @@ describe("practice settings (§3)", () => {
   const raw = {
     role: "advokat",
     directions: ["criminal", "civil", "bogus"],
-    direction_status: [{ direction: "criminal", status: "approved" }, { direction: "civil", status: "pending" }],
+    approved: ["criminal"],
+    rejected: [],
     specialties: ["YTH"],
     choices: ["YTH", { value: "Meros", label: "Meros" }],
     sos: true,
@@ -179,6 +185,23 @@ describe("consultation and attendance (§4 C)", () => {
     expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "on_the_way" }))).toBe(false);
     expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "consulting", can_cancel: false }))).toBe(false);
   });
+  it("follows the backend's rules when the item names no permission (attendance.py)", () => {
+    // cancel: before payment, held, being paid; waiting cases only when paid by the plan
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "payment_pending" }))).toBe(true);
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "consulting" }))).toBe(false);
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment" }))).toBe(false);
+    expect(canCancelAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment", by_plan: true }))).toBe(true);
+    // support: during the consultation; the client also while it waits
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "consulting" }), "client")).toBe(true);
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment" }), "client")).toBe(true);
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "ready_for_assignment" }), "advocate")).toBe(false);
+    expect(canSupportAttendance(attendanceItemOf({ uid: "a", status: "payment_pending" }), "client")).toBe(false);
+  });
+  it("reads the payment link and amount the backend sends (checkout_url, amount)", () => {
+    const it = attendanceItemOf({ uid: "a", status: "payment_pending", checkout_url: "https://my.click.uz/x", amount: 150000 });
+    expect(it.paymentUrl).toBe("https://my.click.uz/x");
+    expect(it.fee).toBe(150000);
+  });
 });
 
 describe("cancellation reasons (§5, W13)", () => {
@@ -201,9 +224,13 @@ describe("operator consent (§4 A, W08)", () => {
     expect(consentPending(c, Date.parse("2026-12-21T10:06:00Z"))).toBe(false);
   });
   it("a live grant can be withdrawn; a used or expired one cannot", () => {
-    expect(consentWithdrawable(consentOf({ key: "a", status: "granted", decision: "session", expires_at: "2026-12-21T10:05:00Z" }), now)).toBe(true);
+    expect(consentWithdrawable(consentOf({ key: "a", status: "session", expires_at: "2026-12-21T10:05:00Z" }), now)).toBe(true);
+    // consent.py keeps the answer as the status: once | session.
+    expect(consentWithdrawable(consentOf({ key: "a", status: "once", expires_at: "2026-12-21T10:05:00Z" }), now)).toBe(true);
+    expect(consentOf({ key: "a", status: "once" }).decision).toBe("once");
+    expect(consentWithdrawable(consentOf({ key: "a", status: "used" }), now)).toBe(false);
     expect(consentWithdrawable(consentOf({ key: "a", status: "consumed", decision: "once" }), now)).toBe(false);
-    expect(consentWithdrawable(consentOf({ key: "a", status: "granted", decision: "session", expires_at: "2026-12-21T09:59:00Z" }), now)).toBe(false);
+    expect(consentWithdrawable(consentOf({ key: "a", status: "session", expires_at: "2026-12-21T09:59:00Z" }), now)).toBe(false);
   });
 });
 
@@ -243,5 +270,31 @@ describe("errors (§13)", () => {
     expect(faultOf(new ApiError(422, "bad"))).toBe("invalid");
     expect(faultOf(new ApiError(500, "boom"))).toBe("retry");
     expect(faultOf(new Error("x"))).toBe("retry");
+  });
+});
+
+describe("practice area review (staff, §3)", () => {
+  it("reads the review list and knows what still waits", () => {
+    const r = practiceReviewOf({ user_id: "u1", name: "A", role: "yurist", directions: ["civil", "economic", "bogus"], approved: ["civil"], rejected: [], on_duty: true, revision: 4 });
+    expect(r).toMatchObject({ userId: "u1", role: "lawyer", directions: ["civil", "economic"], approved: ["civil"], rejected: [], onDuty: true, revision: 4 });
+    expect(reviewPending(r)).toBe(true);
+    expect(reviewPending({ ...r, rejected: ["economic"] })).toBe(false);
+  });
+});
+
+describe("operator permission for an action (§4A)", () => {
+  const now = Date.parse("2026-12-21T10:00:00Z");
+  const c = (status: string, action = "plan") => consentOf({ key: "k", status, action, expires_at: "2026-12-21T10:05:00Z" });
+  it("covers an action once for that action, or every action for the conversation", () => {
+    expect(consentCovers(c("once", "plan"), "plan", now)).toBe(true);
+    expect(consentCovers(c("once", "plan"), "service", now)).toBe(false);
+    expect(consentCovers(c("session", "plan"), "service", now)).toBe(true);
+    expect(consentCovers(c("pending"), "plan", now)).toBe(false);
+    expect(consentCovers(c("used"), "plan", now)).toBe(false);
+    expect(consentCovers(c("session"), "plan", Date.parse("2026-12-21T10:06:00Z"))).toBe(false);
+  });
+  it("knows the backend's refusal for a missing permission", () => {
+    expect(isConsentRequired(new ApiError(403, "Mijozning ruxsatini oling", undefined, { code: "client_consent_required" }))).toBe(true);
+    expect(isConsentRequired(new ApiError(403, "Ruxsat yo'q"))).toBe(false);
   });
 });

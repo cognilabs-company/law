@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, Headset, ShieldCheck } from "lucide-react";
 import { notify } from "@/lib/toast";
 import { isAborted, logApiError } from "@/lib/http";
-import { onUserSocketResync, subscribeUserEvents, userEventCount, userEventsSince } from "@/lib/userSocket";
+import { usePoll } from "@/lib/useSupportEvents";
+import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import {
   CONSENT_EVENT,
   consentPending,
@@ -31,6 +32,7 @@ const ACTIONS = ["plan", "document", "service", "urgent"];
 // and SOS ids are only shown. Controls vanish when a grant is used, expires,
 // is withdrawn or the ticket closes: the list is re-read after every answer,
 // on every assist.consent event and after a socket resync.
+const CONSENT_MS = 15_000;
 export function useConsents(enabled: boolean) {
   const [items, setItems] = useState<Consent[]>([]);
   const [state, setState] = useState<"idle" | "ready" | "missing">("idle");
@@ -50,8 +52,7 @@ export function useConsents(enabled: boolean) {
     const ctl = new AbortController();
     void Promise.resolve().then(() => load(ctl.signal));
     const off = subscribeUserEvents((ev) => {
-      const inner = ev.notification && typeof ev.notification === "object" ? (ev.notification as { data?: { event?: string } }).data?.event : "";
-      if (ev.event === CONSENT_EVENT || inner === CONSENT_EVENT) void load();
+      if (isConsentEvent(ev)) void load();
     });
     const offSync = onUserSocketResync(() => void load());
     return () => {
@@ -60,6 +61,9 @@ export function useConsents(enabled: boolean) {
       offSync();
     };
   }, [enabled, load]);
+  // The server files a request without telling the open page: look for it, on
+  // return to the tab too. A request waits ten minutes.
+  usePoll(() => void load(), CONSENT_MS, enabled && state !== "missing");
   return { items, state, reload: load };
 }
 
@@ -143,46 +147,32 @@ export default function ConsentCards({ items, reload, compact = false, onHide }:
   );
 }
 
-// The user socket opens from the root layout, the watcher with the cabinet:
-// a request that arrives in between still arms it on mount.
-let consentSeen = 0;
 const isConsentEvent = (ev: { event: string; notification?: unknown }) => {
-  const inner = ev.notification && typeof ev.notification === "object" ? (ev.notification as { data?: { event?: string } }).data?.event : "";
-  return ev.event === CONSENT_EVENT || inner === CONSENT_EVENT;
+  const n = (ev.notification && typeof ev.notification === "object" ? ev.notification : {}) as { category?: string; data?: { event?: string } };
+  return ev.event === CONSENT_EVENT || n.data?.event === CONSENT_EVENT || n.category === CONSENT_EVENT;
 };
 
-// Mounted in the client cabinet: shows a request wherever the client is, as
-// soon as assist.consent arrives. The SOS page draws the same cards inline.
+// Mounted in the client cabinet: shows a request wherever the client is. The SOS page draws the same cards inline.
 // The card can be folded into a pill in the corner (the request stays open
 // until it is answered or runs out) and unfolded again.
 export function ConsentWatcher({ skip }: { skip: boolean }) {
   const t = useTranslations("wsos");
-  const [armed, setArmed] = useState(false);
   const [folded, setFolded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  // No read on page load: the first assist.consent event (or a resync while
-  // one is open) arms the watcher; a new request unfolds the card.
-  useEffect(() => {
-    if (skip) return;
-    const early = userEventsSince(consentSeen).some(isConsentEvent);
-    consentSeen = userEventCount();
-    if (early) void Promise.resolve().then(() => setArmed(true));
-    const off = subscribeUserEvents((ev) => {
-      consentSeen = userEventCount();
-      if (isConsentEvent(ev)) {
-        setArmed(true);
-        setFolded(false);
-      }
-    });
-    return off;
-  }, [skip]);
-  const { items, reload } = useConsents(armed && !skip);
+  const { items, reload } = useConsents(!skip);
+  // A new request unfolds the card.
+  const asks = items.filter((c) => consentPending(c)).map((c) => c.key).join(" ");
+  const [seen, setSeen] = useState(asks);
+  if (asks !== seen) {
+    setSeen(asks);
+    if (asks) setFolded(false);
+  }
   const pending = items.filter((c) => consentPending(c));
   const shown = items.filter((c) => consentPending(c) || consentWithdrawable(c));
   const now = useNow(folded && pending.some((c) => !!c.expiresAt));
-  const live = !skip && armed && shown.length > 0;
+  const live = !skip && shown.length > 0;
   useFloatHeight(box, "--wsx-consent-h", live);
-  if (skip || !armed) return null;
+  if (!live) return null;
   const first = pending[0] ?? shown[0];
   const left = first?.expiresAt ? secondsLeft(first.expiresAt, now) : Number.NaN;
   return (

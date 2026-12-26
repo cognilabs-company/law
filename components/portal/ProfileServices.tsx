@@ -4,7 +4,7 @@ import "./profileServices.css";
 import { useCallback, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { EmptyState, Skeleton } from "@/components/portal/DataState";
+import { EmptyState, Skeleton, ErrorState } from "@/components/portal/DataState";
 import { IconAlert, IconArrowRight, IconBriefcase, IconEye, IconEyeOff, IconGavel, IconMegaphone } from "@/components/icons";
 import { fmtUzs } from "@/lib/money";
 import { useResource } from "@/lib/useResource";
@@ -45,6 +45,8 @@ export default function ProfileServices({ role }: { role: "advocate" | "lawyer" 
 
       {res.status === "loading" ? (
         <Skeleton rows={2} />
+      ) : res.status === "error" ? (
+        <ErrorState error={res.error} onRetry={res.refresh} />
       ) : !items.length ? (
         <EmptyState icon={<IconBriefcase />} title={t("emptyTitle")} text={t("emptyText")} action={{ label: t("add"), href }} />
       ) : (

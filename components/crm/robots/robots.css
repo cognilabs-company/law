@@ -206,7 +206,7 @@ html[data-theme="dark"] :is(.rb, .rb-menu, .rb-picker, .rb-run, [data-rop-robots
 
 /* step cards */
 .rb-step__card {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rb-blue) 4%, var(--rb-card)) 0, var(--rb-card) 110px);
+  background: color-mix(in srgb, var(--rb-blue) 4%, var(--rb-card));
   box-shadow: var(--rb-shadow);
   transition: border-color .25s var(--rb-ease), box-shadow .25s var(--rb-ease);
 }
@@ -286,7 +286,7 @@ html[data-theme="dark"] .rb-steps {
 /* the fill: a gradient with a glow, grown from the top */
 .rb-step:not(:last-child)::after {
   content: ""; position: absolute; left: 21px; top: 46px; bottom: -14px; width: 2px; border-radius: 2px;
-  background: linear-gradient(180deg, var(--rb-blue), color-mix(in srgb, var(--rb-blue) 45%, var(--rb-cyan)) 60%, var(--rb-cyan));
+  background: var(--rb-blue);
   box-shadow: 0 0 6px var(--rb-glow), 0 0 14px var(--rb-glow-soft);
   transform: scaleY(0); transform-origin: top;
   transition: transform .6s var(--rb-ease, ease);
@@ -390,7 +390,7 @@ html:not([data-theme="dark"]) .rb-step[data-active] .rb-step__dot {
 .rb .crm-btn, [data-rop-robots] .crm-btn, [data-rop-runs] .crm-btn, [data-rop-drafts] .crm-btn, .rb-run .crm-btn, [data-rb-draft] .crm-btn, [data-rb-dry] .crm-btn { transition: transform .12s, box-shadow .18s, background .18s, color .18s; }
 :is(.rb, [data-rop-robots], [data-rop-runs], [data-rop-drafts], .rb-lead, .rb-run, [data-rb-draft]) .crm-btn:not(.crm-btn--pri):not(:disabled) svg { color: var(--rb-link); }
 :is(.rb, [data-rop-robots], [data-rop-runs], [data-rop-drafts], .rb-lead, .rb-run, [data-rb-draft], [data-rb-dry]) .crm-btn:focus-visible { outline: 0; box-shadow: inset 0 0 0 1.5px var(--rb-blue), 0 0 0 4px var(--rb-ring); }
-:is(.rb, [data-rop-robots], .rb-run, [data-rb-draft], [data-rb-dry], .rb-lead) .crm-btn--pri:not(:disabled) { background: linear-gradient(180deg, color-mix(in srgb, var(--rb-blue) 88%, #fff), var(--rb-blue)); box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--rb-blue) 90%, transparent); }
+:is(.rb, [data-rop-robots], .rb-run, [data-rb-draft], [data-rb-dry], .rb-lead) .crm-btn--pri:not(:disabled) { background: var(--rb-blue); box-shadow: none; }
 :is(.rb, [data-rop-robots], .rb-run, [data-rb-draft], [data-rb-dry], .rb-lead) .crm-btn--pri:hover:not(:disabled) { background: var(--lx-blue-h, var(--b700)); box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--rb-blue) 95%, transparent); }
 
 /* delay: the summary pill in the same slot */
@@ -420,7 +420,7 @@ html[data-theme="dark"] .rb-delay__sum[data-now] > i { background: #16a36f; }
 .rb-empty__ic svg { width: 18px; height: 18px; }
 
 /* conditions: a soft panel, a real segmented AND/OR with a sliding thumb */
-.rb-group { background: linear-gradient(180deg, var(--rb-chip), color-mix(in srgb, var(--rb-chip) 55%, var(--rb-card))); transition: border-color .25s; }
+.rb-group { background: var(--rb-chip); transition: border-color .25s; }
 .rb-group--nested { background: var(--rb-card); }
 .rb-group[data-op="or"] { border-left-color: #d9a21b; }
 .rb-group__h .rb-seg { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 4px; border-radius: 12px; background: var(--rb-card); box-shadow: inset 0 0 0 1px var(--rb-line); isolation: isolate; flex-wrap: nowrap; }
@@ -444,7 +444,7 @@ html[data-theme="dark"] .rb-join[data-op="or"] { color: #fbc15e; }
 .rb-cond > .rb-cond__hint { color: var(--rb-help); }
 
 /* actions */
-.rb-action { background: linear-gradient(180deg, color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)), var(--rb-card) 90px); box-shadow: var(--rb-shadow); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.rb-action { background: color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)); box-shadow: var(--rb-shadow); transition: border-color .2s, box-shadow .2s, transform .2s; }
 .rb-action:hover { border-color: color-mix(in srgb, var(--rb-blue) 35%, var(--rb-line)); }
 .rb-action:focus-within { border-color: color-mix(in srgb, var(--rb-blue) 55%, var(--rb-line)); }
 .rb-action__n { background: linear-gradient(145deg, color-mix(in srgb, var(--rb-blue) 80%, #fff), var(--rb-blue)); box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--rb-blue) 90%, transparent); }
@@ -466,7 +466,7 @@ html[data-theme="dark"] .rb-join[data-op="or"] { color: #fbc15e; }
 .rb-mode small { color: var(--rb-help); line-height: 1.45; }
 
 /* preview and save */
-.rb-pv { background: linear-gradient(180deg, var(--rb-chip), color-mix(in srgb, var(--rb-chip) 50%, var(--rb-card))); box-shadow: var(--rb-shadow); }
+.rb-pv { background: var(--rb-chip); box-shadow: var(--rb-shadow); }
 .rb-pv__trace li { align-items: start; }
 .rb-pv__trace li > b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; background: var(--lx-err-bg, #fdecea); }
 .rb-pv__trace li[data-ok] > b { background: var(--lx-ok-bg, #e7f6ee); }
@@ -513,7 +513,7 @@ html[data-theme="dark"] :is(.rb-menu.dsel__pop, .rb-menu.dsel__sheet, .rb-menu.d
 .rb-picker__t small { color: var(--rb-help); line-height: 1.45; }
 
 /* ── the robot list ── */
-.rb-metrics > div { position: relative; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: space-between; background: linear-gradient(180deg, color-mix(in srgb, var(--rb-blue) 4%, var(--rb-card)), var(--rb-card)); box-shadow: var(--rb-shadow); transition: border-color .2s, transform .2s; }
+.rb-metrics > div { position: relative; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: space-between; background: color-mix(in srgb, var(--rb-blue) 4%, var(--rb-card)); box-shadow: var(--rb-shadow); transition: border-color .2s, transform .2s; }
 .rb-metrics > div:hover { border-color: color-mix(in srgb, var(--rb-blue) 35%, var(--rb-line)); }
 .rb-metrics > div > small { grid-column: 1 / -1; grid-row: 1; }
 .rb-metrics > div > b { grid-column: 1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; align-self: end; }
@@ -528,7 +528,7 @@ html[data-theme="dark"] :is(.rb-menu.dsel__pop, .rb-menu.dsel__sheet, .rb-menu.d
 [data-rop-robots] .rop-seg button:hover:not([aria-pressed="true"]):not([aria-selected="true"]), [data-rop-drafts] .rop-seg button:hover:not([aria-pressed="true"]):not([aria-selected="true"]) { color: var(--rb-ink); }
 [data-rop-robots] .rop-seg button[aria-pressed="true"] .rb-count, [data-rop-robots] .rop-seg button[aria-selected="true"] .rb-count { opacity: 1; color: var(--rb-link); }
 .rb-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 999px; background: color-mix(in srgb, var(--rb-gray) 14%, transparent); font-weight: 700; }
-.rb-rule { position: relative; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)), var(--rb-card) 80px); box-shadow: var(--rb-shadow); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.rb-rule { position: relative; overflow: hidden; background: color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)); box-shadow: var(--rb-shadow); transition: border-color .2s, box-shadow .2s, transform .2s; }
 .rb-rule::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--rb-line); }
 .rb-rule[data-status="active"]::before { background: var(--rb-ok); }
 .rb-rule[data-status="paused"]::before, .rb-rule[data-status="draft"]::before { background: var(--lx-warn, #9a5b00); }
@@ -541,7 +541,7 @@ html[data-theme="dark"] :is(.rb-menu.dsel__pop, .rb-menu.dsel__sheet, .rb-menu.d
 .rb-rule__h b { font-weight: 750; letter-spacing: -.01em; }
 .rb-rule .rop-muted { color: var(--rb-help); }
 .rb-flow > *:not(:last-child)::after { content: ""; width: 6px; height: 6px; margin-left: 8px; border-top: 1.6px solid currentColor; border-right: 1.6px solid currentColor; transform: rotate(45deg); opacity: .5; display: inline-block; }
-.rb-script { background: linear-gradient(180deg, color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)), var(--rb-card) 80px); box-shadow: var(--rb-shadow); transition: border-color .2s; }
+.rb-script { background: color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)); box-shadow: var(--rb-shadow); transition: border-color .2s; }
 .rb-script:hover { border-color: color-mix(in srgb, var(--rb-blue) 35%, var(--rb-line)); }
 .rb-script .rop-ic { background: var(--rb-tint); color: var(--rb-link); }
 [data-rop-robots] .rop-empty__ic, [data-rop-runs] .rop-empty__ic, [data-rop-drafts] .rop-empty__ic { box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--rb-blue) 80%, transparent); }
@@ -564,7 +564,7 @@ html[data-theme="dark"] :is(.rb-menu.dsel__pop, .rb-menu.dsel__sheet, .rb-menu.d
 .rb-runsteps li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 40px; bottom: -12px; width: 2px; border-radius: 2px; background: var(--rb-line); }
 .rb-runsteps__dot { position: relative; z-index: 1; color: var(--rb-link); background: var(--rb-tint); box-shadow: 0 0 0 4px var(--rb-card); }
 .rb-runsteps__dot[data-tone] svg { color: currentColor !important; }
-.rb-runsteps__b { background: linear-gradient(180deg, color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)), var(--rb-card) 70px); box-shadow: var(--rb-shadow); }
+.rb-runsteps__b { background: color-mix(in srgb, var(--rb-blue) 3%, var(--rb-card)); box-shadow: var(--rb-shadow); }
 .rb-runsteps__b details summary { list-style-position: inside; padding: 4px 0; }
 .rb-runsteps__b details summary::marker { color: var(--rb-link); }
 .rb-runsteps__b details[open] summary { color: var(--rb-link); }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CALL_CENTER, mockBackend, signIn } from "./mock";
+import { CC_ADMIN, mockBackend, signIn } from "./mock";
 
 const REVIEW = {
   id: "rev-1",
@@ -15,7 +15,7 @@ const REVIEW = {
 
 test("call center refunds a cancellation once, however fast the button is pressed", async ({ page }) => {
   const resolves: unknown[] = [];
-  const routes = await signIn(page, CALL_CENTER, {
+  const routes = await signIn(page, CC_ADMIN, {
     "/call-center/marketplace/cancellation-reviews": { items: [REVIEW], count: 1, total: 1 },
     "/call-center/marketplace/cancellation-reviews/rev-1": REVIEW,
     "POST /call-center/marketplace/cancellation-reviews/rev-1/resolve": (body: unknown) => {

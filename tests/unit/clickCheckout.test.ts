@@ -87,6 +87,9 @@ describe("errors (§14)", () => {
     expect(clickErrorOf(err(409, "payment_not_payable")).key).toBe("notPayable");
     expect(clickErrorOf(err(410, "click_checkout_expired")).key).toBe("expired");
     expect(clickErrorOf(err(422, "marketplace_payment_provider_invalid")).key).toBe("providerInvalid");
+    // 2026-11-21 §1.1/§1.4: a removed provider (410) is not an expired link.
+    expect(clickErrorOf(err(422, "payment_provider_not_allowed")).key).toBe("providerInvalid");
+    expect(clickErrorOf(err(410, "payment_provider_removed")).key).toBe("providerInvalid");
     expect(clickErrorOf(err(422, "payment_currency_not_supported")).key).toBe("currency");
     expect(clickErrorOf(err(502, "payment_provider_unavailable")).key).toBe("unavailable");
     expect(clickErrorOf(err(502, "payment_invoice_rejected")).key).toBe("rejected");
@@ -122,6 +125,10 @@ describe("SOS payment notice (§8)", () => {
     expect(notifPaymentOf(data)).toEqual({ id: "p5", status: "pending", amount: 1000000, currency: "UZS", provider: "click", url: URL1 });
     expect(notifPaymentOf({ payment_id: "p5" })).toBeNull();
     expect(notifPaymentOf({ ...data, provider: "payme" })).toBeNull();
+    // An SOS payment taken through ATMOS keeps its provider (2026-11-21 §1).
+    const atmos = notifPaymentOf({ ...data, provider: "atmos", payment_url: "https://checkout.atmos.uz/invoice/x" });
+    expect(atmos?.provider).toBe("atmos");
+    expect(atmos?.url).toBe("https://checkout.atmos.uz/invoice/x");
     expect(isSosPaymentNotice("sos.payment_created", {})).toBe(true);
     expect(isSosPaymentNotice("payment_paid", { sos_id: "s1" })).toBe(true);
     expect(isSosPaymentNotice("marketplace.full_payment_paid", {})).toBe(false);

@@ -12,7 +12,7 @@ export type CcxPrefs = { theme: CcxTheme; bg: CcxBackground; motion: boolean; ke
 
 const KEY = "lexgo_ccx_prefs";
 const EVENT = "lexgo-ccx-prefs";
-const DEFAULTS: CcxPrefs = { theme: "dark", bg: "night", motion: true, keys: true };
+const DEFAULTS: CcxPrefs = { theme: "dark", bg: "plain", motion: true, keys: true };
 
 let cacheRaw: string | null | undefined;
 let cache: CcxPrefs = DEFAULTS;

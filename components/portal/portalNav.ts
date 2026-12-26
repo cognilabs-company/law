@@ -99,6 +99,7 @@ function sellerGroups(role: "advocate" | "lawyer"): NavGroup[] {
         // Lawyer AI (templates, intake questions, call transcripts): only for
         // the pilot account; PortalShell drops the row for everyone else.
         { href: `${p}/lawyer-ai`, key: "lawyerAi", Icon: WandSparkles },
+        // TH AI Agent: pilot accounts only, dropped the same way.
         { href: `${p}/agent`, key: "thAgent", Icon: BotMessageSquare },
         // The lawyer's AI chat had its own row in the old cabinet; after the
         // 1920 redesign it was reachable only from the header search.

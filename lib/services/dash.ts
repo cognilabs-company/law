@@ -454,9 +454,3 @@ export async function getSellerCabinetFull(): Promise<SellerCabinetFull> {
     notifications: listOf(d.notifications, "items", "data").map(normCabinetNotification),
   };
 }
-// No activity yet: every workload/finance counter is zero and the lists are
-// empty. (performance carries backend floor values, so it is not consulted.)
-export function isCabinetEmpty(c: SellerCabinetFull): boolean {
-  const zero = (o: Dict) => Object.entries(o).every(([k, x]) => k === "currency" || k === "earnings_via_lexgo_period" || !asNum(x));
-  return zero(c.stats.workload) && zero(c.stats.finance) && !c.newOrders.length && !c.activeCases.length && !c.secureChats.length;
-}

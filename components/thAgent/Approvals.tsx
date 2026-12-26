@@ -6,13 +6,13 @@ import { notify } from "@/lib/toast";
 import { EmptyState } from "@/components/portal/DataState";
 import { IconArrowRight, IconCircleCheck, IconClipboardCheck, IconRefresh } from "@/components/icons";
 import type { BackendOrder } from "@/lib/services/backend";
-import { errKey, useData, write, type Decision, type ErrKey } from "./model";
+import { errKey, orderOf, useData, write, type Decision, type ErrKey } from "./model";
 import { CaseName, Head, Lines, Wait } from "./bits";
 import { orderLabel, type useInbox } from "./Inbox";
 import { ReviewBox, proAct, useInterview } from "./ProInterview";
 import { taskChanges, type ProAction } from "./interview";
 import { PlannerCard } from "./PlannerCard";
-import { PLANNER, pingDesk, tk, tkWhen, useDesk } from "./plan";
+import { PLANNER, failedWhy, outcomeOf, pingDesk, tk, tkWhen, useDesk } from "./plan";
 
 const EDIT_MIN = 10;
 
@@ -23,6 +23,7 @@ const EDIT_MIN = 10;
 function Review({ item, reload }: { item: Decision; reload: () => void }) {
   const t = useTranslations("thAgent.approvals");
   const te = useTranslations("thAgent.err");
+  const tc = useTranslations("thAgent.change");
   const locale = useLocale();
   const original = item.client_message?.body_text ?? "";
   const [draft, setDraft] = useState(original);
@@ -46,8 +47,13 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
         await write(`${path}/message`, { body_text: draft, payload_hash: item.payload_hash }, "PATCH");
         notify.info(t("editSaved"));
       } else {
-        await write(`${path}/decision`, { decision: action, channel: "in_app", payload_hash: item.payload_hash });
-        notify.success(action === "approve" ? t("approved") : t("rejected"));
+        const done = await write<Decision>(`${path}/decision`, { decision: action, channel: "in_app", payload_hash: item.payload_hash });
+        // A 200 is the decision; whether it was carried out is said inside.
+        const out = outcomeOf(done);
+        if (action === "reject") notify.success(t("rejected"));
+        else if (out === "applied") notify.success(t("approved"));
+        else if (out === "failed") notify.warning(failedWhy(done) ? tc(`why.${failedWhy(done)}`) : t("notDone"));
+        else notify.info(tc("out.running"));
         pingDesk();
       }
       reload();
@@ -189,12 +195,19 @@ function InterviewReview({ order, label, done }: { order: string; label: string;
 }
 
 // The picked case stands first; nothing waiting is ever left out.
-const ownFirst = (order: string) => (a: { order_id?: string | null }, b: { order_id?: string | null }) => Number(!!order && b.order_id === order) - Number(!!order && a.order_id === order);
+const ownFirst = <T,>(order: string, of: (x: T) => string) => (a: T, b: T) => Number(!!order && of(b) === order) - Number(!!order && of(a) === order);
+
+// Decisions of one order stand together, in the order their first one came.
+function byOrder(items: Decision[]): Decision[] {
+  const at = new Map<string, number>();
+  for (const i of items) if (!at.has(orderOf(i))) at.set(orderOf(i), at.size);
+  return [...items].sort((a, b) => at.get(orderOf(a))! - at.get(orderOf(b))!);
+}
 
 function InterviewReviews({ inbox, orders, order }: { inbox: ReturnType<typeof useInbox>; orders?: BackendOrder[]; order: string }) {
   const t = useTranslations("thAgent.interview");
   const ta = useTranslations("thAgent");
-  const items = (inbox.items ?? []).filter((i) => i.state === "review").sort(ownFirst(order));
+  const items = (inbox.items ?? []).filter((i) => i.state === "review").sort(ownFirst(order, (i) => i.order_id));
   if (!items.length) return null;
   return (
     <section className="lx-card lxp-main" aria-labelledby="tha-ivr-h">
@@ -224,7 +237,7 @@ function AgentApprovals({ orders, order }: { orders?: BackendOrder[]; order: str
   const [open, setOpen] = useState("");
   const tc = useTranslations("thAgent.change");
   const refresh = useRef<HTMLButtonElement>(null);
-  const items = [...(q.data?.items ?? [])].sort(ownFirst(order));
+  const items = byOrder([...(q.data?.items ?? [])].sort(ownFirst(order, orderOf)));
   const ta = useTranslations("thAgent");
   const caseOf = (id?: string | null) => (id ? orders?.find((o) => o.id === id) : undefined);
   return (
@@ -247,7 +260,7 @@ function AgentApprovals({ orders, order }: { orders?: BackendOrder[]; order: str
               <button type="button" className="tha-appr__open" aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? "" : a.id)}>
                 <span className="tha-appr__t">
                   <span>{a.summary || t("untitled")}</span>
-                  {caseOf(a.order_id) ? <small><CaseName text={orderLabel(caseOf(a.order_id), ta("orders.untitled"))} /></small> : null}
+                  {caseOf(orderOf(a)) ? <small><CaseName text={orderLabel(caseOf(orderOf(a)), ta("orders.untitled"))} /></small> : null}
                 </span>
                 <IconArrowRight aria-hidden="true" />
               </button>
@@ -257,10 +270,10 @@ function AgentApprovals({ orders, order }: { orders?: BackendOrder[]; order: str
                     id={a.id}
                     orders={orders}
                     back={() => refresh.current}
-                    onDone={(outcome) => {
+                    onDone={(outcome, why) => {
                       if (outcome === "applied") notify.success(tc("out.applied"));
                       else if (outcome === "rejected") notify.info(tc("out.rejected"));
-                      else notify.warning(tc(`out.${outcome}`));
+                      else notify.warning(outcome === "failed" && why ? tc(`why.${why}`) : tc(`out.${outcome}`));
                       q.reload();
                     }}
                   />

@@ -1,17 +1,14 @@
 "use client";
 
-import { useId, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { SxPanel } from "@/components/admin/studio/sx/layout/Panel";
 import { SxNote } from "@/components/admin/studio/sx/layout/Note";
 import { SxButton, SxLinkButton } from "@/components/admin/studio/sx/Button";
-import { SxDialog, SxDialogError, type SxDialogErrorText } from "@/components/admin/studio/sx/editor/SxDialog";
-import { Field } from "@/components/admin/studio/sx/form/Field";
-import { TextArea } from "@/components/admin/studio/sx/form/TextArea";
 import { errDetail, isForbidden, parseServerTime } from "@/lib/http";
 import { startCall } from "@/lib/services/backend";
-import { cancelMarketplaceOrder, marketChatHref, type MarketOrder, type MarketPhase } from "@/lib/services/marketplace";
+import { type MarketCancelPick, cancelMarketplaceOrder, marketChatHref, type MarketOrder, type MarketPhase } from "@/lib/services/marketplace";
 import type { OrderChecklist } from "@/lib/services/marketRuntime";
 import CompleteOrderDialog from "../CompleteOrderDialog";
 import SupplementalDialog from "../SupplementalDialog";
@@ -20,8 +17,8 @@ import ContactAdvocate, { callStateOf } from "./ContactAdvocate";
 import { MessageSquareTextIcon, CircleCheckIcon, CoinsIcon, PhoneIcon, VideoIcon, XIcon } from "./icons";
 import type { OrderView } from "./types";
 import { markRefused, useRefused } from "./refused";
+import CancelReasonDialog from "@/components/sos/CancelReasonDialog";
 
-const REASON_MAX = 500;
 const WORK_PHASES: ReadonlySet<MarketPhase> = new Set<MarketPhase>(["paid", "in_progress"]);
 const CLOSED_PHASES: ReadonlySet<MarketPhase> = new Set<MarketPhase>(["completed", "rated", "cancelled"]);
 
@@ -48,15 +45,11 @@ export default function OrderActions({
   const to = useTranslations("marketplace.orders");
   const marketErr = useMarketError();
   const router = useRouter();
-  const reasonId = useId();
   const [calling, setCalling] = useState<"" | "audio" | "video">("");
   const [callErr, setCallErr] = useState("");
   const [supOpen, setSupOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [cancelBusy, setCancelBusy] = useState(false);
-  const [cancelErr, setCancelErr] = useState<SxDialogErrorText>(null);
   const refusedFor = useRefused();
 
   const seller = view === "seller";
@@ -88,30 +81,16 @@ export default function OrderActions({
     }
   }
 
-  function closeCancel() {
-    if (cancelBusy) return;
-    setCancelOpen(false);
-    setReason("");
-    setCancelErr(null);
-  }
-
-  async function runCancel() {
-    if (cancelBusy) return;
-    setCancelBusy(true);
-    setCancelErr(null);
+  // 2026-12-21 guide §5: a reason code, "other" in the client's words.
+  async function runCancel(pick: MarketCancelPick) {
     try {
-      const r = await cancelMarketplaceOrder(o.id, reason, o.urls.cancel);
+      const r = await cancelMarketplaceOrder(o.id, pick, o.urls.cancel);
       setCancelOpen(false);
-      setReason("");
       onChanged({ status: r.status, paymentStatus: r.paymentStatus, canCancel: false });
     } catch (e) {
-      const fallback = to("cancelError");
-      const msg = marketErr(e, fallback);
-      setCancelErr({ title: fallback, text: msg === fallback ? "" : msg });
       // Refused: the dialog keeps the message; the Cancel button is gone.
       if (isForbidden(e)) markRefused(o.id, "cancel");
-    } finally {
-      setCancelBusy(false);
+      throw e;
     }
   }
 
@@ -149,33 +128,16 @@ export default function OrderActions({
         />
       ) : null}
       {cancel || cancelOpen ? (
-        <SxDialog
+        <CancelReasonDialog
           open={cancelOpen}
-          onClose={closeCancel}
-          title={to("cancelTitle")}
-          description={o.paymentStatus === "paid" ? t("actions.cancelPaidLead") : to("cancelLead")}
-          busy={cancelBusy}
-          dirty={!!reason.trim()}
-          size="sm"
           aiId={`${aiBase}.cancel-modal`}
-          footer={
-            <>
-              {refusedFor(o.id, "cancel") ? null : (
-                <SxButton variant="danger" busy={cancelBusy} onClick={() => void runCancel()}>
-                  {cancelBusy ? to("cancelling") : to("cancelConfirm")}
-                </SxButton>
-              )}
-              <SxButton variant="ghost" disabled={cancelBusy} onClick={closeCancel}>
-                {to("keep")}
-              </SxButton>
-            </>
-          }
-        >
-          <Field id={reasonId} label={to("reason")}>
-            {(a11y) => <TextArea {...a11y} value={reason} onChange={setReason} placeholder={to("reasonPh")} maxLength={REASON_MAX} counter minRows={3} />}
-          </Field>
-          <SxDialogError error={cancelErr} />
-        </SxDialog>
+          title={to("cancelTitle")}
+          lead={o.paymentStatus === "paid" ? t("actions.cancelPaidLead") : to("cancelLead")}
+          note={null}
+          errorText={(e) => marketErr(e, to("cancelError"))}
+          onClose={() => setCancelOpen(false)}
+          onSubmit={runCancel}
+        />
       ) : null}
     </>
   );

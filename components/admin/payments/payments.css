@@ -27,7 +27,7 @@ html[data-theme="dark"] .pmx { --pmx-ok: #4ade80; --pmx-warn: #fbbf24; --pmx-bad
 .pmx__refresh svg { width: 15px; height: 15px; transition: transform .5s; }
 .pmx__refresh:hover svg { transform: rotate(180deg); }
 
-.pmx__banner { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--pmx-acc) 10%, var(--pmx-card)), color-mix(in srgb, #06b6d4 8%, var(--pmx-card))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pmx-acc) 25%, var(--pmx-line)); font-size: .88rem; line-height: 1.5; }
+.pmx__banner { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--pmx-acc) 10%, var(--pmx-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pmx-acc) 25%, var(--pmx-line)); font-size: .88rem; line-height: 1.5; }
 .pmx__banner > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--pmx-acc); }
 .pmx__banner--bad { align-items: center; background: color-mix(in srgb, var(--pmx-bad) 8%, var(--pmx-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pmx-bad) 30%, var(--pmx-line)); }
 .pmx__banner--bad > svg { color: var(--pmx-bad); }
@@ -36,13 +36,13 @@ html[data-theme="dark"] .pmx { --pmx-ok: #4ade80; --pmx-warn: #fbbf24; --pmx-bad
 /* provider cards */
 .pmx__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .pmx__card { --brand: var(--pmx-acc); --brand2: #06b6d4; position: relative; overflow: hidden; display: grid; gap: 10px; min-height: 150px; padding: 16px; border-radius: 18px; background: var(--pmx-card); box-shadow: var(--pmx-shadow), inset 0 0 0 1px var(--pmx-line); animation: pmx-rise .45s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
-.pmx__card::after { content: ""; position: absolute; inset: auto -40px -60px auto; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%); pointer-events: none; }
+.pmx__card::after { content: ""; position: absolute; inset: auto -40px -60px auto; width: 160px; height: 160px; border-radius: 50%; background: none; pointer-events: none; }
 .pmx__card[data-p="click"] { --brand: #0095e8; --brand2: #00c2ff; }
 .pmx__card[data-p="payme"] { --brand: #1aa8a8; --brand2: #3ed0d0; }
 .pmx__card[data-p="atmos"] { --brand: #3b4fd8; --brand2: #8b5cf6; }
 .pmx__card--sk { background: linear-gradient(90deg, var(--pmx-soft), var(--pmx-card), var(--pmx-soft)); background-size: 200% 100%; animation: pmx-sk 1.2s linear infinite; }
 .pmx__cardtop { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.pmx__mono { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, var(--brand), var(--brand2)); color: #fff; font: 800 1.2rem/1 var(--fd); box-shadow: 0 10px 22px -12px var(--brand); }
+.pmx__mono { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--b600, #1668f0); color: #fff; font: 800 1.2rem/1 var(--fd); box-shadow: none; }
 .pmx__cardname { display: grid; flex: 1; min-width: 0; gap: 2px; }
 .pmx__cardname b { overflow: hidden; font: 800 1rem/1.2 var(--fd); text-overflow: ellipsis; white-space: nowrap; }
 .pmx__cardname small { color: var(--pmx-muted); font-size: .76rem; }
@@ -94,7 +94,7 @@ html[data-theme="dark"] .pmx { --pmx-ok: #4ade80; --pmx-warn: #fbbf24; --pmx-bad
 .pmx__amt { text-align: right; }
 .pmx__bar { height: 6px; border-radius: 6px; background: var(--pmx-soft); overflow: hidden; }
 .pmx__prov li:hover .pmx__bar { background: var(--pmx-card); }
-.pmx__bar span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--pmx-acc), #06b6d4); transition: width .6s cubic-bezier(.2, .7, .2, 1); }
+.pmx__bar span { display: block; height: 100%; border-radius: 6px; background: var(--pmx-acc); transition: width .6s cubic-bezier(.2, .7, .2, 1); }
 .pmx__badge { justify-self: end; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--pmx-warn) 15%, transparent); color: color-mix(in srgb, var(--pmx-warn) 70%, var(--pmx-ink)); font: 800 .7rem/1.2 var(--fb); white-space: nowrap; }
 .pmx__badge--ok { background: color-mix(in srgb, var(--pmx-ok) 13%, transparent); color: color-mix(in srgb, var(--pmx-ok) 70%, var(--pmx-ink)); }
 .pmx__reasons li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--pmx-warn) 6%, var(--pmx-soft)); }

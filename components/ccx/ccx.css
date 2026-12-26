@@ -1,31 +1,32 @@
 html[data-opx] {
-  --opx-base: #0b1524;
-  --opx-base-2: #101d2d;
-  --opx-ink: #edf3fb;
-  --opx-ink-2: #aebdd1;
-  --opx-ink-3: #8394ab;
-  --opx-line: rgba(160, 190, 230, 0.12);
-  --opx-line-2: rgba(160, 190, 230, 0.2);
-  --opx-glass: rgba(12, 23, 39, 0.56);
-  --opx-glass-2: rgba(19, 34, 54, 0.62);
-  --opx-glass-3: rgba(31, 52, 80, 0.5);
-  --opx-solid: rgba(11, 21, 36, 0.97);
-  --opx-hi: rgba(255, 255, 255, 0.07);
-  --opx-chip: rgba(31, 52, 80, 0.5);
+  --opx-fill: #1f66e5;
+  --opx-base: #0a1120;
+  --opx-base-2: #0a1120;
+  --opx-ink: #e7eef8;
+  --opx-ink-2: #a5b4c8;
+  --opx-ink-3: #8494ab;
+  --opx-line: #22314f;
+  --opx-line-2: #2c3d62;
+  --opx-glass: #121c31;
+  --opx-glass-2: #18253e;
+  --opx-glass-3: #1f2f4e;
+  --opx-solid: #121c31;
+  --opx-hi: transparent;
+  --opx-chip: #1b2a46;
   --opx-ice: #7fb2ff;
   --opx-aqua: #5ee6d0;
-  --opx-blue: #2f6fe0;
+  --opx-blue: #1f66e5;
   --opx-blue-hi: var(--opx-ice);
   --opx-teal: #1f9f95;
   --opx-teal-hi: var(--opx-aqua);
   --opx-indigo: #1d3c8f;
   --opx-blue-soft: rgba(127, 178, 255, 0.14);
   --opx-teal-soft: rgba(94, 230, 208, 0.13);
-  --opx-grad: linear-gradient(120deg, #2f74ec 0%, #2a95dc 48%, #24c1c4 100%);
-  --opx-edge: linear-gradient(140deg, rgba(127, 178, 255, 0.75), rgba(127, 178, 255, 0.08) 38%, rgba(94, 230, 208, 0.06) 62%, rgba(94, 230, 208, 0.6));
+  --opx-grad: var(--opx-fill);
+  --opx-edge: linear-gradient(var(--opx-line), var(--opx-line));
   --opx-on-accent: #ffffff;
-  --opx-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8);
-  --opx-ring: 0 0 0 3px rgba(94, 230, 208, 0.32);
+  --opx-shadow: none;
+  --opx-ring: 0 0 0 3px rgba(110, 168, 255, 0.4);
   --opx-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --opx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --opx-r: 20px;
@@ -64,7 +65,7 @@ html[data-opx] {
   --cy: var(--opx-aqua);
   --cy2: var(--opx-teal);
   --ok: var(--opx-aqua);
-  --sblue: 0 14px 34px -16px rgba(47, 111, 224, 0.65);
+  --sblue: none;
   --grad: var(--opx-grad);
   --s1: none;
   --s2: var(--opx-shadow);
@@ -72,30 +73,31 @@ html[data-opx] {
 }
 
 html[data-opx][data-opx-theme="light"] {
-  --opx-base: #edf2f9;
-  --opx-base-2: #f5f8fc;
-  --opx-ink: #0e1a2b;
-  --opx-ink-2: #3f5068;
-  --opx-ink-3: #5b6a80;
-  --opx-line: rgba(20, 50, 90, 0.1);
-  --opx-line-2: rgba(20, 50, 90, 0.17);
-  --opx-glass: rgba(255, 255, 255, 0.6);
-  --opx-glass-2: rgba(255, 255, 255, 0.76);
-  --opx-glass-3: rgba(255, 255, 255, 0.92);
-  --opx-solid: rgba(255, 255, 255, 0.98);
-  --opx-hi: rgba(255, 255, 255, 0.9);
-  --opx-chip: rgba(20, 50, 90, 0.08);
+  --opx-fill: #1668f0;
+  --opx-base: #f5f9ff;
+  --opx-base-2: #f5f9ff;
+  --opx-ink: #0a1526;
+  --opx-ink-2: #4f5f75;
+  --opx-ink-3: #5d6e84;
+  --opx-line: #e4ebf5;
+  --opx-line-2: #d5dfed;
+  --opx-glass: #ffffff;
+  --opx-glass-2: #f2f6fc;
+  --opx-glass-3: #e8eff9;
+  --opx-solid: #ffffff;
+  --opx-hi: transparent;
+  --opx-chip: #eff4fe;
   --opx-ice: #2a63c9;
   --opx-aqua: #0e8b80;
-  --opx-blue: #1f5fc4;
+  --opx-blue: #1668f0;
   --opx-teal: #0e8077;
   --opx-indigo: #1d3c8f;
   --opx-blue-soft: rgba(42, 99, 201, 0.1);
   --opx-teal-soft: rgba(14, 139, 128, 0.1);
-  --opx-grad: linear-gradient(120deg, #1f5fc4 0%, #1f7fbf 48%, #0f9a92 100%);
-  --opx-edge: linear-gradient(140deg, rgba(42, 99, 201, 0.5), rgba(42, 99, 201, 0.06) 38%, rgba(14, 139, 128, 0.05) 62%, rgba(14, 139, 128, 0.4));
-  --opx-shadow: 0 24px 50px -30px rgba(30, 60, 110, 0.4);
-  --opx-ring: 0 0 0 3px rgba(14, 139, 128, 0.22);
+  --opx-grad: var(--opx-fill);
+  --opx-edge: linear-gradient(var(--opx-line), var(--opx-line));
+  --opx-shadow: none;
+  --opx-ring: 0 0 0 3px rgba(22, 104, 240, 0.28);
   --opx-st-available: #0e8b80;
   --opx-st-busy: #2a63c9;
   --opx-st-break: #66768c;
@@ -115,7 +117,7 @@ html[data-opx][data-opx-theme="light"] {
   --b400: rgba(31, 95, 196, 0.6);
   --b500: #2a6fd6;
   --b700: #174c9c;
-  --sblue: 0 14px 30px -16px rgba(31, 95, 196, 0.45);
+  --sblue: none;
   --s3: 0 40px 90px -32px rgba(30, 60, 110, 0.45);
 }
 
@@ -177,7 +179,7 @@ body:has(.opx) .prog {
 }
 
 .opx-i__a {
-  color: var(--opx-aqua);
+  color: var(--opx-ice);
 }
 
 .opx-i__sweep,
@@ -317,15 +319,15 @@ body:has(.opx) .prog {
 html[data-opx] {
   --opx-warn: #f4c46a;
   --opx-hot: #ff8b9c;
-  --opx-card: linear-gradient(165deg, rgba(26, 48, 80, 0.76) 0%, rgba(13, 26, 44, 0.68) 52%, rgba(10, 32, 42, 0.64) 100%);
-  --opx-card-2: rgba(15, 29, 49, 0.56);
+  --opx-card: #121c31;
+  --opx-card-2: #18253e;
 }
 
 html[data-opx][data-opx-theme="light"] {
   --opx-warn: #9c6100;
   --opx-hot: #bf2f4a;
-  --opx-card: linear-gradient(165deg, rgba(255, 255, 255, 0.92) 0%, rgba(247, 250, 254, 0.86) 60%, rgba(240, 249, 248, 0.86) 100%);
-  --opx-card-2: rgba(255, 255, 255, 0.74);
+  --opx-card: #ffffff;
+  --opx-card-2: #f2f6fc;
 }
 
 @keyframes opx-shim {
@@ -460,11 +462,15 @@ html[data-opx-theme="light"] .opx-bg[data-bg="glow"] .opx-bg__img {
 }
 
 .opx-bg[data-bg="plain"] .opx-bg__glow {
-  opacity: 0.12;
+  display: none;
 }
 
 html[data-opx-theme="light"] .opx-bg__glow {
   opacity: 0.16;
+}
+
+.opx-bg[data-bg="plain"] :is(.opx-bg__grain, .opx-bg__veil) {
+  display: none;
 }
 
 .opx-bg__grain {
@@ -504,7 +510,7 @@ html[data-opx-theme="light"] .opx-bg__veil {
   background: var(--opx-glass);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
   backdrop-filter: blur(24px) saturate(150%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
 }
 
 .opx-top__brand {
@@ -542,7 +548,7 @@ html[data-opx-theme="light"] .opx-bg__veil {
 html[data-opx-theme="light"] .opx-top__logo {
   border-radius: 10px;
   background: linear-gradient(145deg, #12305f, #1f56a8);
-  box-shadow: 0 6px 14px -8px rgba(18, 48, 95, 0.7);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-top__logo img {
@@ -579,7 +585,7 @@ html[data-opx-theme="light"] .opx-top__logo img {
   z-index: 0;
   border-radius: 13px;
   background: var(--opx-blue-soft);
-  box-shadow: inset 0 0 0 1px rgba(127, 178, 255, 0.28), 0 8px 22px -14px rgba(127, 178, 255, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(127, 178, 255, 0.28);
   transition: transform 0.5s var(--opx-spring), width 0.5s var(--opx-spring), opacity 0.25s;
   pointer-events: none;
 }
@@ -593,7 +599,7 @@ html[data-opx-theme="light"] .opx-top__logo img {
   height: 2px;
   border-radius: 2px;
   background: var(--opx-grad);
-  box-shadow: 0 0 12px rgba(94, 230, 208, 0.6);
+  box-shadow: none;
 }
 
 .opx-tab {
@@ -912,7 +918,7 @@ html[data-opx-theme="light"] .opx-top__logo img {
   flex: none;
   border-radius: 50%;
   background: var(--opx-dot, var(--opx-st-available));
-  box-shadow: 0 0 10px var(--opx-dot, var(--opx-st-available));
+  box-shadow: none;
   animation: opx-live 2.4s ease-out infinite;
 }
 
@@ -1831,7 +1837,7 @@ html[data-opx] .amodal .cform label {
 
 body:has(.opx) .ains__launch {
   background: linear-gradient(145deg, #143a78, #2a6ff0);
-  box-shadow: 0 16px 34px -14px rgba(41, 120, 255, 0.7), inset 0 0 0 1px rgba(147, 198, 255, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(147, 198, 255, 0.35);
 }
 
 body:has(.opx-intro) .ains__launch {
@@ -1967,16 +1973,18 @@ body:has(.opx-intro) .ains__launch {
     background: var(--opx-glass);
     -webkit-backdrop-filter: blur(24px) saturate(150%);
     backdrop-filter: blur(24px) saturate(150%);
-    box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+    box-shadow: var(--opx-shadow);
     scrollbar-width: none;
   }
 
   .opx-mtab {
     display: grid;
     flex: 1 0 56px;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: 3px;
-    padding: 6px 4px;
+    min-width: 0;
+    padding: 6px 2px;
     border-radius: 14px;
     color: var(--opx-ink-2);
     font-size: 10.5px;
@@ -2013,7 +2021,8 @@ body:has(.opx-intro) .ains__launch {
   }
 
   .opx-mtab__l {
-    max-width: 72px;
+    max-width: 100%;
+    letter-spacing: -0.03em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2412,8 +2421,8 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
 }
 
 .opx-tabs__ink {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px rgba(127, 178, 255, 0.28), 0 10px 24px -14px rgba(127, 178, 255, 0.75);
+  background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(127, 178, 255, 0.28);
 }
 
 .opx-tab.is-on .opx-i {
@@ -2421,7 +2430,7 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
 }
 
 .opx-tab__n {
-  box-shadow: 0 4px 12px -5px rgba(60, 220, 200, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: none;
 }
 
 /* Search: an inset field, a lit focus; a layered result list. */
@@ -2437,9 +2446,8 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
 .opx-st__menu,
 .opx-me__menu {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 30%),
     var(--opx-solid);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--s3);
+  box-shadow: var(--s3);
 }
 
 .opx-search__opt {
@@ -2452,24 +2460,24 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
 }
 
 .opx-search__av {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 26%, transparent), color-mix(in srgb, var(--opx-aqua) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 26%, transparent);
+  box-shadow: none;
 }
 
 /* Icon buttons, status and clock: raised with a top highlight. */
 .opx-ibtn {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-st__btn {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-dot) 18%, transparent), color-mix(in srgb, var(--opx-dot) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -14px color-mix(in srgb, var(--opx-dot) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-dot) 18%, transparent);
+  box-shadow: none;
   transition: background 0.2s, box-shadow 0.3s, transform 0.35s var(--opx-spring);
 }
 
 .opx-st__btn:hover {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-dot) 26%, transparent), color-mix(in srgb, var(--opx-dot) 10%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -12px color-mix(in srgb, var(--opx-dot) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-dot) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-st__opt,
@@ -2496,11 +2504,11 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
 
 /* Account: a glowing avatar ring, lit while the profile is open. */
 .opx-me__av {
-  box-shadow: 0 8px 20px -12px rgba(47, 116, 236, 0.9);
+  box-shadow: none;
 }
 
 .opx-me__btn[data-on] .opx-me__av {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--opx-ice) 28%, transparent), 0 10px 24px -10px rgba(47, 116, 236, 0.95);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--opx-ice) 28%, transparent);
 }
 
 .opx-me__btn[data-on] .opx-me__chev {
@@ -2508,16 +2516,16 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
 }
 
 .opx-me__big {
-  box-shadow: 0 10px 22px -12px rgba(47, 116, 236, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: none;
 }
 
 .opx-me__item:hover {
-  background: linear-gradient(135deg, var(--opx-glass-3), var(--opx-glass-2));
+  background: var(--opx-glass-3);
 }
 
 /* Loading view: shimmer blocks with the same top light as the cards. */
 .opx-vload .opx-shim {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 /* Phone and tablet tab bar: a lit selected tab. */
@@ -2527,8 +2535,8 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
   }
 
   .opx-mtab.is-on {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-    box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px rgba(127, 178, 255, 0.24), 0 8px 20px -12px rgba(127, 178, 255, 0.7);
+    background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(127, 178, 255, 0.24);
   }
 
   .opx-mtab.is-on .opx-i {
@@ -2540,7 +2548,7 @@ html[data-opx] .opx-tk-sel .dsel__btn:hover {
 html[data-opx-theme="light"] .opx-top {
   background:
     radial-gradient(60% 180% at 0% 0%, rgba(42, 99, 201, 0.06), transparent 60%),
-    radial-gradient(50% 180% at 100% 100%, rgba(14, 139, 128, 0.05), transparent 60%),
+    radial-gradient(50% 180% at 100% 100%, transparent, transparent 60%),
     var(--opx-glass);
 }
 
@@ -2557,15 +2565,15 @@ html[data-opx-theme="light"] .opx-search:focus-within {
 }
 
 html[data-opx-theme="light"] .opx-tabs__ink {
-  background: linear-gradient(135deg, rgba(42, 99, 201, 0.15), rgba(42, 99, 201, 0.04));
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(42, 99, 201, 0.3), 0 10px 22px -14px rgba(42, 99, 201, 0.55);
+  background: rgba(42, 99, 201, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(42, 99, 201, 0.3);
 }
 
 html[data-opx-theme="light"] .opx-search__list,
 html[data-opx-theme="light"] .opx-st__menu,
 html[data-opx-theme="light"] .opx-me__menu {
   background: var(--opx-solid);
-  box-shadow: inset 0 1px 0 #fff, var(--s3);
+  box-shadow: var(--s3);
 }
 
 @media (prefers-reduced-motion: reduce) {

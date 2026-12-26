@@ -6,7 +6,7 @@ import AiLabel from "@/components/ui/AiLabel";
 import { Link, usePathname } from "@/i18n/navigation";
 import { aiAssistantAsk, aiFeedback, type AiAnswer } from "@/lib/services/backend";
 import { aiPageIdFor, aiRouteFor, type AiRole } from "@/lib/aiPages";
-import { errDetail, isAborted, logApiError } from "@/lib/http";
+import { errDetail, errorCode, isAborted, logApiError } from "@/lib/http";
 import { localizeApiDetail } from "@/lib/apiMessage";
 import { featureMissing } from "@/lib/endpointGate";
 import { useAuth } from "@/lib/auth";
@@ -302,7 +302,7 @@ type Msg =
   | GuideMsg
   | V21Msg
   | { kind: "ai"; id: string; ans: AiAnswer; tour: GuideTour | null; rated: number; at?: string }
-  | { kind: "err"; id: string; text: string };
+  | { kind: "err"; id: string; text: string; paused?: boolean };
 
 type V21Outcome = { kind: "ok"; res: AiChatResponse; contract: InstructorContract } | { kind: "fallback" } | { kind: "unavailable" };
 
@@ -721,7 +721,8 @@ export default function AiSystemAssistant({
     try {
       return await askInstructor(buildRequest(message));
     } catch (e) {
-      if (isAborted(e)) throw e;
+      // An operator has the conversation: no other assistant may answer.
+      if (isAborted(e) || errorCode(e) === "ai_paused") throw e;
       logApiError("ai instructor", e);
       return null;
     }
@@ -786,6 +787,11 @@ export default function AiSystemAssistant({
       RobotEvents.emit("idle");
     } catch (e) {
       if (isAborted(e)) return;
+      if (errorCode(e) === "ai_paused") {
+        setMsgs((m) => [...m, { kind: "err", id: makeId(), text: t("paused"), paused: true }]);
+        RobotEvents.emit("idle");
+        return;
+      }
       const late = takeStash();
       if (late && late.at >= sentAt) {
         RobotEvents.emit("idle");
@@ -1021,7 +1027,7 @@ export default function AiSystemAssistant({
             {msgs.map((m) => {
               if (m.kind === "me") return <p className="ains__me" key={m.id}>{m.text}</p>;
               if (m.kind === "err") {
-                const again = m.id === lastId && !busy ? lastQuestion(m.id) : "";
+                const again = m.id === lastId && !busy && !m.paused ? lastQuestion(m.id) : "";
                 return (
                   <div className="ains__err" key={m.id} role="status">
                     <IconAlert aria-hidden="true" />
@@ -1031,6 +1037,8 @@ export default function AiSystemAssistant({
                         <IconRefresh aria-hidden="true" />
                         {tp("retry")}
                       </button>
+                    ) : m.paused && supportHref ? (
+                      <Link href={supportHref} onClick={onClose}>{t("pausedOpen")}</Link>
                     ) : null}
                   </div>
                 );

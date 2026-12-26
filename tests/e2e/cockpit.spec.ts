@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CALL_CENTER, mockBackend, signIn } from "./mock";
+import { CC_ADMIN, mockBackend, signIn } from "./mock";
 
 // TSK-635882 — the operator's marketplace cockpit (the focus home screen,
 // fb64ec3). The live titles carry raw ids ("…eskalatsiyasi: 9d042a95-…");
@@ -32,7 +32,7 @@ const cockpit = {
 test("the cockpit puts the longest wait in focus, in human words, and opens the right queue", async ({ page }) => {
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/call-center/marketplace/cockpit": cockpit,
       "/call-center/clients/u-c1": { client: { id: "u-c1", name: "Malika Yusupova" } },
       "/call-center/clients/u-c2": { client: { id: "u-c2", name: "Bobur Aliyev" } },
@@ -65,7 +65,7 @@ test("the cockpit puts the longest wait in focus, in human words, and opens the 
 });
 
 test("a call-center lawyer the backend refuses never sees the cockpit", async ({ page }) => {
-  await mockBackend(page, await signIn(page, CALL_CENTER, { "/call-center/marketplace/cockpit": { status: 403, json: { detail: "forbidden" } } } as never));
+  await mockBackend(page, await signIn(page, CC_ADMIN, { "/call-center/marketplace/cockpit": { status: 403, json: { detail: "forbidden" } } } as never));
   await page.goto("/uz/admin/call-center?tab=cockpit");
   await expect(page.locator(".ckp")).toHaveCount(0);
 });
@@ -74,7 +74,7 @@ test("a queue the operator's role cannot open says so instead of a dead button",
   const ach = { ...cockpit, queues: { ...cockpit.queues, achievements: { total: 1, items: [{ id: "a1", work_id: "MKT-A4OKA", title: "Yutuq tekshiruvi · MKT-A4OKA · sss", owner: { id: "s", name: "Demo Advokat 1" }, status: "pending_review", payload: {}, created_at: new Date().toISOString() }] } } };
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/call-center/marketplace/cockpit": ach,
       "/call-center/clients/u-c1": { client: { id: "u-c1", name: "Malika Yusupova" } },
       "/call-center/clients/u-c2": { client: { id: "u-c2", name: "Bobur Aliyev" } },

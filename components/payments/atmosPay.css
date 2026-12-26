@@ -28,3 +28,6 @@
   .ckp--atmos .ckp__btn{ padding:12px 14px; font-size:.95rem; }
   .ckp--atmos .ckp__btn svg{ display:none; }
 }
+/* An SOS payment notice taken through ATMOS (ClickPaymentPrompt): the amount the backend sent. */
+.atmos-amount{margin:0;font-size:1rem;color:var(--gray)}
+.atmos-amount b{font-family:var(--fd);font-size:1.6rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}

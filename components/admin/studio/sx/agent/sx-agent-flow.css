@@ -25,7 +25,7 @@
 .sx-agf__steps::after {
   inset-inline-end: auto;
   width: var(--fillw, 0%);
-  background: linear-gradient(90deg, var(--sx-accent), color-mix(in srgb, var(--sx-accent) 55%, #22d3ee));
+  background: var(--sx-accent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--sx-accent) 45%, transparent);
   transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -34,8 +34,8 @@
   background-size: 200% 100%;
   animation: sxAgfFlow 2.2s linear infinite;
 }
-.sx-agf[data-broken] .sx-agf__steps::after { background: linear-gradient(90deg, var(--sx-accent), #f59e0b); box-shadow: none; }
-.sx-agf[data-done] .sx-agf__steps::after { background: linear-gradient(90deg, #16a34a, #22c55e); box-shadow: 0 0 14px rgba(34, 197, 94, 0.35); }
+.sx-agf[data-broken] .sx-agf__steps::after { background: var(--sx-accent); box-shadow: none; }
+.sx-agf[data-done] .sx-agf__steps::after { background: #16a34a; box-shadow: 0 0 14px rgba(34, 197, 94, 0.35); }
 
 .sx-agf__step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
 .sx-agf__node {
@@ -103,7 +103,7 @@
   padding: 10px 12px;
   border-radius: 14px;
   list-style: none;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sx-accent) 6%, var(--sx-surface-2)), var(--sx-surface-2));
+  background: var(--sx-surface);
   box-shadow: inset 0 0 0 1px var(--sx-line);
   font-size: 0.82rem;
 }
@@ -196,7 +196,7 @@
 .sx-agd__meta { font-size: 0.76rem; color: var(--sx-muted); }
 .sx-agd__bar { display: block; height: 4px; border-radius: 999px; background: var(--sx-surface-2); overflow: hidden; }
 .sx-agd__bar i { display: block; height: 100%; border-radius: inherit; background: var(--sx-line-strong, #cbd5e1); transition: width 0.5s; }
-.sx-agd__job[data-tone="live"] .sx-agd__bar i { background: linear-gradient(90deg, var(--sx-accent), #22d3ee, var(--sx-accent)); background-size: 200% 100%; animation: sxAgfFlow 2s linear infinite; }
+.sx-agd__job[data-tone="live"] .sx-agd__bar i { background: var(--sx-accent); background-size: 200% 100%; animation: sxAgfFlow 2s linear infinite; }
 .sx-agd__job[data-tone="ok"] .sx-agd__bar i { background: #22c55e; }
 .sx-agd__job[data-tone="warn"] .sx-agd__bar i { background: #f59e0b; }
 

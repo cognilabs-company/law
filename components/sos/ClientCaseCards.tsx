@@ -15,6 +15,7 @@ import {
   attendanceStage,
   attendanceSupport,
   canCancelAttendance,
+  canSupportAttendance,
   cancelAttendance,
   DEST_MAX,
   faultOf,
@@ -277,7 +278,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
 
   const title = stage === "closed" ? closedWord : t(`att.stage.${stage}.t`);
   // The quiet ones (ask for help, cancel) sit apart from the main action.
-  const canHelp = !!it.canSupport && stage !== "review" && stage !== "closed" && stage !== "done";
+  const canHelp = canSupportAttendance(it, "client") && stage !== "review" && stage !== "closed" && stage !== "done";
   const canCancel = canCancelAttendance(it);
   const subRaw =
     stage === "choose"

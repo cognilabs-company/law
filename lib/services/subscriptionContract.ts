@@ -32,7 +32,7 @@ export async function getMyFeatures(signal?: AbortSignal): Promise<MyFeatures> {
       .map((x) => {
         const f = asDict(x);
         const mode = asStr(f.mode);
-        return { key: asStr(f.feature_key), titles: titlesOf(f.title ?? f.name), mode, allowed: f.allowed !== false && mode !== "unavailable", limit: num(f.limit), used: num(f.used), remaining: num(f.remaining), resetsAt: asStr(f.resets_at ?? f.next_reset_at) };
+        return { key: asStr(f.feature_key), titles: titlesOf(f.title ?? f.name), mode, allowed: f.allowed !== false && mode !== "unavailable", limit: num(f.limit), used: num(f.used), remaining: num(f.remaining), resetsAt: asStr(f.resets_at ?? f.reset_at ?? f.next_reset_at) };
       })
       .filter((f) => f.key),
   };

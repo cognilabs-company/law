@@ -447,14 +447,16 @@ export default function FileManager() {
           <h2>{t("title")}</h2>
           <p>{t("subtitle")}</p>
         </div>
-        <ErrorState
-          title={t("loadError")}
-          error={loadErr}
-          onRetry={() => {
-            setStatus("loading");
-            reload();
-          }}
-        />
+        <div className="ppanel">
+          <ErrorState
+            title={t("loadError")}
+            error={loadErr}
+            onRetry={() => {
+              setStatus("loading");
+              reload();
+            }}
+          />
+        </div>
       </div>
     );
   }

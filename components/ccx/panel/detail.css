@@ -750,7 +750,7 @@ html[data-opx-motion="off"] .opx-dk-disc {
 }
 
 .opx-dk-tl > li[data-lit] .opx-dk-tl__dot {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 16%, transparent), 0 0 16px color-mix(in srgb, var(--tone) 40%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 16%, transparent);
 }
 
 .opx-dk-tl__txt {

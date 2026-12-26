@@ -26,7 +26,7 @@ export default function StayInLexGo({ phase, runtime, aiBase }: { phase: MarketP
   if (!RETAIN_PHASES.has(phase)) return null;
   const guarantees = guaranteesOf(runtime);
   return (
-    <SxPanel title={t("title")} lead={t("lead")} aiId={`${aiBase}.retain`} className="mret">
+    <SxPanel title={t("title")} aiId={`${aiBase}.retain`} className="mret">
       {guarantees.length ? (
         <div className="mret__g">
           <h3 className="mret__h">

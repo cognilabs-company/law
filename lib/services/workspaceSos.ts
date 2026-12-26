@@ -130,12 +130,22 @@ function shiftOf(raw: unknown): Shift | null {
 }
 
 const PRACTICE_KEYS = ["directions", "specialties", "sos", "on_duty", "ordinary_during_sos", "schedule"] as const;
-const READ_ONLY_KEYS = ["choices", "active", "next_shift", "next_shift_start", "next_shift_end", "direction_status", "directions_status", "areas", "role", "seller_type", "revision"];
+const READ_ONLY_KEYS = ["choices", "active", "next_shift", "next_shift_start", "next_shift_end", "direction_status", "directions_status", "areas", "approved", "rejected", "reviewer", "reviewed_at", "role", "seller_type", "revision"];
 
 export function practiceOf(raw: unknown): Practice {
   const d = asDict(raw);
   const role = proRoleOf(firstStr(d, "role", "seller_type"));
   const areaStatus: Partial<Record<Direction, ReviewState>> = {};
+  // The backend's review result (practice.py view): `approved` and `rejected`
+  // lists of directions; a chosen direction in neither is still pending.
+  if (Array.isArray(d.approved) || Array.isArray(d.rejected)) {
+    const ok = new Set(asArr(d.approved).map((x) => asStr(x)));
+    const no = new Set(asArr(d.rejected).map((x) => asStr(x)));
+    for (const x of asArr(d.directions)) {
+      const dir = asStr(x);
+      if (isDirection(dir)) areaStatus[dir] = ok.has(dir) ? "approved" : no.has(dir) ? "rejected" : "pending";
+    }
+  }
   const statusRaw = d.direction_status ?? d.directions_status ?? d.areas;
   if (Array.isArray(statusRaw)) {
     for (const x of statusRaw) {
@@ -352,6 +362,52 @@ export async function saveUrgentDocResult(key: string, input: { revision: number
   return urgentDocItemOf(raw.item ?? raw);
 }
 
+// ── Practice area review (staff with lawyers.verify, §3) ─────────────────
+// GET /workspace/practice/reviews lists every advocate's and lawyer's chosen
+// areas with the review so far; PUT …/{user_id} decides every chosen area as
+// approved or rejected, with the record's revision (409 when it changed, or
+// when the profile / licence is not verified yet). Ordinary orders and SOS
+// reach a professional only for approved areas while on duty.
+export type PracticeReview = {
+  userId: string;
+  name: string;
+  role: ProRole | null;
+  directions: Direction[];
+  approved: Direction[];
+  rejected: Direction[];
+  specialties: string[];
+  onDuty: boolean;
+  sos: boolean;
+  active: boolean;
+  revision: number;
+};
+export function practiceReviewOf(raw: unknown): PracticeReview {
+  const d = asDict(raw);
+  const dirs = (v: unknown) => asArr(v).map((x) => asStr(x)).filter(isDirection);
+  return {
+    userId: firstStr(d, "user_id", "id"),
+    name: firstStr(d, "name", "full_name"),
+    role: proRoleOf(firstStr(d, "role", "seller_type")),
+    directions: dirs(d.directions),
+    approved: dirs(d.approved),
+    rejected: dirs(d.rejected),
+    specialties: asArr(d.specialties).map((x) => asStr(x)).filter(Boolean),
+    onDuty: d.on_duty === true,
+    sos: d.sos === true,
+    active: d.active === true,
+    revision: asNum(d.revision),
+  };
+}
+/** A chosen area with no decision yet. */
+export const reviewPending = (r: PracticeReview) => r.directions.some((x) => !r.approved.includes(x) && !r.rejected.includes(x));
+export async function getPracticeReviews(signal?: AbortSignal): Promise<PracticeReview[]> {
+  return listOf(await http("/workspace/practice/reviews", { signal }), "items").map(practiceReviewOf).filter((r) => r.userId);
+}
+export async function savePracticeReview(userId: string, input: { approved: Direction[]; rejected: Direction[]; revision: number }): Promise<PracticeReview> {
+  const raw = asDict(await http(`/workspace/practice/reviews/${encodeURIComponent(userId)}`, { method: "PUT", body: JSON.stringify(input) }));
+  return practiceReviewOf({ user_id: userId, ...raw });
+}
+
 // ── Consultation and attendance (§4 C) ───────────────────────────────────
 
 export const ATT_DESC_MAX = 5_000;
@@ -381,6 +437,8 @@ export type AttendanceItem = {
   // Server permissions when sent; null means the item did not say.
   canCancel: boolean | null;
   canSupport: boolean | null;
+  // Paid by the plan (the backend lets such a case be cancelled while it waits).
+  byPlan: boolean;
   canDecide: boolean | null;
 };
 export type Usage = { active: boolean; remainingSeconds: number | null; limitSeconds: number | null; resetAt: string };
@@ -441,13 +499,15 @@ export function attendanceItemOf(raw: unknown): AttendanceItem {
     selected: selected !== null && selected >= 0 && selected <= 2 ? selected : null,
     holdUntil: time(d.hold_until),
     checkoutUrl: urlOf(d, "checkout_url"),
-    paymentUrl: urlOf(d, "payment_url"),
-    fee: optNum(d, "fee"),
+    // The backend's item carries checkout_url and amount (attendance.py show).
+    paymentUrl: urlOf(d, "payment_url", "checkout_url"),
+    fee: optNum(d, "fee", "amount"),
     createdAt: time(d.created_at),
     deadlineAt: time(d.deadline_at),
     reason: firstStr(d, "reason", "status_reason", "cancel_reason", "review_reason"),
     canCancel: flag(d, "can_cancel") ?? has("cancel"),
     canSupport: flag(d, "can_support") ?? has("support"),
+    byPlan: d.by_plan === true,
     canDecide: flag(d, "can_decide", "decision_allowed", "call_completed") ?? has("decision"),
   };
 }
@@ -513,10 +573,18 @@ export function attendanceStage(status: string): AttendanceStage {
 // States that still need someone's attention, as opposed to history.
 export const isLiveAttendance = (s: string) => !["completed", "expired", "cancelled", "canceled"].includes(s);
 export const isLiveDoc = (s: string) => !["completed", "expired", "cancelled", "canceled"].includes(s);
-// Cancellation is offered only before the visit is under way, unless the
-// item itself says otherwise (§5).
-export const CANCELLABLE = ["payment_pending", "ready_for_assignment", "lawyer_offered", "consulting", "attendance_hold", "attendance_payment"];
-export const canCancelAttendance = (it: AttendanceItem) => (it.canCancel !== null ? it.canCancel : CANCELLABLE.includes(it.status));
+// Cancellation, as the backend allows it (attendance.py cancel): before
+// payment, while a visit option is held or being paid; a case paid by the
+// plan also while it waits for or is offered to a lawyer. The item's own
+// flag wins when the backend sends one.
+export const CANCELLABLE = ["payment_pending", "attendance_hold", "attendance_payment"];
+const CANCELLABLE_BY_PLAN = ["ready_for_assignment", "lawyer_offered"];
+export const canCancelAttendance = (it: AttendanceItem) =>
+  it.canCancel !== null ? it.canCancel : CANCELLABLE.includes(it.status) || (it.byPlan && CANCELLABLE_BY_PLAN.includes(it.status));
+// "Ask for help" (attendance.py support): during the consultation, and for
+// the client also while the case waits for a lawyer.
+export const canSupportAttendance = (it: AttendanceItem, side: "client" | "advocate") =>
+  it.canSupport !== null ? it.canSupport : it.status === "consulting" || (side === "client" && it.status === "ready_for_assignment");
 
 // ── Cancellation reasons (§5) ────────────────────────────────────────────
 
@@ -564,13 +632,33 @@ export function consentOf(raw: unknown): Consent {
     action: firstStr(d, "action"),
     scope: firstStr(d, "scope", "scope_text", "description"),
     status: firstStr(d, "status").toLowerCase() || "pending",
-    decision: firstStr(d, "decision").toLowerCase(),
+    // After the client answers, the backend keeps the answer as the status
+    // (once | session — consent.py); an explicit decision field wins.
+    decision: firstStr(d, "decision").toLowerCase() || (["once", "session"].includes(firstStr(d, "status").toLowerCase()) ? firstStr(d, "status").toLowerCase() : ""),
     expiresAt: time(d.expires_at ?? d.expiry ?? d.valid_until),
   };
 }
 // Waiting for the client's answer / a grant the client can still withdraw.
 export const consentPending = (c: Consent, now = Date.now()) => (c.status === "pending" || c.status === "requested") && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0);
-export const consentWithdrawable = (c: Consent, now = Date.now()) => ["granted", "active", "approved"].includes(c.status) && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0);
+// A grant still in force is "once" or "session" (consent.py; revoke is
+// accepted only then); older names are kept for an older backend.
+export const consentWithdrawable = (c: Consent, now = Date.now()) => ["once", "session", "granted", "active", "approved"].includes(c.status) && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0);
+// The operator's side (2026-12-21 web guide §4A): ask the ticket's client
+// for permission to act for them, and read the latest answer for the ticket.
+// One request at a time per ticket; it expires in 10 minutes. Assisted
+// purchases answer 403 client_consent_required without one.
+export type ConsentAction = "plan" | "document" | "service" | "urgent";
+export async function askConsent(ticketId: string, action: ConsentAction): Promise<Consent> {
+  return consentOf(await http(`/workspace/consents/${encodeURIComponent(ticketId)}`, { method: "POST", body: JSON.stringify({ action }) }));
+}
+export async function getTicketConsent(ticketId: string, signal?: AbortSignal): Promise<Consent | null> {
+  const list = listOf(await http(`/workspace/consents?ticket_id=${encodeURIComponent(ticketId)}`, { signal }), "items", "consents").map(consentOf).filter((c) => c.key);
+  return list[0] ?? null;
+}
+/** Whether this grant lets the operator do `action` now (consent.py consume). */
+export const consentCovers = (c: Consent | null, action: ConsentAction, now = Date.now()) =>
+  !!c && !(c.expiresAt && secondsLeft(c.expiresAt, now) === 0) && (c.status === "session" || (c.status === "once" && c.action === action));
+export const isConsentRequired = (e: unknown) => e instanceof ApiError && (e.code === "client_consent_required" || asDict(asDict(e.data).detail).code === "client_consent_required");
 export async function getConsents(signal?: AbortSignal): Promise<Consent[]> {
   return listOf(await http("/workspace/consents", { signal }), "items", "consents").map(consentOf).filter((c) => c.key);
 }
@@ -601,6 +689,46 @@ export function sosOfferOf(ev: Dict): SosOffer | null {
     summary: firstStr(src, "summary", "description", "case_summary"),
     deadlineAt: time(src.deadline_at),
   };
+}
+// The advocate's own queue (GET /workspace/sos?space=pro): offers still open
+// for an answer, and the cases already accepted. The socket event carries
+// only the id and the deadline; this is where the rest of an offer is read,
+// and what brings it back after a reload or a lost connection.
+export type ProSosCase = { sosId: string; kind: string; status: string; title: string; direction: string; specialty: string; region: string; description: string; destination: string; createdAt: string };
+export type ProSosQueue = { offers: SosOffer[]; cases: ProSosCase[] };
+export function proSosQueueOf(raw: unknown): ProSosQueue {
+  const offers: SosOffer[] = [];
+  const cases: ProSosCase[] = [];
+  for (const r of listOf(raw, "items")) {
+    const d = asDict(r);
+    const sosId = firstStr(d, "id");
+    if (!sosId) continue;
+    const kind = firstStr(d, "category");
+    const status = firstStr(d, "status").toLowerCase();
+    const title = firstStr(d, "title");
+    const direction = firstStr(d, "direction");
+    if (status === "lawyer_offered") offers.push({ sosId, kind, direction, summary: title, deadlineAt: time(d.lawyer_accept_deadline_at) });
+    else cases.push({ sosId, kind, status, title, direction, specialty: firstStr(d, "specialty"), region: firstStr(d, "region"), description: firstStr(d, "description"), destination: firstStr(d, "destination"), createdAt: time(d.created_at) });
+  }
+  return { offers, cases };
+}
+export async function getProSos(signal?: AbortSignal): Promise<ProSosQueue> {
+  return proSosQueueOf(await http("/workspace/sos?space=pro", { signal }));
+}
+// Urgent documents and visits have panels of their own; what is left are the
+// calls for help an operator passed on.
+export const isPlainSos = (c: { kind: string }) => c.kind !== "urgent_document" && c.kind !== "urgent_attendance";
+
+// The advocate moves an accepted case one step at a time (PATCH /sos/{id});
+// any other step is refused with sos_status_transition_forbidden.
+export const PRO_STEPS = ["assigned", "on_the_way", "arrived", "completed"] as const;
+export type ProStep = (typeof PRO_STEPS)[number];
+export function nextProStep(status: string): ProStep | null {
+  const at = (PRO_STEPS as readonly string[]).indexOf(status);
+  return at < 0 ? null : (PRO_STEPS[at + 1] ?? null);
+}
+export async function setProStep(sosId: string, status: ProStep): Promise<void> {
+  await http(`/sos/${encodeURIComponent(sosId)}`, { method: "PATCH", body: JSON.stringify({ status }) });
 }
 export async function answerSosOffer(sosId: string, decision: { decision: "accept" } | { decision: "reject"; reason: string }): Promise<void> {
   await http(`/marketplace/me/sos/${encodeURIComponent(sosId)}/offer-response`, { method: "POST", body: JSON.stringify(decision) });
@@ -665,7 +793,7 @@ export function sosRecordOf(raw: unknown): SosRecord {
     ref: firstStr(d, "work_id", "ref", "number"),
     status: asStr(d.status, "pending").toLowerCase(),
     category: asStr(d.category),
-    assignee: personName(d, "duty_lawyer", "assigned_to", "advocate", "duty_name"),
+    assignee: personName(d, "duty_lawyer", "assigned_to", "advocate", "duty_name", "operator_name"),
     roomId: firstStr(d, "chat_room_id", "room_id"),
     createdAt: time(d.created_at),
   };

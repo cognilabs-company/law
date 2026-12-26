@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CALL_CENTER, CLIENT, mockBackend, signIn } from "./mock";
+import { CC_ADMIN, CLIENT, mockBackend, signIn } from "./mock";
 import { ORDER_ID, financials, order } from "./fixtures";
 
 // The LexGo guarantee (enterprise contract §10): the client asks, the call
@@ -47,7 +47,7 @@ test("the call center moves files to a replacement only with the client's consen
     available_resolutions: ["replacement", "full_refund"],
     created_at: "2026-10-24T08:00:00Z",
   });
-  const routes = await signIn(page, CALL_CENTER, {
+  const routes = await signIn(page, CC_ADMIN, {
     "/call-center/marketplace/warranty": { items: [claim(true)], total: 1, has_more: false },
   });
   await mockBackend(page, routes);
@@ -99,7 +99,7 @@ test("the call center is offered only the claim's available_resolutions; none me
     available_resolutions: avail,
     created_at: "2026-10-24T08:00:00Z",
   });
-  await mockBackend(page, await signIn(page, CALL_CENTER, { "/call-center/marketplace/warranty": { items: [claim("w1", ["full_refund", "rework"]), claim("w2", [])], total: 2, has_more: false } }));
+  await mockBackend(page, await signIn(page, CC_ADMIN, { "/call-center/marketplace/warranty": { items: [claim("w1", ["full_refund", "rework"]), claim("w2", [])], total: 2, has_more: false } }));
   await page.goto("/ru/admin/call-center?tab=warranty");
   const rows = page.locator(".esc__item");
   await expect(rows.nth(0)).toContainText("Нарушен срок");

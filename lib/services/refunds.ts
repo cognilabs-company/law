@@ -1,4 +1,4 @@
-import { ApiError, asArr, asDict, asNum, asStr, http } from "@/lib/http";
+import { ApiError, asArr, asDict, asNum, asStr, http, isCodeLike } from "@/lib/http";
 
 // Refunds that wait for a call-center decision (TEZKOR_HIMOYA_FRONTEND_
 // UPDATE_2026_11_21 §2). Click and ATMOS refund on their own; a request lands
@@ -28,16 +28,28 @@ export type RefundRequest = {
   provider: string;
   reason: string;
   providerError: string;
+  /** The provider error's code (provider_refund_unavailable…), for a translated line. */
+  providerErrorCode: string;
   clientName: string;
   clientUserId: string;
   serviceTitle: string;
   createdAt: string;
 };
 
+// payload.provider_error is either {code, provider} (marketplace_routes:
+// provider_refund_unavailable…) or the provider's own answer. The code is
+// looked up by the panel; only real words from the provider are kept as
+// text — a bare code or JSON never reaches the screen.
 function providerErrorText(v: unknown): string {
-  if (typeof v === "string") return v.trim();
   const d = asDict(v);
-  return asStr(d.message ?? d.detail ?? d.error_note ?? d.error ?? d.code).trim();
+  const raw = typeof v === "string" ? v : asStr(d.message ?? d.detail ?? d.error_note ?? d.error);
+  const t = raw.trim();
+  return t && !isCodeLike(t) && !/^[[{]/.test(t) ? t : "";
+}
+function providerErrorCode(v: unknown): string {
+  if (typeof v === "string") return isCodeLike(v.trim()) ? v.trim() : "";
+  const d = asDict(v);
+  return asStr(d.code ?? (typeof d.error === "string" && isCodeLike(d.error) ? d.error : "")).trim();
 }
 
 export function refundRequestOf(raw: unknown): RefundRequest {
@@ -56,6 +68,7 @@ export function refundRequestOf(raw: unknown): RefundRequest {
     provider: asStr(p.provider ?? d.provider).toLowerCase(),
     reason: asStr(p.reason ?? d.reason).trim(),
     providerError: providerErrorText(p.provider_error ?? d.provider_error),
+    providerErrorCode: providerErrorCode(p.provider_error ?? d.provider_error),
     clientName: asStr(p.client_name ?? d.client_name ?? asDict(d.client).name).trim(),
     clientUserId: asStr(p.client_user_id ?? d.client_user_id ?? asDict(d.client).id),
     serviceTitle: asStr(p.service_title ?? d.service_title ?? d.title).trim(),

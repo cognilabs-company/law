@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { http, ApiError, isOffline } from "@/lib/http";
+import { http, ApiError, errorCode, isOffline } from "@/lib/http";
 import { fmtNum } from "@/lib/date";
 
 // TH AI Agent (backend contract 2026-12-21, PR1 a729eb8): the professional's
@@ -60,10 +60,17 @@ export type Decision = {
   risk: string;
   payload_hash: string;
   expires_at: string;
+  requested_at?: string | null;
   client_message?: { body_text: string; client_id: string; client_name?: string };
   payload?: unknown;
-  order_id?: string | null;
+  execution_state?: string | null;
+  result?: unknown;
 };
+// The order a decision belongs to: the server keeps it inside the payload.
+export function orderOf(d: Pick<Decision, "payload">): string {
+  const p = (d.payload && typeof d.payload === "object" ? d.payload : {}) as { order_id?: unknown; scope_order_id?: unknown };
+  return String(p.scope_order_id || p.order_id || "");
+}
 
 export const CHANNELS = ["in_app", "push", "telegram", "in_app_call", "phone"] as const;
 export type Schedule = {
@@ -97,7 +104,7 @@ export type Reply = {
   approvals?: unknown;
 };
 
-export type AgentTask = { id: string; title: string; due_at?: string; remind_at?: string; status: string };
+export type AgentTask = { id: string; title: string; due_at?: string | null; remind_at?: string; status: string; reminder_minutes_before?: number | null };
 
 export type Report = {
   active_users: number;
@@ -121,9 +128,22 @@ export type Report = {
 };
 
 // The error table of the contract, as a key under thAgent.err.
-export type ErrKey = "auth" | "denied" | "missing" | "stale" | "invalid" | "busy" | "down" | "generic";
+// "off": the agent is switched off on the server, for everyone; asking again
+// does not help. The last three are 403/409s that say exactly what is wrong.
+export type ErrKey = "auth" | "denied" | "missing" | "stale" | "invalid" | "busy" | "down" | "generic" | "off" | "callOff" | "callBusy" | "memoryFull";
+const CODES: Record<string, ErrKey> = {
+  agent_core_required: "off",
+  agent_core_disabled: "off",
+  agent_orchestrator_disabled: "off",
+  agent_kill_switch: "off",
+  interview_call_disabled: "callOff",
+  call_busy: "callBusy",
+  memory_full: "memoryFull",
+};
 export function errKey(e: unknown): ErrKey {
   if (e instanceof ApiError) {
+    const named = CODES[errorCode(e)];
+    if (named) return named;
     if (e.status === 401) return "auth";
     if (e.status === 403) return "denied";
     if (e.status === 404) return "missing";

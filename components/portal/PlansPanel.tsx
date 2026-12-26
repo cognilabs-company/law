@@ -31,7 +31,7 @@ import { isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
 import { CheckoutIntent } from "./OrderMilestones";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
-import { Skeleton, EmptyState } from "./DataState";
+import { Skeleton, EmptyState, ErrorState } from "./DataState";
 import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import CheckBox from "@/components/CheckBox";
@@ -182,7 +182,6 @@ function personalPricing(plan: BackendPlan, term: Term, upfront: boolean) {
 export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
   const t = useTranslations("plans");
   const ts = useTranslations("subscription");
-  const tp = useTranslations("portal.common");
   const tl = useTranslations("lxPlans");
   const locale = useLocale();
   const { session } = useAuth();
@@ -466,7 +465,6 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       <div className="plans__head cx-head plx-head">
         <div className="plx-head__t">
           <h2 className="psec-h lx-h1">{t("ai.title")}</h2>
-          <p className="plans__sub lx-sub">{t("ai.subtitle")}</p>
         </div>
         {loading || aiPlans.length ? (
           <div className="switch switch--sm plx-seg" role="group" aria-label={t("ai.term")} data-ai-target="plans:period" data-ai-id="pricing.billing" data-ai-type="select">
@@ -486,7 +484,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       {loading ? (
         <Skeleton rows={3} />
       ) : failed ? (
-        <div className="lx-card plx-emptycard"><EmptyState icon={<IconCard />} title={tp("loadError")} text={tp("loadErrorText")} /></div>
+        <div className="lx-card plx-emptycard"><ErrorState error={res.error} onRetry={refreshPlans} /></div>
       ) : !aiPlans.length ? (
         <div className="lx-card plx-emptycard"><EmptyState icon={<IconSparkle />} title={tl("emptyTitle")} text={tl("emptyText")} /></div>
       ) : (
@@ -898,7 +896,6 @@ function AutopayCard({
                 <span className="apay__sw" aria-hidden />
                 <span>
                   {t("toggle")} · <span className="apay__state">{enabled ? t("on") : t("off")}</span>
-                  {state.source === "local" ? <><br /><span className="apay__local">{t("localNote")}</span></> : null}
                 </span>
               </button>
               <small className="plx-acct__sub">{t("sub")}</small>

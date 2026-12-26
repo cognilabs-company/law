@@ -11,7 +11,7 @@ import { applyTheme, readThemePref } from "@/lib/theme";
 import { useCcxPrefs, setCcxPrefs } from "@/lib/ccx/prefs";
 import { useCcShift } from "@/lib/callcenter/ccOperator";
 import { useCan } from "@/lib/useCan";
-import { VIEW_NAV_KEY } from "@/lib/ccx/routes";
+import { CCX_NAV_HREF, VIEW_NAV_KEY } from "@/lib/ccx/routes";
 import { useSearchParams } from "next/navigation";
 import CcxBackground from "./CcxBackground";
 import CcxIntro, { introSeen } from "./CcxIntro";
@@ -19,6 +19,7 @@ import CcxAppearance from "./CcxAppearance";
 import CcxSearch, { type CcxSearchHandle } from "./CcxSearch";
 import CcxStatus from "./CcxStatus";
 import PhoneDock from "@/components/crm/PhoneDock";
+import SosRing from "@/components/workspace/SosRing";
 import { ccxMono, ccxSans } from "./fonts";
 import { IcAppearance, IcBuilding, IcCheck, IcChevron, IcLogout, IcMoon, IcSearch, IcSun, IcUser, navIcon } from "./icons";
 import "./ccx.css";
@@ -33,7 +34,7 @@ const subscribeCalm = (cb: () => void) => {
 };
 const readCalm = () => window.matchMedia(CALM).matches;
 const serverCalm = () => false;
-const ORDER = ["callCenter", "crm", "supportTickets", "meetings", "teamTasks", "callAnalytics"];
+const ORDER = ["callCenter", "sosDesk", "crm", "supportTickets", "meetings", "teamTasks", "callAnalytics"];
 const rank = (key: string) => {
   const i = ORDER.indexOf(key);
   return i < 0 ? ORDER.length : i;
@@ -84,6 +85,7 @@ export default function CcxShell({ nav: navIn, activeHref, title, openCount, use
   // lawyer has neither, so no search box, button or Ctrl+K for them.
   const canDo = useCan();
   const canSearch = canDo(["callcenter.access", "users.manage"], { roles: ["call_center"] });
+  const canTakeSos = nav.some((n) => n.key === "sosDesk");
   const calm = useSyncExternalStore(subscribeCalm, readCalm, serverCalm);
   const search = useRef<CcxSearchHandle>(null);
   const menuBox = useRef<HTMLDivElement>(null);
@@ -345,6 +347,8 @@ export default function CcxShell({ nav: navIn, activeHref, title, openCount, use
       </nav>
 
       {extra}
+      {/* Calls for help ring over every view but the SOS desk itself. */}
+      <SosRing on={canTakeSos && view !== "sos"} href={CCX_NAV_HREF.sosDesk} />
       {look ? <CcxAppearance prefs={prefs} onClose={closeLook} /> : null}
       {intro ? <CcxIntro userId={userId} name={name} calm={!motion} onDone={introDone} /> : null}
     </div>

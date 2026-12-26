@@ -129,7 +129,7 @@ html[data-theme="dark"] .sx-aud[data-who="unset"] {
   border: 1px solid var(--g-line);
   border-inline-start: 4px solid var(--g);
   border-radius: 16px;
-  background: linear-gradient(180deg, var(--g-soft), transparent 140px);
+  background: var(--sx-surface);
 }
 .sx-agrp[data-who="client"] {
   --g: #0b7a52;
@@ -225,9 +225,7 @@ html[data-theme="dark"] .sx-agrp[data-who="performer"] {
   overflow: hidden;
   border: 1px solid var(--sx-line);
   border-radius: 24px;
-  background:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--v) 9%, transparent), transparent 55%),
-    var(--sx-surface);
+  background: var(--sx-surface);
   box-shadow: var(--sx-lift-shadow);
   transition: background 0.3s var(--sx-ease);
 }
@@ -256,8 +254,8 @@ html[data-theme="dark"] .sx-apv[data-view="performer"] {
   width: 42px;
   height: 42px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--v), color-mix(in srgb, var(--v) 55%, #1d63c4));
-  box-shadow: 0 10px 22px -12px var(--v);
+  background: var(--b600, #1668f0);
+  box-shadow: none;
   color: #fff;
   transition: background 0.3s var(--sx-ease);
 }
@@ -392,7 +390,7 @@ html[data-theme="dark"] .sx-apv__reader[aria-checked="true"] .sx-apv__ava {
   border: 1px solid color-mix(in srgb, var(--v) 30%, var(--sx-line));
   border-top: 4px solid var(--v);
   border-radius: 16px;
-  background: linear-gradient(180deg, var(--v-soft), transparent 160px);
+  background: var(--sx-surface);
   animation: sx-apv-in 220ms var(--sx-ease) both;
 }
 .sx-apv__as {

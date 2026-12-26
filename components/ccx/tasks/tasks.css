@@ -24,10 +24,10 @@
 @keyframes opx-tk-flash {
   0%,
   100% {
-    box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 0 color-mix(in srgb, var(--opx-aqua) 0%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--opx-aqua) 0%, transparent);
   }
   40% {
-    box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 3px color-mix(in srgb, var(--opx-aqua) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--opx-aqua) 55%, transparent);
   }
 }
 
@@ -88,7 +88,7 @@
   background: var(--opx-glass);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
   backdrop-filter: blur(24px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
 }
 
 .opx-tk-head__t {
@@ -149,7 +149,7 @@
 .opx-tk-scope button.is-on {
   background: var(--opx-blue-soft);
   color: var(--opx-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 60%, transparent), 0 10px 26px -14px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 60%, transparent);
 }
 
 .opx-tk-scope button b {
@@ -253,10 +253,10 @@
 
 .opx-tk-fchip[aria-pressed="true"],
 .opx-tk-fchip[aria-checked="true"] {
-  border-color: color-mix(in srgb, var(--opx-aqua) 60%, transparent);
-  background: var(--opx-teal-soft);
+  border-color: color-mix(in srgb, var(--opx-blue) 60%, transparent);
+  background: var(--opx-blue-soft);
   color: var(--opx-ink);
-  box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-fchip[data-tone="hot"] .opx-i {
@@ -266,7 +266,7 @@
 .opx-tk-fchip[data-tone="hot"][aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--opx-hot) 60%, transparent);
   background: color-mix(in srgb, var(--opx-hot) 12%, transparent);
-  box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--opx-hot) 90%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-fchip b {
@@ -397,7 +397,7 @@
   color: var(--opx-ink);
   font: inherit;
   text-align: left;
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
   animation: opx-tk-in 0.5s var(--opx-ease) both;
 }
 
@@ -424,7 +424,7 @@
 
 .opx-tk-tile[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--tone) 70%, transparent);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--tone) 90%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
 }
 
 .opx-tk-tile__ic {
@@ -641,7 +641,7 @@
   background: var(--opx-card);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 26px 60px -44px rgba(41, 120, 255, 0.55);
+  box-shadow: none;
   animation: opx-tk-in 0.55s var(--opx-ease) both;
   transition: opacity 0.2s, box-shadow 0.25s;
 }
@@ -682,11 +682,11 @@
 }
 
 .opx-tk-col[data-drop="ok"] {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1.5px color-mix(in srgb, var(--opx-aqua) 45%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--opx-aqua) 45%, transparent);
 }
 
 .opx-tk-col[data-over] {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 2px color-mix(in srgb, var(--opx-aqua) 85%, transparent), 0 20px 50px -24px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
 }
 
 .opx-tk-col[data-flash] {
@@ -839,7 +839,7 @@
 .opx-tk-card:hover {
   border-color: var(--opx-line-2);
   transform: translateY(-2px);
-  box-shadow: 0 16px 36px -24px color-mix(in srgb, var(--opx-ice) 70%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-card[data-late] {
@@ -848,7 +848,7 @@
 
 .opx-tk-card[data-open] {
   border-color: color-mix(in srgb, var(--opx-aqua) 75%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 45%, transparent), 0 16px 40px -20px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 45%, transparent);
 }
 
 .opx-tk-card[data-drag] {
@@ -1107,7 +1107,7 @@
   overflow: hidden;
   border-radius: 24px;
   background: var(--opx-solid);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 30px 80px -36px rgba(0, 0, 0, 0.6), 0 0 0 1px color-mix(in srgb, var(--opx-ice) 18%, transparent);
+  box-shadow: 0 30px 80px -36px rgba(0, 0, 0, 0.6), 0 0 0 1px color-mix(in srgb, var(--opx-ice) 18%, transparent);
   outline: none;
   animation: opx-tk-slide 0.45s var(--opx-ease) both;
 }
@@ -2503,11 +2503,11 @@
 }
 
 html[data-opx-theme="light"] .opx-tk-col {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 22px 50px -40px rgba(30, 60, 110, 0.45);
+  box-shadow: 0 22px 50px -40px rgba(30, 60, 110, 0.45);
 }
 
 html[data-opx-theme="light"] .opx-tk-drawer {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 30px 70px -40px rgba(30, 60, 110, 0.45), 0 0 0 1px color-mix(in srgb, var(--opx-ice) 18%, transparent);
+  box-shadow: 0 30px 70px -40px rgba(30, 60, 110, 0.45), 0 0 0 1px color-mix(in srgb, var(--opx-ice) 18%, transparent);
 }
 
 html[data-opx-theme="light"] .opx-tk-lb__pic img {
@@ -2736,16 +2736,13 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-head__t {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-tk-head__t b {
   border: 1px solid var(--opx-line-2);
-  background: linear-gradient(145deg, var(--opx-glass-3), var(--opx-glass-2));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: var(--opx-glass-3);
+  box-shadow: none;
   -webkit-text-fill-color: currentColor;
 }
 
@@ -2763,8 +2760,8 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-scope button.is-on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 45%, transparent), 0 10px 26px -14px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 45%, transparent);
 }
 
 .opx-tk-scope button b {
@@ -2785,7 +2782,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 /* Filter chips: one family with a top highlight and a lit pressed state. */
 .opx-tk-fchip {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.3s, transform 0.3s var(--opx-spring);
 }
 
@@ -2795,27 +2792,27 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 .opx-tk-fchip[aria-pressed="true"],
 .opx-tk-fchip[aria-checked="true"] {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-aqua) 22%, transparent), color-mix(in srgb, var(--opx-aqua) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  background: var(--opx-blue-soft);
+  box-shadow: none;
 }
 
 .opx-tk-fchip[data-tone="hot"][aria-pressed="true"] {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-hot) 22%, transparent), color-mix(in srgb, var(--opx-hot) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px color-mix(in srgb, var(--opx-hot) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-hot) 22%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-fchip b {
-  box-shadow: 0 3px 10px -5px color-mix(in srgb, var(--opx-hot) 90%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-sel[data-on] {
   border-radius: 12px;
-  box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-ibtn,
 .opx-tk-reset {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 /* KPI tiles: a soft tone wash and a gradient icon tile with glow. */
@@ -2833,17 +2830,17 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-tile__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 26%, transparent), color-mix(in srgb, var(--tone) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--tone) 90%, transparent);
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-tile.is-tap:hover {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 22px 46px -28px color-mix(in srgb, var(--tone) 75%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-tile__meter i {
   background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 55%, #ffffff), var(--tone));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--tone) 60%, transparent);
+  box-shadow: none;
 }
 
 /* Columns: a wash in the status colour, a glowing icon tile and count. */
@@ -2854,14 +2851,14 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-col__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--st) 26%, transparent), color-mix(in srgb, var(--st) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px color-mix(in srgb, var(--st) 90%, transparent);
+  background: color-mix(in srgb, var(--st) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-col__n {
   border: 1px solid color-mix(in srgb, var(--st) 30%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--st) 24%, transparent), color-mix(in srgb, var(--st) 9%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -8px color-mix(in srgb, var(--st) 85%, transparent);
+  background: color-mix(in srgb, var(--st) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-col__empty {
@@ -2884,8 +2881,8 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--st) 24%, transparent), color-mix(in srgb, var(--st) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -14px color-mix(in srgb, var(--st) 90%, transparent);
+  background: color-mix(in srgb, var(--st) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-col__empty::after {
@@ -2939,9 +2936,8 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 /* Cards: layered surface, a status edge, a lift on hover, a glow when open. */
 .opx-tk-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 34px -30px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.75);
 }
 
 .opx-tk-card::before {
@@ -2962,9 +2958,8 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
   --st: var(--opx-hot);
   background:
     radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--opx-hot) 8%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 34px -30px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.75);
 }
 
 .opx-tk-card[data-late]::before,
@@ -2978,14 +2973,14 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--st) 6%, transparent), transparent 55%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 20px 42px -26px color-mix(in srgb, var(--st) 65%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-card[data-open] {
   background:
     radial-gradient(100% 80% at 0% 0%, color-mix(in srgb, var(--opx-aqua) 11%, transparent), transparent 60%),
     var(--opx-card);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 45%, transparent), 0 18px 44px -22px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 45%, transparent);
 }
 
 .opx-tk-card__code {
@@ -3005,24 +3000,24 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 /* Card action buttons: a top highlight, a tone glow on hover, a focus ring. */
 .opx-tk-mini {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 15%, transparent), color-mix(in srgb, var(--tone) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-mini:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--tone) 60%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 24%, transparent), color-mix(in srgb, var(--tone) 10%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--tone) 90%, transparent);
+  background: color-mix(in srgb, var(--tone) 24%, transparent);
+  box-shadow: none;
 }
 
 /* Deadline chips and status pills with a little depth. */
 .opx-tk-due {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-tk-due[data-tone="warn"],
 .opx-tk-due[data-tone="hot"] {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -10px color-mix(in srgb, var(--tone) 90%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-due[data-tone="mute"] {
@@ -3030,13 +3025,13 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-st {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--st) 20%, transparent), color-mix(in srgb, var(--st) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -10px color-mix(in srgb, var(--st) 90%, transparent);
+  background: color-mix(in srgb, var(--st) 20%, transparent);
+  box-shadow: none;
 }
 
 /* People: avatars with a gradient fill and a soft ring. */
 .opx-tk-face {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 28%, var(--opx-base)), color-mix(in srgb, var(--tone) 10%, var(--opx-base)));
+  background: color-mix(in srgb, var(--tone) 28%, var(--opx-base));
 }
 
 /* Empty and failed states: an orb with a ring and glow. */
@@ -3049,18 +3044,18 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 .opx-tk-empty__orb,
 .opx-tk-fail__orb {
   border: 1px solid color-mix(in srgb, var(--opx-aqua) 30%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 26%, transparent), color-mix(in srgb, var(--opx-aqua) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 26px -14px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-fail .opx-tk-fail__orb {
   border-color: color-mix(in srgb, var(--opx-hot) 30%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-hot) 26%, transparent), color-mix(in srgb, var(--opx-hot) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 26px -14px color-mix(in srgb, var(--opx-hot) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-hot) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-warn {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 26px -20px color-mix(in srgb, var(--opx-warn) 80%, transparent);
+  box-shadow: none;
 }
 
 /* Drawer: a soft top light, layered sections, gradient icons, a glass foot. */
@@ -3072,13 +3067,13 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 .opx-tk-code {
   border: 1px solid var(--opx-line);
-  background: linear-gradient(145deg, var(--opx-glass-3), var(--opx-glass-2));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: var(--opx-glass-3);
+  box-shadow: none;
   letter-spacing: 0.02em;
 }
 
 .opx-tk-x {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.3s var(--opx-spring);
 }
 
@@ -3094,9 +3089,8 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 .opx-tk-drawer .opx-psec,
 .opx-tk-drawer .opx-facts {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 36px -30px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.7);
 }
 
 .opx-tk-drawer .opx-facts > div > span:first-child:not(:last-child) .opx-i,
@@ -3106,49 +3100,49 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 .opx-tk-drawer .opx-psec h3 b {
   border: 1px solid var(--opx-line);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-tk-people li {
-  background: linear-gradient(145deg, var(--opx-glass-3), var(--opx-glass-2));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: var(--opx-glass-3);
+  box-shadow: none;
 }
 
 .opx-tk-frow {
-  background: linear-gradient(145deg, var(--opx-glass-3), var(--opx-glass-2));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: var(--opx-glass-3);
+  box-shadow: none;
   transition: border-color 0.2s, box-shadow 0.3s;
 }
 
 .opx-tk-frow:hover {
   border-color: color-mix(in srgb, var(--opx-ice) 40%, transparent);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -18px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-frow__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-th__open {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 12px 26px -20px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 12px 26px -20px rgba(0, 0, 0, 0.8);
 }
 
 .opx-tk-thread__ic {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 28%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-ice) 6%, transparent));
+  background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
   color: var(--opx-ice);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-tk-thread li[data-kind="ret"] .opx-tk-thread__ic {
   border-color: color-mix(in srgb, var(--opx-warn) 30%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-warn) 22%, transparent), color-mix(in srgb, var(--opx-warn) 6%, transparent));
+  background: color-mix(in srgb, var(--opx-warn) 22%, transparent);
   color: var(--opx-warn);
 }
 
 .opx-tk-thread__msg {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-tk-thread__new {
@@ -3159,7 +3153,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
   background:
     radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--opx-warn) 14%, transparent), transparent 60%),
     color-mix(in srgb, var(--opx-warn) 7%, transparent);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 12px 28px -22px color-mix(in srgb, var(--opx-warn) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-add {
@@ -3167,7 +3161,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-add:hover {
-  box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-drawer__foot {
@@ -3178,8 +3172,8 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 /* Task and reason sheets: a glowing head icon, layered fields and chips. */
 .opx-tk-shead__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 26%, transparent), color-mix(in srgb, var(--tone) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--tone) 90%, transparent);
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-lbl i {
@@ -3187,7 +3181,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-pp__chips li {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-tk-pp__input {
@@ -3199,7 +3193,7 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 }
 
 .opx-tk-pp__tick {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-tk-up__drop {
@@ -3211,34 +3205,34 @@ html[data-opx-motion="off"] .opx-tk-lb__pic {
 
 .opx-tk-up__drop:hover,
 .opx-tk-up__drop[data-over] {
-  box-shadow: 0 14px 30px -22px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-up__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 26%, transparent), color-mix(in srgb, var(--opx-aqua) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-tk-up__grid li {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 22px -18px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 10px 22px -18px rgba(0, 0, 0, 0.7);
 }
 
 /* Lightbox controls: one glass family with a top highlight. */
 .opx-tk-lb__btn,
 .opx-tk-lb__nav,
 .opx-tk-lb__zoom {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px -14px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8);
 }
 
 .opx-tk-lb__fi[data-on] {
-  box-shadow: 0 0 0 2px var(--opx-aqua), 0 8px 20px -10px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  box-shadow: 0 0 0 2px var(--opx-aqua);
 }
 
 /* Light theme. */
 html[data-opx-theme="light"] .opx-tk-head {
   background:
     radial-gradient(120% 160% at 0% 0%, rgba(42, 99, 201, 0.07), transparent 55%),
-    radial-gradient(90% 160% at 100% 100%, rgba(14, 139, 128, 0.05), transparent 60%),
+    radial-gradient(90% 160% at 100% 100%, transparent, transparent 60%),
     var(--opx-glass);
 }
 
@@ -3253,13 +3247,13 @@ html[data-opx-theme="light"] .opx-tk-search:focus-within {
 }
 
 html[data-opx-theme="light"] .opx-tk-scope button.is-on {
-  background: linear-gradient(135deg, rgba(42, 99, 201, 0.15), rgba(42, 99, 201, 0.04));
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(42, 99, 201, 0.38), 0 10px 22px -14px rgba(42, 99, 201, 0.55);
+  background: rgba(42, 99, 201, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(42, 99, 201, 0.38);
 }
 
 html[data-opx-theme="light"] .opx-tk-card {
   background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.8));
-  box-shadow: inset 0 1px 0 #fff, 0 14px 30px -24px rgba(30, 70, 140, 0.4);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-tk-card[data-late] {
@@ -3269,33 +3263,33 @@ html[data-opx-theme="light"] .opx-tk-card[data-late] {
 }
 
 html[data-opx-theme="light"] .opx-tk-card:hover {
-  box-shadow: inset 0 1px 0 #fff, 0 20px 40px -24px color-mix(in srgb, var(--st) 55%, transparent);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-tk-card[data-open] {
   background:
-    radial-gradient(100% 80% at 0% 0%, rgba(14, 139, 128, 0.09), transparent 60%),
+    radial-gradient(100% 80% at 0% 0%, transparent, transparent 60%),
     #fff;
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(14, 139, 128, 0.4), 0 20px 40px -24px rgba(14, 139, 128, 0.55);
+  box-shadow: 0 0 0 1px rgba(14, 139, 128, 0.4);
 }
 
 html[data-opx-theme="light"] .opx-tk-tile,
 html[data-opx-theme="light"] .opx-tk-col {
-  box-shadow: inset 0 1px 0 #fff, 0 20px 44px -34px rgba(30, 70, 140, 0.45);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-tk-drawer .opx-psec,
 html[data-opx-theme="light"] .opx-tk-drawer .opx-facts {
   background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.78));
-  box-shadow: inset 0 1px 0 #fff, 0 14px 30px -26px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-tk-face {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 20%, #fff), color-mix(in srgb, var(--tone) 7%, #fff));
+  background: color-mix(in srgb, var(--tone) 20%, #fff);
 }
 
 html[data-opx-theme="light"] .opx-tk-drawer__foot {
-  box-shadow: 0 -14px 30px -26px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-tk-frow,

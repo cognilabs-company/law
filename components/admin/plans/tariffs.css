@@ -92,26 +92,8 @@
   gap: 16px;
   min-width: 0;
 }
-.trf-hero {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 14px 16px;
-  align-items: start;
-  padding: 18px;
-  border-radius: 18px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #8b5cf6 14%, transparent), transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--trf-acc) 10%, transparent), transparent 60%),
-    var(--trf-soft);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.trf-hero__ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; box-shadow: 0 10px 22px -12px #6366f1; }
-.trf-hero__ico svg { width: 24px; height: 24px; }
-.trf-hero__txt { display: grid; gap: 6px; min-width: 0; }
-.trf-hero__txt h2 { margin: 0; font-size: 1.25rem; line-height: 1.25; color: var(--ink); }
-.trf-hero__txt p { margin: 0; max-width: 72ch; font-size: .86rem; line-height: 1.5; color: var(--gray); }
-.trf-hero__acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.trf-hero__acts .btn svg { width: 15px; height: 15px; }
+/* Head: figures and actions only; the page name is in the top bar. */
+.trf-hero { display: grid; gap: 12px; min-width: 0; }
 .trf-how { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .trf-how li { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--trf-card) 70%, transparent); font-size: .8rem; line-height: 1.45; color: var(--ink); }
 .trf-how li > span:first-child { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--trf-acc); color: #fff; font-size: .72rem; font-weight: 800; }
@@ -162,9 +144,6 @@
   .trf-how { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .trf-hero { grid-template-columns: auto minmax(0, 1fr); padding: 14px; }
-  .trf-hero__acts { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); }
-  .trf-hero__acts .btn { justify-content: center; min-width: 0; white-space: normal; text-align: center; }
   .trf-seg { display: grid; grid-template-columns: 1fr 1fr; justify-self: stretch; }
   .trf-seg button { height: auto; min-height: 36px; padding: 6px 8px; justify-content: center; white-space: normal; text-align: center; line-height: 1.2; }
   .trf-detail { padding: 12px; }
@@ -173,9 +152,12 @@
 .trf-dev__m small.trf-dev__note { white-space: normal; color: var(--dk-txt-warn, #8a5a00); }
 
 /* Slim head (owner's PDF 2026-11-27, S7) */
-.trf-hero.trf-hero--slim{padding:14px 18px;gap:10px 14px}
-.trf-hero--slim .trf-hero__txt p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 0;font-size:.86rem}
 .trf-howbox{grid-column:1 / -1;flex:1 1 100%}
 .trf-howbox > summary{cursor:pointer;font-size:.86rem;font-weight:600;color:var(--lx-link,var(--b600))}
 .trf-howbox[open] > summary{margin-bottom:10px}
 .trf-kpis{margin:14px 0}
+.trf-hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; min-width: 0; margin-bottom: 14px; }
+.trf-hero__acts { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trf-hero__acts .btn svg { width: 15px; height: 15px; }
+.trf-hero > .trf-howbox { flex: 1 1 240px; padding: 8px 0; }
+.trf-hero > .trf-howbox[open] { flex-basis: 100%; }

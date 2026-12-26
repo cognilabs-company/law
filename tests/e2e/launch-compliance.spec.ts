@@ -273,3 +273,16 @@ test("home page shows no made-up counters, ticker or quotes", async ({ page }) =
     await shots(page, "claims", `home-hero-${lang}`, ".hero__tags");
   }
 });
+
+test("sign-up: a region the server no longer takes is asked again under its own field", async ({ page }) => {
+  await mockBackend(page, { "/legal/consents": DOCS });
+  await page.route("**/auth/register/start", (r) => r.fulfill({ status: 422, json: { detail: { code: "region_invalid", allowed: ["toshkent_shahri"] } } }));
+  await atConsentStep(page);
+  await page.goto("/uz/register");
+  await expect(page.locator(".consent")).toBeVisible({ timeout: 30000 });
+  await page.locator('input[type="password"]').first().fill("Parol12345");
+  for (let i = 0; i < 3; i++) await page.locator(".consent__row").nth(i).click();
+  await page.getByRole("button", { name: "Kod olish" }).dispatchEvent("click");
+  await expect(page.getByText("Hududni ro‘yxatdan qayta tanlang.")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("region_invalid");
+});

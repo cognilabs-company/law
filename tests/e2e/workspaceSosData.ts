@@ -45,10 +45,10 @@ export const clientAttendanceHold = () => ({
   options: ATTENDANCE_CATALOG[0].options,
   selected: null,
   hold_until: inMin(14),
-  fee: 150000,
+  // The backend's item (attendance.py show): amount and checkout_url, no
+  // can_cancel / can_support â€” those follow its rules (status, by_plan).
+  amount: 150000,
   created_at: agoMin(26),
-  can_cancel: true,
-  can_support: true,
 });
 
 export const clientUrgentDoc = () => ({
@@ -81,12 +81,9 @@ export const PRACTICE_CHOICES = ["YTH", "Oila va nikoh", "Meros", "Mehnat", "Koâ
 export const advocatePractice = () => ({
   role: "advokat",
   directions: ["criminal", "civil", "economic", "administrative"],
-  direction_status: [
-    { direction: "criminal", status: "approved" },
-    { direction: "civil", status: "approved" },
-    { direction: "economic", status: "approved" },
-    { direction: "administrative", status: "pending" },
-  ],
+  // The backend's review result (practice.py): approved / rejected lists.
+  approved: ["criminal", "civil", "economic"],
+  rejected: [],
   specialties: [],
   choices: PRACTICE_CHOICES,
   sos: true,

@@ -9,8 +9,6 @@ import { initials } from "@/lib/lawyers";
 import { humanize } from "@/lib/labels";
 import SearchSelect, { type SearchOption } from "@/components/SearchSelect";
 import { IconAlert, IconClose, IconInfo, IconRefresh } from "@/components/icons";
-import { usePathname } from "@/i18n/navigation";
-import { NAV_GROUPS, activeNav } from "@/components/internal/nav";
 
 // Shared building blocks of the internal HRM pages. They follow the portal's
 // own surfaces (ppanel's inset ring and large radius, ptable's header row,
@@ -129,15 +127,11 @@ export function HrmPerson({ name, sub, size = "md" }: { name: string; sub?: stri
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 
-// The page header: the section's own icon (from the navigation), the title,
-// one line of facts under it and the page's actions on the right. The group
+// The page header: the title, one line of facts under it and the page's actions on the right. The group
 // the page belongs to is already named in the top bar, so there is no kicker.
 export function HrmHead({ title, lead, actions, meta }: { kicker?: string; title: string; lead?: ReactNode; actions?: ReactNode; meta?: ReactNode }) {
-  const pathname = usePathname();
-  const Ico = activeNav(pathname, NAV_GROUPS.flatMap((g) => g.items))?.Icon;
   return (
     <header className="hrm-head">
-      {Ico ? <span className="hrm-head__i" aria-hidden><Ico /></span> : null}
       <div className="hrm-head__t">
         <div className="hrm-head__row">
           <h2>{title}</h2>

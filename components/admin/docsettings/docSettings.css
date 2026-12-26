@@ -35,9 +35,7 @@
   align-items: start;
   padding: 18px;
   border-radius: 18px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--dss-acc) 14%, transparent), transparent 60%),
-    var(--dss-soft);
+  background: var(--dk-surface, #fff);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .dss-hero__ico {

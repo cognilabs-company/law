@@ -621,12 +621,9 @@ export default function UrgentAdvocatePanel() {
       {/* ── Hero: what the module is, and the three numbers that govern
              every meeting inside it. ───────────────────────────────── */}
       <header className="ua__hero">
-        {/* The dashboard's own "Tezkor Navbatchi Advokat" picture, in the
-            same white circle, so the page reads as the card it came from. */}
-        <span className="ua__art" style={artStyle("Tezkor_Advokat")} aria-hidden />
         <div className="ua__heromain">
           {/* h2: the page's own h1 is the shell header's "Tezkor Advokat". */}
-          <h2 className="ua__title">{t("title")}</h2>
+          <h2 className="sr-only">{t("title")}</h2>
           <p className="ua__sub">{t("lead")}</p>
         </div>
         {cat ? (
@@ -639,22 +636,22 @@ export default function UrgentAdvocatePanel() {
       </header>
 
       {/* ── The four services ─────────────────────────────────────── */}
-      {/* Headed like the dashboard's "Xizmatlar": the title and its line on
-          the left, the way to one's own requests on the right. */}
+      {/* The way to one's own requests, once there are any. */}
       <div className="ua__head">
         <div className="ua__headt">
           <h2 className="lx-h1">{tx("servicesTitle")}</h2>
-          <p className="lx-sub">{tx("servicesSub")}</p>
         </div>
-        <button
-          type="button"
-          className="btn btn--line btn--pill ua__headbtn"
-          onClick={() => document.getElementById("ua-mine")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-        >
-          {t("mine")}
-          {mine.length ? <span className="ua__headn">{mine.length}</span> : null}
-          <IconArrowRight />
-        </button>
+        {mine.length ? (
+          <button
+            type="button"
+            className="btn btn--line btn--pill ua__headbtn"
+            onClick={() => document.getElementById("ua-mine")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            {t("mine")}
+            <span className="ua__headn">{mine.length}</span>
+            <IconArrowRight />
+          </button>
+        ) : null}
       </div>
       {catState === "loading" ? (
         <Skeleton rows={4} />

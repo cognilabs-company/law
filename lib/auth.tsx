@@ -638,6 +638,15 @@ export const ADMIN_PERMISSIONS = [
   "crm.leads.view",
   // SOS prices and timings (contract 2026-12-21 §6): staff-only.
   "workspace.sos_prices",
+  // Reports, expenses and internal documents (contract 2026-12-21 §9–12):
+  // staff-only grants, each opening its own page.
+  "executive.analytics.view",
+  "workspace.expenses",
+  "workspace.approve",
+  "workspace.marketing",
+  "workspace.legal",
+  "workspace.publish",
+  "workspace.developer",
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 

@@ -7,10 +7,10 @@ import CheckBox from "@/components/CheckBox";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
 import { EmptyState } from "@/components/portal/DataState";
-import { IconBell, IconCheck, IconClipboardList, IconPlus } from "@/components/icons";
+import { IconBell, IconCheck, IconClipboardList, IconEdit, IconPlus } from "@/components/icons";
 import { dueIso, errKey, useData, write, type AgentTask } from "./model";
 import { Head, Wait, useAim, type Aim } from "./bits";
-import { pingDesk, tkToday, tkWhen } from "./plan";
+import { pingDesk, tk, tkToday, tkWhen } from "./plan";
 
 // The agent's tasks (scoped to the selected order when there is one) and,
 // in the general view, the reminders still scheduled.
@@ -26,6 +26,7 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
   const [remind, setRemind] = useState(false);
   const [requestId, setRequestId] = useState("");
   const [busy, setBusy] = useState("");
+  const [editing, setEditing] = useState("");
   const missed = useAim(aim, !!tasks.data);
 
   // One idempotency key per draft: a retry of the same draft is the same task.
@@ -64,6 +65,13 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
     } finally {
       setBusy("");
     }
+  }
+  function saved() {
+    setEditing("");
+    notify.success(t("saved"));
+    tasks.reload();
+    reminders.reload();
+    pingDesk();
   }
   async function cancel(id: string) {
     setBusy(id);
@@ -119,6 +127,7 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
           <ul className="tha-list">
             {list.map((x) => {
               const open = ["open", "in_progress"].includes(x.status);
+              if (open && editing === x.id) return <li key={x.id} className="tha-item tha-item--edit"><EditTask task={x} onSaved={saved} onClose={() => setEditing("")} /></li>;
               return (
                 <li key={x.id} data-aim={`task:${x.id}`} tabIndex={-1} className={`tha-item${open ? "" : " is-done"}`}>
                   <div className="tha-item__t">
@@ -126,10 +135,16 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
                     <small>{x.due_at ? t("due", { at: tkWhen(x.due_at, locale) }) : t("noDue")}</small>
                   </div>
                   {open ? (
-                    <button type="button" className="btn btn--line btn--sm" disabled={busy === x.id} onClick={() => void done(x.id)}>
-                      <IconCheck aria-hidden="true" />
-                      {t("markDone")}
-                    </button>
+                    <>
+                      <button type="button" className="btn btn--line btn--sm" aria-label={`${t("edit")}: ${x.title}`} onClick={() => setEditing(x.id)}>
+                        <IconEdit aria-hidden="true" />
+                        {t("edit")}
+                      </button>
+                      <button type="button" className="btn btn--line btn--sm" disabled={busy === x.id} onClick={() => void done(x.id)}>
+                        <IconCheck aria-hidden="true" />
+                        {t("markDone")}
+                      </button>
+                    </>
                   ) : (
                     <span className="tha-tag">{x.status === "done" ? t("done") : t("cancelled")}</span>
                   )}
@@ -162,5 +177,76 @@ export function Tasks({ order, aim }: { order: string; aim?: Aim }) {
         </section>
       ) : null}
     </>
+  );
+}
+
+// One task being changed: only what was changed is sent. Without a due time
+// there is nothing to remind of, so the reminder goes with it.
+function EditTask({ task, onSaved, onClose }: { task: AgentTask; onSaved: () => void; onClose: () => void }) {
+  const t = useTranslations("thAgent.tasks");
+  const te = useTranslations("thAgent.err");
+  const was = tk(task.due_at);
+  const before = task.reminder_minutes_before ?? null;
+  const [title, setTitle] = useState(task.title);
+  const [date, setDate] = useState(was?.day ?? "");
+  const [time, setTime] = useState(was?.hm ?? "");
+  const [remind, setRemind] = useState(before !== null);
+  const [busy, setBusy] = useState(false);
+  const dueChanged = date !== (was?.day ?? "") || (!!date && time !== (was?.hm ?? ""));
+  const minutes = date && remind ? (before ?? 15) : null;
+  const change = {
+    ...(title.trim() !== task.title ? { title: title.trim() } : {}),
+    ...(dueChanged ? { due_at: dueIso(date, time) || null } : {}),
+    ...(minutes !== before ? { reminder_minutes_before: minutes } : {}),
+  };
+  const dirty = Object.keys(change).length > 0;
+  async function save() {
+    setBusy(true);
+    try {
+      await write(`/agent/tasks/${encodeURIComponent(task.id)}`, change, "PATCH");
+      onSaved();
+    } catch (e) {
+      notify.error(te(errKey(e)));
+      setBusy(false);
+    }
+  }
+  return (
+    <form
+      className="tha-new tha-new--task"
+      aria-label={t("edit")}
+      data-unsaved={dirty}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy && dirty && title.trim()) void save();
+      }}
+    >
+      <label className="tha-field tha-field--block">
+        <span>{t("name")}</span>
+        <input autoFocus value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <div className="tha-times">
+        <div className="tha-field">
+          <span>{t("date")}</span>
+          <DatePicker value={date} min={was && was.day < tkToday() ? was.day : tkToday()} onChange={setDate} placeholder={t("datePh")} ariaLabel={t("date")} />
+        </div>
+        <div className="tha-field">
+          <span>{t("time")}</span>
+          <TimePicker value={time} onChange={setTime} placeholder="--:--" ariaLabel={t("time")} disabled={!date} />
+        </div>
+      </div>
+      <div className="tha-row">
+        {date ? (
+          <CheckBox checked={remind} onChange={setRemind}>
+            {before !== null && before !== 15 ? t("remindN", { n: before }) : t("remind")}
+          </CheckBox>
+        ) : null}
+        <span className="tha-row__grow" />
+        <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={onClose}>{t("cancel")}</button>
+        <button type="submit" className="btn btn--pri btn--sm" disabled={busy || !dirty || !title.trim()}>
+          <IconCheck aria-hidden="true" />
+          {t("save")}
+        </button>
+      </div>
+    </form>
   );
 }

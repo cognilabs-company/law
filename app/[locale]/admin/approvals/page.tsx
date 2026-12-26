@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { listApprovals, adminApprove, managerApprove } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { useReload } from "@/components/admin/AdminBits";
 import { IconShieldCheck, IconCheck } from "@/components/icons";
 import { aiId } from "@/lib/ai/ids";
@@ -48,10 +48,10 @@ export default function AdminApprovals() {
   return (
     <>
       <div className="adm-kpis">
-        <div className="adm-kpi adm-kpi--pri"><span>{t("approvals.title")}</span><b className="sx-num">{res.status === "loading" ? "…" : open.length}</b></div>
-        <div className="adm-kpi"><span>{t("approvals.adminApprove")}</span><b className="sx-num">{res.status === "loading" ? "…" : needAdmin}</b></div>
-        <div className="adm-kpi"><span>{t("approvals.managerApprove")}</span><b className="sx-num">{res.status === "loading" ? "…" : needManager}</b></div>
-        <div className="adm-kpi"><span>{t("approvals.allTitle")}</span><b className="sx-num">{res.status === "loading" ? "…" : res.data.length}</b></div>
+        <div className="adm-kpi adm-kpi--pri"><span>{t("approvals.title")}</span><b className="sx-num">{res.status === "loading" ? "…" : res.status === "error" ? "—" : open.length}</b></div>
+        <div className="adm-kpi"><span>{t("approvals.adminApprove")}</span><b className="sx-num">{res.status === "loading" ? "…" : res.status === "error" ? "—" : needAdmin}</b></div>
+        <div className="adm-kpi"><span>{t("approvals.managerApprove")}</span><b className="sx-num">{res.status === "loading" ? "…" : res.status === "error" ? "—" : needManager}</b></div>
+        <div className="adm-kpi"><span>{t("approvals.allTitle")}</span><b className="sx-num">{res.status === "loading" ? "…" : res.status === "error" ? "—" : res.data.length}</b></div>
       </div>
       <div className="adm-split">
       <div className="ppanel adm-split__main" data-ai-target="approvals:queue" data-ai-id="admin.approvals.queue" data-ai-type="list" data-ai-label={t("approvals.title")}>
@@ -62,6 +62,8 @@ export default function AdminApprovals() {
       <p className="advmuted" style={{ marginBottom: 16 }}>{t("approvals.lead")}</p>
       {res.status === "loading" ? (
         <Skeleton rows={3} />
+      ) : res.status === "error" ? (
+        <ErrorState error={res.error} onRetry={res.refresh} />
       ) : !res.data.length ? (
         <EmptyState icon={<IconShieldCheck />} title={t("approvals.empty")} text={t("approvals.emptyText")} />
       ) : (

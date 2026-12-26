@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
+import { useAuth } from "@/lib/auth";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
@@ -50,7 +51,7 @@ export function useInterview(order: string) {
       .catch((e) => {
         if (ctrl.signal.aborted) return;
         const error = errKey(e);
-        const gone = error === "auth" || error === "denied" || error === "missing";
+        const gone = error === "off" || error === "auth" || error === "denied" || error === "missing";
         setLoad((old) => ({ error, data: gone || old.data?.order_id !== order ? undefined : old.data }));
       });
     return () => ctrl.abort();
@@ -82,12 +83,13 @@ const asInterview = (r: unknown, order: string): Interview | undefined => {
 };
 
 // Ish kartasi: state, answers, the professional's decisions and the live room.
-export function ProInterview({ order, label, status }: { order: string; label: string; status: string }) {
+export function ProInterview({ order, label, status, calls = true }: { order: string; label: string; status: string; calls?: boolean }) {
   const t = useTranslations("thAgent.interview");
   const te = useTranslations("thAgent.err");
   const locale = useLocale();
   const q = useInterview(order);
   const live = useLive();
+  const me = useAuth().session?.id;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrKey | "">("");
   const [locked, setLocked] = useState(false);
@@ -112,7 +114,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
       setError(k);
       // A 403 takes away the action it refused, a 404 all of them; 409 and
       // unknown outcomes re-read.
-      if (k === "denied") setRefused((old) => [...old, action]);
+      if (k === "denied" || k === "callOff") setRefused((old) => [...old, action]);
       if (k === "missing") setLocked(true);
       if (k !== "auth" && k !== "invalid") q.reload();
       return false;
@@ -181,7 +183,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
   if (!intakeEligible(order, status)) return null;
   if (!q.data) {
     if (!q.error) return <p className="tha-mute">{t("loading")}</p>;
-    if (q.error === "missing" || q.error === "denied") return null;
+    if (q.error === "missing" || q.error === "denied" || q.error === "off") return null;
     return (
       <section className="thai-intake" aria-label={t("title")}>
         <b className="thai-intake__t"><IconSparkle aria-hidden="true" />{t("title")}</b>
@@ -192,11 +194,13 @@ export function ProInterview({ order, label, status }: { order: string; label: s
   }
   const iv = q.data;
   const known = isInterviewState(iv.state);
-  const actions = locked ? [] : proActions(iv).filter((a) => !refused.includes(a));
+  const allowed = locked ? [] : proActions(iv).filter((a) => !refused.includes(a));
+  // Calls to clients are a global switch of this professional.
+  const actions = calls ? allowed : allowed.filter((a) => a !== "call");
   const inRoom = live.order === order && live.callId === iv.app_call?.id && (live.phase === "connected" || live.phase === "connecting");
   const roomActs = locked ? [] : proCallActions(iv.app_call, inRoom);
   const c = iv.app_call;
-  const lines = recentLines(iv);
+  const lines = recentLines(iv, (id) => !!me && id !== me);
   const has = (a: ProAction) => actions.includes(a);
   const steps = strategySteps(iv.strategy);
   const asked = iv.state === "active" && !!iv.question;
@@ -221,7 +225,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
       {iv.summary && (iv.state === "completed" || iv.state === "review" || iv.state === "human") ? (
         <div className="thai-pro__sum">
           <b>{t("summary")}</b>
-          <Lines data={iv.summary} />
+          <Lines data={typeof iv.summary === "string" ? iv.summary.split("\n").map((l) => l.trim()).filter(Boolean) : iv.summary} />
         </div>
       ) : null}
       <div className={steps.length && words ? "thai-pro__cols" : "thai-pro__one"}>
@@ -279,6 +283,7 @@ export function ProInterview({ order, label, status }: { order: string; label: s
         </fieldset>
       ) : null}
 
+      {!calls && allowed.includes("call") ? <p className="tha-mute">{t("callsOff")}</p> : null}
       <div className="thai-intake__acts">
         {iv.state === "unavailable" && !locked ? <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => void invite()}>{t("a.invite")}</button> : null}
         {has("invite") ? <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => void invite()}>{t("a.invite")}</button> : null}

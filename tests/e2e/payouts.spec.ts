@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn } from "./mock";
+import { ADVOCATE, CC_ADMIN, CLIENT, mockBackend, signIn } from "./mock";
 import { ORDER_ID, PLAN_SNAPSHOT, order } from "./fixtures";
 
 // TSK-906326 — 30-30-22 payouts (shapes from the backend's "gaps closed"
@@ -25,7 +25,7 @@ test("call center: pay a stage with a transfer number; recover a refunded payout
   const st = { payouts: payouts(), recovered: [] as Record<string, unknown>[], paid: [] as Record<string, unknown>[] };
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/call-center/marketplace/payouts": () => ({ items: st.payouts, total: st.payouts.length, limit: 20, offset: 0, has_more: false }),
       "POST /call-center/marketplace/payouts/po-1/mark-paid": (b: unknown) => {
         st.paid.push(b as Record<string, unknown>);
@@ -51,14 +51,14 @@ test("call center: pay a stage with a transfer number; recover a refunded payout
   expect(await q.innerText()).not.toMatch(/po-1|u-adv|[0-9a-f]{8}-[0-9a-f]{4}-/);
   await shot(page, "queue");
   await q.getByRole("button", { name: "To'landi deb belgilash" }).first().click();
-  const dlg = page.getByRole("dialog", { name: "Payout to'landi" });
+  const dlg = page.getByRole("dialog", { name: "O'tkazma bajarildi" });
   await dlg.getByRole("button", { name: "To'landi" }).click();
   await expect(dlg.getByText("Tranzaksiya raqamini kiriting.")).toBeVisible();
   expect(st.paid).toHaveLength(0);
   await dlg.getByRole("textbox", { name: /Tranzaksiya raqami/ }).fill("  TRX-9001 ");
   await shot(page, "paid-dialog");
   await dlg.getByRole("button", { name: "To'landi" }).click();
-  await expect(page.getByText("Payout to'langan deb belgilandi.")).toBeVisible();
+  await expect(page.getByText("O'tkazma to'langan deb belgilandi.")).toBeVisible();
   expect(st.paid[0]).toEqual({ transaction_reference: "TRX-9001", evidence_ids: [], note: "" });
   // The paid one leaves the waiting list.
   await expect(q.locator(".pyq__row")).toHaveCount(2);

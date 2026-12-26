@@ -77,11 +77,11 @@ html[data-theme="dark"] .sx.sx-page[data-look="neon"] {
 }
 
 .pbody:has(.sx-page[data-look="neon"]) {
-  background: linear-gradient(180deg, #F5F8FF 0, #EEF3FD 100%);
+  background: #F5F8FF;
   background-color: #F5F8FF;
 }
 html[data-theme="dark"] .pbody:has(.sx-page[data-look="neon"]) {
-  background: linear-gradient(180deg, #070D1C 0, #0A1226 100%);
+  background: #070D1C;
   background-color: #070D1C;
 }
 

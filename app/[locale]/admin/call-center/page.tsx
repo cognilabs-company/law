@@ -29,6 +29,7 @@ import { isDutyDesk } from "@/lib/ccx/duty";
 const NOW = lazyView(() => import("@/components/ccx/now/CcxNow"));
 const QUEUES = lazyView(() => import("@/components/ccx/queues/CcxQueues"));
 const URGENT = lazyView<{ duty?: boolean }>(() => import("@/components/ccx/urgent/CcxUrgent"));
+const SOS = lazyView(() => import("@/components/workspace/SosDesk"));
 const CLIENTS = lazyView(() => import("@/components/ccx/clients/CcxClients"));
 const CRM = lazyView(() => import("@/components/ccx/crm/CcxCrm"));
 const SUPPORT = lazyView(() => import("@/components/ccx/support/CcxSupport"));
@@ -40,6 +41,7 @@ const PROFILE = lazyView(() => import("@/components/ccx/profile/CcxProfile"));
 const CcxNow = NOW.View;
 const CcxQueues = QUEUES.View;
 const CcxUrgent = URGENT.View;
+const CcxSos = SOS.View;
 const CcxClients = CLIENTS.View;
 const CcxCrm = CRM.View;
 const CcxSupport = SUPPORT.View;
@@ -48,7 +50,7 @@ const CcxTasks = TASKS.View;
 const CcxAnalytics = ANALYTICS.View;
 const CcxProfile = PROFILE.View;
 
-const PRELOAD = [NOW, QUEUES, URGENT, CLIENTS, CRM, SUPPORT, MEETINGS, TASKS, ANALYTICS, PROFILE];
+const PRELOAD = [NOW, QUEUES, URGENT, SOS, CLIENTS, CRM, SUPPORT, MEETINGS, TASKS, ANALYTICS, PROFILE];
 
 function usePreloadViews(on: boolean) {
   useEffect(() => {
@@ -182,6 +184,8 @@ function AdminCallCenterPage() {
       return <CcxQueues />;
     case "urgent":
       return <CcxUrgent />;
+    case "sos":
+      return <CcxSos />;
     case "clients":
       return <CcxClients />;
     case "crm":

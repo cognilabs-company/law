@@ -128,10 +128,10 @@ export default function AdminTemplates() {
     <>
       <AdminTabs set="documents" />
       <div className="adm-kpis" data-ai-target="templates:stats" data-ai-id="admin.templates.stats" data-ai-type="section" data-ai-label={t("templates.listTitle")}>
-        <div className="adm-kpi adm-kpi--pri"><span>{t("templates.kpi.total")}</span><b className="sx-num">{loading ? "…" : stats.by.all}</b></div>
-        <div className="adm-kpi"><span>{te("status.active")}</span><b className="sx-num">{loading ? "…" : stats.by.active}</b></div>
-        <div className="adm-kpi"><span>{te("status.draft")}</span><b className="sx-num">{loading ? "…" : stats.by.draft}</b></div>
-        <div className={`adm-kpi${stats.noFile ? " adm-kpi--warn" : ""}`}><span>{t("templates.kpi.noFile")}</span><b className="sx-num">{loading ? "…" : stats.noFile}</b></div>
+        <div className="adm-kpi adm-kpi--pri"><span>{t("templates.kpi.total")}</span><b className="sx-num">{loading ? "…" : tpls.status === "error" ? "—" : stats.by.all}</b></div>
+        <div className="adm-kpi"><span>{te("status.active")}</span><b className="sx-num">{loading ? "…" : tpls.status === "error" ? "—" : stats.by.active}</b></div>
+        <div className="adm-kpi"><span>{te("status.draft")}</span><b className="sx-num">{loading ? "…" : tpls.status === "error" ? "—" : stats.by.draft}</b></div>
+        <div className={`adm-kpi${stats.noFile ? " adm-kpi--warn" : ""}`}><span>{t("templates.kpi.noFile")}</span><b className="sx-num">{loading ? "…" : tpls.status === "error" ? "—" : stats.noFile}</b></div>
       </div>
       <div className="adm-split">
     <div className="ppanel adm-split__main">
@@ -274,7 +274,7 @@ export default function AdminTemplates() {
         ) : null}
       </Modal>
     </div>
-        <aside className="adm-split__side aq-side">
+        {stats.cats.length ? <aside className="adm-split__side aq-side">
           <div className="ppanel">
             <div className="ppanel__h"><b>{t("templates.kpi.cats")}</b>{cat ? <button type="button" className="btn btn--ghost btn--sm" onClick={() => setCat("")}>{t("templates.kpi.allCats")}</button> : null}</div>
             <ul className="aq-pick">
@@ -299,7 +299,7 @@ export default function AdminTemplates() {
               </ul>
             </div>
           ) : null}
-        </aside>
+        </aside> : null}
       </div>
     </>
   );

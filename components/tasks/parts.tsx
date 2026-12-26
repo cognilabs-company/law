@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, CalendarClock, CircleCheckBig, Clock3, FlaskConical, Play, SendHorizontal, Sparkles, TriangleAlert, Undo2, type LucideProps } from "lucide-react";
-import { fmtDateTime, monthTitle } from "@/lib/date";
+import { fmtDateTime } from "@/lib/date";
 import { isReturn, type Task, type TaskAssignee, type TaskPerson, type TaskStatus } from "@/lib/services/taskManagement";
 
 export type TaskIcon = ComponentType<LucideProps>;
@@ -147,30 +147,3 @@ export function StatusActions({ task, busy, onPick, size = "sm" }: { task: Task;
   );
 }
 
-const WEEK_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
-
-export function TodayDate() {
-  const { t, locale } = useTaskText();
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    const first = setTimeout(tick, 0);
-    const id = setInterval(tick, 60_000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, []);
-  if (!now) return <span className="ttk-today ttk-today--ph" aria-hidden />;
-  const weekday = t(`weekday.${WEEK_KEYS[now.getDay()]}`);
-  const month = monthTitle(now.getFullYear(), now.getMonth(), locale);
-  return (
-    <span className="ttk-today" aria-label={t("today", { date: fmtDateTime(now.toISOString(), locale) })}>
-      <span className="ttk-today__d">{now.getDate()}</span>
-      <span className="ttk-today__t">
-        <b>{weekday}</b>
-        <span>{month}</span>
-      </span>
-    </span>
-  );
-}

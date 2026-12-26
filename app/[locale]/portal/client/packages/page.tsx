@@ -7,7 +7,7 @@ import { getServicePackages, getAllServices, getPackageEligibleSellers, type Bac
 import type { MarketService } from "@/lib/services/marketplace";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
-import { Skeleton } from "@/components/portal/DataState";
+import { Skeleton, ErrorState } from "@/components/portal/DataState";
 import Modal from "@/components/admin/Modal";
 import FilterBar from "@/components/filters/FilterBar";
 import { IconCheck, IconClose, IconClock, IconLayers, IconArrowRight, IconShieldCheck } from "@/components/icons";
@@ -168,6 +168,8 @@ export default function ClientPackages() {
       </div>
       {pk.status === "loading" ? (
         <Skeleton rows={4} />
+      ) : pk.status === "error" ? (
+        <ErrorState error={pk.error} onRetry={pk.refresh} />
       ) : !groups.length ? (
         <div className="cx-empty lxp-state lxp-pk__empty">
           <span className="lxp-plate" style={{ "--img": "url(/img/doc-catalog/Paketlar-sq.webp)" } as CSSProperties} aria-hidden />

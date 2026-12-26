@@ -181,7 +181,7 @@ test("the feature registry: modes, the 30-day reset, adding a feature, and a tak
   await expect(pane.locator("code")).toHaveCount(0);
   expect(await pane.innerText()).not.toMatch(/rolling_30_days|ai_requests|\brequest\b/);
   // There is no edit on the backend, and the page says so.
-  await expect(pane.getByText(/Переименовать или удалить возможность пока нельзя/)).toBeVisible();
+  await expect(pane.getByText(/переименовать или удалить нельзя/)).toBeVisible();
 
   await pane.getByRole("textbox", { name: "Ключ" }).fill("ai_requests");
   await pane.getByRole("textbox", { name: "Название" }).fill("AI");

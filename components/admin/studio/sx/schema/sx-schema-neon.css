@@ -7,9 +7,7 @@
   padding: 22px 24px 24px;
   border: 1px solid var(--rn-border, var(--sx-line));
   border-radius: 16px;
-  background:
-    radial-gradient(560px 140px at 0% 0%, var(--rn-glow-soft, transparent), transparent 70%),
-    var(--rn-panel, var(--sx-surface));
+  background: var(--rn-panel, var(--sx-surface));
   box-shadow: var(--rn-shadow, none);
 }
 .sx-sf[data-look="neon"] > .sx-sf__sec.sx-sfn + .sx-sf__sec.sx-sfn {
@@ -29,7 +27,7 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(160deg, var(--rn-tile-a, var(--sx-accent-soft)), var(--rn-tile-b, var(--sx-surface-2)));
+  background: var(--rn-tile-a, var(--sx-accent-soft));
   color: var(--rn-tile-ink, var(--sx-accent));
   box-shadow: inset 0 1px 0 var(--rn-tile-hi, transparent), inset 0 0 0 1px color-mix(in srgb, var(--rn-tile-ink, var(--sx-accent)) 18%, transparent);
 }
@@ -85,7 +83,7 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: linear-gradient(160deg, var(--rn-tile-a, var(--sx-surface-2)), var(--rn-tile-b, var(--sx-surface-2)));
+  background: var(--rn-tile-a, var(--sx-surface-2));
   color: var(--rn-tile-ink, var(--sx-ink-2));
   box-shadow: inset 0 1px 0 var(--rn-tile-hi, transparent), inset 0 0 0 1px var(--rn-border, var(--sx-line));
   transition: color var(--sx-fast) var(--sx-ease), box-shadow var(--sx-fast) var(--sx-ease), transform var(--sx-mid) var(--sx-spring);

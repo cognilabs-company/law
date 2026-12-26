@@ -61,6 +61,11 @@ export const CALL_EVENTS = new Set([
   "call.recording_requested",
   "call.recording_permission_updated",
   "call.recording_started",
+  // 2026-11-21 §7.2: a mobile client's answer to the consent question, and
+  // the end of a recording (also when a consent is taken back).
+  "call.recording_consent_updated",
+  "call.recording_stopped",
+  "call.payment_extension_client_answered",
   // 2026-09-24 backend (LEXGO_MEETING_EXTENSION_FRONTEND_UPDATE.md): the
   // 15-minute document meeting and its extensions. A name missing from this
   // set is dropped by SecureChat's socket handler before it ever reaches the

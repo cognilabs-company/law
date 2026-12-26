@@ -15,7 +15,9 @@ const TERMINAL_CALL = new Set(["declined", "cancelled", "missed", "ended", "fail
 // app_call times are Unix seconds; ring events may carry ISO strings.
 export type AppCall = { id: string; state: string; expires_at?: number | string | null; retry_at?: number | string | null; joined?: boolean };
 export type Media = { url: string; room: string; token: string; expires_at?: number | string };
-export type InterviewLine = { id?: string; role?: string; sender?: string; from?: string; author?: string; text?: string; body?: string; created_at?: string };
+// A line names its sender only by account: the client's own id, or the
+// professional's for whatever the Agent wrote on their behalf.
+export type InterviewLine = { sender_user_id?: string; text?: string; at?: string };
 
 export type Interview = {
   order_id: string;
@@ -25,14 +27,12 @@ export type Interview = {
   disclosure?: string;
   question?: string;
   last_reply?: string;
-  answers?: { question: string; text: string }[];
+  answers?: { question: string; text: string; kind?: string; at?: string; source?: string }[];
   messages?: InterviewLine[];
   // professional-only review fields
   draft?: string;
   summary?: unknown;
   room_id?: string;
-  client_question?: string;
-  client_text?: string;
   strategy?: unknown;
   app_call?: AppCall | null;
 };
@@ -42,7 +42,7 @@ export type Interview = {
 // reaches the page's state.
 export function clientView(iv: Interview): Interview {
   const seen = { ...iv };
-  for (const k of ["strategy", "draft", "summary", "kind", "room_id", "client_question", "client_text"] as const) delete seen[k];
+  for (const k of ["strategy", "draft", "summary", "kind", "room_id", "client_question", "client_text"]) delete (seen as Record<string, unknown>)[k];
   return seen;
 }
 
@@ -77,6 +77,10 @@ export function proActions(iv: Pick<Interview, "state" | "answers" | "app_call">
   const call = iv.app_call;
   const calling = callLive(call) || retryPending(call, now);
   const out: ProAction[] = [];
+  // In a live room the handoff goes through the room itself: taking the
+  // interview over would cut the client's call off instead.
+  const inTalk = call?.state === "joining" || call?.state === "connected";
+  const over: ProAction[] = inTalk ? [] : ["takeover"];
   switch (iv.state) {
     case "requested":
       return ["invite", "refuse"];
@@ -84,12 +88,12 @@ export function proActions(iv: Pick<Interview, "state" | "answers" | "app_call">
       if (!calling) out.push("call");
       if (calling) out.push("cancel_call");
       if (iv.answers?.length) out.push("finish");
-      out.push("takeover");
+      out.push(...over);
       return out;
     case "pending":
     case "processing":
       if (calling) out.push("cancel_call");
-      out.push("takeover");
+      out.push(...over);
       return out;
     case "review":
       out.push("approve", "edit_send", "delegate", "reject");
@@ -97,7 +101,7 @@ export function proActions(iv: Pick<Interview, "state" | "answers" | "app_call">
       out.push("takeover");
       return out;
     default:
-      return calling ? ["cancel_call"] : [];
+      return [];
   }
 }
 
@@ -121,6 +125,8 @@ export function clientActions(iv: Pick<Interview, "state"> | undefined): ClientA
 // live; an already connected professional never gets "join" again.
 export function proCallActions(call: AppCall | null | undefined, connected: boolean): CallAction[] {
   if (!callLive(call)) return [];
+  // Taken over already: only the person in the room can end it.
+  if (call!.state === "human") return connected ? ["hangup"] : [];
   if (connected) return ["takeover", "hangup"];
   return call!.state === "ringing" ? [] : ["join", "takeover"];
 }
@@ -150,28 +156,28 @@ export function rankInbox(items: InboxItem[], now = Date.now()): InboxItem[] {
 }
 export const needsMe = (i: InboxItem, now = Date.now()) => inboxRank(i, now) <= 2;
 
-const fromClient = (l: InterviewLine) => /client|user|customer/i.test(String(l.role || l.sender || l.from || l.author || ""));
-const lineText = (l: InterviewLine) => String(l.text ?? l.body ?? "").trim();
+const lineText = (l: InterviewLine) => String(l.text ?? "").trim();
 
-// The client's original question behind a review: the review field when the
-// server sends it, otherwise the last client message.
+// The client's question behind a review: the answer that raised the legal
+// point (the server files it as kind "legal"), otherwise their last answer.
 export function originalQuestion(iv: Interview): string {
-  const direct = (iv.client_question || iv.client_text || "").trim();
-  if (direct) return direct;
-  const mine = (iv.messages || []).filter(fromClient);
-  return mine.length ? lineText(mine[mine.length - 1]) : "";
+  const said = iv.answers ?? [];
+  const legal = said.filter((a) => a.kind === "legal");
+  return String((legal.length ? legal : said).at(-1)?.text ?? "").trim();
 }
 
 // Recent messages without the reply shown separately as last_reply and
 // without exact repeats, so the client never reads the same text twice.
-export function recentLines(iv: Interview, max = 6): { text: string; mine: boolean }[] {
+// `client`: the line's sender is the client; both sides know only their own
+// id, so each page says how to tell (never guessed when the id is missing).
+export function recentLines(iv: Interview, client: (senderId: string) => boolean, max = 6): { text: string; mine: boolean }[] {
   const out: { text: string; mine: boolean }[] = [];
   const seen = new Set<string>();
   const last = (iv.last_reply || "").trim();
   if (last) seen.add("a:" + last);
   for (const l of iv.messages || []) {
     const text = lineText(l);
-    const mine = fromClient(l);
+    const mine = !!l.sender_user_id && client(l.sender_user_id);
     const key = (mine ? "c:" : "a:") + text;
     if (!text || seen.has(key)) continue;
     seen.add(key);
@@ -237,6 +243,8 @@ export function ringFromInterview(iv: Interview | undefined, now = Date.now()): 
 }
 
 export const ALERT_KINDS = ["contact", "legal_reply", "sensitive_document", "handoff", "missed", "report_ready"] as const;
+// Alerts that wait for a decision open the approvals, the rest the case.
+export const alertTab = (kind: string) => (kind === "legal_reply" || kind === "sensitive_document" ? "approvals" : "case");
 export type Alert = { order_id: string; kind: string; revision: number };
 // agent.outreach transport, payload type agent_outreach, event
 // agent.interview_alert. Routing only: never a decision.
@@ -289,6 +297,6 @@ export function taskChanges(payload: unknown): TaskChange[] {
     const has = "due_at" in c;
     const due = c.due_at == null ? null : str(c.due_at);
     const complete = (has && c.due_at === null) || str(c.action) === "complete";
-    return [{ task_id: str(c.task_id ?? c.id), title: str(c.title ?? c.task_title), previous: str(c.previous_due_at ?? c.old_due_at ?? c.current_due_at), due_at: complete ? null : due, complete }];
+    return [{ task_id: str(c.task_id ?? c.id), title: str(c.title ?? c.task_title), previous: str(c.previous_due), due_at: complete ? null : due, complete }];
   }).slice(0, 5);
 }

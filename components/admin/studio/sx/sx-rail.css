@@ -9,7 +9,7 @@
   overflow: visible;
 }
 .sx-rail-wrap .sx-rail .sx-rail__line > i {
-  background: linear-gradient(90deg, var(--rail-from, var(--t-fg)), var(--t-fg));
+  background: var(--rail-from, var(--t-fg));
 }
 .sx-rail-wrap .sx-rail .sx-rail__step:is([data-state="done"], [data-state="current"]) .sx-rail__line {
   background: transparent;
