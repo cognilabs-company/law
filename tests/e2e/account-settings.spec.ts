@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
+import { mocksFor } from "./design1920/data";
+import { ADVOCATE_S } from "./design1920/shots";
 
 // TEZKOR_HIMOYA_ACCOUNT_SETTINGS_FRONTEND_MOBILE_2026_12_01.md (backend
 // 5994fcb) on the web: Standart/Premium, active devices, login history, the
@@ -79,9 +81,74 @@ test("devices, login history and the activity journal read the 2026-12-01 contra
   await journal.getByText("1 ta o'zgarish").click();
   await expect(journal.locator(".aud-chg[open]").nth(1)).toContainText("Yo'q");
   await shot(page, "activity", '[data-ai-target="profile:account-audit"]');
+  // A timeline: each row reads time · section first, then the action, under its day.
+  const first = journal.locator(".aud-act").first();
+  await expect(first.locator(".aud-when")).toContainText("Profil");
+  await expect(first.locator(".aud-when time")).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(journal.locator(".aud-day")).toHaveCount(2);
   await journal.getByRole("button", { name: "Yana yuklash" }).click();
   await expect(journal).toContainText("2FA yoqildi");
   await expect(journal.getByRole("button", { name: "Yana yuklash" })).toHaveCount(0);
+  await expect(journal.locator(".aud-day")).toHaveCount(3);
+  // The filter is by the section the server names.
+  await journal.getByRole("button", { name: /Bo'lim/ }).click();
+  await page.getByRole("listbox").getByRole("option", { name: /^Xavfsizlik/ }).click();
+  await expect(journal.locator(".aud-act")).toHaveCount(1);
+  await expect(journal.locator(".aud-act")).toContainText("2FA yoqildi");
+});
+
+test("ru: login history and the journal speak Russian, not the server's Uzbek titles", async ({ page }) => {
+  await mockBackend(page, await signIn(page, CLIENT, AUDIT));
+  await page.goto("/ru/portal/client/profile?tab=security");
+  const logins = page.locator('[data-ai-id="profile.login-history"]');
+  await expect(logins).toContainText("История входов", { timeout: 30000 });
+  await expect(logins).toContainText("Вход не выполнен");
+  await expect(logins).not.toContainText("Kirish amalga oshmadi");
+  const journal = page.locator('[data-ai-target="profile:account-audit"]');
+  await expect(journal.locator(".aud-act").first()).toContainText("Данные изменены");
+  await expect(journal).not.toContainText("Ma'lumot o'zgartirildi");
+});
+
+test("the journal keeps showing every loaded page, past a hundred rows", async ({ page }) => {
+  const rows = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `r${from + i}`, action: "personal_update", title: `Yozuv ${from + i}`, section: "Profil", outcome: "success", created_at: new Date(Date.UTC(2026, 10, 30, 12, 0) - (from + i) * 60_000).toISOString() }));
+  await mockBackend(
+    page,
+    await signIn(page, CLIENT, {
+      ...ME,
+      "/users/me/activity": (_b: unknown, url: URL) => {
+        const off = Number(url.searchParams.get("offset") ?? 0);
+        return off < 100 ? { items: rows(off, 50), has_more: true } : { items: rows(off, 10), has_more: false };
+      },
+    }),
+  );
+  await page.goto("/uz/portal/client/profile?tab=security");
+  const journal = page.locator('[data-ai-target="profile:account-audit"]');
+  await expect(journal.locator(".aud-act")).toHaveCount(50, { timeout: 30000 });
+  await journal.getByRole("button", { name: "Yana yuklash" }).click();
+  await expect(journal.locator(".aud-act")).toHaveCount(100);
+  await journal.getByRole("button", { name: "Yana yuklash" }).click();
+  await expect(journal.locator(".aud-act")).toHaveCount(110);
+  await expect(journal).toContainText("Yozuv 109");
+});
+
+test("a device that could not be signed out stays listed, with a message", async ({ page }) => {
+  const mock = await mockBackend(
+    page,
+    await signIn(page, ADVOCATE_S, {
+      ...mocksFor("advocate"),
+      ...AUDIT,
+      "/lawyers/me": { lawyer_name: ADVOCATE_S.name, region: "tashkent", bio: "", languages: ["uz"], specializations: [], experience_years: 8 },
+      "DELETE /auth/sessions/s-ios": { status: 500, json: { detail: "boom" } },
+    }),
+  );
+  await page.addInitScript(() => localStorage.setItem("lexgo_onboarding_v1:u-adv", "1"));
+  await page.goto("/uz/portal/advocate/profile?tab=security");
+  const devices = page.locator('[data-ai-target="profile:sessions"]');
+  const ios = devices.locator(".pf-row", { hasText: "iPhone 15 Pro" });
+  await ios.getByRole("button", { name: "Chiqarish" }).click({ timeout: 30000 });
+  await expect(page.locator(".ntf__t", { hasText: "Qurilmani chiqarib bo'lmadi" })).toBeVisible();
+  await expect(ios).toBeVisible();
+  expect(mock.count("DELETE", /\/auth\/sessions\/s-ios$/)).toBe(1);
 });
 
 test("deletion is refused with the blockers the server names", async ({ page }) => {
@@ -159,6 +226,25 @@ test("a pending account lands on the status screen and can cancel", async ({ pag
   await expect(card).toContainText("So'rov bekor qilindi");
   expect(mock.count("DELETE", /\/users\/me\/deletion-request$/)).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem("lexgo_token"))).toBeNull();
+});
+
+test("signing in while the account waits for deletion opens its status screen", async ({ page }) => {
+  await mockBackend(page, {
+    "POST /auth/login": { access_token: "t1", refresh_token: "r1", user: { id: CLIENT.id, name: CLIENT.name, phone: CLIENT.phone, role: "client" } },
+    "/users/me/deletion-request": { status: "pending", requested: true, scheduled_for: "2026-12-04T10:00:00Z", cancellation_window_hours: 72, notice: "" },
+    // Every other route answers account_deletion_pending (contract §5).
+    "/.*": { status: 403, json: { detail: { code: "account_deletion_pending", message: "pending" } } },
+  });
+  await page.goto("/uz/login");
+  const phone = page.getByRole("textbox", { name: "Telefon" });
+  await expect(phone).toBeEditable({ timeout: 30000 });
+  await phone.click();
+  await phone.pressSequentially("901112233");
+  await page.getByRole("textbox", { name: "Parol" }).fill("secret-pass-1");
+  await page.getByRole("button", { name: "Davom etish" }).click();
+  await expect(page).toHaveURL(/\/uz\/account\/deletion$/, { timeout: 30000 });
+  await expect(page.locator(".adel-page")).toContainText("Hisob o'chirilishi kutilmoqda");
+  await expect(page.locator(".adel-page").getByRole("button", { name: "O'chirishni bekor qilish" })).toBeVisible();
 });
 
 test("sign-in sends this browser's device id, label and platform", async ({ page }) => {
