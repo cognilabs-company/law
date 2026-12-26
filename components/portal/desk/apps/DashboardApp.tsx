@@ -10,6 +10,7 @@ import { subscribeUserEvents } from "@/lib/userSocket";
 import { dateOnly, fmtDate } from "@/lib/date";
 import { statusLabel } from "@/lib/labels";
 import { IconAlert, IconArrowRight, IconBell, IconBriefcase, IconCalendar, IconChat, IconCheck, IconClipboardCheck, IconFileText, IconFolder, IconGavel, IconRefresh, IconSparkle, IconTag, IconUser, IconUsers } from "@/components/icons";
+import DutyHome from "@/components/sos/DutyHome";
 import { App, Avatar, Btn, Empty, Loading, Progress, Tag, Tool, Toolbar, useOs } from "../kit/kit";
 import type { NativeProps } from "../native";
 import "./dashboard.css";
@@ -85,6 +86,7 @@ export default function DashboardApp({ base, openApp }: NativeProps) {
   );
   const newOrders = useMemo(() => (cab?.newOrders ?? []).filter((o) => !revoked.has(o.id)), [cab, revoked]);
 
+  const seller = base.endsWith("/advocate") ? "advocate" : base.endsWith("/lawyer") ? "lawyer" : null;
   const name = (cab?.profile.name || session?.name || "").split(/\s+/)[0] ?? "";
   const greet = hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "day" : "evening";
   const todayEvents = useMemo(() => events.filter((e) => e.startsAt && keyOf(new Date(e.startsAt)) === today).sort((a, b) => a.startsAt.localeCompare(b.startsAt)), [events, today]);
@@ -158,6 +160,7 @@ export default function DashboardApp({ base, openApp }: NativeProps) {
           ) : null}
         </header>
 
+        {seller ? <div className="dxh-panel dxh-duty"><DutyHome role={seller} openApp={openApp} /></div> : null}
         {failed ? (
           <Empty icon={<IconAlert />} title={d("loadError")} action={<Btn onClick={() => setTick((n) => n + 1)}>{d("retry")}</Btn>} />
         ) : (

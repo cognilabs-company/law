@@ -21,7 +21,7 @@ const totalOf = (p: Promise<Page<SupportTicket>>) =>
     () => -1,
   );
 
-export function useTabCounts(enabled: boolean, key: number, callbacks: boolean): TabCounts {
+export function useTabCounts(enabled: boolean, key: number, callbacks: boolean, team = false): TabCounts {
   const [counts, setCounts] = useState<TabCounts>(NONE);
   const replyAt = useRef(0);
 
@@ -49,7 +49,7 @@ export function useTabCounts(enabled: boolean, key: number, callbacks: boolean):
           }));
         });
         if (Date.now() - replyAt.current < REPLY_MS) return;
-        loadAwaiting(c.signal).then(
+        loadAwaiting(c.signal, team).then(
           (list) => {
             if (c.signal.aborted) return;
             replyAt.current = Date.now();
@@ -64,7 +64,7 @@ export function useTabCounts(enabled: boolean, key: number, callbacks: boolean):
       window.clearTimeout(id);
       c.abort();
     };
-  }, [enabled, key, callbacks]);
+  }, [enabled, key, callbacks, team]);
 
   return counts;
 }

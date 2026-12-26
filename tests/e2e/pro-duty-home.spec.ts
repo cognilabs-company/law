@@ -80,6 +80,8 @@ test("home: an SOS offer and SOS work stand before the routine work", async ({ p
   await expect(card.locator('[data-ai-id="home.sos"]')).toContainText("1 ta");
   const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
   expect(await top('[data-ai-id="home.duty"]')).toBeLessThan(await top(".lxs-kpis"));
+  // The same offer is not drawn twice while it is in sight here.
+  await expect(page.locator(".wsx-offers")).toBeHidden();
 });
 
 test("desktop: the offer reaches the advocate over the windows and opens the SOS section (X3, W06)", async ({ page }) => {
@@ -102,4 +104,30 @@ test("desktop: the offer reaches the advocate over the windows and opens the SOS
   await expect(page.locator('.wd-win [data-ai-id="sos.work"]')).toBeVisible();
   await page.locator(".wd-win").getByRole("link", { name: "Navbatchilik sozlamalari" }).click();
   await expect(page.locator('.wd-win [data-ai-id="profile.duty"]')).toBeVisible();
+});
+
+test("desktop home: the duty card opens its settings and the SOS work as windows", async ({ page }) => {
+  await start(page, ADVOCATE.id, true);
+  await mockBackend(
+    page,
+    await signIn(page, ADVOCATE, {
+      ...advocateWorkspaceRoutes({ docs: [], attendance: [] }),
+      "/workspace/sos": { items: [{ id: "sos-12", category: "urgent_attendance", status: "consulting", title: "Tergov yoki sudda ishtirok", direction: "criminal", created_at: inMin(-5) }] },
+    }),
+  );
+  await page.goto("/uz/portal/advocate");
+  await page.locator(".wd-icon", { hasText: "Boshqaruv paneli" }).dblclick({ timeout: 30_000 });
+  const card = page.locator('.dxh [data-ai-id="home.duty"]');
+  await expect(card.getByRole("switch")).toBeVisible({ timeout: 30_000 });
+  await card.locator('[data-ai-id="home.sos"] button').click();
+  await expect(page.locator(".dx-sosfill").first()).toBeVisible({ timeout: 15_000 });
+});
+
+test("a specialist with staff work moves between the cabinet and the departments", async ({ page }) => {
+  await start(page, ADVOCATE.id);
+  await mockBackend(page, await signIn(page, { ...ADVOCATE, permissions: ["crm.leads.view", "crm.analytics.view"] }, { ...advocateWorkspaceRoutes({ docs: [], attendance: [] }), "/workspace/sos": { items: [] }, "/workspace/spaces": { spaces: ["pro", "crm"] } }));
+  await page.goto("/uz/portal/advocate");
+  await page.locator("[data-space-switcher] button").first().click({ timeout: 15_000 });
+  await page.getByRole("option", { name: "CRM" }).click();
+  await expect(page).toHaveURL(/\/admin\//, { timeout: 15_000 });
 });

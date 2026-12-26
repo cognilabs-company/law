@@ -131,6 +131,7 @@ const PATHS: [string, ReportSpace][] = [
 // The department a page belongs to; the reports say it themselves.
 export function spaceOfPath(path: string, named: string): string {
   if (path === "/admin/reports") return named;
+  if (path.startsWith("/portal/")) return path === "/portal/client" || path.startsWith("/portal/client/") ? "web" : "pro";
   const hit = PATHS.find(([p]) => path === p || path.startsWith(`${p}/`));
   return hit ? hit[1] : "admin";
 }

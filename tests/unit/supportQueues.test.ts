@@ -29,6 +29,10 @@ describe("waiting for a reply (§7.1)", () => {
     const waiting = { ...ticket("a"), awaiting: true };
     expect(belongs("reply", waiting, "op-1", false)).toBe(true);
     expect(belongs("reply", waiting, "op-2", false)).toBe(false);
+    // Whoever supervises sees the team's, unless they ask for their own.
+    expect(belongs("reply", waiting, "op-2", false, true)).toBe(true);
+    expect(belongs("reply", waiting, "op-2", true, true)).toBe(false);
+    expect(belongs("reply", { ...waiting, operatorUserId: "" }, "op-2", false, true)).toBe(false);
     expect(belongs("reply", { ...waiting, status: "closed" }, "op-1", false)).toBe(false);
     expect(belongs("reply", ticket("b"), "op-1", false)).toBe(false);
     expect(belongs("callback", waiting, "op-1", false)).toBe(false);

@@ -16,6 +16,7 @@ import "./shell/proPages.css";
 import "./shell/proPages2.css";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, type Role } from "@/lib/auth";
+import SpaceSwitcher from "@/components/workspace/SpaceSwitcher";
 import { rememberHere } from "@/lib/returnTo";
 import { useAiReveal } from "@/lib/guide/targets";
 import { initials } from "@/lib/lawyers";
@@ -375,6 +376,7 @@ export default function PortalShell({
             <IconClose />
           </button>
         </div>
+        {!collapsed && hasAdminAccess(session) ? <SpaceSwitcher outside onGo={() => setOpenPath(null)} /> : null}
         <nav className="psb__nav lx-sb__nav" ref={navRef}>
           {groups.map((g) => {
             const shut = g.collapsible && folded.has(g.key) && !g.items.some((n) => n.href === active?.href);

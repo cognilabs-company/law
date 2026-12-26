@@ -45,12 +45,12 @@ export function pastLoaded(tk: SupportTicket, loaded: SupportTicket[]): boolean 
   return !last || timeOf(tk.createdAt) >= timeOf(last.createdAt);
 }
 
-export function belongs(tab: Tab, tk: SupportTicket, meId: string, onlyMine: boolean): boolean {
+export function belongs(tab: Tab, tk: SupportTicket, meId: string, onlyMine: boolean, team = false): boolean {
   const own = Boolean(meId) && tk.operatorUserId === meId;
   if (tab === "new") return isWaitingTicket(tk);
   if (tab === "callback") return false;
   if (tab === "mine") return own && isActiveTicket(tk);
-  if (tab === "reply") return own && isActiveTicket(tk) && tk.awaiting === true;
+  if (tab === "reply") return (own || (team && !onlyMine && Boolean(tk.operatorUserId))) && isActiveTicket(tk) && tk.awaiting === true;
   if (onlyMine && !own) return false;
   if (tab === "transferred") return tk.status === "transferred";
   return tk.status === "closed";

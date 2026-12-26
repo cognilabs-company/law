@@ -20,8 +20,10 @@ const FINISHED = ["completed", "expired", "cancelled", "canceled"];
 // The top of the professional's home (§2.5, §3): whether new work can come
 // and why not, the duty switch, and for an advocate the SOS offers waiting
 // for an answer and the SOS work in hand, before any routine work. The full
-// settings and the SOS work itself are one step away.
-export default function DutyHome({ role }: { role: ProRole }) {
+// settings and the SOS work itself are one step away. In the desktop shell
+// (`openApp`) they open as windows, and the offers stay in the shell's own
+// corner card, which is over every window.
+export default function DutyHome({ role, openApp }: { role: ProRole; openApp?: (key: string, route: string) => void }) {
   const t = useTranslations("wsos");
   const locale = useLocale();
   const [p, setP] = useState<Practice | null>(null);
@@ -74,7 +76,7 @@ export default function DutyHome({ role }: { role: ProRole }) {
   // The corner card (SosOfferWatcher) stands aside while the same offers are
   // in sight here, and comes back when the person scrolls away from them.
   const offersRef = useRef<HTMLDivElement>(null);
-  const hasOffers = queue.offers.length > 0;
+  const hasOffers = !openApp && queue.offers.length > 0;
   useEffect(() => {
     const el = offersRef.current;
     if (!hasOffers || !el) return;
@@ -121,6 +123,12 @@ export default function DutyHome({ role }: { role: ProRole }) {
     }
   }
 
+  const go = (cls: string, app: string, href: string, label: string, id?: string) =>
+    openApp ? (
+      <button type="button" className={cls} onClick={() => openApp(app, href)} data-ai-id={id}>{label}</button>
+    ) : (
+      <Link className={cls} href={href} data-ai-id={id}>{label}</Link>
+    );
   const block = dutyBlock(p);
   const next = nextShiftText(t, p, locale, now);
   const working = queue.cases.filter((c) => !FINISHED.includes(c.status));
@@ -134,21 +142,19 @@ export default function DutyHome({ role }: { role: ProRole }) {
           <p className="wsx-note">{next || t(`dutyHome.text.${block || "active"}`)}</p>
         </div>
         {setup ? (
-          <Link className={`btn btn--sm ${block === "pending" ? "btn--line" : "btn--pri"}`} href={settings} data-ai-id="home.duty.areas">
-            {t(block === "areas" ? "home.chooseAreas" : "home.openAreas")}
-          </Link>
+          go(`btn btn--sm ${block === "pending" ? "btn--line" : "btn--pri"}`, "profile", settings, t(block === "areas" ? "home.chooseAreas" : "home.openAreas"), "home.duty.areas")
         ) : (
           <div className="wsx-dhome__acts">
             <button type="button" role="switch" aria-checked={p.onDuty} className="wsx-switch wsx-switch--mini" onClick={toggle} disabled={busy} data-ai-id="home.duty.on">
               <span className="wsx-switch__sw" aria-hidden />
               <span className="wsx-switch__t">{t("pro.onDuty")}</span>
             </button>
-            <Link className="cx-link" href={settings}>{t("pro.settings")}</Link>
+            {go("cx-link", "profile", settings, t("pro.settings"))}
           </div>
         )}
       </div>
       {role === "advocate" && !setup && p.onDuty && !p.sos ? <p className="wsx-note">{t("work.sosOff")}</p> : null}
-      {queue.offers.length ? (
+      {hasOffers ? (
         <div className="wsx-dhome__sos" ref={offersRef}>
           <h3 className="wsx-field__l">{t("work.offers")}</h3>
           {queue.offers.map((o) => (
@@ -170,7 +176,7 @@ export default function DutyHome({ role }: { role: ProRole }) {
             <Siren aria-hidden />
             {t("home.working", { n: working.length })}
           </span>
-          <Link className="btn btn--pri btn--sm" href="/portal/advocate/urgent">{t("offer.open")}</Link>
+          {go("btn btn--pri btn--sm", "urgent", openApp ? "/portal/advocate/urgent?part=sos" : "/portal/advocate/urgent", t("offer.open"))}
         </div>
       ) : null}
     </section>

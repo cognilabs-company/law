@@ -700,6 +700,10 @@ html:not([data-theme="dark"]) :is(.wsx-case,.wsx-wdoc) .wsx-pill--blue{backgroun
 /* the SOS work and the duty settings inside a desktop program's window */
 .dx-sosfill{padding:18px;min-width:0}
 .dx-sosfill :is(.wsx-work,.wsx-duty){padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+/* the program's own `.dx button{color:inherit}` turned the filled button's words dark */
+.dx :is(.dx-sosfill,.dxh-duty) .btn.btn--pri{color:#fff}
+.dx .dxh-duty .cx-link{color:var(--x-acc)}
+.dxh-duty .wsx-dhome{padding:14px 16px;border:0;border-radius:inherit;background:none;box-shadow:none}
 
 /* the licence behind the practice areas under review */
 .wsx-lic{display:grid;gap:10px;min-width:0;border-radius:14px;background:var(--lx-chip);padding:2px 12px}

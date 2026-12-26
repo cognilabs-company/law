@@ -17,14 +17,19 @@ import { getAllSpaces } from "@/lib/services/workspaceReports";
 // guide §1): each opens the page its work is done on. The server names them
 // (GET /workspace/spaces); one department, or none, shows nothing. Moving on
 // unmounts the page left behind, so none of its data stays.
-export default function SpaceSwitcher({ look = "select", onGo }: { look?: "select" | "menu"; onGo?: () => void }) {
+// `outside`: drawn where the staff menu is not read (a cabinet, HRM). There
+// a department opens on a page everyone in it may see.
+const COMMON = ["/admin", "/internal", "/admin/reports"];
+const commonPage = (path: string) => COMMON.includes(path);
+export default function SpaceSwitcher({ look = "select", outside = false, onGo }: { look?: "select" | "menu"; outside?: boolean; onGo?: () => void }) {
   const t = useTranslations("ws.space");
   const tr = useTranslations("ws.reports");
   const { session } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const opens = useAdminPages();
+  const inMenu = useAdminPages();
+  const opens = outside ? commonPage : inMenu;
   const me = session?.id ?? "";
   // Kept with the account it was asked for: another sign-in starts empty.
   const [got, setGot] = useState<{ me: string; spaces: string[] }>({ me: "", spaces: [] });

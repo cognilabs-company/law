@@ -140,6 +140,8 @@ describe("moving between departments", () => {
     expect(spaceOfPath("/admin/crm/leads", "admin")).toBe("crm");
     expect(spaceOfPath("/admin/reports", "legal")).toBe("legal");
     expect(spaceOfPath("/admin/roles", "legal")).toBe("admin");
+    expect(spaceOfPath("/portal/advocate/cases", "crm")).toBe("pro");
+    expect(spaceOfPath("/portal/client", "crm")).toBe("web");
   });
 });
 describe("server words", () => {

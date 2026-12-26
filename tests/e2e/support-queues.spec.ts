@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CALL_CENTER, mockBackend, signIn } from "./mock";
+import { ADMIN, CALL_CENTER, mockBackend, signIn } from "./mock";
 
 // Guide §7.1 and §7.7 in the operator's desk: tickets waiting for an answer,
 // promised callbacks, and the consent, next task and AI handoff of a ticket.
@@ -50,4 +50,16 @@ test("callbacks list the promised calls and open the client's card", async ({ pa
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("2 soat kechikdi");
   await expect(row.getByRole("link")).toHaveAttribute("href", /view=crm.*lead=lead-1/);
+});
+
+test("a supervisor sees the whole team's unanswered tickets, or only their own", async ({ page }) => {
+  const other = { ...ASKED, assigned_operator_user_id: "op-other", assigned_operator_name: "Olim Saidov" };
+  await mockBackend(page, await signIn(page, ADMIN, { ...backend(), "/call-center/support/tickets": (_b: unknown, url: URL) => ({ items: url.searchParams.get("assigned_to_me") === "true" ? [] : [other, ANSWERED], total: 2, limit: 100, offset: 0 }) }));
+  await page.goto("/uz/admin/call-center?view=support");
+  await page.getByRole("button", { name: /Javob kutmoqda/ }).click({ timeout: 40_000 });
+  const rows = page.locator(".opx-sx-item");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Dilnoza Karimova");
+  await page.locator(".opx-sx-mine").click();
+  await expect(rows).toHaveCount(0);
 });

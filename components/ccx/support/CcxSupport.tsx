@@ -106,12 +106,15 @@ export default function CcxSupport() {
     }
   }
 
-  const mineFilter = onlyMine && MINE_TABS.includes(tab);
+  // The unanswered of the whole team are for whoever supervises the desk.
+  const team = isSupportSupervisor(session?.backendRole);
+  const canFilter = MINE_TABS.includes(tab) || (tab === "reply" && team);
+  const mineFilter = onlyMine && canFilter;
   const fetcher = useCallback(
     async (o: number, l: number, s: AbortSignal): Promise<Page<SupportTicket>> => {
       if (tab === "callback") return EMPTY_PAGE;
       if (tab === "reply") {
-        const items = o ? [] : await loadAwaiting(s);
+        const items = o ? [] : await loadAwaiting(s, team && !mineFilter);
         return { items, total: items.length, hasMore: false };
       }
       if (tab !== "new") return listSupportQueue({ ...queryOf(tab, mineFilter), offset: o, limit: l }, s);
@@ -131,13 +134,13 @@ export default function CcxSupport() {
         .sort(oldest);
       return { items, total: pages.reduce((n, p) => n + p.total, 0), hasMore: pages.some((p) => p.hasMore) };
     },
-    [tab, mineFilter],
+    [tab, mineFilter, team],
   );
   const list = usePaged(fetcher, `${tab}|${mineFilter ? 1 : 0}`, 50, (x) => x.id, 100);
   const { setItems, refresh, hasMore } = list;
   const gateMissing = list.status === "error" && isRouteMissing(list.error);
   const gateForbidden = list.status === "error" && isForbidden(list.error);
-  const counts = useTabCounts(!gateMissing && !gateForbidden, countKey, canLeads);
+  const counts = useTabCounts(!gateMissing && !gateForbidden, countKey, canLeads, team);
   const placeholder = useMemo(() => (selectedId ? normSupportTicket({ id: selectedId, status: "" }) : null), [selectedId]);
   const current = list.items.find((x) => x.id === selectedId) ?? (selected && selected.id === selectedId ? selected : placeholder);
 
@@ -198,7 +201,7 @@ export default function CcxSupport() {
         const old = cur.find((x) => x.id === tk.id);
         const next = old ? { ...old, ...tk, unreadCount: fromEvent ? old.unreadCount : tk.unreadCount } : tk;
         const rest = old ? cur.filter((x) => x.id !== tk.id) : cur;
-        if (!belongs(tab, next, meId, mineFilter)) return old ? rest : cur;
+        if (!belongs(tab, next, meId, mineFilter, team)) return old ? rest : cur;
         if (tab === "new" && !old && hasMore && pastLoaded(next, cur)) return cur;
         return tab === "new" ? [...rest, next].sort(oldest) : [next, ...rest];
       });
@@ -207,7 +210,7 @@ export default function CcxSupport() {
         return !s && tk.id === selectedId ? tk : s;
       });
     },
-    [setItems, tab, meId, mineFilter, selectedId, hasMore],
+    [setItems, tab, meId, mineFilter, team, selectedId, hasMore],
   );
 
   const resync = () => {
@@ -242,7 +245,7 @@ export default function CcxSupport() {
           awaiting: who === "sys" ? old.awaiting : who === "client",
         };
         // Answered: it leaves "waiting for a reply"; the open chat stays.
-        if (tab === "reply" && !belongs(tab, next, meId, false)) return known ? cur.filter((x) => x.id !== e.ticketId) : cur;
+        if (tab === "reply" && !belongs(tab, next, meId, mineFilter, team)) return known ? cur.filter((x) => x.id !== e.ticketId) : cur;
         if (tab === "new") return cur.map((x) => (x.id === e.ticketId ? next : x));
         return [next, ...cur.filter((x) => x.id !== e.ticketId)];
       });
@@ -476,7 +479,7 @@ export default function CcxSupport() {
           <span className="opx-sr">{tx("searchPh")}</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("searchPh")} autoComplete="off" />
         </label>
-        {MINE_TABS.includes(tab) ? (
+        {canFilter ? (
           <button type="button" className={`opx-sx-mine${onlyMine ? " is-on" : ""}`} aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}>
             <IcUser size={16} />
             {tx("onlyMine")}
