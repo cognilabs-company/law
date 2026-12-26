@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
+import { registrationDocs } from "./registration-docs";
 
 // The specialist directory, kept behind the backend's switch (guide 2026-12-26).
 test.beforeEach(({ page }) => openDirectory(page));
@@ -113,6 +114,7 @@ for (const theme of THEMES) {
       await setTheme(page, theme);
       await readOnly(page);
       await mockBackend(page, {
+        "/auth/register/consents": registrationDocs,
         "/legal/consents": { items: [{ id: "doc-terms", slug: "terms", version: "2.1", title: "Условия использования", body: "Текст.", language: "ru", is_active: true }] },
       });
       await page.addInitScript(

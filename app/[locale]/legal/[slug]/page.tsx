@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { LEGAL_PATHS, legalLabelKey, legalLang, legalSlugFromPath } from "@/lib/legal";
+import { LEGAL_PATHS, REGISTRATION_LEGAL_PATHS, legalLabelKey, legalLang, legalSlugFromPath } from "@/lib/legal";
 import { fetchConsentBySlug, fetchCurrentConsents, fetchConsentDetail } from "@/lib/legalServer";
 import { findLegalDoc } from "@/lib/services/backend";
 import LegalDocument from "@/components/legal/LegalDocument";
@@ -51,9 +51,9 @@ export default async function Page({ params }: Props) {
     const byAlias = await fetchConsentBySlug(apiSlug, lang);
     if (byAlias) return <LegalDocument doc={byAlias} all={docs} />;
   }
-  // The three always-published documents never 404 on a missing or partial
+  // The always-published documents never 404 on a missing or partial
   // list (that would be cached for 10 minutes): let the browser retry.
-  const known = (LEGAL_PATHS as readonly string[]).includes(slug);
+  const known = ([...LEGAL_PATHS, ...REGISTRATION_LEGAL_PATHS] as readonly string[]).includes(slug);
   if (!docs || known) return <LegalDocsFallback slug={apiSlug} />;
   notFound();
 }

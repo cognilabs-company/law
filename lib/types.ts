@@ -1,7 +1,7 @@
 // Shared domain types for Tezkor Himoya. Mock services return these shapes so the UI
 // can later swap to a real backend without changing components.
 
-import { DEFAULT_OTP_DELIVERY, type OtpDeliveryMethod } from "@/lib/otpDelivery";
+import { registerOtpMethod, type OtpDeliveryMethod } from "@/lib/otpDelivery";
 
 export type AccountType = "client" | "lawyer" | "advocate";
 
@@ -125,7 +125,7 @@ export function emptyDraft(): RegistrationDraft {
     phone: "",
     phoneVerified: false,
     password: "",
-    otpDeliveryMethod: DEFAULT_OTP_DELIVERY,
+    otpDeliveryMethod: registerOtpMethod(undefined),
     profile: emptyProfile(),
   };
 }

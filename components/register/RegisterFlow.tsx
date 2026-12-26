@@ -7,13 +7,13 @@ import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import FieldError from "@/components/ui/FieldError";
 import { ApiError, errDetail, errorCode, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
-import { consentsFor, currentConsents, listLegalConsents, type RegisterStartResult } from "@/lib/services/backend";
-import { useResource } from "@/lib/useResource";
-import { clearPendingRegistration, savePendingRegistration } from "@/lib/consents";
-import { LEGAL_FALLBACK_ITEMS, legalLang } from "@/lib/legal";
+import { type RegisterStartResult, type RegistrationConsentRef, type RegistrationRole } from "@/lib/services/backend";
+import { consentFault, isTicked, useRegistrationDocs, withTick, type RegistrationTick } from "@/lib/useRegistrationDocs";
+import { clearPendingRegistration } from "@/lib/consents";
+import { legalLang } from "@/lib/legal";
 import { isValidUzPhone, maskUzPhone, normUzPhone } from "@/lib/phone";
 import { track } from "@/lib/productAnalytics";
-import { OTP_DELIVERY_METHODS, type OtpDeliveryMethod } from "@/lib/otpDelivery";
+import { REGISTER_OTP_METHODS, registerOtpMethod, type OtpDeliveryMethod } from "@/lib/otpDelivery";
 import OtpMethodPicker, { useOtpMethodName } from "@/components/auth/OtpMethodPicker";
 import { OTP_RESEND_SEC, fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { OtpCountdown, OtpResendButton } from "@/components/auth/OtpStatus";
@@ -37,7 +37,7 @@ import ChipMulti from "./ChipMulti";
 import CheckBox from "../CheckBox";
 import { directionsFor, isDirection } from "@/lib/services/workspaceSos";
 import PasswordInput from "../PasswordInput";
-import ConsentChecklist from "../legal/ConsentChecklist";
+import RegistrationConsents from "./RegistrationConsents";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
 import { fmtInt } from "@/lib/date";
 
@@ -62,9 +62,15 @@ const STEPS_BY_TYPE: Record<AccountType, string[]> = {
   advocate: ["personal", "professional", "expertise", "pricing", "review"],
 };
 // T1A-02 / S-38: every step is saved so a half-finished sign-up resumes where
-// it stopped (24 h). The password is never stored.
+// it stopped (24 h). The password is never stored, nor what was agreed to.
 const DRAFT_KEY = "lexgo_reg_draft";
-type SavedDraft = { at: number; idx: number; draft: Omit<RegistrationDraft, "password">; agreed: Record<string, boolean> };
+type SavedDraft = { at: number; idx: number; draft: Omit<RegistrationDraft, "password"> };
+// The documents asked at sign-up are the role's own (contract, 26 December
+// 2026): a client's two, an advocate's three, a legal specialist's one.
+const DOC_ROLE: Record<AccountType, RegistrationRole> = { client: "client", advocate: "advokat", lawyer: "yurist" };
+// A language change draws the page anew: what was ticked for this phone and
+// role crosses it here, in memory only, and a reload forgets it.
+let held: { phone: string; type: AccountType; ticks: RegistrationTick[] } | null = null;
 function readSavedDraft(): SavedDraft | null {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
@@ -160,23 +166,26 @@ export default function RegisterFlow() {
   // just created by the time this shows.
   const [tgOfferRole, setTgOfferRole] = useState<string | null>(null);
 
-  // Explicit acceptance of each current legal document on the last profile
-  // step. Placeholders (terms, privacy, disclaimer) while the list loads/fails.
+  // The role's own documents, and what was ticked of them:
+  // in memory only, for the exact text shown.
   const tl = useTranslations("legal");
-  // In the page's language; a language change reloads them (ticks are kept by slug).
   const lang = legalLang(locale);
-  const legalDocs = useResource(() => listLegalConsents(lang).then(currentConsents), [lang]);
-  const [agreed, setAgreed] = useState<Record<string, boolean>>({});
-  const roleDocs = consentsFor(legalDocs.data, draft.accountType ?? "client");
-  const consentItems = legalDocs.status === "ready" && roleDocs.length ? roleDocs : LEGAL_FALLBACK_ITEMS;
-  const consentsOk = consentItems.every((c) => agreed[c.slug]);
+  const docRole = draft.accountType ? DOC_ROLE[draft.accountType] : null;
+  const regDocs = useRegistrationDocs(docRole, lang);
+  const [ticks, setTicks] = useState<RegistrationTick[]>([]);
+  const [docsChanged, setDocsChanged] = useState(false);
+  const consentsOk = !!docRole && regDocs.status === "ready" && regDocs.docs.every((d) => isTicked(ticks, docRole, d));
+  // What goes with the request for a code.
+  const accepted: RegistrationConsentRef[] = docRole
+    ? regDocs.docs.filter((d) => isTicked(ticks, docRole, d)).map((d) => ({ documentId: d.id, version: d.version }))
+    : [];
   // Resume a saved sign-up (deferred: not a sync setState in the effect).
   useEffect(() => {
     const s = readSavedDraft();
     if (!s) return;
     const h = setTimeout(() => {
-      setDraft((d) => ({ ...d, ...s.draft, profile: { ...emptyProfile(), ...(s.draft.profile || {}) }, password: "" }));
-      setAgreed(s.agreed || {});
+      setDraft((d) => ({ ...d, ...s.draft, profile: { ...emptyProfile(), ...(s.draft.profile || {}) }, otpDeliveryMethod: registerOtpMethod(s.draft.otpDeliveryMethod), password: "" }));
+      if (held && held.phone === s.draft.phone && held.type === s.draft.accountType) setTicks(held.ticks);
       setIdx(Math.max(2, Math.min(s.idx, 2 + (STEPS_BY_TYPE[s.draft.accountType!] || []).length - 1)));
       setResumed(true);
     }, 0);
@@ -186,8 +195,11 @@ export default function RegisterFlow() {
     if (!draft.accountType || draft.phoneVerified) return;
     const { password: _pw, ...rest } = draft;
     void _pw;
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), idx, draft: rest, agreed } satisfies SavedDraft)); } catch { /* ignore */ }
-  }, [draft, idx, agreed]);
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), idx, draft: rest } satisfies SavedDraft)); } catch { /* ignore */ }
+  }, [draft, idx]);
+  useEffect(() => {
+    if (draft.accountType) held = { phone: draft.phone, type: draft.accountType, ticks };
+  }, [ticks, draft.phone, draft.accountType]);
 
   const steps = useMemo(
     () => ["phone", "type", ...(draft.accountType ? [...STEPS_BY_TYPE[draft.accountType], "verify"] : [])],
@@ -197,10 +209,10 @@ export default function RegisterFlow() {
   const total = draft.accountType ? steps.length : steps.length + 3; // hint more to come
 
   const p = draft.profile;
-  // The details a code is issued for; any change (the channel included) needs
-  // a new code.
+  // The details a code is issued for; any change (the channel and the
+  // documents agreed to included) needs a new code.
   const keyOf = (d: RegistrationDraft) =>
-    JSON.stringify([d.accountType, d.phone, d.profile.firstName, d.profile.lastName, d.profile.middleName, d.profile.region, d.password, d.otpDeliveryMethod, d.referralCode ?? ""]);
+    JSON.stringify([d.accountType, d.phone, d.profile.firstName, d.profile.lastName, d.profile.middleName, d.profile.region, d.password, d.otpDeliveryMethod, d.referralCode ?? "", accepted]);
   function setProfile(patch: Partial<ProfessionalProfile>) {
     setDraft((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
   }
@@ -307,6 +319,8 @@ export default function RegisterFlow() {
     const m = missingFields();
     if (m.length) {
       setMissing(m);
+      // The only thing left is asked on an earlier step: back to its field.
+      if (step === "review" && consentsOk) setIdx(2);
       return;
     }
     setMissing([]);
@@ -314,6 +328,11 @@ export default function RegisterFlow() {
   }
   function chooseType(type: AccountType) {
     setMissing([]);
+    // Agreed to for one role is never carried over to another.
+    if (type !== draft.accountType) {
+      setTicks([]);
+      setDocsChanged(false);
+    }
     setDraft((d) => ({
       ...d,
       accountType: type,
@@ -341,19 +360,29 @@ export default function RegisterFlow() {
   // 503 from register/start = the chosen channel's provider is down.
   const channelDown = (e: unknown) => e instanceof ApiError && e.status === 503;
 
-  // Remember what was accepted (real ids/versions only, so nothing while the
-  // list is unavailable — the gate then asks after the first login). Saved only
-  // once the phone is verified; ConsentGate posts it once a token exists: right
-  // after verify, or at the first login for approval-based / 2FA roles.
-  function savePendingConsents() {
-    if (legalDocs.status !== "ready") return;
-    savePendingRegistration(normUzPhone(draft.phone), legalDocs.data.filter((d) => agreed[d.slug]));
+  // The server refused what was agreed to: the code (if any) is dropped, the
+  // texts are loaded anew and asked again. Nothing is ticked for the person.
+  function askAgain(fault: "again" | "down") {
+    setVerificationId("");
+    setIssuedKey("");
+    setCode("");
+    setTelegramLink("");
+    setOtpNote(null);
+    setVerifyErr(null);
+    setTicks([]);
+    setDocsChanged(fault === "again");
+    regDocs.reload();
+    setIdx(steps.length - 2);
+    setTimeout(() => document.querySelector(".consent")?.scrollIntoView({ block: "center" }), 0);
   }
+
+  // One request at a time, whatever the taps: state alone is a render late.
+  const asking = useRef(false);
 
   // Last profile step → request the OTP, then advance to the verify step.
   // `via` = the user picked another channel after the chosen one failed.
   async function startReg(via?: OtpDeliveryMethod) {
-    if (!draft.accountType || starting) return;
+    if (!draft.accountType || starting || asking.current) return;
     const d = via ? { ...draft, otpDeliveryMethod: via } : draft;
     if (via) setDraft(d);
     // A still-valid code for the same details → reuse it instead of burning
@@ -363,24 +392,29 @@ export default function RegisterFlow() {
       return;
     }
     if (startErr?.wait && otp.resendIn > 0) return;
+    asking.current = true;
     setStarting(true);
     setVerifyErr(null);
     setStartErr(null);
     try {
-      const r = await startRegistration(d);
+      const r = await startRegistration(d, accepted);
       setStarting(false);
       if (!r.verificationId) {
         setStartErr({ msg: t("verify.startError") });
         return;
       }
       applyIssue(r, d);
+      setDocsChanged(false);
       track("otp_started", { properties: { channel: d.otpDeliveryMethod } });
       setOtpNote(null);
       next();
     } catch (e) {
       setStarting(false);
+      const fault = consentFault(errorCode(e));
       // 409 = this phone already has an account → point the user to login.
-      if (isRateLimited(e)) {
+      if (fault) {
+        askAgain(fault);
+      } else if (isRateLimited(e)) {
         otp.cooldown(retryAfterSec(e, OTP_RESEND_SEC));
         setStartErr({ msg: errDetail(e) || tc("rateLimited"), wait: true });
       } else if (e instanceof ApiError && e.status === 409) {
@@ -401,6 +435,8 @@ export default function RegisterFlow() {
       } else {
         setStartErr({ msg: t("verify.startError") });
       }
+    } finally {
+      asking.current = false;
     }
   }
 
@@ -408,13 +444,14 @@ export default function RegisterFlow() {
   // `via` — through another channel the user picked ("get the code another
   // way"). The channel is only switched once the new code is out.
   async function resend(via?: OtpDeliveryMethod) {
-    if (!draft.accountType || resending || verifying || otp.resendIn > 0) return;
+    if (!draft.accountType || resending || verifying || asking.current || otp.resendIn > 0) return;
     const d = via ? { ...draft, otpDeliveryMethod: via } : draft;
+    asking.current = true;
     setResending(true);
     setVerifyErr(null);
     setOtpNote(null);
     try {
-      const r = await startRegistration(d);
+      const r = await startRegistration(d, accepted);
       if (r.verificationId) {
         if (via) setDraft(d);
         applyIssue(r, d);
@@ -424,7 +461,10 @@ export default function RegisterFlow() {
         setVerifyErr(tOtp("resendError"));
       }
     } catch (e) {
-      if (isRateLimited(e)) {
+      const fault = consentFault(errorCode(e));
+      if (fault) {
+        askAgain(fault);
+      } else if (isRateLimited(e)) {
         const wait = retryAfterSec(e, OTP_RESEND_SEC);
         if (wait > OTP_RESEND_SEC * 2) { setLocked(true); otp.block(wait); } else otp.cooldown(wait);
         setVerifyErr(errDetail(e) || tc("rateLimited"));
@@ -438,15 +478,17 @@ export default function RegisterFlow() {
         setVerifyErr(tOtp("resendError"));
       }
     } finally {
+      asking.current = false;
       setResending(false);
     }
   }
 
   // Verify step → confirm the code, create the session, go to the portal.
   async function doVerify() {
-    if (verifying || resending) return;
+    if (verifying || resending || asking.current) return;
     // Locked, or expired (the countdown already asks for a new code).
     if (otp.blockedIn > 0 || otp.expired || code.length !== 6) return;
+    asking.current = true;
     setVerifying(true);
     setVerifyErr(null);
     setOtpNote(null);
@@ -454,8 +496,10 @@ export default function RegisterFlow() {
     try {
       const s = await register(draft, verificationId, code);
       track("otp_succeeded", { properties: { account_type: draft.accountType ?? "client" } });
-      // Verified: runs before React renders the new session, so the gate finds it.
-      savePendingConsents();
+      // The server stored what was agreed to with the code: nothing is left
+      // for the consent gate to send again.
+      clearPendingRegistration(normUzPhone(draft.phone));
+      setTicks([]);
       clearRegDraft();
       // Seller roles come back pending admin approval — show a review screen
       // instead of entering a portal (no account exists yet).
@@ -476,7 +520,10 @@ export default function RegisterFlow() {
     } catch (e) {
       setVerifying(false);
       setCreating(false);
-      if (isRateLimited(e)) {
+      const fault = consentFault(errorCode(e));
+      if (fault) {
+        askAgain(fault);
+      } else if (isRateLimited(e)) {
         // Too many wrong codes → locked; count down the server's wait.
         otp.block(retryAfterSec(e, OTP_RESEND_SEC));
         setLocked(true);
@@ -496,6 +543,8 @@ export default function RegisterFlow() {
       } else {
         setVerifyErr(t("verify.incorrect"));
       }
+    } finally {
+      asking.current = false;
     }
   }
 
@@ -550,6 +599,8 @@ export default function RegisterFlow() {
     }
     // Last profile step (lastProfileStep is declared below).
     if (draft.accountType && idx === steps.length - 2 && !consentsOk) m.push(tl("consent.missing"));
+    // A resumed sign-up comes without the password (it is never stored).
+    if (step === "review") needPw();
     return m;
   }
   const canContinue = () => missingFields().length === 0;
@@ -557,7 +608,7 @@ export default function RegisterFlow() {
   // The last profile step is right before "verify".
   const lastProfileStep = !!draft.accountType && idx === steps.length - 2;
   // The channels the verify step can switch the code to.
-  const otherMethods = OTP_DELIVERY_METHODS.filter((m) => m !== (sentVia || draft.otpDeliveryMethod));
+  const otherMethods = REGISTER_OTP_METHODS.filter((m) => m !== (sentVia || draft.otpDeliveryMethod));
   const showFooter = !["phone", "type", "verify"].includes(step);
 
   // Advocate mini-stepper index
@@ -1072,16 +1123,15 @@ export default function RegisterFlow() {
             </div>
           ) : null}
 
-          {lastProfileStep ? (
-            <ConsentChecklist
-              items={consentItems}
-              checked={agreed}
-              onToggle={(slug, on) => {
-                setAgreed((a) => ({ ...a, [slug]: on }));
-                // Unticked again: no earlier acceptance for this phone may linger.
-                if (!on) clearPendingRegistration(normUzPhone(draft.phone));
-              }}
-              hint
+          {lastProfileStep && docRole ? (
+            <RegistrationConsents
+              // Another role's or language's texts start with no reader open.
+              key={`${docRole}:${lang}`}
+              res={regDocs}
+              ticked={(d) => isTicked(ticks, docRole, d)}
+              onTick={(d, on) => setTicks((k) => withTick(k, docRole, d, on))}
+              changed={docsChanged}
+              disabled={starting}
             />
           ) : null}
         </div>
@@ -1104,7 +1154,7 @@ export default function RegisterFlow() {
                 ) : null}
                 {startErr.channel ? (
                   <span className="rf__otherbtns">
-                    {OTP_DELIVERY_METHODS.filter((m) => m !== startErr.channel).map((m) => (
+                    {REGISTER_OTP_METHODS.filter((m) => m !== startErr.channel).map((m) => (
                       <button key={m} type="button" className="rf__inlinelink" onClick={() => void startReg(m)} disabled={starting}>
                         {tm("sendVia", { method: methodName(m) })}
                       </button>
@@ -1123,6 +1173,7 @@ export default function RegisterFlow() {
                   type="button"
                   className={`btn btn--grad btn--lg${canContinue() ? "" : " btn--gated"}`}
                   aria-disabled={!canContinue()}
+                  disabled={starting}
                   onClick={() => (starting ? null : tryAdvance(startReg))}
                 >
                   {starting

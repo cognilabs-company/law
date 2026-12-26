@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ADVOCATE, CLIENT, mockBackend, signIn } from "./mock";
+import { registrationDocs } from "./registration-docs";
 
-// Launch compliance 2026-11-01 (a2): sign-up consents with the 18+
-// confirmation, the user's own data in the profile, the terms before a
+// Launch compliance 2026-11-01 (a2): the user's own data in the profile, the terms before a
 // purchase (amount, renewal and its price, refund rules), cancelling in one
 // button, and the AI label. Every write is mocked.
 
@@ -27,65 +27,14 @@ async function shots(page: Page, area: "account" | "claims", name: string, targe
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-const DOCS = {
-  items: [
-    { id: "doc-offer", slug: "user_offer", version: "1.0", title: "Foydalanuvchi ofertasi", body: "Oferta matni.", language: "uz", is_active: true },
-    { id: "doc-privacy", slug: "privacy", version: "1.0", title: "Maxfiylik siyosati", body: "Maxfiylik matni.", language: "uz", is_active: true },
-    { id: "doc-age", slug: "age_18", version: "1.0", title: "18 yoshdan katta foydalanuvchi tasdig'i", body: "Yosh cheklovi.", language: "uz", is_active: true },
-  ],
-};
-
+// A legal specialist's sign-up at its last profile step (what each role agrees
+// to is register-consents.spec.ts).
 const atConsentStep = (page: Page) =>
   page.addInitScript(() => {
     if (sessionStorage.getItem("a2-seeded")) return;
     sessionStorage.setItem("a2-seeded", "1");
-    localStorage.setItem("lexgo_reg_draft", JSON.stringify({ at: Date.now(), idx: 2, draft: { accountType: "client", phone: "+998901112233", phoneVerified: false, profile: { firstName: "Dilnoza", lastName: "Karimova", region: "tashkent" } }, agreed: {} }));
+    localStorage.setItem("lexgo_reg_draft", JSON.stringify({ at: Date.now(), idx: 2, draft: { accountType: "lawyer", phone: "+998901112233", phoneVerified: false, profile: { firstName: "Dilnoza", lastName: "Karimova", region: "tashkent", directions: ["civil"] } }}));
   });
-
-test("sign-up: every document and the 18+ confirmation start unticked and block the code until ticked", async ({ page }) => {
-  const starts: unknown[] = [];
-  const mock = await mockBackend(page, {
-    "/legal/consents": DOCS,
-    "POST /auth/register/start": (b: unknown) => (starts.push(b), { verification_id: "v-1", expires_in: 300, resend_in: 60 }),
-  });
-  await atConsentStep(page);
-  await page.goto("/ru/register");
-  const list = page.locator(".consent");
-  await expect(list).toContainText("18 yoshdan katta", { timeout: 30000 });
-  // The age document is a confirmation in the user's own words.
-  await expect(list).toContainText("Подтверждаю, что мне исполнилось 18 лет");
-  const boxes = list.getByRole("checkbox");
-  await expect(boxes).toHaveCount(3);
-  for (let i = 0; i < 3; i++) await expect(boxes.nth(i)).not.toBeChecked();
-  await shots(page, "account", "register-consents-ru", ".consent");
-
-  await page.locator('input[type="password"]').first().fill("Parol12345");
-  const go = page.getByRole("button", { name: "Получить код" });
-  await go.dispatchEvent("click");
-  await expect(page.locator(".rf__missing")).toContainText("Согласие с документами");
-  // Two of three is still not enough.
-  await list.locator(".consent__row").nth(0).click();
-  await list.locator(".consent__row").nth(1).click();
-  await go.dispatchEvent("click");
-  expect(starts).toHaveLength(0);
-  await list.locator(".consent__row").nth(2).click();
-  await go.dispatchEvent("click");
-  await expect.poll(() => starts.length).toBe(1);
-  // No marketing consent is asked at sign-up: the backend has nowhere to keep one.
-  expect(JSON.stringify(starts[0])).not.toMatch(/marketing/);
-  expect(mock.refused).toEqual([]);
-});
-
-for (const lang of ["uz", "ru", "en"] as const) {
-  test(`sign-up consents render in ${lang}`, async ({ page }) => {
-    await mockBackend(page, { "/legal/consents": DOCS });
-    await atConsentStep(page);
-    await page.goto(`/${lang}/register`);
-    await expect(page.locator(".consent")).toContainText("18 yoshdan katta", { timeout: 30000 });
-    await page.locator(".consent").scrollIntoViewIfNeeded();
-    await shots(page, "account", `register-consents-${lang}`, ".consent");
-  });
-}
 
 test("profile: download my data says it is not available yet, delete opens the deletion flow", async ({ page }) => {
   await mockBackend(page, await signIn(page, CLIENT, { "/clients/me": { id: "u-client", name: "Test Mijoz", phone: CLIENT.phone } }));
@@ -275,13 +224,13 @@ test("home page shows no made-up counters, ticker or quotes", async ({ page }) =
 });
 
 test("sign-up: a region the server no longer takes is asked again under its own field", async ({ page }) => {
-  await mockBackend(page, { "/legal/consents": DOCS });
+  await mockBackend(page, { "/auth/register/consents": registrationDocs });
   await page.route("**/auth/register/start", (r) => r.fulfill({ status: 422, json: { detail: { code: "region_invalid", allowed: ["toshkent_shahri"] } } }));
   await atConsentStep(page);
   await page.goto("/uz/register");
   await expect(page.locator(".consent")).toBeVisible({ timeout: 30000 });
   await page.locator('input[type="password"]').first().fill("Parol12345");
-  for (let i = 0; i < 3; i++) await page.locator(".consent__row").nth(i).click();
+  await page.locator(".consent__row").click();
   await page.getByRole("button", { name: "Kod olish" }).dispatchEvent("click");
   await expect(page.getByText("Hududni ro‘yxatdan qayta tanlang.")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("region_invalid");

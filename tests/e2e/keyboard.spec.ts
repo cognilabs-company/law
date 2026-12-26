@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
+import { registrationDocs } from "./registration-docs";
 
 // The specialist directory, kept behind the backend's switch (guide 2026-12-26).
 test.beforeEach(({ page }) => openDirectory(page));
@@ -65,7 +66,7 @@ async function shot(page: Page, name: string) {
 
 test("the Select opens, moves, picks and closes from the keyboard, with a focus ring", async ({ page }) => {
   await quiet(page);
-  await mockBackend(page, { "/legal/consents": DOCS });
+  await mockBackend(page, { "/legal/consents": DOCS, "/auth/register/consents": registrationDocs });
   await draft("client", 2)(page);
   await page.goto("/ru/register");
   const btn = page.locator(".rf__step .dsel__btn").first();
@@ -104,11 +105,11 @@ test("the Select opens, moves, picks and closes from the keyboard, with a focus 
 
 test("the consent CheckBox is reached with Tab, toggles with Space and shows its ring on the drawn box", async ({ page }) => {
   await quiet(page);
-  await mockBackend(page, { "/legal/consents": DOCS });
+  await mockBackend(page, { "/legal/consents": DOCS, "/auth/register/consents": registrationDocs });
   await draft("client", 2)(page);
   await page.goto("/ru/register");
   const box = page.locator(".consent .cbx__in").first();
-  await expect(page.locator(".consent")).toContainText("Условия использования", { timeout: 20000 });
+  await expect(page.locator(".consent")).toContainText("Foydalanuvchi kelishuvi", { timeout: 20000 });
   await page.locator(".rf__step input").first().focus();
   await tabTo(page, box, 80);
   await expect(box).not.toBeChecked();
@@ -122,7 +123,7 @@ test("the consent CheckBox is reached with Tab, toggles with Space and shows its
 
 test("the TimePicker opens with ArrowDown, walks the hours and minutes, and returns focus on Escape", async ({ page }) => {
   await quiet(page);
-  await mockBackend(page, { "/legal/consents": DOCS });
+  await mockBackend(page, { "/legal/consents": DOCS, "/auth/register/consents": registrationDocs });
   // The advocate's expertise step holds the working-hours pickers.
   await draft("advocate", 4)(page);
   await page.goto("/ru/register");

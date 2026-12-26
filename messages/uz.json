@@ -7378,7 +7378,9 @@
       "support": "Yordam markazi"
     },
     "rights": "© 2026 Tezkor Himoya — barcha huquqlar himoyalangan",
-    "terms": "Foydalanish shartlari",
+    "clientOffer": "Foydalanuvchi kelishuvi (oferta)",
+    "advocateAgreement": "Advokat bilan hamkorlik shartnomasi",
+    "standards": "Yuridik xizmat va yordam ko‘rsatish standartlari",
     "privacy": "Maxfiylik siyosati",
     "disclaimer": "Huquqiy ogohlantirish",
     "accountDeletion": "Hisobni o'chirish",
@@ -13613,6 +13615,7 @@
     }
   },
   "register": {
+    "docs": {"changedTitle": "Hujjatlar yangilandi.", "changedText": "Davom etish uchun ularni qayta ko'rib chiqing va roziligingizni bildiring.", "errorTitle": "Hujjatlarni yuklab bo'lmadi.", "errorText": "Qayta urinib ko'ring.", "loading": "Hujjatlar yuklanmoqda…", "read": "To'liq o'qish", "textIn": {"uz": "Matn o'zbek tilida", "ru": "Matn rus tilida", "en": "Matn ingliz tilida"}},
     "metaTitle": "Tezkor Himoya hisobingizni yarating",
     "progress": "{total} dan {n}-qadam",
     "back": "Orqaga",
@@ -13628,7 +13631,7 @@
       "invalid": "To'g'ri telefon raqamini kiriting.",
       "send": "Kod yuborish",
       "sending": "Kod yuborilmoqda…",
-      "terms": "Oxirgi qadamda foydalanish shartlari, maxfiylik siyosati va huquqiy ogohlantirishni alohida tasdiqlaysiz.",
+      "terms": "Oxirgi qadamda hisobingiz turiga tegishli hujjatlarni o'qib, har birini alohida tasdiqlaysiz.",
       "haveAccount": "Hisobingiz bormi?",
       "login": "Kirish",
       "continue": "Davom etish"
