@@ -17,10 +17,10 @@ const docs = (lang: Lang) => ({
   ],
 });
 
-// The client's last profile step, where the checklist sits.
+// The legal specialist's last profile step, where the general checklist sits.
 const atConsentStep = (page: Page) =>
   page.addInitScript(() =>
-    localStorage.setItem("lexgo_reg_draft", JSON.stringify({ at: Date.now(), idx: 2, draft: { accountType: "client", phone: "+998901112233", phoneVerified: false, profile: { firstName: "Dilnoza", lastName: "Karimova" } }, agreed: {} })),
+    localStorage.setItem("lexgo_reg_draft", JSON.stringify({ at: Date.now(), idx: 2, draft: { accountType: "lawyer", phone: "+998901112233", phoneVerified: false, profile: { firstName: "Dilnoza", lastName: "Karimova" } }, agreed: {} })),
   );
 
 test("the sign-up checklist reads the documents in the page's language and reloads them on a language change", async ({ page }) => {

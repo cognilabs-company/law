@@ -268,8 +268,59 @@ function tgLink(d: Dict): string {
   return /^(https:|tg:)\/\//i.test(s) ? s : "";
 }
 
-// Two-step OTP registration. The code arrives by SMS or the Telegram bot and
-// is never in the response; we use the explicit /start endpoint.
+// The documents a client or an advocate accepts at sign-up (registration
+// contract, 26 December 2026): GET /auth/register/consents, for the chosen
+// role. A list of its own, apart from the public legal catalogue
+// (GET /legal/consents), which still serves the other features.
+export type RegistrationRole = "client" | "advokat";
+export type RegistrationDoc = {
+  id: string;
+  slug: string;
+  title: string;
+  body: string;
+  version: string;
+  language: string;
+  requestedLanguage: string;
+  // The asked language isn't published: this is the text in `language`.
+  fallback: boolean;
+};
+export type RegistrationConsentRef = { documentId: string; version: string };
+const REGISTRATION_SLUGS: Record<RegistrationRole, readonly string[]> = {
+  client: ["registration_client_offer", "registration_privacy"],
+  advokat: ["registration_advocate_agreement", "registration_privacy"],
+};
+// The server's order is kept. The role's own pair must be there in full, each
+// with an id, a version, a title and a text; anything less is an error, never
+// a shorter list. A further document the server requires of the role is
+// listed too: the server refuses a sign-up that leaves one out.
+export function normRegistrationDocs(data: unknown, role: RegistrationRole, lang: LegalLang): RegistrationDoc[] {
+  const docs = asArr(data).map((x): RegistrationDoc => {
+    const d = asDict(x);
+    const language = asStr(d.language).trim().toLowerCase() || "uz";
+    const requestedLanguage = asStr(d.requested_language).trim().toLowerCase() || lang;
+    return {
+      id: asStr(d.id),
+      slug: asStr(d.slug),
+      title: asStr(d.title).trim(),
+      body: asStr(d.body),
+      version: asStr(d.version),
+      language,
+      requestedLanguage,
+      fallback: d.translation_fallback === true || language !== requestedLanguage,
+    };
+  });
+  const whole = docs.every((d) => d.id && d.slug && d.version && d.title && d.body.trim());
+  const pair = REGISTRATION_SLUGS[role].every((s) => docs.filter((d) => d.slug === s).length === 1);
+  if (!whole || !pair || new Set(docs.map((d) => d.id)).size !== docs.length) throw new ApiError(502, "registration_documents_incomplete");
+  return docs;
+}
+export async function listRegistrationDocs(role: RegistrationRole, lang: LegalLang, signal?: AbortSignal): Promise<RegistrationDoc[]> {
+  const q = new URLSearchParams({ role, include_body: "true", lang });
+  return normRegistrationDocs(await http(`/auth/register/consents?${q}`, { signal, cache: "no-store" }), role, lang);
+}
+
+// Two-step OTP registration. The code arrives by SMS or Telegram and is never
+// in the response; we use the explicit /start endpoint.
 export type RegisterStartResult = OtpChallenge & { telegramBotLink: string };
 export async function registerStart(input: {
   role: BackendRole;
@@ -287,8 +338,11 @@ export async function registerStart(input: {
   // advocates only. The caller clears values the role may not hold.
   directions?: string[];
   sos?: boolean;
+  // Every document the person ticked, by its id and version. The server
+  // sends no code without them.
+  consents: readonly RegistrationConsentRef[];
 }): Promise<RegisterStartResult> {
-  const { firstName, lastName, middleName, region, referralCode, otpDeliveryMethod, directions, sos, ...rest } = input;
+  const { firstName, lastName, middleName, region, referralCode, otpDeliveryMethod, directions, sos, consents, ...rest } = input;
   const body = {
     ...rest,
     ...(directions && directions.length ? { directions } : {}),
@@ -299,6 +353,8 @@ export async function registerStart(input: {
     ...(firstName ? { first_name: firstName } : {}),
     ...(lastName ? { last_name: lastName } : {}),
     ...(middleName ? { middle_name: middleName } : {}),
+    consent_accepted: consents.length > 0,
+    accepted_consents: consents.map((c) => ({ document_id: c.documentId, version: c.version })),
   };
   const d = await http("/auth/register/start", { method: "POST", body: JSON.stringify(body) });
   return { ...normOtp(d), telegramBotLink: tgLink(asDict(d)) };

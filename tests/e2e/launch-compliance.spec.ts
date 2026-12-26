@@ -35,11 +35,13 @@ const DOCS = {
   ],
 };
 
+// The general list is the legal specialist's; a client and an advocate have
+// their own two documents (register-consents.spec.ts).
 const atConsentStep = (page: Page) =>
   page.addInitScript(() => {
     if (sessionStorage.getItem("a2-seeded")) return;
     sessionStorage.setItem("a2-seeded", "1");
-    localStorage.setItem("lexgo_reg_draft", JSON.stringify({ at: Date.now(), idx: 2, draft: { accountType: "client", phone: "+998901112233", phoneVerified: false, profile: { firstName: "Dilnoza", lastName: "Karimova", region: "tashkent" } }, agreed: {} }));
+    localStorage.setItem("lexgo_reg_draft", JSON.stringify({ at: Date.now(), idx: 2, draft: { accountType: "lawyer", phone: "+998901112233", phoneVerified: false, profile: { firstName: "Dilnoza", lastName: "Karimova", region: "tashkent", directions: ["civil"] } }, agreed: {} }));
   });
 
 test("sign-up: every document and the 18+ confirmation start unticked and block the code until ticked", async ({ page }) => {

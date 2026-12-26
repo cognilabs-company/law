@@ -36,6 +36,7 @@ import {
   type AuthResult,
   type AcceptedConsentRef,
   type RegisterStartResult,
+  type RegistrationConsentRef,
   type TwoFactorChallenge,
 } from "./services/backend";
 
@@ -164,7 +165,7 @@ type AuthCtx = {
   login: (phone: string, password: string) => Promise<Session | { twoFactor: TwoFactorChallenge }>;
   // Complete a 2FA login challenge (returned by login) with the SMS/app code.
   completeLogin2fa: (verificationId: string, code: string, phone: string) => Promise<Session>;
-  startRegistration: (draft: RegistrationDraft) => Promise<RegisterStartResult>;
+  startRegistration: (draft: RegistrationDraft, consents: readonly RegistrationConsentRef[]) => Promise<RegisterStartResult>;
   register: (
     draft: RegistrationDraft,
     verificationId: string,
@@ -462,7 +463,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Step 1: request an OTP. The code arrives by SMS or the Telegram bot and is
   // never in the response; 409/429/offline errors reach the caller.
-  const startRegistration = useCallback(async (draft: RegistrationDraft) => {
+  const startRegistration = useCallback(async (draft: RegistrationDraft, consents: readonly RegistrationConsentRef[]) => {
     const role = (draft.accountType ?? "client") as Role;
     return registerStart({
       role: toBackendRole(role),
@@ -477,6 +478,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       otpDeliveryMethod: draft.otpDeliveryMethod,
       // §3: only what the chosen role may hold; a client sends neither.
       ...registrationPractice(role, draft.profile.directions ?? [], draft.profile.sos === true),
+      consents,
     });
   }, []);
 

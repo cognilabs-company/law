@@ -6,6 +6,12 @@ export const OTP_DELIVERY_METHODS = ["telegram_bot", "sms", "telegram_gateway"] 
 export type OtpDeliveryMethod = (typeof OTP_DELIVERY_METHODS)[number];
 export const DEFAULT_OTP_DELIVERY: OtpDeliveryMethod = "telegram_bot";
 
+// Sign-up takes these two only (POST /auth/register/start refuses any other
+// with a 422): the bot needs an account it is linked to.
+export const REGISTER_OTP_METHODS = ["sms", "telegram_gateway"] as const satisfies readonly OtpDeliveryMethod[];
+export const registerOtpMethod = (m: OtpDeliveryMethod | undefined): OtpDeliveryMethod =>
+  (REGISTER_OTP_METHODS as readonly string[]).includes(m ?? "") ? (m as OtpDeliveryMethod) : "sms";
+
 export const isOtpDeliveryMethod = (v: unknown): v is OtpDeliveryMethod =>
   typeof v === "string" && (OTP_DELIVERY_METHODS as readonly string[]).includes(v);
 
