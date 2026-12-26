@@ -9,11 +9,11 @@ import { shortDateTime } from "@/lib/date";
 import { getSecureMessageFileAt, startCall } from "@/lib/services/backend";
 import { marketChatHref, marketStageOf, type MarketOrder, type MarketPhase } from "@/lib/services/marketplace";
 import type { Payout } from "@/lib/services/payouts";
-import { normOrderChecklist, priceCapOf, requestCancellationReview, respondNegotiation, startMarketOrder, updateChecklistItem, type ChecklistItem, type ChecklistStatus, type MarketFileRef, type OrderChecklist } from "@/lib/services/marketRuntime";
+import { marketErrorInfo, normOrderChecklist, priceCapOf, requestCancellationReview, respondNegotiation, startMarketOrder, updateChecklistItem, type ChecklistItem, type ChecklistStatus, type MarketFileRef, type OrderChecklist } from "@/lib/services/marketRuntime";
 import { useOrderDetail } from "@/components/marketplace/order/useOrderDetail";
 import { useDurationText } from "@/components/marketplace/order/OrderFacts";
 import { draftOf, itemProblems, mergeChecklistItem } from "@/components/marketplace/order/checklistRules";
-import { negotiationActions, negotiationStateOf } from "@/components/marketplace/order/negotiationRules";
+import { negotiationActions, negotiationErrorKey, negotiationStateOf } from "@/components/marketplace/order/negotiationRules";
 import { DOC_ACTION_KEY, docKindOf, docLeadKey, docRouteOf, needsRecordId, roomDocumentRecordId, templateOfRuntime } from "@/components/marketplace/order/docs";
 import { ORDER_FILE_MB, uploadOrderFile, type UploadedFile } from "@/components/marketplace/order/upload";
 import { useMarketError } from "@/components/marketplace/useMarketError";
@@ -343,7 +343,15 @@ function Negotiation({ o, phase, cap, cur, onChanged }: { o: MarketOrder; phase:
       onChanged({ negotiation: merged, ...(action === "accept" ? { price: merged.counterAmount || merged.amount } : {}) });
       setCounter(false);
     } catch (e) {
-      setErr(marketErr(e, t("err.respond")));
+      // A counter-offer outside the range names the backend's own limits.
+      const info = marketErrorInfo(e);
+      const key = negotiationErrorKey(info?.code ?? "");
+      const sum = (v: unknown) => (Number(v) > 0 ? cur(Number(v)) : "");
+      const min = sum(info?.detail.minimum_price);
+      const max = sum(info?.detail.maximum_price ?? cap);
+      if (key === "outOfRange") setErr(min && max ? t("err.outOfRange", { min, max }) : t("err.outOfRangeNoValue"));
+      else if (key === "aboveMax") setErr(max ? t("err.aboveMax", { max }) : t("err.aboveMaxNoValue"));
+      else setErr(marketErr(e, t("err.respond")));
     } finally {
       setBusy("");
     }
