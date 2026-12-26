@@ -592,9 +592,9 @@ export const CANCEL_REASONS = ["price_high", "no_advocate", "changed_mind", "adv
 export type CancelReason = (typeof CANCEL_REASONS)[number];
 export const CANCEL_TEXT_MAX = 1_500;
 // "" when the pick may be sent; otherwise what is missing.
-export function cancelIssue(code: string, text: string): "" | "pick" | "text" | "long" {
+export function cancelIssue(code: string, text: string, max: number = CANCEL_TEXT_MAX): "" | "pick" | "text" | "long" {
   if (!(CANCEL_REASONS as readonly string[]).includes(code)) return "pick";
-  if (text.length > CANCEL_TEXT_MAX) return "long";
+  if (text.length > max) return "long";
   // "Other" needs a meaningful reason: a few real letters, not dots.
   if (code === "other" && text.replace(/[^\p{L}\p{N}]/gu, "").length < 3) return "text";
   return "";

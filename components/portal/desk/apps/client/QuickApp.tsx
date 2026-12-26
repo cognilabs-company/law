@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  cancelUrgentRequest,
+  URGENT_CANCEL_MAX,
+  cancelMyUrgentRequest,
   createUrgentRequest,
   getUrgentCatalog,
   isMissingRoute,
@@ -64,6 +65,7 @@ import DocOrderDialog from "./DocOrder";
 import { StarPicker, toneOf } from "./bits";
 import "./client.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
+import CancelReasonDialog from "@/components/sos/CancelReasonDialog";
 
 // Quick advocate as a desktop program — the services on one side (video,
 // chat, the road-accident line, a second opinion, a document), the
@@ -738,10 +740,9 @@ function Detail({ req, openLink, onCancelled, onError }: { req: UrgentRequest; o
   const tr = useTranslations("portal.client.rate");
   const d = useTranslations("portal.desk.client");
   const locale = useLocale();
-  const [busy, setBusy] = useState<"" | "rate" | "cancel">("");
-  const once = useSameTickGuard();
+  const tx = useTranslations("wsos");
+  const [busy, setBusy] = useState<"" | "rate">("");
   const [asking, setAsking] = useState(false);
-  const [reason, setReason] = useState("");
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
   const [complaint, setComplaint] = useState("");
@@ -782,18 +783,11 @@ function Detail({ req, openLink, onCancelled, onError }: { req: UrgentRequest; o
       setBusy("");
     }
   }
-  async function cancel() {
-    if (busy || !once()) return;
-    setBusy("cancel");
-    try {
-      await cancelUrgentRequest(req.id, reason.trim() || t("cancelDefaultReason"));
-      onCancelled(t("cancelledTitle"));
-    } catch (e) {
-      logApiError("urgent cancel", e);
-      onError(t("cancelError"));
-    } finally {
-      setBusy("");
-    }
+  // The route takes the reason as text: the picked reason in its own words.
+  async function cancel(pick: { reason_code: string; reason?: string }) {
+    await cancelMyUrgentRequest(req.id, pick.reason || tx(`cancel.reason.${pick.reason_code}`));
+    setAsking(false);
+    onCancelled(t("cancelledTitle"));
   }
 
   return (
@@ -928,24 +922,20 @@ function Detail({ req, openLink, onCancelled, onError }: { req: UrgentRequest; o
         </section>
       ) : null}
       {canCancel ? (
-        asking ? (
-          <section>
-            <Input value={reason} onChange={setReason} placeholder={t("cancelReasonPh")} ariaLabel={t("cancelReasonPh")} />
-            <span className="dxcw-tags">
-              <Btn small onClick={() => setAsking(false)}>
-                {t("keepIt")}
-              </Btn>
-              <Btn small kind="danger" busy={busy === "cancel"} onClick={() => void cancel()}>
-                {t("cancelConfirm")}
-              </Btn>
-            </span>
-          </section>
-        ) : (
-          <Btn icon={<IconClose />} onClick={() => setAsking(true)}>
-            {t("cancelRequest")}
-          </Btn>
-        )
+        <Btn icon={<IconClose />} onClick={() => setAsking(true)}>
+          {t("cancelRequest")}
+        </Btn>
       ) : null}
+      <CancelReasonDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        onSubmit={cancel}
+        title={t("cancelWhy")}
+        lead={[kind, req.workId].filter(Boolean).join(" · ")}
+        note={null}
+        maxText={URGENT_CANCEL_MAX}
+        aiId="urgent_advokat.cancel"
+      />
     </aside>
   );
 }

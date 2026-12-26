@@ -23,6 +23,7 @@ export default function CancelReasonDialog({
   note,
   aiId = "sos.cancel",
   errorText,
+  maxText = CANCEL_TEXT_MAX,
 }: {
   open: boolean;
   onClose: () => void;
@@ -35,6 +36,8 @@ export default function CancelReasonDialog({
   aiId?: string;
   /** How a refusal reads; the SOS wording when absent. */
   errorText?: (e: unknown) => string;
+  /** The longest reason the route takes, when it is not the SOS 1,500. */
+  maxText?: number;
 }) {
   const t = useTranslations("wsos");
   const [code, setCode] = useState("");
@@ -42,7 +45,7 @@ export default function CancelReasonDialog({
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const issue = cancelIssue(code, text);
+  const issue = cancelIssue(code, text, maxText);
   const lock = useRef(false);
 
   async function send() {
@@ -111,7 +114,7 @@ export default function CancelReasonDialog({
               className="wsx-input wsx-input--area"
               rows={3}
               value={text}
-              maxLength={CANCEL_TEXT_MAX + 50}
+              maxLength={maxText + 50}
               onChange={(e) => setText(e.target.value)}
               placeholder={t("cancel.otherPh")}
               aria-invalid={tried && (issue === "text" || issue === "long")}
@@ -119,8 +122,8 @@ export default function CancelReasonDialog({
             />
             <span className="wsx-field__foot">
               {tried && issue === "text" ? <FieldError id="wsx-cancel-text" msg={t("cancel.needText")} /> : null}
-              {issue === "long" ? <FieldError id="wsx-cancel-long" msg={t("cancel.tooLong")} /> : null}
-              <span className="wsx-count">{t("doc.counter", { n: fmtUzs(text.length), max: fmtUzs(CANCEL_TEXT_MAX) })}</span>
+              {issue === "long" ? <FieldError id="wsx-cancel-long" msg={t("doc.tooLong", { max: fmtUzs(maxText) })} /> : null}
+              <span className="wsx-count">{t("doc.counter", { n: fmtUzs(text.length), max: fmtUzs(maxText) })}</span>
             </span>
           </label>
         ) : null}

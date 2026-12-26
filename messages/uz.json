@@ -10206,6 +10206,7 @@
         "label": "Hujjat turi"
       },
       "urgent": {
+        "cancelWhy": "Nima uchun bekor qilyapsiz?",
         "dirFailed": "Yo'nalishlar ro'yxati ochilmadi. Qayta urining yoki «Bilmayman»ni tanlang, operator o'zi aniqlaydi.",
         "dirRetry": "Qayta urinish",
         "queuedTitle": "So'rov navbatga qo'yildi",
@@ -10288,12 +10289,6 @@
         "ctaChat": "Chat konsultatsiya boshlash",
         "ctaConsult": "Advokat bilan online konsultatsiya",
         "priorPurchaseHow": "Yakka advokat fikrini hoziroq olishingiz mumkin, yoki quyidagilardan birini bajaring — keyin guruh varianti ham ochiladi.",
-        "cancelError": "Bekor qilib bo'lmadi",
-        "cancelDefaultReason": "Mijoz bekor qildi",
-        "cancelReasonPh": "Sabab (ixtiyoriy)",
-        "keepIt": "Yo'q",
-        "cancelling": "Bekor qilinmoqda...",
-        "cancelConfirm": "Ha, bekor qilinsin",
         "cancelRequest": "So'rovni bekor qilish",
         "history": "Status tarixi",
         "attachments": "Biriktirilgan fayllar",

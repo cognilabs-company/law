@@ -8,7 +8,8 @@ import {
   getUrgentCatalog,
   createUrgentRequest,
   listMyUrgentRequests,
-  cancelUrgentRequest,
+  URGENT_CANCEL_MAX,
+  cancelMyUrgentRequest,
   urgentPrice,
   urgentMinutes,
   urgentChannels,
@@ -58,7 +59,7 @@ import { RateStar } from "./DocRatingBox";
 // sees while an urgent request is out is the same mark they saw while a
 // document request was out.
 import NewDocumentOrder, { WaitClock } from "./NewDocumentOrder";
-import { useSameTickGuard } from "@/lib/useSameTickGuard";
+import CancelReasonDialog from "@/components/sos/CancelReasonDialog";
 import {
   IconVideo,
   IconChat,
@@ -1262,20 +1263,10 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
   const tr = useTranslations("portal.client.rate");
   const tn = useTranslations("common.notify");
   const locale = useLocale();
-  // WHICH request is out, not merely that one is. The rating window and the
-  // cancel confirmation can both be on screen at once (a completed request
-  // inside its 15-minute rating window still offers cancel while the backend
-  // lists it in nextStatuses), and they shared a single boolean: sending a
-  // rating put the cancel button into its "Bekor qilinmoqda…" face, and
-  // confirming a cancel put the rating button into "Yuborilmoqda…". Harmless
-  // while it was only a word; a clock on a control that is doing nothing is
-  // exactly the lie this workpackage is told not to tell. Both still lock
-  // together — two POSTs about one request must not race — but only the one
-  // actually in flight wears the wait.
-  const [busy, setBusy] = useState<"" | "rate" | "cancel">("");
-  const once = useSameTickGuard();
+  // The rating being sent. The cancel has its own dialog with its own wait.
+  const [busy, setBusy] = useState<"" | "rate">("");
+  const tx = useTranslations("wsos");
   const [asking, setAsking] = useState(false);
-  const [reason, setReason] = useState("");
   // The 15-minute rating window the backend opens on completion.
   const [stars, setStars] = useState(0);
   // The star the pointer or the keyboard is on, 0 for none — a preview of what
@@ -1350,21 +1341,14 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
     }
   }
 
-  async function cancel() {
-    if (busy || !once()) return;
-    setBusy("cancel");
-    const nid = `urgent-cancel-${req.id}`;
-    try {
-      await cancelUrgentRequest(req.id, reason.trim() || t("cancelDefaultReason"));
-      const kind = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind;
-      notify.success(t("cancelledTitle"), { id: nid, body: [kind, req.workId].filter(Boolean).join(" · ") || undefined });
-      onCancelled();
-    } catch (e) {
-      logApiError("urgent cancel", e);
-      notify.error(t("cancelError"), { id: nid, error: e });
-    } finally {
-      setBusy("");
-    }
+  // §5: the same reason picker as every other cancellation. This route takes
+  // the reason as text, so the picked reason goes in its own words.
+  async function cancel(pick: { reason_code: string; reason?: string }) {
+    await cancelMyUrgentRequest(req.id, pick.reason || tx(`cancel.reason.${pick.reason_code}`));
+    setAsking(false);
+    const kind = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : req.serviceTitle || req.serviceKind;
+    notify.success(t("cancelledTitle"), { id: `urgent-cancel-${req.id}`, body: [kind, req.workId].filter(Boolean).join(" · ") || undefined });
+    onCancelled();
   }
 
   useAiSelection(canRate ? "rating_stars" : "", stars || "");
@@ -1535,28 +1519,20 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
       ) : null}
 
       {canCancel ? (
-        asking ? (
-          <div className="uamore__cancel">
-            <input
-              type="text"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t("cancelReasonPh")}
-              aria-label={t("cancelReasonPh")}
-              data-ai-private
-            />
-            <button type="button" className="btn btn--soft btn--sm" onClick={() => setAsking(false)}>{t("keepIt")}</button>
-            <button type="button" className="btn btn--danger btn--sm" disabled={!!busy} aria-busy={busy === "cancel" || undefined} onClick={() => void cancel()} data-ai-id={aiId("urgent_advokat.request", req.id, "cancel-confirm")}>
-              {busy === "cancel" ? <WaitClock /> : null}
-              {busy === "cancel" ? t("cancelling") : t("cancelConfirm")}
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="btn btn--line btn--sm" onClick={() => setAsking(true)} data-ai-id={aiId("urgent_advokat.request", req.id, "cancel")}>
-            <IconClose />{t("cancelRequest")}
-          </button>
-        )
+        <button type="button" className="btn btn--line btn--sm" onClick={() => setAsking(true)} data-ai-id={aiId("urgent_advokat.request", req.id, "cancel")}>
+          <IconClose />{t("cancelRequest")}
+        </button>
       ) : null}
+      <CancelReasonDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        onSubmit={cancel}
+        title={t("cancelWhy")}
+        lead={[kindName, req.workId].filter(Boolean).join(" · ")}
+        note={null}
+        maxText={URGENT_CANCEL_MAX}
+        aiId="urgent_advokat.cancel"
+      />
     </div>
   );
 }

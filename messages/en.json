@@ -10200,6 +10200,7 @@
         "label": "Kind of document"
       },
       "urgent": {
+        "cancelWhy": "Why are you cancelling?",
         "dirFailed": "The list of areas did not load. Try again, or choose \"I don't know\" and an operator will classify it.",
         "dirRetry": "Try again",
         "queuedTitle": "Request queued",
@@ -10282,12 +10283,6 @@
         "ctaChat": "Start a chat consultation",
         "ctaConsult": "Online consultation with an advocate",
         "priorPurchaseHow": "You can get a single advocate's opinion right now, or use one of these and the panel option opens too.",
-        "cancelError": "The request could not be cancelled",
-        "cancelDefaultReason": "Cancelled by the client",
-        "cancelReasonPh": "Reason (optional)",
-        "keepIt": "No",
-        "cancelling": "Cancelling...",
-        "cancelConfirm": "Yes, cancel it",
         "cancelRequest": "Cancel this request",
         "history": "Status history",
         "attachments": "Attachments",

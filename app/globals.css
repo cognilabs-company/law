@@ -7252,21 +7252,6 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
 .uamore__hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .uamore__hist li{display:flex;justify-content:space-between;gap:10px;font-size:.8rem}
 .uamore__hist em{font-style:normal;font-size:.74rem;color:var(--gray2);white-space:nowrap}
-/* The cancel confirmation. The reason field was a bare browser input wedged
-   between two styled buttons - no background, no border, no padding, and
-   181px of it on a row that also had to carry both answers. It is a framed
-   block now: the field owns its row and the two answers sit under it,
-   right-aligned, with the destructive one last. */
-.uamore__cancel{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:12px;border-radius:14px;
-  background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line)}
-.uamore__cancel input{flex:1 0 100%;min-width:0;width:100%;border:0;border-radius:12px;padding:11px 13px;
-  font:inherit;font-size:.9rem;background:var(--dk-surface, #fff);color:var(--ink);
-  box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .18s}
-.uamore__cancel input::placeholder{color:var(--gray2)}
-.uamore__cancel input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--dk-txt-err, #C0392B)}
-/* Pushes the pair to the right edge of the block. */
-.uamore__cancel button:first-of-type{margin-left:auto}
-
 /* ── The second-opinion gate ─────────────────────────────────────── */
 /* A refusal the client can act on: the sentence, then the three services that
    would qualify them, as buttons rather than as prose. */
@@ -7300,7 +7285,6 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
 @media (max-width:560px){
   .ucand{flex-wrap:wrap}
   .uad__acts .btn{flex:1 1 auto}
-  .uamore__cancel input{min-width:0;flex-basis:100%}
 }
 
 /* The client's own list uses .ua__st--<status>; only claimed/completed had a
@@ -11957,23 +11941,10 @@ html[data-theme="dark"] .mkm{--mkm-active:#3987e5}
 .mkm-chip--on{color:var(--dk-txt-ok, #0A6B0A)}
 .mkm-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;font-weight:700}
 
-.mkm-tg{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--line)}
-.mkm-tg--done{box-shadow:inset 0 0 0 1px var(--dk-bd-ok, rgba(12,163,12,.3))}
-.mkm-tg--cancel{box-shadow:inset 0 0 0 1px var(--dk-bd-err, rgba(208,59,59,.3))}
 .mkm-tg__h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .mkm-tg__ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#2AABEE,#229ED9);color:#fff}
 .mkm-tg__ic svg{width:15px;height:15px}
 .mkm-tg__h em{margin-left:auto;font-style:normal;font-size:.78rem;color:var(--gray)}
-.mkm-deliv{display:flex;flex-direction:column;gap:8px}
-.mkm-deliv>span{font-size:.8rem;font-weight:700;color:var(--gray)}
-.mkm-deliv ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.mkm-deliv li{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;font-size:.74rem;font-weight:700;background:var(--dk-surface-2, #F2F6FC);color:var(--ink)}
-.mkm-deliv li svg{width:12px;height:12px}
-.mkm-deliv li.ok svg{color:var(--mkm-done)}
-.mkm-deliv li.bad{background:var(--dk-tint-err, #FDECEC);color:var(--dk-txt-err, #B02E2E)}
-.mkm-deliv li.is-rev{box-shadow:inset 0 0 0 1.5px var(--mkm-done)}
-.mkm-deliv code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.74rem}
-.mkm-deliv li em{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dk-txt-ok, #0A6B0A)}
 
 .mkm-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .mkm-tl li{position:relative;display:flex;gap:12px;padding:0 0 14px}
