@@ -1,5 +1,4 @@
-import { todayIso, type CallAnalyticsFull, type DashFilter } from "@/lib/services/dash";
-import { dayBefore } from "@/lib/demoStats";
+import { dayBefore, todayIso, type CallAnalyticsFull, type DashFilter } from "@/lib/services/dash";
 
 export type Period = "" | "today" | "d7" | "d30" | "d90" | "custom";
 export type Mode = "" | "today" | "custom";

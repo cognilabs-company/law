@@ -15,7 +15,7 @@ import OnboardingProgress from "./OnboardingProgress";
 import SellerMetrics from "./SellerMetrics";
 import SellerPayouts from "./SellerPayouts";
 import ReferralProgress from "./ReferralProgress";
-import { useSellerCabinet, isDemoId } from "./SellerCabinet";
+import { useSellerCabinet } from "./SellerCabinet";
 import StatTile from "@/components/admin/StatTile";
 import StatDrillModal, { type Drill, type DrillRow } from "@/components/admin/StatDrillModal";
 import DashFilterBar, { useDashFilter } from "@/components/admin/DashFilterBar";
@@ -34,7 +34,6 @@ import {
   IconEye,
   IconMapPin,
   IconLock,
-  IconInfo,
 } from "@/components/icons";
 import { isPathHidden } from "@/lib/roleNav";
 
@@ -71,7 +70,7 @@ const som = (n: number) => fmtUzs(n);
 // `compact`: used on the redesigned advocate/lawyer dashboard, which already
 // has its own hero, stat row and profile-completeness card — this hides the
 // older onboarding banner, region/date filter and "Bugun"/"Moliyaviy holat"
-// tiles (and the demo-data notice that comes with them) and keeps only the
+// tiles and keeps only the
 // pieces that dashboard doesn't already cover: metrics, payouts, referral
 // progress and the new-case-offer list.
 export default function SellerDashboard({ role, compact = false }: { role: Role; compact?: boolean }) {
@@ -94,9 +93,8 @@ export default function SellerDashboard({ role, compact = false }: { role: Role;
     [],
   );
   const td = useTranslations("admin.dash");
-  const { filter, setFilter, demoForced, setDemoForced } = useDashFilter();
+  const { filter, setFilter } = useDashFilter();
   const [drill, setDrill] = useState<Drill | null>(null);
-  const demo = cabinet.demo;
 
   // Pending/unverified seller: profile + verification state instead of empty
   // stats and orders they can't act on.
@@ -123,7 +121,7 @@ export default function SellerDashboard({ role, compact = false }: { role: Role;
     return (
       <div className="amet">
         {list.map((m) => (
-          <StatTile key={m.key} variant="amet" icon={<m.Icon />} value={fmtTile(m)} label={t(m.label)} demo={demo} onClick={() => openDrill(cabinet.data as SellerCabinetFull, m, list, fmtTile)} />
+          <StatTile key={m.key} variant="amet" icon={<m.Icon />} value={fmtTile(m)} label={t(m.label)} onClick={() => openDrill(cabinet.data as SellerCabinetFull, m, list, fmtTile)} />
         ))}
       </div>
     );
@@ -149,7 +147,7 @@ export default function SellerDashboard({ role, compact = false }: { role: Role;
       if (c.actions.acceptOrders) link = { href: role === "advocate" ? "/portal/advocate/opportunities" : "/portal/lawyer/marketplace", label: td("drill.goOrders") };
     }
     // No way into a page the role profile lost (GET /me/navigation).
-    setDrill({ title: t(m.label), value: fmtTile(m), demo, sections, link: link && isPathHidden(link.href) ? undefined : link });
+    setDrill({ title: t(m.label), value: fmtTile(m), sections, link: link && isPathHidden(link.href) ? undefined : link });
   }
 
   // Region / date filter reaches the new-orders list (the counters are cabinet-wide).
@@ -162,8 +160,7 @@ export default function SellerDashboard({ role, compact = false }: { role: Role;
       {compact ? null : cabinet.status === "loading" ? null : <OnboardingProgress role={role} limited={false} />}
       {compact ? null : (
         <>
-          <DashFilterBar value={filter} onChange={setFilter} demoForced={demoForced} onDemoForced={setDemoForced} note={isFiltered(filter) ? td("filter.sellerNote") : undefined} compact />
-          {demo ? <p className="bhnote" role="status"><IconInfo />{td("demo.forced")}</p> : null}
+          <DashFilterBar value={filter} onChange={setFilter} note={isFiltered(filter) ? td("filter.sellerNote") : undefined} compact />
           <div className="ppanel">
             <div className="ppanel__h">
               <b>{t("today")}</b>
@@ -181,8 +178,8 @@ export default function SellerDashboard({ role, compact = false }: { role: Role;
         </>
       )}
 
-      {cabinet.data ? <SellerMetrics stats={cabinet.data.stats} userId={session?.id || ""} profile={cabinet.data.profile} demo={demo} /> : null}
-      {demo ? null : <RatingBreakdown mine />}
+      {cabinet.data ? <SellerMetrics stats={cabinet.data.stats} userId={session?.id || ""} profile={cabinet.data.profile} /> : null}
+      <RatingBreakdown mine />
       {cabinet.data ? <SellerPayouts /> : null}
       <ReferralProgress side="seller" href={role === "advocate" ? "/portal/advocate/referrals" : "/portal/lawyer/referrals"} />
 
@@ -258,9 +255,7 @@ function CabinetStatus({ cabinet: c, role }: { cabinet: SellerCabinet; role: Rol
 function NewCase({ order: o, role, onDone }: { order: BackendOrder; role: Role; onDone: () => void }) {
   const locale = useLocale();
   const t = useTranslations("portal.sellerDash");
-  const td = useTranslations("admin.dash");
   const [open, setOpen] = useState(false);
-  const isDemo = isDemoId(o.id);
   const listHref = role === "advocate" ? "/portal/advocate/opportunities" : "/portal/lawyer/marketplace";
   // The list may be closed for the role (GET /me/navigation): no link then.
   const listOpen = !isPathHidden(listHref);
@@ -286,7 +281,7 @@ function NewCase({ order: o, role, onDone }: { order: BackendOrder; role: Role; 
             {t("review")}
           </Link>
         )}
-        {isDemo ? <span className="chip" title={td("demo.noAction")}><IconLock />{td("demo.badge")}</span> : <OrderActions orderId={o.id} onDone={onDone} />}
+        <OrderActions orderId={o.id} onDone={onDone} />
       </div>
     </div>
   );

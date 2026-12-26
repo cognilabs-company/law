@@ -542,7 +542,7 @@ export default function AdminCeo() {
   const stepMax = Math.max(1, leads, orders);
 
   const channelSub = (c: Channel) => [tr("chLeads", { n: num(c.leads), count: c.leads }), tr("chPayments", { n: num(c.payments), count: c.payments })].join(" · ");
-  const open = (drl: Omit<Drill, "demo" | "variant" | "closeLabel">) => setDrill({ ...drl, variant: "report", closeLabel: ta("close") });
+  const open = (drl: Omit<Drill, "variant" | "closeLabel">) => setDrill({ ...drl, variant: "report", closeLabel: ta("close") });
   const kv = (title: string, rows: DrillRow[]): Drill["sections"][number] => ({ kind: "kv", title, rows });
   const channelBars = (): Drill["sections"][number] => {
     const list = d.channels.slice().sort((a, b) => b.revenue - a.revenue);

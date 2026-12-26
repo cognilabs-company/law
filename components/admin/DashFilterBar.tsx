@@ -5,11 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
 import DatePicker from "@/components/DatePicker";
 import { REGION_KEYS } from "@/lib/lawyers";
-import { EMPTY_FILTER, todayIso, type DashFilter } from "@/lib/services/dash";
-import { dayBefore, useDemoForced } from "@/lib/demoStats";
+import { EMPTY_FILTER, dayBefore, todayIso, type DashFilter } from "@/lib/services/dash";
 import { fmtDateTime } from "@/lib/date";
 import { useAiSelection } from "@/lib/ai/registry";
-import { IconBolt, IconCalendar, IconClock, IconMapPin } from "@/components/icons";
+import { IconCalendar, IconClock, IconMapPin } from "@/components/icons";
 
 type Quick = "today" | "d7" | "d30" | "d90";
 
@@ -23,28 +22,19 @@ const PRESETS: { key: Quick; days: number }[] = [
 export function useDashFilter(): {
   filter: DashFilter;
   setFilter: (f: DashFilter) => void;
-  demoForced: boolean;
-  setDemoForced: (on: boolean) => void;
 } {
   const [filter, setFilter] = useState<DashFilter>(EMPTY_FILTER);
-  const [demoForced, setDemoForced] = useDemoForced();
-  return { filter, setFilter, demoForced, setDemoForced };
+  return { filter, setFilter };
 }
 
 export default function DashFilterBar({
   value,
   onChange,
-  demoForced,
-  onDemoForced,
-  showDemo = true,
   note,
   compact,
 }: {
   value: DashFilter;
   onChange: (f: DashFilter) => void;
-  demoForced: boolean;
-  onDemoForced: (on: boolean) => void;
-  showDemo?: boolean;
   note?: string;
   compact?: boolean;
 }) {
@@ -133,17 +123,9 @@ export default function DashFilterBar({
     },
   ];
 
-  const demo = showDemo ? (
-    <button type="button" role="switch" aria-checked={demoForced} className="dashf__demo" onClick={() => onDemoForced(!demoForced)} title={t("demoTitle")}>
-      <IconBolt aria-hidden="true" />
-      <span>{t("demo")}</span>
-      <i className="dashf__sw" aria-hidden="true" />
-    </button>
-  ) : null;
-
   return (
     <div className={`dashf${compact ? " dashf--compact" : ""}`}>
-      <FilterBar fields={fields} onReset={reset} extra={demo} aiTarget="stats:filters" aiLabel={t("aria")} />
+      <FilterBar fields={fields} onReset={reset} aiTarget="stats:filters" aiLabel={t("aria")} />
       {note ? <p className="dashf__note">{note}</p> : null}
     </div>
   );

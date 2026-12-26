@@ -62,6 +62,12 @@ export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+// The day `n` days before `today` (YYYY-MM-DD, local calendar arithmetic).
+export function dayBefore(today: string, n: number): string {
+  const [y, m, d] = today.split("-").map((x) => parseInt(x, 10));
+  const dt = new Date(y || 2026, (m || 1) - 1, (d || 1) - n);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
 
 // ── Admin dashboard (GET /admin/dashboard) ────────────────────────
 export type DashListItem = { id: string; title: string; status: string; meta: string; amount?: number; date: string; due?: string };
@@ -259,14 +265,6 @@ export function callAnalyticsOf(raw: unknown): CallAnalyticsFull {
     byDay: asArr(d.by_day ?? d.daily).map((x) => { const r = asDict(x); return { label: asStr(r.label ?? r.date), value: asNum(r.value ?? r.count) }; }),
     topAgents: asArr(d.top_agents ?? d.agents).map((x) => { const r = asDict(x); return { name: asStr(r.name), calls: asNum(r.calls ?? r.count) }; }),
   };
-}
-// What the call analytics pages show: sample numbers only while the demo
-// switch is on (2026-11-10: 330 sample calls were shown with it off because
-// the account had no calls yet); otherwise the real answer, flagged empty
-// when there is nothing in it.
-export function callsShown(demoForced: boolean, data: CallAnalyticsFull | null, loaded: boolean): { demo: boolean; empty: boolean } {
-  if (demoForced) return { demo: true, empty: false };
-  return { demo: false, empty: loaded && (!data || isCallsEmpty(data)) };
 }
 export const isCallsEmpty = (d: CallAnalytics) => !d.total && !d.answered && !d.missed && d.byDay.every((p) => !p.value) && !d.topAgents.length;
 

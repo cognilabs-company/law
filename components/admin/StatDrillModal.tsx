@@ -33,7 +33,6 @@ export type Drill = {
   value?: string;
   sub?: string;
   caption?: string;
-  demo?: boolean;
   note?: string; // e.g. "backend kutilmoqda" / filter caveat
   link?: { href: string; label: string; primary?: boolean };
   closeLabel?: string;
@@ -64,12 +63,11 @@ export default function StatDrillModal({ drill, onClose }: { drill: Drill | null
     <Modal open={!!drill} onClose={onClose} title={drill?.title ?? ""} size="lg" footer={footer}>
       {drill ? (
         <div className={`drill${drill.variant === "report" ? " drill--report" : ""}`}>
-          {drill.value || drill.demo ? (
+          {drill.value ? (
             <div className="drill__head">
-              {drill.value ? <b className="drill__v">{drill.value}</b> : null}
-              {drill.value && drill.sub ? <span className="advmuted">{drill.sub}</span> : null}
-              {drill.demo ? <em className="stile__demo stile__demo--static">{t("demo.badge")}</em> : null}
-              {drill.value && drill.caption ? <span className="drill__cap">{drill.caption}</span> : null}
+              <b className="drill__v">{drill.value}</b>
+              {drill.sub ? <span className="advmuted">{drill.sub}</span> : null}
+              {drill.caption ? <span className="drill__cap">{drill.caption}</span> : null}
             </div>
           ) : null}
           {drill.note ? <p className="drill__note">{drill.note}</p> : null}

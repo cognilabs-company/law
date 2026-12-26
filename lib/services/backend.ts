@@ -7755,28 +7755,6 @@ export async function fulfillDocRequest(id: string, file: File): Promise<Workspa
   return normDocReq(await res.json());
 }
 
-// ── Admin: seed demo data ─────────────────────────────────────────
-// Idempotent showcase seed; it also deletes stray "Approval Test" / "Runtime"
-// records. Production answers 404 "Demo endpoint yopiq" (isDemoUnavailable).
-// `removed` is 0 unless the response carries a count, list or per-type map.
-export type DemoSeedResult = { templates: number; adsProducts: number; removed: number; message: string };
-export async function seedDemoData(): Promise<DemoSeedResult> {
-  const d = asDict(await http("/admin/demo-data/seed", { method: "POST" }));
-  const box = asDict(d.counts ?? d.summary ?? d.seeded);
-  const rm = d.removed ?? d.deleted ?? d.cleaned ?? d.removed_records ?? box.removed;
-  const removed = Array.isArray(rm)
-    ? rm.length
-    : rm && typeof rm === "object"
-      ? Object.values(rm).reduce<number>((s, x) => s + (Array.isArray(x) ? x.length : asNum(x)), 0)
-      : asNum(rm);
-  return {
-    templates: asNum(d.templates ?? box.templates),
-    adsProducts: asNum(d.ads_products ?? box.ads_products),
-    removed: Math.max(0, Math.round(removed)),
-    message: asStr(d.message),
-  };
-}
-
 // ── Admin: seller registration requests (approval flow) ──────────
 export type RegisterRequest = {
   id: string;

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth, type Session } from "@/lib/auth";
 import { fmtDate, fmtInt, shortDateTime } from "@/lib/date";
-import { listAdminPayouts, listRegisterRequests, seedDemoData } from "@/lib/services/backend";
+import { listAdminPayouts, listRegisterRequests } from "@/lib/services/backend";
 import {
   getAdminDashboardFull,
   getCeoDashboardFull,
@@ -16,24 +16,17 @@ import {
   isQualityEmpty,
   trimSeries,
   isFiltered,
-  type AdminDashboardFull,
-  type CeoDashboardFull,
   type DashFilter,
   type DrilldownMetric,
   type DashListItem,
   todayIso,
-  type QualityFull,
 } from "@/lib/services/dash";
-import { demoAdminDashboard, demoCeo, demoQuality } from "@/lib/demoStats";
 import { humanizeSlug } from "@/lib/lawyers";
 import { leadSourceInfo, leadSourceLabel } from "@/lib/leadLabels";
-import { ApiError, isDemoUnavailable, isForbidden } from "@/lib/http";
 import { useResourceOne, type ResStatus } from "@/lib/useResource";
-import { useDemoTools } from "@/lib/demoTools";
 import { notify } from "@/lib/toast";
 import { fmtUzs, fmtUzsShort } from "@/lib/money";
 import LineChart from "@/components/admin/LineChart";
-import Modal from "@/components/admin/Modal";
 import { ErrorState } from "@/components/portal/DataState";
 import StatDrillModal, { type Drill, type DrillSection, type DrillRow } from "@/components/admin/StatDrillModal";
 import DashFilterBar, { useDashFilter } from "@/components/admin/DashFilterBar";
@@ -41,7 +34,6 @@ import { CountUp, Donut, Gauge, Legend, Meter, SegmentBar, type Slice, type Tone
 import {
   IconAlert,
   IconArrowRight,
-  IconBolt,
   IconChartBar,
   IconCircleCheck,
   IconClipboardList,
@@ -153,20 +145,19 @@ function useKeptOne<T>(fetcher: () => Promise<T>, deps: unknown[], scope?: unkno
 
 // Admin overview: what needs attention first, then revenue, people, the
 // order pipeline, quality, channels and the latest activity. Every panel
-// opens the drill-down behind its numbers; demo data stays labelled.
+// opens the drill-down behind its numbers.
 export default function AdminOverview() {
   const tcm = useTranslations("common");
   const t = useTranslations("admin.overview");
   const tb = useTranslations("admin.overview.board");
   const tc = useTranslations("admin.overview.crm");
-  const tn = useTranslations("admin");
   const td = useTranslations("admin.dash");
   const te = useTranslations("enums.regions");
   const tsrc = useTranslations("enums");
   const tnf = useTranslations("common.notify");
   const locale = useLocale();
   const { session } = useAuth();
-  const { filter, setFilter, demoForced, setDemoForced } = useDashFilter();
+  const { filter, setFilter } = useDashFilter();
   const [tick, setTick] = useState(0);
   const fkey = `${filter.region}|${filter.from}|${filter.to}|${tick}`;
   const ceo = useKeptOne(() => stamp(getCeoDashboardFull(filter), filter), [fkey]);
@@ -178,56 +169,27 @@ export default function AdminOverview() {
   const payouts = useKeptOne(() => (seePayouts ? listAdminPayouts() : Promise.resolve([])), [seePayouts, tick], seePayouts);
   const [drill, setDrill] = useState<Drill | null>(null);
   const [tab, setTab] = useState<"tasks" | "reviews" | "b2b">("tasks");
-  const [seedBusy, setSeedBusy] = useState(false);
-  const [seedAsk, setSeedAsk] = useState(false);
-  const [seedDenied, setSeedDenied] = useState(false);
-  const demoTools = useDemoTools();
-
-  async function seed() {
-    if (seedBusy) return;
-    setSeedBusy(true);
-    notify.dismiss("aov-seed");
-    try {
-      const r = await seedDemoData();
-      notify.success(t("seedDone"), { id: "aov-seed", body: [r.removed > 0 ? t("seedRemoved", { n: r.removed }) : "", t("seedRerun")].filter(Boolean).join(" ") });
-    } catch (e) {
-      if (isDemoUnavailable(e)) notify.warning(t("seedUnavailable"), { id: "aov-seed" });
-      else if (isForbidden(e)) {
-        // Keep the message, and don't offer the seed again to this account.
-        setSeedDenied(true);
-        notify.error(t("seedFailed"), { id: "aov-seed", error: e });
-      }
-      else notify.error(t("seedFailed"), { id: "aov-seed", error: e, action: !(e instanceof ApiError) || e.status === 0 || (e.status >= 500 && e.status !== 501) ? { label: tnf("retry"), onClick: () => void seed() } : undefined });
-    } finally {
-      setSeedBusy(false);
-    }
-  }
-
-  // Sample figures only when the toggle asks for them; an empty platform says so.
+  // An empty platform says so.
   const loaded = ceo.status !== "loading" && qual.status !== "loading" && dash.status !== "loading";
   const anyRead = Boolean(dash.data || ceo.data || qual.data);
   const allEmpty = loaded && anyRead && (!dash.data || isAdminDashboardEmpty(dash.data.data)) && (!ceo.data || isCeoEmpty(ceo.data.data)) && (!qual.data || isQualityEmpty(qual.data.data));
-  const demo = demoForced;
-  const allFailed = !demo && [ceo, qual, dash].every((r) => r.status === "error");
-  const view = useMemo(() => {
-    const today = dash.data?.today ?? ceo.data?.today ?? todayIso();
-    if (!demo) return { d: dash.data?.data ?? null, c: ceo.data?.data ?? null, q: qual.data?.data ?? null, today };
-    return { d: demoAdminDashboard(today) as AdminDashboardFull, c: demoCeo(today) as CeoDashboardFull, q: demoQuality(today) as QualityFull, today };
-  }, [demo, dash.data, ceo.data, qual.data]);
-  const { d, c, q, today } = view;
+  const allFailed = [ceo, qual, dash].every((r) => r.status === "error");
+  const today = dash.data?.today ?? ceo.data?.today ?? todayIso();
+  const d = dash.data?.data ?? null;
+  const c = ceo.data?.data ?? null;
+  const q = qual.data?.data ?? null;
   const asOf = dash.data?.at ?? ceo.data?.at ?? "";
-  const stateOf = (r: { status: string }) => (demo ? "ready" : r.status);
   const retry = () => setTick((n) => n + 1);
   const stale = ceo.stale ?? qual.stale ?? dash.stale ?? regs.stale ?? payouts.stale;
   const fresh = [ceo, qual, dash, regs, payouts].every((r) => r.status === "ready" && !r.stale);
   const raised = useRef(new WeakSet<Fail>());
 
   useEffect(() => {
-    if (stale && !demoForced) {
+    if (stale) {
       if (!raised.current.has(stale)) notify.error(td("notUpdated"), { id: STALE_ID, error: stale.error, action: { label: tnf("retry"), onClick: () => setTick((n) => n + 1) } });
       for (const f of [ceo.stale, qual.stale, dash.stale, regs.stale, payouts.stale]) if (f) raised.current.add(f);
     } else if (fresh) notify.dismiss(STALE_ID);
-  }, [stale, fresh, demoForced, td, tnf, ceo.stale, qual.stale, dash.stale, regs.stale, payouts.stale]);
+  }, [stale, fresh, td, tnf, ceo.stale, qual.stale, dash.stale, regs.stale, payouts.stale]);
   useEffect(() => () => notify.dismiss(STALE_ID), []);
 
   const som = tc("som");
@@ -238,7 +200,7 @@ export default function AdminOverview() {
   const pct = (n?: number) => (n || n === 0 ? `${Math.round(n)}%` : DASH);
   const num = (n: number) => fmt(n, locale);
   const funnel = c?.funnel ?? [];
-  const trend = trimSeries(c?.revenueTrend ?? [], !demo && ceo.data ? ceo.data.filter : filter);
+  const trend = trimSeries(c?.revenueTrend ?? [], ceo.data ? ceo.data.filter : filter);
   const stat = (k: string) => d?.totals.find((x) => x.label === k)?.value;
   const total = (k: string) => Number(d?.groups.totals[k] ?? stat(k) ?? 0);
   const chart = (k: string) => (d?.charts.find((x) => x.key === k)?.points ?? []).filter((x) => x.label);
@@ -253,7 +215,7 @@ export default function AdminOverview() {
   // Drill-down builders — everything comes from the payloads already loaded,
   // except `withDetail`, which appends the real record list from the 2026-09-19
   // GET /admin/dashboard/drilldown endpoint (metric/region/date_from/date_to/limit).
-  const open = (drl: Drill) => setDrill({ ...drl, demo });
+  const open = (drl: Drill) => setDrill(drl);
   const drillRow = (x: DashListItem): DrillRow => ({
     label: x.title || x.meta || x.id,
     value: x.amount ? money(x.amount) : x.status ? label("status", x.status) : "",
@@ -362,13 +324,13 @@ export default function AdminOverview() {
   const flags = q?.flagged.length ?? 0;
   type Attn = { key: string; Icon: typeof IconAlert; tone: Tone; n: number | null; title: string; sub: string; href?: string; show?: (n: number) => string };
   const attention: Attn[] = [
-    { key: "payments", Icon: IconHourglass, tone: "warn", n: stateOf(dash) === "ready" ? pendingCount : null, title: tb("attn.payments"), sub: moneyShort(stat("pending_amount")) },
+    { key: "payments", Icon: IconHourglass, tone: "warn", n: dash.status === "ready" ? pendingCount : null, title: tb("attn.payments"), sub: moneyShort(stat("pending_amount")) },
     ...(seeRegs ? [{ key: "sellers", Icon: IconUserPlus, tone: "violet" as Tone, n: regs.status === "ready" ? regs.data?.length ?? 0 : null, title: tb("attn.sellers"), sub: tb("attn.sellersSub"), href: "/admin/register-requests" }] : []),
     ...(seePayouts ? [{ key: "payouts", Icon: IconCoins, tone: "blue" as Tone, n: payouts.status === "ready" ? unpaid.length : null, title: tb("attn.payouts"), sub: moneyShort(unpaid.reduce((s, p) => s + p.sellerShare, 0)), href: "/admin/payouts" }] : []),
-    { key: "tasks", Icon: IconClipboardList, tone: "err", n: stateOf(dash) === "ready" ? overdue.length : null, title: tb("attn.tasks"), sub: tb("attn.tasksSub", { n: num(tasks.filter((x) => !DONE_TASK.has(x.status)).length) }) },
-    { key: "quality", Icon: IconFlag, tone: "err", n: stateOf(qual) === "ready" ? Math.round(q?.complaintRate ?? 0) + flags : null, show: () => pct(q?.complaintRate), title: tb("attn.quality"), sub: tb("attn.qualitySub", { n: num(flags), resolved: pct(q?.resolvedPct) }) },
+    { key: "tasks", Icon: IconClipboardList, tone: "err", n: dash.status === "ready" ? overdue.length : null, title: tb("attn.tasks"), sub: tb("attn.tasksSub", { n: num(tasks.filter((x) => !DONE_TASK.has(x.status)).length) }) },
+    { key: "quality", Icon: IconFlag, tone: "err", n: qual.status === "ready" ? Math.round(q?.complaintRate ?? 0) + flags : null, show: () => pct(q?.complaintRate), title: tb("attn.quality"), sub: tb("attn.qualitySub", { n: num(flags), resolved: pct(q?.resolvedPct) }) },
   ];
-  const failed = (r: { status: string }) => !demo && r.status === "error";
+  const failed = (r: { status: string }) => r.status === "error";
   const openAttn = (key: string) => {
     if (key === "payments") drillPayments("pending");
     else if (key === "tasks") drillTasks(true);
@@ -440,29 +402,13 @@ export default function AdminOverview() {
             <IconRefresh />
             {tb("refresh")}
           </button>
-          {demoTools && !seedDenied ? (
-            <button className="btn btn--line btn--sm" type="button" onClick={() => setSeedAsk(true)} disabled={seedBusy}>
-              <IconBolt />
-              {seedBusy ? t("seeding") : t("seed")}
-            </button>
-          ) : null}
         </div>
-        {stale && !demo ? <p className="aov-top__msg">{td("staleHint")}</p> : null}
+        {stale ? <p className="aov-top__msg">{td("staleHint")}</p> : null}
       </div>
 
-      <Modal open={seedAsk} onClose={() => setSeedAsk(false)} title={t("seedConfirmTitle")}>
-        <div className="cform" style={{ maxWidth: "none" }}>
-          <p className="advmuted" style={{ margin: 0 }}>{t("seedConfirmText")}</p>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn--ghost" type="button" onClick={() => setSeedAsk(false)}>{tn("form.cancel")}</button>
-            <button className="btn btn--pri" type="button" disabled={seedBusy} onClick={() => { setSeedAsk(false); seed(); }}>{t("seedConfirm")}</button>
-          </div>
-        </div>
-      </Modal>
-
-      <DashFilterBar value={filter} onChange={setFilter} demoForced={demoForced} onDemoForced={(on) => { setDemoForced(on); notify.info(td(on ? "demo.enabled" : "demo.disabled"), { id: "aov-demo" }); }} note={isFiltered(filter) ? td("filter.regionNote") : undefined} />
-      {loaded && (demo || allEmpty) ? (
-        <p className="bhnote" role="status"><IconInfo />{demo ? td("demo.forced") : td("demo.banner")}</p>
+      <DashFilterBar value={filter} onChange={setFilter} note={isFiltered(filter) ? td("filter.regionNote") : undefined} />
+      {allEmpty ? (
+        <p className="bhnote" role="status"><IconInfo />{td("noData")}</p>
       ) : null}
 
       <section className="aov-attn" aria-labelledby="aov-attn" data-ai-target="overview:kpis" data-ai-id="admin.dashboard.kpis" data-ai-type="section" data-ai-label={tb("attention")}>
@@ -496,7 +442,7 @@ export default function AdminOverview() {
         <div className="ppanel"><ErrorState onRetry={retry} /></div>
       ) : (<>
       <div className="aov-grid aov-grid--hero" data-ai-target="overview:charts">
-        <Panel text={panelText} onRetry={retry} id="revenue" ai="revenue" Icon={IconTrendingUp} tone="blue" title={tc("revenue")} action={drillRevenue} state={stateOf(ceo)} className="aov-rev">
+        <Panel text={panelText} onRetry={retry} id="revenue" ai="revenue" Icon={IconTrendingUp} tone="blue" title={tc("revenue")} action={drillRevenue} state={ceo.status} className="aov-rev">
           <div className="aov-rev__head">
             <b className="aov-big"><CountUp value={c?.revenue ?? 0} format={(n) => (n ? `${short(n)} ${som}` : `0 ${som}`)} /></b>
             {c?.revenueDeltaPct ? (
@@ -533,7 +479,7 @@ export default function AdminOverview() {
           ) : null}
         </Panel>
 
-        <Panel text={panelText} onRetry={retry} id="users" ai="users" Icon={IconUsers} tone="violet" title={tc("users")} action={drillUsers} state={stateOf(dash)}>
+        <Panel text={panelText} onRetry={retry} id="users" ai="users" Icon={IconUsers} tone="violet" title={tc("users")} action={drillUsers} state={dash.status}>
           <div className="aov-people">
             <Donut slices={people} center={<CountUp value={usersTotal} format={num} />} sub={tb("people.total")} label={people.map((p) => `${p.label}: ${num(p.value)}`).join(", ")} />
             <Legend slices={people} format={num} />
@@ -552,7 +498,7 @@ export default function AdminOverview() {
       </div>
 
       <div className="aov-grid aov-grid--3" data-ai-id="admin.dashboard.payments" data-ai-label={tc("payments")}>
-        <Panel text={panelText} onRetry={retry} id="conv" ai="conversion" Icon={IconTarget} tone="cyan" title={tc("conversion")} action={drillConversion} state={stateOf(ceo)}>
+        <Panel text={panelText} onRetry={retry} id="conv" ai="conversion" Icon={IconTarget} tone="cyan" title={tc("conversion")} action={drillConversion} state={ceo.status}>
           <div className="aov-conv">
             <div className="aov-conv__stage">
               <b><CountUp value={leadsN} format={num} /></b>
@@ -580,7 +526,7 @@ export default function AdminOverview() {
           ) : null}
         </Panel>
 
-        <Panel text={panelText} onRetry={retry} id="orders" ai="orders" Icon={IconPackage} tone="warn" title={tc("ordersByStatus")} action={drillOrders} state={stateOf(dash)}>
+        <Panel text={panelText} onRetry={retry} id="orders" ai="orders" Icon={IconPackage} tone="warn" title={tc("ordersByStatus")} action={drillOrders} state={dash.status}>
           {ordersTotal ? (
             <>
               <div className="aov-orders__head">
@@ -609,7 +555,7 @@ export default function AdminOverview() {
           </div>
         </Panel>
 
-        <Panel text={panelText} onRetry={retry} id="quality" ai="quality" Icon={IconShieldCheck} tone="ok" title={tc("quality")} action={drillQuality} state={stateOf(qual)}>
+        <Panel text={panelText} onRetry={retry} id="quality" ai="quality" Icon={IconShieldCheck} tone="ok" title={tc("quality")} action={drillQuality} state={qual.status}>
           <div className="aov-gauges">
             <Gauge pct={((q?.avgRating ?? 0) / 5) * 100} tone="ok" value={q?.avgRating ? fmtRating(q.avgRating, locale) : DASH} label={tc("rating")} note={tb("of5")} />
             <Gauge pct={q?.responseSlaPct ?? 0} tone="blue" value={pct(q?.responseSlaPct)} label={tc("sla")} />
@@ -622,7 +568,7 @@ export default function AdminOverview() {
       </div>
 
       <div className="aov-grid aov-grid--2">
-        <Panel text={panelText} onRetry={retry} id="channels" ai="channels" Icon={IconChartBar} tone="blue" title={tb("channels")} action={drillRevenue} state={stateOf(ceo)}>
+        <Panel text={panelText} onRetry={retry} id="channels" ai="channels" Icon={IconChartBar} tone="blue" title={tb("channels")} action={drillRevenue} state={ceo.status}>
           {realChannels.length ? (
             <ol className="aov-rank">
               {realChannels.slice(0, 5).map((ch) => (
@@ -639,7 +585,7 @@ export default function AdminOverview() {
           )}
         </Panel>
 
-        <Panel text={panelText} onRetry={retry} id="activity" ai="activity" Icon={IconClipboardList} tone="violet" title={tb("activity")} action={activity[tab].drill} state={stateOf(dash)} className="aov-act">
+        <Panel text={panelText} onRetry={retry} id="activity" ai="activity" Icon={IconClipboardList} tone="violet" title={tb("activity")} action={activity[tab].drill} state={dash.status} className="aov-act">
           <div className="aov-tabs" role="tablist" aria-label={tb("activity")} data-ai-target="overview:activity">
             {tabs.map((x) => (
               <button key={x.key} type="button" role="tab" id={`aov-tab-${x.key}`} aria-selected={tab === x.key} aria-controls="aov-tabpanel" tabIndex={tab === x.key ? 0 : -1} onClick={() => setTab(x.key)}

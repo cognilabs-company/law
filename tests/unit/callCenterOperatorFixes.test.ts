@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normQueueItem, queuePerson, type KanbanColumn } from "@/lib/services/backend";
 import { contactsFromBoard, fillFromContacts } from "@/lib/ccx/queuePeople";
-import { callAnalyticsOf, callCountsOf, callsShown } from "@/lib/services/dash";
+import { callAnalyticsOf, callCountsOf, isCallsEmpty } from "@/lib/services/dash";
 import { crmMetricsOf, customerLeadsOf, resultKpisOf } from "@/lib/services/crm";
 import { canBroadcastNotifications } from "@/lib/notifyAccess";
 import { raSupervisorOk, RA_EMPTY_META } from "@/lib/services/remoteAssist";
@@ -66,12 +66,9 @@ describe("call analytics counts and shares agree (bug 4)", () => {
     expect(callCountsOf(0, 0, 0)).toEqual({ total: 0, answered: 0, missed: 0 });
   });
 
-  it("sample numbers only with the demo switch on", () => {
-    const empty = callAnalyticsOf({});
-    expect(callsShown(false, empty, true)).toEqual({ demo: false, empty: true });
-    expect(callsShown(false, null, false)).toEqual({ demo: false, empty: false });
-    expect(callsShown(true, empty, true)).toEqual({ demo: true, empty: false });
-    expect(callsShown(false, callAnalyticsOf({ total: 2, answered: 1 }), true)).toEqual({ demo: false, empty: false });
+  it("an answer with nothing in it reads as no calls yet", () => {
+    expect(isCallsEmpty(callAnalyticsOf({}))).toBe(true);
+    expect(isCallsEmpty(callAnalyticsOf({ total: 2, answered: 1 }))).toBe(false);
   });
 });
 

@@ -24,7 +24,7 @@ function KindIcon({ kind }: { kind: DrillKind }) {
   }
 }
 
-export default function AnaDrill({ kind, data, days, demo, onClose }: { kind: DrillKind; data: CallAnalyticsFull; days: Point[]; demo: boolean; onClose: () => void }) {
+export default function AnaDrill({ kind, data, days, onClose }: { kind: DrillKind; data: CallAnalyticsFull; days: Point[]; onClose: () => void }) {
   const t = useTranslations("admin.callAnalytics");
   const td = useTranslations("admin.dash");
   const tp = useTranslations("admin.ccx.panel");
@@ -59,7 +59,6 @@ export default function AnaDrill({ kind, data, days, demo, onClose }: { kind: Dr
             <b className="opx-num">{value}</b>
           </span>
           {sub ? <span className="opx-pill" data-tone={kind === "missed" ? "hot" : "ok"}>{sub}</span> : null}
-          {demo ? <span className="opx-pill" data-tone="warn">{td("demo.badge")}</span> : null}
         </div>
       }
     >

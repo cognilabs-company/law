@@ -96,7 +96,6 @@ export default function StatGrid({
     setDrill({
       title: caption(m),
       value: value(m),
-      demo: cabinet.demo,
       sections: [{ kind: "kv", title: td(variant === "workload" ? "drill.workload" : "drill.performance"), rows: metrics.map((x) => ({ label: caption(x), value: value(x) })) }],
     });
 
@@ -104,7 +103,7 @@ export default function StatGrid({
     <>
       <div className="amet">
         {metrics.map((m) => (
-          <StatTile key={m.key} variant="amet" icon={<m.Icon />} value={value(m)} label={caption(m)} demo={cabinet.demo} onClick={() => open(m)} />
+          <StatTile key={m.key} variant="amet" icon={<m.Icon />} value={value(m)} label={caption(m)} onClick={() => open(m)} />
         ))}
       </div>
       <StatDrillModal drill={drill} onClose={() => setDrill(null)} />

@@ -7,8 +7,7 @@ import SearchSelect, { type SearchOption } from "@/components/SearchSelect";
 import DatePicker from "@/components/DatePicker";
 import { listAdminMarketplaceSellers, MKM_STATUSES } from "@/lib/services/adminMarketplace";
 import { searchUsers } from "@/lib/services/backend";
-import { todayIso } from "@/lib/services/dash";
-import { dayBefore } from "@/lib/demoStats";
+import { dayBefore, todayIso } from "@/lib/services/dash";
 import { shortDate } from "@/lib/date";
 import { IconCalendar, IconClipboardCheck, IconClock, IconStore, IconUser } from "@/components/icons";
 

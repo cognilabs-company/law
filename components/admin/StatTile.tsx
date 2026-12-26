@@ -7,8 +7,7 @@ import { useTranslations } from "next-intl";
 // reachable, hover/focus styles via .stile) that opens the drill-down modal.
 // `variant` picks the existing visual base so tiles keep the page's look:
 // "ktile" (admin overview KPI panel), "castat" (CEO/analytics cards),
-// "amet" (seller portal metrics). `demo` shows the "Demo ma'lumot" badge;
-// `hint` is the small "(filter does not apply)" note.
+// "amet" (seller portal metrics). `hint` is the small "(filter does not apply)" note.
 export type StatTone = "ok" | "bad";
 export default function StatTile({
   label,
@@ -18,7 +17,6 @@ export default function StatTile({
   icon,
   tone,
   variant = "castat",
-  demo,
   hint,
   onClick,
 }: {
@@ -29,14 +27,12 @@ export default function StatTile({
   icon?: ReactNode;
   tone?: StatTone;
   variant?: "ktile" | "castat" | "amet";
-  demo?: boolean;
   hint?: string;
   onClick?: () => void;
 }) {
   const t = useTranslations("admin.dash");
   const base = variant === "ktile" ? "ktile" : variant === "amet" ? "amet__c" : "castat__c";
-  const cls = `${base} stile${onClick ? " stile--btn" : ""}${demo ? " stile--demo" : ""}`;
-  const badge = demo ? <em className="stile__demo">{t("demo.badge")}</em> : null;
+  const cls = `${base} stile${onClick ? " stile--btn" : ""}`;
   const hintEl = hint ? <small className="stile__hint">{hint}</small> : null;
 
   let body: ReactNode;
@@ -52,7 +48,6 @@ export default function StatTile({
         ) : null}
         {sub ? <span className="ktile__l">{sub}</span> : null}
         {hintEl}
-        {badge}
       </>
     );
   } else if (variant === "amet") {
@@ -62,7 +57,6 @@ export default function StatTile({
         <b>{value}</b>
         <span className="amet__l">{sub ? `${label} · ${sub}` : label}</span>
         {hintEl}
-        {badge}
       </>
     );
   } else {
@@ -72,7 +66,6 @@ export default function StatTile({
         <b>{value}</b>
         <span>{sub ? `${label} · ${sub}` : label}</span>
         {hintEl}
-        {badge}
       </>
     );
   }
