@@ -9,9 +9,9 @@ import { fmtUzs } from "@/lib/money";
 import { humanize } from "@/lib/labels";
 import Modal from "@/components/admin/Modal";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
-import { IconAlert, IconCard, IconChat, IconCheck, IconChevronRight, IconClock, IconClose, IconExternal, IconFileText, IconPhone, IconSend, IconUsers, IconVideo } from "@/components/icons";
+import { IconAlert, IconCard, IconChat, IconCheck, IconChevronRight, IconClock, IconClose, IconExternal, IconFileText, IconPhone, IconUsers, IconVideo } from "@/components/icons";
 import { useLive } from "./useLive";
-import { Avatar, LoadFailed, PayBadge, StatusBadge, payWorthShowing, useTypeLabel, useWhen, toneOf } from "./bits";
+import { Avatar, LoadFailed, PayBadge, StatusBadge, payWorthShowing, useTypeLabel, useWhen } from "./bits";
 
 type StepState = "done" | "now" | "fail" | "todo";
 type Step = { key: string; state: StepState; tone: "pending" | "active" | "done" | "cancel"; label: string; at: string };
@@ -74,12 +74,12 @@ function useJourney() {
     return [
       { key: "requested", state: "done", tone: "done", label: t("requested"), at: o.requestedAt || o.createdAt },
       approved
-        ? { key: "confirm", state: "done", tone: "done", label: t("confirm"), at: paidAt }
+        ? { key: "payment", state: "done", tone: "done", label: t("payment"), at: paidAt }
         : rejected
-          ? { key: "confirm", state: "fail", tone: "cancel", label: t("rejected"), at: c?.reviewedAt || "" }
+          ? { key: "payment", state: "fail", tone: "cancel", label: t("rejected"), at: c?.reviewedAt || "" }
           : cancelled
-            ? { key: "confirm", state: "todo", tone: "pending", label: t("confirm"), at: "" }
-            : { key: "confirm", state: "now", tone: "pending", label: t("confirm"), at: "" },
+            ? { key: "payment", state: "todo", tone: "pending", label: t("payment"), at: "" }
+            : { key: "payment", state: "now", tone: "pending", label: t("payment"), at: "" },
       done
         ? { key: "work", state: "done", tone: "done", label: t("work"), at: paidAt }
         : review
@@ -116,59 +116,6 @@ function Journey({ steps }: { steps: Step[] }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-function ConfirmCard({ c }: { c: MkmConfirm }) {
-  const t = useTranslations("admin.marketplace.detail");
-  const when = useWhen();
-  const ok = c.deliveries.filter((d) => d.ok).length;
-  const tone = toneOf(c.status);
-  return (
-    <div className={`mkm-tg mkm-tg--${tone}`}>
-      <div className="mkm-tg__h">
-        <span className="mkm-tg__ic" aria-hidden>
-          <IconSend />
-        </span>
-        <span className={`mkm-st mkm-st--${tone}`}>{t.has(`confirmStatus.${c.status}`) ? t(`confirmStatus.${c.status}`) : humanize(c.status) || "—"}</span>
-        {c.reviewedAt ? <em>{when(c.reviewedAt)}</em> : null}
-      </div>
-      <dl className="mkm-dl">
-        <div>
-          <dt>{t("reviewedBy")}</dt>
-          <dd>{c.reviewedByChatId ? <code className="mkm-code">{c.reviewedByChatId}</code> : "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("sentAt")}</dt>
-          <dd>{when(c.createdAt) || "—"}</dd>
-        </div>
-        {c.categoryTitle ? (
-          <div className="is-wide">
-            <dt>{t("category")}</dt>
-            <dd>{c.categoryTitle}</dd>
-          </div>
-        ) : null}
-      </dl>
-      {c.deliveries.length ? (
-        <div className="mkm-deliv">
-          <span>{t("delivered", { ok, n: c.deliveries.length })}</span>
-          <ul>
-            {c.deliveries.map((d) => (
-              <li
-                key={d.chatId}
-                className={`${d.ok ? "ok" : "bad"}${d.chatId === c.reviewedByChatId ? " is-rev" : ""}`}
-                title={d.ok ? t("deliveryOk") : d.error || t("deliveryFail")}
-              >
-                {d.ok ? <IconCheck aria-hidden /> : <IconClose aria-hidden />}
-                <code>{d.chatId}</code>
-                {d.chatId === c.reviewedByChatId ? <em>{t("reviewer")}</em> : null}
-                <span className="mkm-sr">{d.ok ? t("deliveryOk") : t("deliveryFail")}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
   );
 }
 
@@ -215,7 +162,7 @@ export default function MkmOrderModal({
   const live = useLive(() => getAdminMarketplaceOrder(id), id, !!id);
   const detail = live.data && !live.stale ? live.data : null;
   const o = detail?.order.id ? detail.order : order;
-  const confirm = detail?.confirms[0];
+  const request = detail?.confirms[0];
   const channel = o?.preferredChannel ? (tc.has(o.preferredChannel) ? tc(o.preferredChannel) : humanize(o.preferredChannel)) : "";
   const provider = (p: string) => (t.has(`providers.${p}`) ? t(`providers.${p}`) : humanize(p));
   const currency = (c: string) => (!c || c.toUpperCase() === "UZS" ? te("currency") : c);
@@ -263,7 +210,7 @@ export default function MkmOrderModal({
 
           {missing ? <p className="mkm-warn" role="status"><IconAlert aria-hidden />{t("notFound")}</p> : null}
 
-          <Journey steps={journey(o, confirm)} />
+          <Journey steps={journey(o, request)} />
 
           <div className="mkm-det__cols">
             <div className="mkm-det__col">
@@ -408,23 +355,11 @@ export default function MkmOrderModal({
             </div>
 
             <div className="mkm-det__col">
-              <Section icon={<IconSend aria-hidden />} title={t("confirm")}>
-                {live.loading || (live.changing && !detail) ? (
-                  <Skeleton rows={2} />
-                ) : live.failed && live.stale ? (
-                  missing ? <p className="mkm-muted">{t("noConfirm")}</p> : <LoadFailed error={live.error} onRetry={live.reload} />
-                ) : detail && detail.confirms.length ? (
-                  detail.confirms.map((c) => <ConfirmCard key={c.id || c.createdAt} c={c} />)
-                ) : (
-                  <p className="mkm-muted">{t("noConfirm")}</p>
-                )}
-              </Section>
-
               <Section icon={<IconClock aria-hidden />} title={t("activity")}>
                 {live.loading || (live.changing && !detail) ? (
                   <Skeleton rows={3} />
                 ) : live.failed && live.stale ? (
-                  missing ? <p className="mkm-muted">{t("noActivity")}</p> : null
+                  missing ? <p className="mkm-muted">{t("noActivity")}</p> : <LoadFailed error={live.error} onRetry={live.reload} />
                 ) : detail && detail.activity.length ? (
                   <Timeline rows={detail.activity} />
                 ) : (

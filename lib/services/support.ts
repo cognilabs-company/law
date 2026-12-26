@@ -524,7 +524,6 @@ export type SupportAssistInfo = {
   amount: number;
   currency: string;
   status: string;
-  telegramSent: boolean | null;
   targetId: string;
   pay: SupportAssistPay;
 };
@@ -580,7 +579,6 @@ export function assistInfoOf(name: string, action: unknown, locale = ""): Suppor
     amount: Math.max(0, amount),
     currency: asStr(a.currency ?? gate.currency ?? urgent.currency ?? order.currency ?? request.currency ?? payment.currency, "UZS"),
     status: asStr(a.status ?? urgent.status ?? request.status ?? order.status),
-    telegramSent: typeof a.telegram_sent === "boolean" ? a.telegram_sent : typeof gate.telegram_sent === "boolean" ? gate.telegram_sent : null,
     targetId,
     pay: kind === "document_request" ? assistDocPay(a, request, lawyerRequest, gate) : "",
   };

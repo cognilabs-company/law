@@ -11941,10 +11941,6 @@ html[data-theme="dark"] .mkm{--mkm-active:#3987e5}
 .mkm-chip--on{color:var(--dk-txt-ok, #0A6B0A)}
 .mkm-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;font-weight:700}
 
-.mkm-tg__h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.mkm-tg__ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#2AABEE,#229ED9);color:#fff}
-.mkm-tg__ic svg{width:15px;height:15px}
-.mkm-tg__h em{margin-left:auto;font-style:normal;font-size:.78rem;color:var(--gray)}
 
 .mkm-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .mkm-tl li{position:relative;display:flex;gap:12px;padding:0 0 14px}
