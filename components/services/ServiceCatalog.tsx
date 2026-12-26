@@ -123,7 +123,7 @@ export default function ServiceCatalog({ initialQuery = "", initialArea = "", he
       </div>
 
       {list.status === "loading" ? (
-        <div className="svcat__grid" aria-busy="true" aria-label={t("loading")}>
+        <div className="svcat__grid" role="status" aria-busy="true" aria-label={t("loading")}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="svcat__ghost" aria-hidden="true" />
           ))}
