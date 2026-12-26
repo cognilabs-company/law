@@ -169,9 +169,12 @@ test("sign-in sends this browser's device id, label and platform", async ({ page
   await page.goto("/uz/login");
   const phone = page.getByRole("textbox", { name: "Telefon" });
   await expect(phone).toBeEditable({ timeout: 30000 });
-  await phone.click();
-  await phone.pressSequentially("901112233");
-  await expect(phone).toHaveValue(/90 111 22 33/);
+  // Digits typed before the page is alive are dropped: a slow machine tries again.
+  await expect(async () => {
+    await phone.fill("");
+    await phone.pressSequentially("901112233");
+    await expect(phone).toHaveValue(/90 111 22 33/, { timeout: 1500 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("textbox", { name: "Parol" }).fill("secret-pass-1");
   await page.getByRole("button", { name: "Davom etish" }).click();
   await expect.poll(() => mock.count("POST", /\/auth\/login$/), { timeout: 30000 }).toBe(1);
