@@ -380,6 +380,9 @@ export type PracticeReview = {
   sos: boolean;
   active: boolean;
   revision: number;
+  // Who decided last (an account id, never shown) and when; "" before that.
+  reviewer: string;
+  reviewedAt: string;
 };
 export function practiceReviewOf(raw: unknown): PracticeReview {
   const d = asDict(raw);
@@ -396,6 +399,8 @@ export function practiceReviewOf(raw: unknown): PracticeReview {
     sos: d.sos === true,
     active: d.active === true,
     revision: asNum(d.revision),
+    reviewer: firstStr(d, "reviewer"),
+    reviewedAt: time(d.reviewed_at),
   };
 }
 /** A chosen area with no decision yet. */
@@ -709,7 +714,9 @@ export function proSosQueueOf(raw: unknown): ProSosQueue {
     if (!sosId) continue;
     const kind = firstStr(d, "category");
     const status = firstStr(d, "status").toLowerCase();
-    const title = firstStr(d, "title");
+    // A call for help is titled with its code ("SOS traffic_accident"): the
+    // screens name it by its category instead.
+    const title = /^SOS\s+[a-z_]+$/.test(firstStr(d, "title")) ? "" : firstStr(d, "title");
     const direction = firstStr(d, "direction");
     if (status === "lawyer_offered") offers.push({ sosId, kind, direction, summary: title, deadlineAt: time(d.lawyer_accept_deadline_at) });
     else cases.push({ sosId, kind, status, title, direction, specialty: firstStr(d, "specialty"), region: firstStr(d, "region"), description: firstStr(d, "description"), destination: firstStr(d, "destination"), createdAt: time(d.created_at) });
@@ -744,19 +751,22 @@ export const DOC_MINUTES = { min: 1, max: 43_200 } as const;
 export const OFFER_SECONDS = { min: 5, max: 3_600 } as const;
 export const CONSULT_MINUTES = { min: 1, max: 480 } as const;
 export const HOLD_MINUTES = { min: 1, max: 1_440 } as const;
+const PRICE = { min: 1, max: 2_147_483_647 };
 const inRange = (n: number | null, r: { min: number; max: number }) => n !== null && Number.isInteger(n) && n >= r.min && n <= r.max;
 
+// Every field is checked whether or not the entry is on sale: the server
+// takes a full, valid set each time (urgent_docs.py Price, attendance.py
+// Tariff), and refuses anything less with a 422.
 export function docPriceIssue(v: { price: number | null; minutes: number | null; enabled: boolean }): "" | "price" | "minutes" {
-  if (v.enabled || v.price !== null) if (!(v.price !== null && v.price > 0)) return "price";
-  if (v.enabled || v.minutes !== null) if (!inRange(v.minutes, DOC_MINUTES)) return "minutes";
+  if (!inRange(v.price, PRICE)) return "price";
+  if (!inRange(v.minutes, DOC_MINUTES)) return "minutes";
   return "";
 }
 export function attendancePriceIssue(v: { enabled: boolean; fee: number | null; minutes: number | null; holdMinutes: number | null; options: VisitOption[] }): "" | "fee" | "minutes" | "hold" | "options" {
-  if (!v.enabled) return "";
-  if (!(v.fee !== null && v.fee > 0)) return "fee";
+  if (!inRange(v.fee, PRICE)) return "fee";
   if (!inRange(v.minutes, CONSULT_MINUTES)) return "minutes";
   if (!inRange(v.holdMinutes, HOLD_MINUTES)) return "hold";
-  if (!optionsComplete(v.options)) return "options";
+  if (!optionsComplete(v.options) || v.options.some((o) => !inRange(o.price, PRICE))) return "options";
   return "";
 }
 export async function saveDocPrice(code: string, input: { revision: number; price: number; minutes: number; enabled: boolean }): Promise<unknown> {
@@ -785,34 +795,6 @@ export function faultOf(e: unknown): Fault {
   if (e.status === 413 || e.status === 422 || e.status === 400) return "invalid";
   if (e.status === 0) return "offline";
   return "retry";
-}
-
-// ── The client's own SOS records (GET /sos/me, §4 A) ─────────────────────
-
-export type SosRecord = { id: string; ref: string; status: string; category: string; assignee: string; roomId: string; createdAt: string };
-export function sosRecordOf(raw: unknown): SosRecord {
-  const d = asDict(raw);
-  return {
-    id: firstStr(d, "id", "sos_id"),
-    ref: firstStr(d, "work_id", "ref", "number"),
-    status: asStr(d.status, "pending").toLowerCase(),
-    category: asStr(d.category),
-    assignee: personName(d, "duty_lawyer", "assigned_to", "advocate", "duty_name", "operator_name"),
-    roomId: firstStr(d, "chat_room_id", "room_id"),
-    createdAt: time(d.created_at),
-  };
-}
-const SOS_CLOSED = ["closed", "resolved", "completed", "cancelled", "canceled", "rejected", "expired"];
-export const isLiveSos = (r: SosRecord) => !SOS_CLOSED.includes(r.status);
-// Which of the four client wordings a record's status reads as.
-export function sosStage(status: string): "new" | "claimed" | "assigned" | "closed" {
-  if (SOS_CLOSED.includes(status)) return "closed";
-  if (/assign|accepted|in_progress|connected/.test(status)) return "assigned";
-  if (/claim|review|processing|operator/.test(status)) return "claimed";
-  return "new";
-}
-export async function listMySos(signal?: AbortSignal): Promise<SosRecord[]> {
-  return listOf(await http("/sos/me", { signal }), "items", "data", "requests").map(sosRecordOf).filter((r) => r.id);
 }
 
 // Registration (§3): advocates send one to four areas and their SOS choice,

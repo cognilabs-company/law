@@ -21,7 +21,7 @@ import {
   type DocOffer,
   type VisitOption,
 } from "@/lib/services/workspaceSos";
-import { faultText, minutesText, sum } from "./format";
+import { docTitle, faultText, minutesText, sum } from "./format";
 import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
 const num = (v: string): number | null => (v.trim() === "" || !/^\d+$/.test(v.trim()) ? null : Number(v.trim()));
@@ -235,7 +235,7 @@ function DocRow({ d, onSaved }: { d: DocOffer; onSaved: () => Promise<void> }) {
   }
   return (
     <div className={`wsx-arow${edit ? " is-edit" : ""}`} role="row" data-code={d.code}>
-      <span role="cell" className="wsx-arow__name">{d.title || d.code}</span>
+      <span role="cell" className="wsx-arow__name">{docTitle(t, d.code, d.title)}</span>
       {edit ? (
         <>
           {/* The column heads name these on a wide screen; a narrow one shows the names over the boxes. */}
@@ -264,7 +264,7 @@ function DocRow({ d, onSaved }: { d: DocOffer; onSaved: () => Promise<void> }) {
           {issue ? <span className="wsx-err wsx-arow__full" role="alert">{t(`admin.issue.${issue}`)}</span> : null}
           <span className="wsx-arow__full wsx-preview">
             <b>{t("admin.preview")}:</b>
-            <span>{enabled && !issue ? `${d.title} — ${sum(t, v.price)} · ${t("doc.prep", { time: minutesText(t, v.minutes) })}` : t("admin.previewOff")}</span>
+            <span>{enabled && !issue ? `${docTitle(t, d.code, d.title)} — ${sum(t, v.price)} · ${t("doc.prep", { time: minutesText(t, v.minutes) })}` : t("admin.previewOff")}</span>
           </span>
         </>
       ) : (
@@ -350,7 +350,9 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
   const v = { enabled: f.enabled, fee: num(f.fee), minutes: num(f.minutes), holdMinutes: num(f.hold), options: f.options.map((o) => ({ label: o.label, price: num(o.price) })) };
   const issue = attendancePriceIssue(v);
   const dirty = JSON.stringify(f) !== JSON.stringify(init());
-  const issueKey = issue === "minutes" ? "consult" : issue;
+  // A category nobody has filled in yet says nothing until it is touched.
+  const said = dirty || f.enabled ? issue : "";
+  const issueKey = said === "minutes" ? "consult" : said;
   async function save() {
     if (issue || lock.current) return;
     lock.current = true;
@@ -391,9 +393,9 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
         </button>
       </div>
       <div className="wsx-adir__nums">
-        <label className="wsx-field"><span className="wsx-field__l">{t("admin.fee")}</span><SumInput className="wsx-input wsx-input--num" value={f.fee} onChange={(v) => setF((cur) => ({ ...cur, fee: v }))} disabled={busy} aria-invalid={issue === "fee"} /></label>
-        <label className="wsx-field"><span className="wsx-field__l">{t("admin.consultMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.minutes} onChange={(e) => setF((cur) => ({ ...cur, minutes: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "minutes"} /></label>
-        <label className="wsx-field"><span className="wsx-field__l">{t("admin.holdMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.hold} onChange={(e) => setF((cur) => ({ ...cur, hold: digits(e.target.value) }))} disabled={busy} aria-invalid={issue === "hold"} /></label>
+        <label className="wsx-field"><span className="wsx-field__l">{t("admin.fee")}</span><SumInput className="wsx-input wsx-input--num" value={f.fee} onChange={(v) => setF((cur) => ({ ...cur, fee: v }))} disabled={busy} aria-invalid={said === "fee"} /></label>
+        <label className="wsx-field"><span className="wsx-field__l">{t("admin.consultMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.minutes} onChange={(e) => setF((cur) => ({ ...cur, minutes: digits(e.target.value) }))} disabled={busy} aria-invalid={said === "minutes"} /></label>
+        <label className="wsx-field"><span className="wsx-field__l">{t("admin.holdMin")}</span><input className="wsx-input wsx-input--num" inputMode="numeric" value={f.hold} onChange={(e) => setF((cur) => ({ ...cur, hold: digits(e.target.value) }))} disabled={busy} aria-invalid={said === "hold"} /></label>
       </div>
       <fieldset className="wsx-adir__opts">
         <legend>{t("att.options")}</legend>
@@ -402,8 +404,8 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
           return (
             <div key={i} className="wsx-adir__opt">
               <span className="wsx-adir__n" aria-hidden>{i + 1}</span>
-              <input className="wsx-input" value={o.label} maxLength={120} onChange={(e) => setOpt(i, { label: e.target.value })} disabled={busy} placeholder={t("admin.optLabel")} aria-label={`${n}: ${t("admin.optLabel")}`} aria-invalid={issue === "options" && !o.label.trim()} />
-              <SumInput className="wsx-input wsx-input--num" value={o.price} onChange={(v) => setOpt(i, { price: v })} disabled={busy} placeholder={t("admin.optPrice")} aria-label={`${n}: ${t("admin.optPrice")}`} aria-invalid={issue === "options" && !(num(o.price) ?? 0)} />
+              <input className="wsx-input" value={o.label} maxLength={120} onChange={(e) => setOpt(i, { label: e.target.value })} disabled={busy} placeholder={t("admin.optLabel")} aria-label={`${n}: ${t("admin.optLabel")}`} aria-invalid={said === "options" && !o.label.trim()} />
+              <SumInput className="wsx-input wsx-input--num" value={o.price} onChange={(v) => setOpt(i, { price: v })} disabled={busy} placeholder={t("admin.optPrice")} aria-label={`${n}: ${t("admin.optPrice")}`} aria-invalid={said === "options" && !(num(o.price) ?? 0)} />
             </div>
           );
         })}
@@ -420,7 +422,7 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
           <span>{t("admin.previewOff")}</span>
         )}
       </div>
-      {issue && issueKey ? <span className="wsx-err" role="alert">{t(`admin.issue.${issueKey}`)}</span> : null}
+      {issueKey ? <span className="wsx-err" role="alert">{t(`admin.issue.${issueKey}`)}</span> : null}
       {note ? <p className="wsx-warn" role="alert">{note}</p> : null}
       {dirty || busy ? <div className="wsx-adir__foot">
         <button type="button" className="btn btn--line btn--sm" onClick={() => (setF(init()), setNote(""))} disabled={busy || !dirty}>{t("admin.cancelEdit")}</button>

@@ -258,7 +258,14 @@ describe("price editors (§6)", () => {
     expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 481, holdMinutes: 10, options: opts })).toBe("minutes");
     expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 30, holdMinutes: 1441, options: opts })).toBe("hold");
     expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 30, holdMinutes: 10, options: [...opts.slice(0, 2), { label: "", price: 3 }] })).toBe("options");
-    expect(attendancePriceIssue({ enabled: false, fee: null, minutes: null, holdMinutes: null, options: [] })).toBe("");
+    expect(attendancePriceIssue({ enabled: true, fee: 1, minutes: 30, holdMinutes: 10, options: opts })).toBe("");
+  });
+  it("checks an entry that is off sale too: the server takes only a full set", () => {
+    expect(docPriceIssue({ price: null, minutes: null, enabled: false })).toBe("price");
+    expect(docPriceIssue({ price: 100, minutes: null, enabled: false })).toBe("minutes");
+    expect(docPriceIssue({ price: 100, minutes: 60, enabled: false })).toBe("");
+    expect(docPriceIssue({ price: 2_147_483_648, minutes: 60, enabled: true })).toBe("price");
+    expect(attendancePriceIssue({ enabled: false, fee: null, minutes: null, holdMinutes: null, options: [] })).toBe("fee");
   });
 });
 
