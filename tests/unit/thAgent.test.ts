@@ -109,6 +109,24 @@ describe("agent profile and case card", () => {
     expect(errKey(new TypeError("Failed to fetch"))).toBe("down");
     expect(errKey(new ApiError(500))).toBe("generic");
   });
+  it("names what is wrong instead of calling it changed data", async () => {
+    // Through http(), so both shapes of `detail` are read as they arrive.
+    const named = async (status: number, detail: unknown) => {
+      vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail }), { status, headers: { "content-type": "application/json" } }));
+      return errKey(await http("/agent/x").catch((e) => e));
+    };
+    try {
+      expect(await named(409, { code: "briefing_opt_in_required" })).toBe("optIn");
+      expect(await named(409, "client_required")).toBe("clientNeeded");
+      expect(await named(422, "sensitive_memory")).toBe("sensitive");
+      expect(await named(422, "chat_policy")).toBe("contacts");
+      // The reports alone are off: never the whole page.
+      expect(await named(404, { code: "agent_outreach_disabled" })).toBe("reportsOff");
+      expect(await named(409, "refresh_required")).toBe("stale");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("builds a task due time from the picked date and time", () => {
     expect(dueIso("", "10:00")).toBe("");
     // Tashkent time, whatever zone the browser is in.

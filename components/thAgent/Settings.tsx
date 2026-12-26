@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { http } from "@/lib/http";
+import { useAuth } from "@/lib/auth";
 import { notify } from "@/lib/toast";
 import CheckBox from "@/components/CheckBox";
 import { IconExternal, IconRefresh, IconSend, IconSliders } from "@/components/icons";
@@ -27,6 +28,9 @@ function Rights({ value, reload }: { value: Profile; reload: () => void }) {
   const te = useTranslations("thAgent.err");
   const [p, set] = useState<Profile>({ ...value, display_name: value.display_name ?? "" });
   const [busy, setBusy] = useState(false);
+  // The name used when the field is left empty (the profile's own `name` is
+  // the agent's).
+  const own = useAuth().session?.name;
   const dirty = JSON.stringify(profileBody(p)) !== JSON.stringify(profileBody({ ...value, display_name: value.display_name ?? "" }));
 
   async function save() {
@@ -50,7 +54,7 @@ function Rights({ value, reload }: { value: Profile; reload: () => void }) {
       </CheckBox>
       <label className="tha-field tha-field--block">
         <span>{t("name")}</span>
-        <input className="input" value={p.display_name} placeholder={p.name || t("namePh")} maxLength={90} onChange={(e) => set({ ...p, display_name: e.target.value })} />
+        <input className="input" value={p.display_name} placeholder={own || t("namePh")} maxLength={90} onChange={(e) => set({ ...p, display_name: e.target.value })} />
         <small className="tha-mute">{t("nameHint")}</small>
       </label>
       <h3 className="tha-sub">{t("rules")}</h3>

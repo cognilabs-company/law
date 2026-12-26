@@ -81,6 +81,9 @@ html[data-theme="dark"] .tha-tag--high{color:var(--lx-err)}
 .tha-msg--system{background:var(--lx-warn-bg);color:var(--lx-warn)}
 .tha-msg--system small{color:inherit}
 .tha-msg--approval{background:var(--lx-blue-tint);color:var(--lx-blue-ink)}
+.tha-spoken{display:grid;gap:8px;min-width:0;margin-top:6px;overflow-wrap:anywhere}
+.tha-spoken b,.tha-spoken small{color:inherit}
+.tha-spoken__code{margin:0;font-weight:700}
 .tha-compose{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .tha-compose textarea{flex:1;min-height:70px;max-height:min(40vh,200px)}
 .tha-ico{width:46px;height:46px;flex:none;border-radius:14px;border:1px solid var(--lx-line-2);background:var(--lx-card);color:var(--lx-ink);display:grid;place-items:center;cursor:pointer}

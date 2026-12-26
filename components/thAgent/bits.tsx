@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/portal/DataState";
 import { IconAlert, IconRefresh } from "@/components/icons";
 import { fmtNum } from "@/lib/date";
-import { linesOf, type ErrKey, type Line } from "./model";
+import { linesOf, switchedOff, type ErrKey, type Line } from "./model";
 import { tkWhen } from "./plan";
 
 // Brings the row an alert points at into view and gives it the keyboard.
@@ -41,7 +41,8 @@ export function CaseName({ text }: { text: string }) {
   );
 }
 
-// Loading, or the contract's error sentence with a retry.
+// Loading, or the contract's error sentence with a retry (none for what is
+// switched off on the server: it would answer the same).
 export function Wait({ error, reload, rows = 3 }: { error?: ErrKey; reload: () => void; rows?: number }) {
   const t = useTranslations("thAgent");
   if (!error) return <Skeleton rows={rows} label={t("loading")} />;
@@ -49,10 +50,12 @@ export function Wait({ error, reload, rows = 3 }: { error?: ErrKey; reload: () =
     <div className="tha-err" role="alert">
       <IconAlert aria-hidden="true" />
       <p>{t(`err.${error === "generic" ? "load" : error}`)}</p>
-      <button type="button" className="btn btn--line btn--sm" onClick={reload}>
-        <IconRefresh aria-hidden="true" />
-        {t("retry")}
-      </button>
+      {switchedOff(error) ? null : (
+        <button type="button" className="btn btn--line btn--sm" onClick={reload}>
+          <IconRefresh aria-hidden="true" />
+          {t("retry")}
+        </button>
+      )}
     </div>
   );
 }

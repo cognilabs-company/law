@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, approvalRefs, conflictCount, dayOffset, groupWatch, inQuiet, nextDelivery, oneOffs, failedWhy, outcomeOf, plannerChange, slotOn, strategySteps, tk, tkToday, watchGroup, watchTarget } from "@/components/thAgent/plan";
+import { addDays, approvalRefs, conflictCount, dayOffset, groupWatch, inQuiet, nextDelivery, offeredChannels, oneOffs, failedWhy, outcomeOf, pausedUntil, plannerChange, slotOn, strategySteps, tk, tkToday, watchGroup, watchTarget } from "@/components/thAgent/plan";
 import { clientView, isWatchEvent, type Interview } from "@/components/thAgent/interview";
 import { errText, type Schedule } from "@/components/thAgent/model";
 import { ApiError } from "@/lib/http";
@@ -149,5 +149,22 @@ describe("privacy", () => {
     expect(errText(te, new ApiError(429, "slow", 12))).toBe("busyIn:12");
     expect(errText(te, new ApiError(429, "slow"))).toBe("busy");
     expect(errText(te, new ApiError(409, "x"))).toBe("stale");
+  });
+});
+
+describe("report channels and paused calls", () => {
+  const s = { briefing_channels: ["push"], evening_channels: ["push"], phone_consent: false, overrides: {} } as unknown as Schedule;
+  it("offers a call only to an account that has it, and keeps one chosen earlier", () => {
+    expect(offeredChannels(s, false)).toEqual(["in_app", "push", "telegram"]);
+    expect(offeredChannels(s, true)).toEqual(["in_app", "push", "telegram", "in_app_call"]);
+    expect(offeredChannels({ ...s, evening_channels: ["in_app_call"] }, false)).toContain("in_app_call");
+    expect(offeredChannels({ ...s, phone_consent: true }, false)).toContain("phone");
+    expect(offeredChannels({ ...s, overrides: { "2026-12-23:morning": ["phone"] } }, false)).toContain("phone");
+  });
+  it("says calls are paused only until the time has passed", () => {
+    expect(pausedUntil({ calls_paused_until: "2026-12-22T19:00:00+00:00" }, NOW)).toBe("2026-12-22T19:00:00+00:00");
+    expect(pausedUntil({ calls_paused_until: "2026-12-22T18:00:00+00:00" }, NOW)).toBe("");
+    expect(pausedUntil({ calls_paused_until: "" }, NOW)).toBe("");
+    expect(pausedUntil({}, NOW)).toBe("");
   });
 });

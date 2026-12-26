@@ -37,6 +37,8 @@ function Item({ item, order, reload }: { item: Note; order: string; reload: () =
   const [held, hold] = useHold();
   const dirty = text.trim() !== item.text || share !== wasShared;
   async function save() {
+    // Saved by hand, a learned preference becomes the professional's own note.
+    if (isStyle(item) && !(await confirmDialog({ title: t("styleEditTitle"), text: t("styleEditText"), confirmLabel: t("save"), cancelLabel: t("cancel"), tone: "primary" }))) return;
     setBusy(true);
     try {
       // The switch always travels with a case note: left out, the server

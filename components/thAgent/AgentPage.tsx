@@ -52,7 +52,7 @@ function Workspace({ token, role }: { token: string; role: string }) {
   const t = useTranslations("thAgent");
   const q = useDesk<Profile>(root + "/profile");
   // Voice is switched on separately; without it there is no microphone.
-  const voice = useData(q.data ? "/agent/voice/info" : null);
+  const voice = useData<{ callout?: boolean }>(q.data ? "/agent/voice/info" : null);
   const voiceReady = voice.status !== 403 && voice.status !== 404;
   const [orders, setOrders] = useState<BackendOrder[]>();
   const [ordersFailed, setOrdersFailed] = useState(false);
@@ -167,7 +167,7 @@ function Workspace({ token, role }: { token: string; role: string }) {
   else if (tab === "case") panel = order ? <CasePanel key={order} order={order} aim={aim} intake={p.permissions.intake} calls={p.permissions.client_calls !== false} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
   else if (tab === "memory") panel = <Memory key={order} order={order} orders={orders} autoMemory={p.permissions.auto_memory} aim={aim} onSource={(id, note) => void go(id, "memory", { key: `note:${note}` })} />;
   else if (tab === "approvals") panel = <Approvals inbox={inbox} orders={orders} order={order} />;
-  else if (tab === "schedule") panel = <SchedulePanel />;
+  else if (tab === "schedule") panel = <SchedulePanel calls={voice.data?.callout === true} />;
   else if (tab === "settings") panel = <Settings value={p} reload={q.reload} />;
   else panel = <Tasks key={order} order={order} aim={aim} />;
 
