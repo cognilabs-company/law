@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
+import { useCan } from "@/lib/useCan";
 import { usePaged, type Page } from "@/lib/usePaged";
 import { isConflict, isForbidden, isRouteMissing } from "@/lib/http";
 import { notify } from "@/lib/toast";
@@ -34,8 +35,10 @@ import { IcLock } from "./icons";
 import Desk, { type Side } from "./Desk";
 import TicketList from "./TicketList";
 import { CloseSheet, TransferSheet } from "./Sheets";
+import CallbackList from "./CallbackList";
+import { loadAwaiting } from "./awaiting";
 import { useTabCounts } from "./useTabCounts";
-import { EMPTY_PAGE, MINE_TABS, NEW_STATUSES, TABS, aiNorm, asTab, belongs, matches, nextCaps, oldest, pastLoaded, queryOf, sortTickets, type Caps, type Order, type Tab } from "./model";
+import { EMPTY_PAGE, MINE_TABS, NEW_STATUSES, TABS, aiNorm, asTab, belongs, matches, nextCaps, oldest, pastLoaded, queryOf, sortTickets, whoOf, type Caps, type Order, type Tab } from "./model";
 
 const ASSIST_RELOAD = new Set<SupportEventKind>(["assist", "transferred", "closed", "reopened"]);
 const ASSIST_PREVIEW = "support.assist_subscription_preview_created";
@@ -64,6 +67,8 @@ export default function CcxSupport() {
   const tx = useTranslations("admin.ccx.support");
   const { session } = useAuth();
   const meId = session?.id ?? "";
+  const canLeads = useCan()("crm.leads.view");
+  const tabs = canLeads ? TABS : TABS.filter((k) => k !== "callback");
   const now = useMinuteNow();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -104,6 +109,11 @@ export default function CcxSupport() {
   const mineFilter = onlyMine && MINE_TABS.includes(tab);
   const fetcher = useCallback(
     async (o: number, l: number, s: AbortSignal): Promise<Page<SupportTicket>> => {
+      if (tab === "callback") return EMPTY_PAGE;
+      if (tab === "reply") {
+        const items = o ? [] : await loadAwaiting(s);
+        return { items, total: items.length, hasMore: false };
+      }
       if (tab !== "new") return listSupportQueue({ ...queryOf(tab, mineFilter), offset: o, limit: l }, s);
       const pages = await Promise.all(
         NEW_STATUSES.map((status, i) =>
@@ -127,11 +137,11 @@ export default function CcxSupport() {
   const { setItems, refresh, hasMore } = list;
   const gateMissing = list.status === "error" && isRouteMissing(list.error);
   const gateForbidden = list.status === "error" && isForbidden(list.error);
-  const counts = useTabCounts(!gateMissing && !gateForbidden, countKey);
+  const counts = useTabCounts(!gateMissing && !gateForbidden, countKey, canLeads);
   const placeholder = useMemo(() => (selectedId ? normSupportTicket({ id: selectedId, status: "" }) : null), [selectedId]);
   const current = list.items.find((x) => x.id === selectedId) ?? (selected && selected.id === selectedId ? selected : placeholder);
 
-  const order: Order = orderPick && orderPick.tab === tab ? orderPick.order : tab === "new" ? "old" : "new";
+  const order: Order = orderPick && orderPick.tab === tab ? orderPick.order : tab === "new" || tab === "reply" ? "old" : "new";
   const searching = Boolean(query.trim());
   const shown = sortTickets(
     tab,
@@ -217,7 +227,9 @@ export default function CcxSupport() {
       const opened = e.ticketId === selectedId;
       const ticket = e.ticket;
       setItems((cur) => {
-        const old = cur.find((x) => x.id === e.ticketId);
+        const who = last ? whoOf(last, meId, ticket?.clientUserId || e.clientUserId) : "sys";
+        const known = cur.find((x) => x.id === e.ticketId);
+        const old = known ?? (tab === "reply" && ticket && who === "client" ? { ...ticket, unreadCount: 0 } : null);
         if (!old) return cur;
         const at = last?.createdAt || ticket?.lastMessageAt || old.lastMessageAt;
         const next: SupportTicket = {
@@ -227,7 +239,10 @@ export default function CcxSupport() {
           lastMessageAt: at,
           updatedAt: ticket?.updatedAt || at || old.updatedAt,
           unreadCount: opened ? 0 : old.unreadCount + fresh.length,
+          awaiting: who === "sys" ? old.awaiting : who === "client",
         };
+        // Answered: it leaves "waiting for a reply"; the open chat stays.
+        if (tab === "reply" && !belongs(tab, next, meId, false)) return known ? cur.filter((x) => x.id !== e.ticketId) : cur;
         if (tab === "new") return cur.map((x) => (x.id === e.ticketId ? next : x));
         return [next, ...cur.filter((x) => x.id !== e.ticketId)];
       });
@@ -243,6 +258,8 @@ export default function CcxSupport() {
         if (e.kind === "transferred" && tk.operatorUserId !== meId && current.operatorUserId === meId) notify.info(t("transferredAway"), { id: `sup-away-${tk.id}` });
       }
       place(tk, true);
+      // A claimed or transferred ticket may already hold an unanswered message.
+      if (tab === "reply") refresh();
       return;
     }
     refresh();
@@ -316,7 +333,7 @@ export default function CcxSupport() {
   useAiReveal(/^call_center\.support\.(queue|queue\.tabs|queue\.tab\.[a-z]+|ticket\.[^.]+)$/, (id) => {
     const k = /^call_center\.support\.queue\.tab\.([a-z]+)$/.exec(id)?.[1];
     const next = k ? asTab(k) : null;
-    if (next) setTab(next);
+    if (next && tabs.includes(next)) setTab(next);
     if (selectedId && window.matchMedia(NARROW).matches) back(false);
   });
   useAiReveal(/^call_center\.support\.(chat|ticket\.[^.]+\.(messages|message-input|call(\.audio|\.video)?|remote_assist))$/, (id) => {
@@ -345,7 +362,7 @@ export default function CcxSupport() {
     setSheet("close");
   });
   useAiSelection("support_queue_tab", tab);
-  const tabOpts = TABS.map((k) => ({ value: k, label: t(`tabs.${k}`) }));
+  const tabOpts = tabs.map((k) => ({ value: k, label: t(`tabs.${k}`) }));
   useAiField("call_center.support.queue.tabs", {
     get: () => tab,
     set: (raw) => {
@@ -426,7 +443,7 @@ export default function CcxSupport() {
   if (gateForbidden) return <Gate icon={<IcLock size={30} />} title={tx("noAccessTitle")} text={tx("noAccessText")} />;
 
   const total = list.hasMore ? Math.max(list.total, list.items.length) : list.items.length;
-  const tabCount = (k: Tab) => (k === tab && list.status === "ready" ? total : counts[k]);
+  const tabCount = (k: Tab) => (k === tab && k !== "callback" && list.status === "ready" ? total : counts[k]);
   const closeSheet = () => {
     if (!busy) setSheet("");
   };
@@ -436,7 +453,7 @@ export default function CcxSupport() {
       <header className="opx-sx-head">
         <h2>{tx("title")}</h2>
         <div className="opx-sx-tabs" ref={tabsBox} role="group" aria-label={t("queue.filter")} data-ai-id="call_center.support.queue.tabs">
-          {TABS.map((k) => {
+          {tabs.map((k) => {
             const n = tabCount(k);
             return (
               <button
@@ -471,26 +488,30 @@ export default function CcxSupport() {
       </header>
 
       <div className="opx-sx-grid">
-        <TicketList
-          items={shown}
-          status={list.status}
-          error={list.error}
-          count={searching ? shown.length : total}
-          order={order}
-          claimTab={tab === "new"}
-          hasMore={list.hasMore}
-          loadingMore={list.loadingMore}
-          searching={searching}
-          selectedId={selectedId}
-          meId={meId}
-          now={now}
-          busy={busy}
-          onOrder={(o) => setOrderPick({ tab, order: o })}
-          onRetry={list.reload}
-          onMore={() => void list.loadMore()}
-          onOpen={(tk) => open(tk)}
-          onClaim={(tk) => void claim(tk)}
-        />
+        {tab === "callback" ? (
+          <CallbackList query={query} now={now} syncKey={countKey} />
+        ) : (
+          <TicketList
+            items={shown}
+            status={list.status}
+            error={list.error}
+            count={searching ? shown.length : total}
+            order={order}
+            claimTab={tab === "new"}
+            hasMore={list.hasMore}
+            loadingMore={list.loadingMore}
+            searching={searching}
+            selectedId={selectedId}
+            meId={meId}
+            now={now}
+            busy={busy}
+            onOrder={(o) => setOrderPick({ tab, order: o })}
+            onRetry={list.reload}
+            onMore={() => void list.loadMore()}
+            onOpen={(tk) => open(tk)}
+            onClaim={(tk) => void claim(tk)}
+          />
+        )}
         {current ? (
           <Desk
             key={current.id}
@@ -531,7 +552,7 @@ export default function CcxSupport() {
                 {tx("openFirst")}
               </button>
             ) : (
-              <p>{list.status === "error" ? tx("pickError") : list.status === "ready" ? tx("pickNone") : tx("pick")}</p>
+              <p>{tab === "callback" ? tx("callback.pick") : list.status === "error" ? tx("pickError") : list.status === "ready" ? tx("pickNone") : tx("pick")}</p>
             )}
           </section>
         )}

@@ -38,6 +38,13 @@ export type SupportTicket = {
   createdAt: string;
   updatedAt: string;
   closedAt: string;
+  // The AI passed the conversation to a person at the client's own request
+  // (inbox.py confirmed_support), and the CRM inquiry opened with it.
+  aiHandoff?: boolean;
+  aiHandoffAt?: string;
+  crmLeadId?: string;
+  // The client wrote last. Known only where the conversation was read.
+  awaiting?: boolean;
 };
 
 export type SupportAttachment = { name: string; url: string; size: number; mime: string };
@@ -123,6 +130,9 @@ export function normSupportTicket(v: unknown): SupportTicket {
     createdAt: asStr(d.created_at),
     updatedAt: asStr(d.updated_at ?? d.created_at),
     closedAt: asStr(d.closed_at ?? p.closed_at),
+    aiHandoff: (d.ai_handoff ?? p.ai_handoff) === true,
+    aiHandoffAt: asStr(d.ai_handoff_at ?? p.ai_handoff_at),
+    crmLeadId: asStr(d.crm_lead_id ?? p.crm_lead_id),
   };
 }
 

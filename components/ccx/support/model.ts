@@ -2,15 +2,17 @@ import type { Page } from "@/lib/usePaged";
 import { parseServerTime } from "@/lib/http";
 import { byMessageTime, isActiveTicket, isVisibleMessage, isWaitingTicket, ticketActivity, timeOf, type SupportMessage, type SupportTicket } from "@/lib/services/support";
 import type { AssistCapabilities } from "@/lib/services/supportAssist";
+import type { CrmLead } from "@/lib/services/crm";
+import { consentPending, consentWithdrawable, type Consent } from "@/lib/services/workspaceSos";
 
-export type Tab = "new" | "mine" | "transferred" | "closed";
+export type Tab = "new" | "mine" | "reply" | "callback" | "transferred" | "closed";
 export type Order = "old" | "new";
 export type Tone = "ok" | "warn" | "hot";
 export type PillTone = "ok" | "warn" | "hot" | "info" | "mute";
 export type Who = "me" | "staff" | "client" | "ai" | "sys";
 export type Caps = { id: string; transfer: boolean; call: boolean };
 
-export const TABS: Tab[] = ["new", "mine", "transferred", "closed"];
+export const TABS: Tab[] = ["new", "mine", "reply", "callback", "transferred", "closed"];
 export const MINE_TABS: Tab[] = ["transferred", "closed"];
 export const NEW_STATUSES = ["waiting_operator", "reopened"];
 export const EMPTY_PAGE: Page<SupportTicket> = { items: [], total: 0, hasMore: false };
@@ -32,7 +34,7 @@ export const aiNorm = (s: string) =>
 
 export function queryOf(tab: Tab, onlyMine: boolean): { status?: string; assignedToMe?: boolean } {
   if (tab === "new") return { status: "waiting_operator" };
-  if (tab === "mine") return { status: "active", assignedToMe: true };
+  if (tab === "mine" || tab === "reply") return { status: "active", assignedToMe: true };
   return onlyMine ? { status: tab, assignedToMe: true } : { status: tab };
 }
 
@@ -46,7 +48,9 @@ export function pastLoaded(tk: SupportTicket, loaded: SupportTicket[]): boolean 
 export function belongs(tab: Tab, tk: SupportTicket, meId: string, onlyMine: boolean): boolean {
   const own = Boolean(meId) && tk.operatorUserId === meId;
   if (tab === "new") return isWaitingTicket(tk);
+  if (tab === "callback") return false;
   if (tab === "mine") return own && isActiveTicket(tk);
+  if (tab === "reply") return own && isActiveTicket(tk) && tk.awaiting === true;
   if (onlyMine && !own) return false;
   if (tab === "transferred") return tk.status === "transferred";
   return tk.status === "closed";
@@ -72,6 +76,22 @@ export function waitTone(min: number | null): Tone {
 }
 
 export const waitShare = (min: number | null) => (min === null ? 0 : Math.max(6, Math.min(100, Math.round((min / WAIT_HOT) * 100))));
+
+// ── Callbacks and consent (guide 7.1) ──
+export const byCallback = (a: Pick<CrmLead, "nextActionAt">, b: Pick<CrmLead, "nextActionAt">) => timeOf(a.nextActionAt) - timeOf(b.nextActionAt);
+/** Overdue is hot, within the hour is a warning. */
+export function callbackTone(min: number | null): Tone {
+  if (min === null) return "ok";
+  return min < 0 ? "hot" : min <= 60 ? "warn" : "ok";
+}
+export type ConsentWord = "none" | "waiting" | "once" | "session" | "rejected" | "used" | "revoked" | "expired";
+/** One word for the client's latest answer, the ran-out time included. */
+export function consentWord(c: Consent | null, now: number): ConsentWord {
+  if (!c) return "none";
+  if (consentPending(c, now)) return "waiting";
+  if (consentWithdrawable(c, now)) return c.status === "once" ? "once" : "session";
+  return c.status === "rejected" || c.status === "used" || c.status === "revoked" ? c.status : "expired";
+}
 
 export const priorityTone = (p: string): PillTone => (p === "urgent" ? "hot" : p === "high" ? "warn" : "info");
 

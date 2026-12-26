@@ -43,7 +43,7 @@ test("a client is not sent into the advocate's cabinet", async ({ page }) => {
 
 test("signing out keeps nothing for the next person", async ({ page }) => {
   const who: Who = ADMIN;
-  await mockBackend(page, await signIn(page, who));
+  await mockBackend(page, await signIn(page, who, {}));
   await page.goto("/uz/admin/roles");
   await expect(page.locator(".adm-roles")).toBeVisible({ timeout: 30_000 });
   await page.locator("[data-ai-id='shell.logout'], button:has-text('Chiqish')").first().click();
