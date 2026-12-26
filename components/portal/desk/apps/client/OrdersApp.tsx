@@ -112,7 +112,7 @@ export default function OrdersApp({ openLink }: NativeProps) {
       inspector={cur ? <Sheet key={cur.id} o={cur} money={money(cur)} openLink={openLink} onChanged={(msg) => (setTick((n) => n + 1), msg && say(msg))} onError={(m) => say(m, "err")} /> : undefined}
     >
       <Toolbar title={t(`tabs.${tab}`)} subtitle={list ? d("orders", { n: shown.length }) : t("clientLead")} end={os === "mac" ? search : undefined}>
-        <Tool icon={<IconUsers />} label={t("browse")} onClick={() => openLink({ appId: "", route: "/portal/client/lawyers" })} />
+        <Tool icon={<IconUsers />} label={t("browse")} onClick={() => openLink({ appId: "", route: "/portal/client/services" })} />
         <Tool icon={<IconRefresh />} label={t("refresh")} onClick={() => setTick((n) => n + 1)} />
       </Toolbar>
       <div className="dxcw-body">
@@ -123,7 +123,7 @@ export default function OrdersApp({ openLink }: NativeProps) {
             <Loading label={t("clientTitle")} />
           )
         ) : !all.length ? (
-          <Empty icon={<IconTag />} title={t("emptyClient")} text={t("emptyClientText")} action={<Btn kind="primary" icon={<IconUsers />} onClick={() => openLink({ appId: "", route: "/portal/client/lawyers" })}>{t("browse")}</Btn>} />
+          <Empty icon={<IconTag />} title={t("emptyClient")} text={t("emptyClientText")} action={<Btn kind="primary" icon={<IconUsers />} onClick={() => openLink({ appId: "", route: "/portal/client/services" })}>{t("browse")}</Btn>} />
         ) : (
           <Table
             label={t("clientTitle")}

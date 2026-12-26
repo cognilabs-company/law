@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import DirectoryGate from "@/components/services/DirectoryGate";
 import SellerProfile from "@/components/marketplace/SellerProfile";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -16,7 +17,9 @@ export default async function Page({ params }: Props) {
   return (
     <section className="sec mk-sec">
       <div className="wrap lxp-pub">
-        <SellerProfile userId={decodeURIComponent(id)} variant="public" />
+        <DirectoryGate inPortal={false}>
+          <SellerProfile userId={decodeURIComponent(id)} variant="public" />
+        </DirectoryGate>
       </div>
     </section>
   );

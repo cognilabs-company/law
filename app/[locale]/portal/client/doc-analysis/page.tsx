@@ -361,7 +361,7 @@ export default function ClientDocAnalysis() {
                 {lawyerReview ? null : (
                   <button className={`btn btn--pri btn--sm ${upCta === "add" ? "docup__cta" : "docup__ghost"}`} type="button" onClick={addLawyerReview}>{t("upsellAdd")}</button>
                 )}
-                <button className={`btn btn--line btn--sm ${upCta === "lawyers" ? "docup__cta" : "docup__ghost"}`} type="button" onClick={() => router.push("/portal/client/lawyers")}>
+                <button className={`btn btn--line btn--sm ${upCta === "lawyers" ? "docup__cta" : "docup__ghost"}`} type="button" onClick={() => router.push("/portal/client/services")}>
                   {t("upsellLawyers")}
                   <IconArrowRight />
                 </button>

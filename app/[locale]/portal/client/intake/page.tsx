@@ -2,44 +2,23 @@
 
 import "@/components/portal/sosIntake1920.css";
 import { useState, type CSSProperties } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChevronDown,
-  CircleCheck,
-  Clock,
-  ExternalLink,
-  FileText,
-  Info,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  Siren,
-  Star,
-  TriangleAlert,
-} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { ArrowRight, ChevronDown, CircleCheck, Clock, ExternalLink, FileText, Info, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
 import AiLabel from "@/components/ui/AiLabel";
 import { useRouter } from "@/i18n/navigation";
 import {
   classifyProblem,
-  getMyMatches,
   getLegalCorpus,
   sendAiFeedback,
   type AiClassification,
   type AiOffer,
-  type LawyerMatch,
   type LegalSource,
 } from "@/lib/services/backend";
-import { initials, humanizeSlug } from "@/lib/lawyers";
-import { specName } from "@/components/portal/LawyerProfileModal";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
 import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
 import BusinessHoursBadge from "@/components/portal/BusinessHoursBadge";
 import { PassportView } from "@/components/portal/ServicePassport";
-import LawyerProfileModal from "@/components/portal/LawyerProfileModal";
-import { fmtRating } from "@/lib/date";
 
 import { humanText } from "@/lib/humanText";
 const URGENT = new Set(["urgent", "high", "critical"]);
@@ -56,10 +35,7 @@ export default function ClientIntake() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AiClassification | null>(null);
-  const [matches, setMatches] = useState<LawyerMatch[]>([]);
   const [failed, setFailed] = useState(false);
-  const [viewId, setViewId] = useState<string | null>(null);
-  const prev = useResource(() => getMyMatches(), []);
   // Official sources the AI relies on (T1-04), shown before the first analysis.
   const corpus = useResource(getLegalCorpus, []);
 
@@ -68,14 +44,9 @@ export default function ClientIntake() {
     setBusy(true);
     setFailed(false);
     setResult(null);
-    setMatches([]);
     try {
       const cls = await classifyProblem(text.trim());
       setResult(cls);
-      // The classification created a lead; the backend matches advocates to it.
-      getMyMatches()
-        .then((m) => setMatches(m))
-        .catch(() => setMatches([]));
     } catch {
       setFailed(true);
     } finally {
@@ -124,11 +95,6 @@ export default function ClientIntake() {
         </div>
       </section>
 
-      {!result && prev.data.length ? (
-        <section className="ppanel sosi-sec">
-          <MatchPicks items={prev.data} title={t("prevMatchesTitle")} onView={setViewId} />
-        </section>
-      ) : null}
 
       {result ? (
         <>
@@ -195,7 +161,6 @@ export default function ClientIntake() {
               </button>
             ) : null}
 
-            {matches.length ? <MatchPicks items={matches} title={t("matchesTitle")} spaced onView={setViewId} /> : null}
 
             <SourceList sources={result.sources} title={t("sourcesTitle")} spaced />
             {result.answerStatus === "reliable_source_required" ? (
@@ -238,61 +203,6 @@ export default function ClientIntake() {
         </section>
       ) : null}
 
-      <LawyerProfileModal userId={viewId} open={viewId !== null} onClose={() => setViewId(null)} />
-    </div>
-  );
-}
-
-function MatchPicks({ items, title, spaced, onView }: { items: LawyerMatch[]; title: string; spaced?: boolean; onView: (id: string) => void }) {
-  const t = useTranslations("portal.client.intake");
-  const tp = useTranslations("portal.client.lawyerProfile");
-  const te = useTranslations("enums");
-  const locale = useLocale();
-  const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, 4);
-  return (
-    <div className={`intake__matches sosi-mts${spaced ? " sosi-part" : ""}`}>
-      <div className="intake__resh sosi-head">
-        {spaced ? (
-          <h4 className="sosi-h4">{title}<span className="cx-count">{items.length}</span></h4>
-        ) : (
-          <h3 className="cx-h3">{title}<span className="cx-count">{items.length}</span></h3>
-        )}
-        {items.length > 4 ? (
-          <button className="rf__link cx-link sosi-more" type="button" aria-expanded={all} onClick={() => setAll((v) => !v)}>
-            {all ? t("fewerMatches") : t("viewAllMatches")}
-            <ArrowRight />
-          </button>
-        ) : null}
-      </div>
-      <div className="advpick sosi-mts__grid">
-        {shown.map((m) => {
-          const areas = [...new Set(m.area.split(",").map((a) => a.trim()).filter(Boolean).map((a) => specName(te, a, locale)))];
-          return (
-            <button key={m.id} type="button" className="advpick__c sosi-mt" onClick={() => onView(m.lawyerUserId || m.id)}>
-              <span className="advpick__av cx-av sosi-mt__av">{initials(m.name || "A")}</span>
-              <span className="advpick__m sosi-mt__m">
-                <span className="sosi-mt__top">
-                  <span className="sosi-mt__n">{m.name || "—"}</span>
-                  <span className="advpick__price cx-pill cx-pill--blue sosi-mt__pct">{t("matchPct", { n: Math.min(m.matchPct, 100) })}</span>
-                </span>
-                <span className="advpick__stats sosi-mt__meta">
-                  <i>{tp(`kind.${m.kind === "advocate" ? "advocate" : "lawyer"}`)}</i>
-                  <i><Star />{m.rating ? fmtRating(m.rating, locale) : "—"}</i>
-                  {m.region ? <i><MapPin />{te.has(`regions.${m.region}`) ? te(`regions.${m.region}`) : humanizeSlug(m.region)}</i> : null}
-                </span>
-                {areas.length ? (
-                  <span className="cx-tags">
-                    {areas.map((a) => <span key={a} className="cx-tag">{a}</span>)}
-                  </span>
-                ) : null}
-                {m.reason ? <span className="mtchcard__reason sosi-mt__why">{m.reason}</span> : null}
-              </span>
-              <span className="cx-iconbtn sosi-mt__go" aria-hidden><ArrowUpRight /></span>
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

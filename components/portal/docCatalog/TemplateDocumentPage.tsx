@@ -220,7 +220,7 @@ export default function TemplateDocumentPage({ templateId }: { templateId: strin
   }
 
   const back = (
-    <Link href={`/portal/client/services${loaded.card?.category ? `?cat=${encodeURIComponent(loaded.card.category)}` : ""}`} className="tdp__back" data-ai-id="documents.template.back">
+    <Link href={`/portal/client/services/documents${loaded.card?.category ? `?cat=${encodeURIComponent(loaded.card.category)}` : ""}`} className="tdp__back" data-ai-id="documents.template.back">
       <IconChevronLeft aria-hidden="true" />
       {t("back")}
     </Link>

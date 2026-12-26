@@ -61,7 +61,9 @@ const QUERY: Record<Tab, { status?: string; assignedToMe?: boolean }> = {
 const NARROW = "(max-width: 980px)";
 const QUEUE_PATH = /\/admin\/call-center\/support(?:\/[^/]+)?\/?$/;
 
-const oldest = (a: SupportTicket, b: SupportTicket) => timeOf(a.createdAt) - timeOf(b.createdAt);
+// Calls for help first, then whoever has waited longest.
+const sos = (t: SupportTicket) => (t.priority === "urgent" ? 1 : 0);
+const oldest = (a: SupportTicket, b: SupportTicket) => sos(b) - sos(a) || timeOf(a.createdAt) - timeOf(b.createdAt);
 
 const asTab = (v: string): Tab | null => TABS.find((k) => k === v) ?? null;
 
@@ -69,6 +71,7 @@ const aiNorm = (s: string) => s.toLowerCase().replace(/[ʻʼ'‘’`]/g, "").rep
 
 function pastLoaded(tk: SupportTicket, loaded: SupportTicket[]): boolean {
   const last = loaded[loaded.length - 1];
+  if (sos(tk)) return false;
   return !last || timeOf(tk.createdAt) >= timeOf(last.createdAt);
 }
 
@@ -85,6 +88,7 @@ function belongs(tab: Tab, tk: SupportTicket, meId: string): boolean {
 
 export default function SupportQueue({ ticketId }: { ticketId?: string }) {
   const t = useTranslations("support");
+  const th = useTranslations("svc.help");
   const tc = useTranslations("common");
   const tn = useTranslations("common.notify");
   const locale = useLocale();
@@ -578,6 +582,12 @@ export default function SupportQueue({ ticketId }: { ticketId?: string }) {
                     <dt>{t("createdAt")}</dt>
                     <dd>{current.createdAt ? shortDateTime(current.createdAt, locale) : tc("none")}</dd>
                   </div>
+                  {current.handoffReason ? (
+                    <div>
+                      <dt>{th("why")}</dt>
+                      <dd>{th(`reason.${th.has(`reason.${current.handoffReason}`) ? current.handoffReason : "other"}`)}</dd>
+                    </div>
+                  ) : null}
                   {known && isWaitingTicket(current) && current.createdAt ? (
                     <div>
                       <dt>{t("queue.waiting")}</dt>

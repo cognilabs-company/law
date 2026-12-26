@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CLIENT, mockBackend, signIn } from "./mock";
+import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Launch checklist item 9: the handmade controls (Select, DatePicker,
 // TimePicker, CheckBox) and the dialogs work from the keyboard alone, show a

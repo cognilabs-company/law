@@ -61,6 +61,7 @@ import { policyLanding, useRoleNav } from "@/components/RoleNavHost";
 import { AdminPages } from "@/lib/adminPages";
 import SpaceSwitcher from "@/components/workspace/SpaceSwitcher";
 import { useRaSupervisor } from "@/lib/remoteAssist/useRaSupervisor";
+import { useFamilyReviewer } from "@/lib/useFamilyReviewer";
 import { isDutyDesk } from "@/lib/ccx/duty";
 import { navPath } from "@/lib/roleNav";
 import CcxViewLoading from "../ccx/ViewLoading";
@@ -131,6 +132,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // The support queue backend checks callcenter.access specifically.
       // leads.manage alone must not expose a link that will return 403.
       { href: "/admin/call-center/support", key: "supportTickets", Icon: NavSupport, perm: "callcenter.access" },
+      // Family documents (guide 2026-12-26): one assigned person checks them,
+      // so the menu lists the page only for the account the queue answers.
+      { href: "/admin/call-center/family", key: "familyReviews", Icon: NavRegisterRequests, perm: "callcenter.access" },
     ],
   },
   {
@@ -145,6 +149,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin/templates", key: "templates", Icon: NavTemplates, perm: "templates.manage" },
       // SOS prices and timings (contract 2026-12-21 §6).
       { href: "/admin/sos-settings", key: "sosSettings", Icon: NavSos, perm: "workspace.sos_prices" },
+      // The family reviewer, the help line and the AI on the phone (guide
+      // 2026-12-26). No perm: the backend lets only administrators in.
+      { href: "/admin/service-access", key: "serviceAccess", Icon: NavPolicies },
       // S14: one "documents" entry; the settings are a tab of the templates page.
       { href: "/admin/document-settings", key: "documentSettings", Icon: NavTemplates, perm: "templates.manage", hidden: true },
       { href: "/admin/document-templates", key: "templateEditor", Icon: NavTemplates, perm: "templates.manage", hidden: true },
@@ -390,6 +397,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // backend capabilities the page checks (GET /remote-assistance/meta).
   const raPerm = isSuper || ["remote_assist.supervise", "remote_assist.view_audit"].some((p) => perms.includes(p));
   const raOk = useRaSupervisor(Boolean(session) && raPerm && !hiddenForRoles("/admin/remote-assistance", roles));
+  const familyReviewer = useFamilyReviewer(session?.id ?? "", isCallCenterUser(session) || perms.includes("callcenter.access"));
+  const inMenu = (n: NavItem) => !n.hidden && (n.key !== "familyReviews" || familyReviewer.ok);
   const canSee = (n: NavItem) =>
     !hiddenForRoles(n.href, roles) &&
     (n.key === "profile"
@@ -398,7 +407,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       // itself, whatever permissions the session carries (2026-11-03).
       : n.href === CCX_HOME && roles.includes("call_center_lawyer")
         ? true
-      : n.key === "supportTickets"
+      : n.key === "supportTickets" || n.key === "familyReviews"
         ? isCallCenterUser(session)
       : n.key === "testOtps" && demoTools !== true
         ? false
@@ -425,7 +434,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const reportsIn = visibleNav.some((n) => n.key === "reports") ? DEPARTMENTS.filter((d) => has(REPORT_PERMS[d])) : [];
   const menuOf = (d: Department): MenuItem[] => [
     ...(d === "hrm" && hasInternalAccess(session) ? [{ href: "/internal", key: "internal", Icon: NavInternal }] : []),
-    ...visibleNav.filter((n) => !n.hidden && n.key !== "reports" && departmentOf(n.href) === d && (n.key !== "marketingInbox" || has(["workspace.marketing"]))),
+    ...visibleNav.filter((n) => inMenu(n) && n.key !== "reports" && departmentOf(n.href) === d && (n.key !== "marketingInbox" || has(["workspace.marketing"]))),
     ...(reportsIn.includes(d) ? [{ href: REPORTS_AT[d], key: d === "developer" ? "devRequests" : "reports", Icon: NavReports }] : []),
     ...(d === "developer" && has(["workspace.developer"]) ? [{ href: "/developer/ai-rules", key: "aiRules", Icon: NavAiReglaments }] : []),
   ];
@@ -549,7 +558,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   }
 
   if (ccOperator) {
-    const dock = visibleNav.filter((n) => !n.hidden);
+    const dock = visibleNav.filter(inMenu);
     const dockActive = active ? (active.hidden ? dock.find((n) => n.key === active.key)?.href ?? "" : active.key === "reports" ? REPORTS_AT.crm : active.href) : "";
     return (
       <AdminPages value={opens}>

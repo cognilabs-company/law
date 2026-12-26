@@ -251,7 +251,7 @@ function Done({ v }: { v: DocRequestView }) {
         <SettingRow icon={<IconDocSearch />} title={t("offerReview", { price: fmtUzs(v.offerPrice) })} onClick={() => chrome?.openRoute?.(`/portal/client/doc-analysis?request=${encodeURIComponent(v.req.id)}`)}>
           <IconArrowRight aria-hidden className="dxcr-go" />
         </SettingRow>
-        <SettingRow icon={<IconFileText />} title={t("offerHelp", { price: fmtUzs(399000) })} onClick={() => chrome?.openRoute?.("/portal/client/services?q=shablon")}>
+        <SettingRow icon={<IconFileText />} title={t("offerHelp", { price: fmtUzs(399000) })} onClick={() => chrome?.openRoute?.("/portal/client/services/documents")}>
           <IconArrowRight aria-hidden className="dxcr-go" />
         </SettingRow>
       </Group>

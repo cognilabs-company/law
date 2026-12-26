@@ -942,3 +942,6 @@ html[data-theme="dark"] .dxfl-page{background:#1b1b1d}
 .dxcr-consent small{color:var(--x-ink2);font-size:11px}
 .dxcr-consent.is-bad small{color:var(--x-err)}
 .dxcr-go{width:14px;height:14px;color:var(--x-ink3)}
+
+/* Services and help drawn with the site's own parts, inside a window. */
+.dxshop{flex:1;min-height:0;padding:16px 18px 24px;overflow:auto}

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { openChat } from "@/lib/chatBus";
-import { IconHome, IconGrid, IconSparkle, IconUser, IconCard } from "./icons";
+import { IconHome, IconGrid, IconSparkle, IconHeadset, IconCard } from "./icons";
 
 export default function MobileTabBar() {
   const t = useTranslations("tabbar");
@@ -25,9 +25,9 @@ export default function MobileTabBar() {
           <IconSparkle />
           {t("ai")}
         </button>
-        <Link className={`tb${is("/lawyers")}`} href="/lawyers">
-          <IconUser />
-          {t("lawyers")}
+        <Link className={`tb${is("/support")}`} href="/support">
+          <IconHeadset />
+          {t("help")}
         </Link>
         <Link className={`tb${is("/subscription")}`} href="/subscription">
           <IconCard />

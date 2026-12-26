@@ -5,10 +5,10 @@ import { awaitingSeller, marketSignalOf, phaseOfStatus, purchaseBodyOf, purchase
 // the seller's 30-minute acceptance → chat. No 10% advance.
 describe("full payment first", () => {
   it("the request names the provider and the currency", () => {
-    const b = purchaseBodyOf({ paymentProvider: "atmos", note: "Ish", preferredChannel: "chat", contactSpeed: "within_1_hour" });
+    const b = purchaseBodyOf({ paymentProvider: "atmos", note: "Ish", preferredChannel: "chat", contactSpeed: "asap" });
     expect(b.payment_provider).toBe("atmos");
     expect(b.currency).toBe("UZS");
-    expect(b.contact_speed).toBe("within_1_hour");
+    expect(b.contact_speed).toBe("asap");
     expect(purchaseBodyOf({ note: "x", preferredChannel: "chat" }).payment_provider).toBeUndefined();
   });
 

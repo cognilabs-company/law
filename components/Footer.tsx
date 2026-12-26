@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { IconLogo, IconLogoText } from "./icons";
+import SupportPhone from "./support/SupportPhone";
 import CookieSettingsButton from "./legal/CookieSettingsButton";
 
 export default function Footer() {
@@ -19,10 +20,7 @@ export default function Footer() {
               <IconLogoText />
             </Link>
             <p style={{ maxWidth: "32ch", margin: "16px 0 0" }}>{t("about")}</p>
-            <a href="tel:+998909338678" className="ftr__p">
-              +998 90 933 86 78
-              <small>{t("phoneNote")}</small>
-            </a>
+            <SupportPhone className="ftr__p" hours icon={false} aiId="footer.phone" />
           </div>
 
           <div>
@@ -35,10 +33,10 @@ export default function Footer() {
                 <Link href="/services">{t("links.onlineConsultation")}</Link>
               </li>
               <li>
-                <Link href="/services?tab=docPrep">{t("links.docPrep")}</Link>
+                <Link href="/services?tab=docPrep#xizmatlar">{t("links.docPrep")}</Link>
               </li>
               <li>
-                <Link href="/services?tab=docReview">{t("links.docReview")}</Link>
+                <Link href="/services?tab=docReview#xizmatlar">{t("links.docReview")}</Link>
               </li>
               <li>
                 <Link href="/subscription">{t("links.personalSub")}</Link>
@@ -53,19 +51,19 @@ export default function Footer() {
             <h4>{t("directionsTitle")}</h4>
             <ul>
               <li>
-                <Link href="/lawyers?area=criminal">{t("links.criminal")}</Link>
+                <Link href="/services?area=criminal">{t("links.criminal")}</Link>
               </li>
               <li>
-                <Link href="/lawyers?area=civil">{t("links.civil")}</Link>
+                <Link href="/services?area=family">{t("links.family")}</Link>
               </li>
               <li>
-                <Link href="/lawyers?area=economic">{t("links.economic")}</Link>
+                <Link href="/services?area=business">{t("links.businessTax")}</Link>
               </li>
               <li>
                 <Link href="/business">{tn("business")}</Link>
               </li>
               <li>
-                <Link href="/lawyers">{t("links.findLawyer")}</Link>
+                <Link href="/services">{t("links.allServices")}</Link>
               </li>
             </ul>
           </div>

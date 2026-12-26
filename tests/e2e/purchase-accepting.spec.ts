@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CLIENT, mockBackend, signIn, type Routes } from "./mock";
+import { ADVOCATE, CLIENT, mockBackend, signIn, type Routes, openDirectory } from "./mock";
 import { ORDER_ID, financials, order } from "./fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // TSK-900422 — enterprise contract 2026-10-27 §4: the client pays 100%
 // first (Telegram, or Payme / Click when connected); only a confirmed

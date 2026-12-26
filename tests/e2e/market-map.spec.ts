@@ -1,7 +1,10 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { ADVOCATE, CLIENT, mockBackend, signIn, type Mock, type Routes } from "./mock";
+import { ADVOCATE, CLIENT, mockBackend, signIn, type Mock, type Routes, openDirectory } from "./mock";
 import { installYmapsStub } from "./ymapsStub";
 import { ORDER_ID, order } from "./fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // The marketplace map (LEXGO_YANDEX_MARKETPLACE_MAP_FRONTEND_2026_10_30):
 // the list stands in when the map is off or Yandex can't load, location is

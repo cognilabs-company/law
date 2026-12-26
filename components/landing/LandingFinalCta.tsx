@@ -49,7 +49,7 @@ export default function LandingFinalCta() {
                 </Link>
               </span>
               <span className="lh-final__mag">
-                <Link href="/lawyers" className="lh-btn lh-btn--glass" data-lh-cursor="link">
+                <Link href="/services" className="lh-btn lh-btn--glass" data-lh-cursor="link">
                   {tc("secondary")}
                 </Link>
               </span>

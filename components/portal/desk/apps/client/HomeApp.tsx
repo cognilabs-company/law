@@ -7,7 +7,7 @@ import { useRoleNav } from "@/components/RoleNavHost";
 import { getMyReferral, listCases, listClientDocumentFlowPage, listClientWorks, type BackendCase } from "@/lib/services/backend";
 import { listMarketplaceOrders, marketStageOf } from "@/lib/services/marketplace";
 import { statusLabel } from "@/lib/labels";
-import { IconArrowRight, IconBolt, IconBriefcase, IconDocSearch, IconTrafficCase, IconFileText, IconGift, IconSend, IconSparkle, IconTag, IconUsers } from "@/components/icons";
+import { IconArrowRight, IconBolt, IconBriefcase, IconDocSearch, IconTrafficCase, IconFileText, IconGift, IconSend, IconSparkle, IconTag } from "@/components/icons";
 import { App, Btn, Empty, Loading, Progress, Tag, useOs } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import { toneOf } from "./bits";
@@ -66,9 +66,9 @@ export default function HomeApp({ openLink }: NativeProps) {
   const actions: { k: string; icon: ReactNode; route: string; tone: string }[] = [
     { k: "describe", icon: <IconSparkle />, route: "/portal/client/ai", tone: "violet" },
     { k: "urgent", icon: <IconBolt />, route: "/portal/client/urgent", tone: "orange" },
-    { k: "findSpecialist", icon: <IconUsers />, route: "/portal/client/lawyers", tone: "blue" },
+    { k: "services", icon: <IconBriefcase />, route: "/portal/client/services", tone: "blue" },
     { k: "consultation", icon: <IconTrafficCase />, route: "/portal/client/urgent?service=traffic_accident_consultation", tone: "red" },
-    { k: "documents", icon: <IconFileText />, route: "/portal/client/services", tone: "teal" },
+    { k: "documents", icon: <IconFileText />, route: "/portal/client/services/documents", tone: "teal" },
     { k: "upload", icon: <IconDocSearch />, route: "/portal/client/doc-analysis", tone: "green" },
   ].filter((a) => !hides(a.route));
   const tiles: { k: string; icon: ReactNode; v: number | undefined; label: string; route: string }[] = [

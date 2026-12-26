@@ -217,7 +217,7 @@ describe("an outgoing call", () => {
 });
 
 describe("an incoming call", () => {
-  const RING = { callId: "C1", number: "+998901112233" };
+  const RING = { callId: "C1", number: "+998901112233", urgent: false, reason: "", turns: [] };
   it("is claimed only once the microphone works, joined, and never dialled", async () => {
     await on();
     media.micError = Object.assign(new Error("no"), { name: "NotFoundError" });
@@ -242,6 +242,43 @@ describe("an incoming call", () => {
     answers["POST /crm/telephony/inbound/C1/claim"] = { status: 409, json: { detail: { code: "crm_inbound_call_unavailable" } } };
     await phone.answer(RING);
     expect(phone.get()).toMatchObject({ notice: "ringGone", rings: [], call: null });
+  });
+});
+
+describe("what TH AI heard first (2026-12-26)", () => {
+  const turns = [{ question: "Kim yordam beradi?", answer: "Operatorni chaqiraman." }];
+  it("a call for help is above the others and its story stays on the call", async () => {
+    await on();
+    answers["GET /crm/telephony/inbound"] = {
+      json: { items: [
+        { call_id: "A", caller_number: "+998900000001", priority: "normal", handoff_reason: null, ai_history: [] },
+        { call_id: "B", caller_number: "+998900000002", priority: "urgent", handoff_reason: "sos", ai_history: turns },
+      ] },
+    };
+    await phone.ready(true);
+    await tick(10);
+    const { rings } = phone.get();
+    expect(rings.map((r) => r.callId)).toEqual(["B", "A"]);
+    answers["POST /crm/telephony/inbound/B/claim"] = { json: {} };
+    answers["POST /crm/calls/B/join"] = { json: { url: "wss://x", token: "t" } };
+    await phone.answer(rings[0]);
+    expect(phone.get().call?.brief).toEqual({ number: "+998900000002", urgent: true, reason: "sos", turns });
+  });
+
+  it("a missed call brings its story to the number that is dialled next", async () => {
+    await on();
+    answers["GET /phone/callbacks"] = { json: [{ id: "M1", priority: "normal", handoff_reason: "silence", last_four: "0001" }, { id: "M2", priority: "urgent", handoff_reason: "sos", last_four: "2233" }] };
+    phone.setOpen(true);
+    await phone.ready(true);
+    await tick(10);
+    expect(phone.get().missed.map((m) => m.id)).toEqual(["M2", "M1"]);
+    answers["POST /phone/callbacks/M2"] = { json: { number: "+998901234567", lead_id: "L1", ai_history: turns } };
+    await phone.takeMissed("M2");
+    expect(phone.get().taken).toEqual({ number: "+998901234567", urgent: true, reason: "sos", turns });
+    answers["POST /phone/resolve"] = { json: { lead_id: "L1", contact_id: "K1" } };
+    await phone.dialNumber();
+    expect(phone.get().call?.brief?.turns).toEqual(turns);
+    expect(phone.get().taken).toBeNull();
   });
 });
 

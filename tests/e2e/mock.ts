@@ -33,6 +33,26 @@ const BACKGROUND: Routes = {
   "POST /analytics/product/events": {},
 };
 
+// What a client may be offered (guide 2026-12-26): the lists of specialists
+// are closed, as they are on the real backend. A spec about the directory and
+// the order placed from it, which stay in the code behind the backend's own
+// switch, calls openDirectory(page) first.
+const SERVICE_OPTIONS = {
+  phone: "+998555040111",
+  hours: "24/7",
+  contact_speeds: { asap: "Iloji boricha tez", today: "Kun davomida" },
+  contact_channels: ["chat", "audio", "video"],
+  max_mb: { image: 10, audio: 20, document: 20, video: 50 },
+  show_specialist_catalog: false,
+  show_urgent_catalog: false,
+  priorities: ["experience", "results", "rating", "speed", "nearby"],
+  max_priorities: 2,
+};
+const directory = new WeakSet<Page>();
+export function openDirectory(page: Page): void {
+  directory.add(page);
+}
+
 // Every spec runs as a visitor who has already accepted all cookies, so the
 // cookie banner (components/legal/CookieConsent.tsx) stays out of the way and
 // the maps load as before. A spec about the banner itself passes
@@ -62,7 +82,7 @@ export async function mockBackend(page: Page, routes: Routes, opts: { cookieChoi
     },
     count: (method, path) => mock.calls.filter((c) => c.method === method && path.test(c.path)).length,
   };
-  routes = { ...BACKGROUND, ...routes };
+  routes = { ...BACKGROUND, "/service-options": { ...SERVICE_OPTIONS, show_specialist_catalog: directory.has(page) }, ...routes };
   // Realtime sockets open against no server: what the page sends is
   // recorded, nothing comes back. Next's own dev socket is not touched.
   await page.routeWebSocket(/\/ws\//, (ws) => {

@@ -69,7 +69,7 @@ export default function LandingBenefits() {
                 <path d="M3 13 13 3M5.5 3H13v7.5" stroke="currentColor" strokeWidth="1.5" />
               </svg>
             </Link>
-            <Link href="/lawyers" className="lh-btn lh-btn--glass" data-lh-cursor="link">
+            <Link href="/services" className="lh-btn lh-btn--glass" data-lh-cursor="link">
               {cta("secondary")}
             </Link>
           </div>

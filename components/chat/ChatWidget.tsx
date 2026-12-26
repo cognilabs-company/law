@@ -183,7 +183,7 @@ export default function ChatWidget({
                   const q = [...msgs.slice(0, i)].reverse().find((x) => x.role === "u")?.content;
                   if (q) ask(q);
                 }}
-                documentHref={session?.role === "client" ? "/portal/client/services" : "/services"}
+                documentHref={session?.role === "client" ? "/portal/client/services/documents" : "/services"}
               />
             )}
             {m.meta ? <small>{m.meta}</small> : null}

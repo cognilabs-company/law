@@ -1,0 +1,25 @@
+.acs{display:grid;gap:18px;max-width:980px}
+.acs__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px;align-items:start}
+.acs__grid .wsx-input{width:100%}
+.acs__save{display:flex;gap:10px;flex-wrap:wrap}
+.acs__sums{display:flex;gap:36px;flex-wrap:wrap;margin:0}
+.acs__sums dt{font-size:.88rem;color:var(--gray)}
+.acs__sums dd{margin:2px 0 0;font-size:1.7rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.acs__lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:24px}
+.acs__lists h3{margin:0 0 6px;font-size:.92rem;font-weight:600;color:var(--gray)}
+.acs__lists ul{list-style:none;margin:0;padding:0}
+.acs__lists li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line);color:var(--ink)}
+.acs__lists li span{min-width:0;overflow-wrap:anywhere}
+.acs__lists li b{font-variant-numeric:tabular-nums}
+.trt{display:grid;gap:14px}
+.trt__row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:center}
+.trt__row b{display:block;color:var(--ink)}
+.trt__row small{color:var(--gray);font-size:.86rem;line-height:1.45}
+.trt__in{display:flex;align-items:center;gap:8px;color:var(--gray)}
+.trt__in input{width:100%;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--dk-surface,#fff);color:var(--ink);font:inherit;font-size:1rem;text-align:right;font-variant-numeric:tabular-nums}
+.trt__in input:focus-visible{outline:3px solid var(--focus,#1668F0);outline-offset:1px}
+.trt__in input[aria-invalid="true"]{border-color:#D23B3B}
+.pcov{display:grid;gap:10px;margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.pcov__row{display:grid;grid-template-columns:minmax(0,320px) auto;gap:12px;align-items:center;justify-content:start}
+@media (max-width:560px){.trt__row{grid-template-columns:minmax(0,1fr) 96px}.pcov__row{grid-template-columns:minmax(0,1fr)}}
+.pcov .btn:disabled,.amodal__c:has(.trt) .btn:disabled{opacity:.55}

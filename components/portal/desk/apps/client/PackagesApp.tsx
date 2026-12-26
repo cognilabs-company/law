@@ -2,13 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { getAllServices, getPackageEligibleSellers, getServicePackages, type BackendPackage, type PackageSeller, type PackageSellers } from "@/lib/services/backend";
+import { getAllServices, getPackageEligibleSellers, getServicePackages, type BackendPackage, type PackageSellers } from "@/lib/services/backend";
 import type { MarketService } from "@/lib/services/marketplace";
-import { isAborted } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
-import { useMarketError } from "@/components/marketplace/useMarketError";
+import { usePackageOrder } from "@/lib/usePackageOrder";
 import { IconAlert, IconArrowRight, IconBriefcase, IconCheck, IconClock, IconClose, IconGem, IconPackage, IconRefresh, IconShieldCheck, IconStar } from "@/components/icons";
-import { App, Avatar, Banner, Btn, Dialog, Empty, Loading, Search, Select, Spinner, Tag, Toolbar } from "../../kit/kit";
+import { App, Banner, Btn, Dialog, Empty, Loading, Search, Select, Tag, Toolbar } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import PurchaseSheet from "./Purchase";
 import "./client.css";
@@ -18,9 +17,8 @@ import { humanText } from "@/lib/humanText";
 // Service packages as a desktop program — like the App Store's in-app
 // purchase tiers: each package a row of Basic, Standard and Premium cards
 // with the price, what it saves against buying the services one by one,
-// the term and what is (and is not) included. Ordering picks the advocate
-// from those eligible for the tier, then the purchase sheet takes the
-// order. The rules are the web page's.
+// the term and what is (and is not) included. The performer is found for the
+// client (usePackageOrder), then the purchase sheet takes the order. The rules are the web page's.
 
 const TIER_ICON = { BASIC: IconPackage, STANDARD: IconStar, PREMIUM: IconGem } as const;
 const TIERS = ["BASIC", "STANDARD", "PREMIUM"] as const;
@@ -29,6 +27,7 @@ const asService = (p: BackendPackage, title: string): MarketService => ({ id: p.
 
 export default function PackagesApp({ openLink }: NativeProps) {
   const t = useTranslations("portal.client.packages");
+  const to = useTranslations("svc.package");
   const d = useTranslations("portal.desk.client");
   const locale = useLocale();
   const [pkgs, setPkgs] = useState<BackendPackage[] | null>(null);
@@ -39,9 +38,8 @@ export default function PackagesApp({ openLink }: NativeProps) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [open, setOpen] = useState<BackendPackage | null>(null);
-  const [picking, setPicking] = useState<BackendPackage | null>(null);
-  const [buying, setBuying] = useState<{ pkg: BackendPackage; seller: PackageSeller } | null>(null);
-  const [reload, setReload] = useState(0);
+  const { busy, buying, problem, order: find, stale, close } = usePackageOrder();
+  const order = (p: BackendPackage) => (setOpen(null), find(p));
 
   useEffect(() => {
     let alive = true;
@@ -104,7 +102,6 @@ export default function PackagesApp({ openLink }: NativeProps) {
   }, [found, cat]);
   const tierName = (x: string) => (t.has(`tiers.${x}`) ? t(`tiers.${x}`) : humanText(x));
   const tierTitle = (p: BackendPackage) => `${p.groupTitle || p.title} · ${tierName(p.tariff)}`;
-  const order = (p: BackendPackage) => (setOpen(null), setBuying(null), setPicking(p));
 
   return (
     <App name="cpackages">
@@ -177,7 +174,7 @@ export default function PackagesApp({ openLink }: NativeProps) {
                         <Btn small onClick={() => setOpen(p)}>
                           {t("details")}
                         </Btn>
-                        <Btn small kind="primary" icon={<IconArrowRight />} onClick={() => order(p)}>
+                        <Btn small kind="primary" busy={busy === p.id} icon={<IconArrowRight />} onClick={() => void order(p)}>
                           {t("order")}
                         </Btn>
                       </span>
@@ -199,7 +196,7 @@ export default function PackagesApp({ openLink }: NativeProps) {
           actions={
             <>
               <Btn onClick={() => setOpen(null)}>{d("close")}</Btn>
-              <Btn kind="primary" icon={<IconArrowRight />} onClick={() => order(open)}>
+              <Btn kind="primary" icon={<IconArrowRight />} onClick={() => void order(open)}>
                 {t("order")}
               </Btn>
             </>
@@ -250,167 +247,40 @@ export default function PackagesApp({ openLink }: NativeProps) {
           ) : null}
         </Dialog>
       ) : null}
-      {picking ? <Sellers key={`${picking.id}:${reload}`} pkg={picking} title={picking.groupTitle || picking.title} onClose={() => setPicking(null)} onPick={(seller) => (setBuying({ pkg: picking, seller }), setPicking(null))} /> : null}
+      {problem ? (
+        <Dialog
+          open
+          title={tierTitle(problem.pkg)}
+          onClose={close}
+          actions={
+            <>
+              <Btn onClick={close}>{d("close")}</Btn>
+              {problem.kind === "error" ? (
+                <Btn kind="primary" onClick={() => void order(problem.pkg)}>
+                  {to("retry")}
+                </Btn>
+              ) : (
+                <Btn kind="primary" onClick={() => openLink({ appId: "", route: "/portal/client/support?new=1" })}>
+                  {to("operator")}
+                </Btn>
+              )}
+            </>
+          }
+        >
+          <Banner tone={problem.kind === "error" ? "err" : "warn"}>{to(problem.kind)}</Banner>
+        </Dialog>
+      ) : null}
       {buying ? (
         <PurchaseSheet
           sellerUserId={buying.seller.userId}
-          sellerName={buying.seller.name}
+          sellerName={to("performer")}
           service={asService(buying.pkg, tierTitle(buying.pkg))}
           pkg={{ id: buying.pkg.id, purchaseUrl: buying.seller.packagePurchaseUrl, duration: buying.pkg.duration }}
           openLink={openLink}
-          onBack={() => (setPicking(buying.pkg), setBuying(null))}
-          onClose={() => setBuying(null)}
-          onStale={() => setReload((n) => n + 1)}
+          onClose={close}
+          onStale={stale}
         />
       ) : null}
     </App>
-  );
-}
-
-// The advocates eligible for a package's tier, page by page.
-function Sellers({ pkg, title, onClose, onPick }: { pkg: BackendPackage; title: string; onClose: () => void; onPick: (s: PackageSeller) => void }) {
-  const t = useTranslations("marketplace.packageSellers");
-  const tp = useTranslations("portal.client.packages");
-  const tr = useTranslations("portal.client.services.packageErrors");
-  const d = useTranslations("portal.desk.client");
-  const marketErr = useMarketError();
-  const [items, setItems] = useState<PackageSeller[] | null>(null);
-  const [total, setTotal] = useState(0);
-  const [more, setMore] = useState(false);
-  const [unresolved, setUnresolved] = useState<string[]>([]);
-  const [err, setErr] = useState<unknown>(null);
-  const [offset, setOffset] = useState(0);
-  const [paging, setPaging] = useState(false);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    const c = new AbortController();
-    getPackageEligibleSellers(pkg.id, { limit: 30, offset })
-      .then((r) => {
-        if (c.signal.aborted) return;
-        setItems((cur) => {
-          const prev = offset > 0 ? (cur ?? []) : [];
-          const seen = new Set(prev.map((s) => s.userId));
-          return [...prev, ...r.items.filter((s) => !seen.has(s.userId))];
-        });
-        setTotal(r.total);
-        setMore(r.hasMore);
-        setUnresolved(r.unresolvedServiceCodes);
-        setErr(null);
-      })
-      .catch((e: unknown) => !isAborted(e) && !c.signal.aborted && setErr(e))
-      .finally(() => !c.signal.aborted && setPaging(false));
-    return () => c.abort();
-  }, [pkg.id, offset, retry]);
-  const tier = tp.has(`tiers.${pkg.tariff}`) ? tp(`tiers.${pkg.tariff}`) : humanText(pkg.tariff);
-  const premium = pkg.tariff === "PREMIUM";
-  const Icon = TIER_ICON[pkg.tariff as keyof typeof TIER_ICON] ?? IconPackage;
-  return (
-    <Dialog open title={t("title")} width={620} onClose={onClose} actions={<Btn onClick={onClose}>{d("close")}</Btn>}>
-      <div className="dxcp-ticket">
-        <span>
-          <small>{tier}</small>
-          <b>{title}</b>
-          {pkg.duration ? (
-            <span className="dxcp-eta">
-              <Icon aria-hidden /> {pkg.duration}
-            </span>
-          ) : null}
-        </span>
-        <span className="dxcp-sum">
-          <b>{fmtUzs(pkg.price)}</b>
-          <em>{tp("som")}</em>
-        </span>
-      </div>
-      <ol className="dxco-steps dxcp-steps" aria-label={t("stepsLabel")}>
-        <li className="is-done">
-          <i>
-            <IconCheck />
-          </i>
-          <span>{t("stepTier")}</span>
-        </li>
-        <li className="is-now">
-          <i>2</i>
-          <span>{t("stepSeller")}</span>
-        </li>
-        <li>
-          <i>3</i>
-          <span>{t("stepOptions")}</span>
-        </li>
-      </ol>
-      <Banner tone={premium ? "warn" : "info"}>{t(`policy.${premium ? "PREMIUM" : pkg.tariff === "STANDARD" ? "STANDARD" : "BASIC"}`, { tier })}</Banner>
-      {items === null && !err ? (
-        <Spinner />
-      ) : err && !items?.length ? (
-        <Banner tone="err" title={t("errorTitle")} action={<Btn small icon={<IconRefresh />} onClick={() => (setErr(null), setRetry((n) => n + 1))}>{t("retry")}</Btn>}>
-          {marketErr(err, t("errorText"))}
-        </Banner>
-      ) : unresolved.length ? (
-        <Banner tone="err">{tp("misconfigured", { codes: unresolved.join(", ") })}</Banner>
-      ) : !items?.length ? (
-        <Banner tone="neutral" title={t("emptyTitle")}>
-          {premium ? t("emptyPremium", { tier, alt: tp.has("tiers.STANDARD") ? tp("tiers.STANDARD") : "STANDARD" }) : t("emptyText")}
-        </Banner>
-      ) : (
-        <>
-          <p className="dx-dlg__text">
-            {t("count", { n: total || items.length })} · {t("orderNote")}
-          </p>
-          <ul className="dxco-pick">
-            {items.map((s) => {
-              const blocked = !s.packagePurchaseUrl || !s.eligibility.eligible;
-              return (
-                <li key={s.userId}>
-                  {/* Not eligible (or no purchase link): the seller is listed
-                      with the reason, but cannot be picked. */}
-                  {blocked ? (
-                    <div className="dxco-pick__off">
-                    <Avatar name={s.name || "•"} size={36} />
-                    <span className="dxco-pick__m">
-                      <b>
-                        {s.name || t("noName")}
-                        {s.verified ? <IconShieldCheck className="dxcl-ok" aria-label={t("verified")} /> : null}
-                      </b>
-                      <small>{[s.rated ? t("rating", { r: s.ratingLabel || s.rating.toFixed(1), n: s.reviews }) : t("newSeller"), s.completedOrders ? t("completed", { n: s.completedOrders }) : "", s.experienceYears ? t("experience", { n: s.experienceYears }) : "", [s.district, s.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</small>
-                      <span className="dxcw-tags">
-                        {s.eligibility.extendedVerified ? <Tag tone="accent">{t("extended")}</Tag> : null}
-                        {s.sellerType ? <Tag>{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : humanText(s.sellerType, "type")}</Tag> : null}
-                        {s.onlineNow ? <Tag tone="ok">{t("online")}</Tag> : null}
-                      </span>
-                      {blocked && s.eligibility.reasons.length ? <small className="dx-field__e">{s.eligibility.reasons.map((r) => (tr.has(r) ? tr(r) : r.replace(/_/g, " "))).join(" · ")}</small> : null}
-                    </span>
-                    </div>
-                  ) : (
-                    <button type="button" onClick={() => onPick(s)}>
-                    <Avatar name={s.name || "•"} size={36} />
-                    <span className="dxco-pick__m">
-                      <b>
-                        {s.name || t("noName")}
-                        {s.verified ? <IconShieldCheck className="dxcl-ok" aria-label={t("verified")} /> : null}
-                      </b>
-                      <small>{[s.rated ? t("rating", { r: s.ratingLabel || s.rating.toFixed(1), n: s.reviews }) : t("newSeller"), s.completedOrders ? t("completed", { n: s.completedOrders }) : "", s.experienceYears ? t("experience", { n: s.experienceYears }) : "", [s.district, s.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</small>
-                      <span className="dxcw-tags">
-                        {s.eligibility.extendedVerified ? <Tag tone="accent">{t("extended")}</Tag> : null}
-                        {s.sellerType ? <Tag>{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : humanText(s.sellerType, "type")}</Tag> : null}
-                        {s.onlineNow ? <Tag tone="ok">{t("online")}</Tag> : null}
-                      </span>
-                      {blocked && s.eligibility.reasons.length ? <small className="dx-field__e">{s.eligibility.reasons.map((r) => (tr.has(r) ? tr(r) : r.replace(/_/g, " "))).join(" · ")}</small> : null}
-                    </span>
-                    <span className="dxco-pick__p">
-                        {t("pick")} <IconArrowRight aria-hidden />
-                      </span>
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {more ? (
-            <Btn busy={paging} onClick={() => (setPaging(true), setOffset(items.length))}>
-              {t("more")}
-            </Btn>
-          ) : null}
-        </>
-      )}
-    </Dialog>
   );
 }

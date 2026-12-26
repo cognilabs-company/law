@@ -10,10 +10,6 @@ import { useAuth, hasStoredSession } from "@/lib/auth";
 import {
   getClientProfile,
   updateClientProfile,
-  listFamilyMembers,
-  addFamilyMember,
-  deleteFamilyMember,
-  setFamilyMemberAccess,
   listPaymentMethods,
   addPaymentMethod,
   deletePaymentMethod,
@@ -29,6 +25,7 @@ import { useResource, useResourceOne } from "@/lib/useResource";
 import { useAiField, useAiModal } from "@/lib/ai/registry";
 import { PROFILE_TABS, isProfileTab, type ProfileTab } from "@/lib/profileTabs";
 import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
+import FamilyPanel from "@/components/family/FamilyPanel";
 import { notify } from "@/lib/toast";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import FieldError from "@/components/ui/FieldError";
@@ -39,7 +36,6 @@ import {
   IconArrowRight,
   IconBell,
   IconCard,
-  IconCheck,
   IconClipboardCheck,
   IconClose,
   IconEdit,
@@ -50,9 +46,7 @@ import {
   IconShieldCheck,
   IconSparkle,
   IconUser,
-  IconUsers,
 } from "@/components/icons";
-import { initials } from "@/lib/lawyers";
 import IdentityVerify from "@/components/portal/IdentityVerify";
 import PhotoUpload from "@/components/register/PhotoUpload";
 import TwoFactorCard from "@/components/portal/TwoFactorCard";
@@ -90,13 +84,6 @@ const TAB_REVEAL: Record<ProfileTab, RegExp> = {
   security: /^profile[.:](otp-delivery|two-factor|telegram|sessions|security-events|account-audit|account-data)/,
   notifications: /^profile[.:]notification-prefs/,
 };
-
-function uzPhone(raw: string): string | null {
-  const d = raw.replace(/\D/g, "");
-  if (d.length === 9) return `+998${d}`;
-  if (d.length === 12 && d.startsWith("998")) return `+${d}`;
-  return null;
-}
 
 function expiresProblem(raw: string): "" | "format" | "past" {
   const v = raw.trim();
@@ -147,7 +134,7 @@ function ClientProfile() {
   const avatarUrl = p?.avatarUrl || "";
 
   const panels: Record<ProfileTab, React.ReactNode> = {
-    personal: <PersonalTab reloadKey={key} onChanged={reload} />,
+    personal: <PersonalTab />,
     payments: <PaymentsTab reloadKey={key} sub={p?.subscription} loading={prof.status === "loading"} />,
     complaints: (
       <div className="cprofile__stack">
@@ -286,96 +273,13 @@ function ProfileHead({
   );
 }
 
-function PersonalTab({ reloadKey, onChanged }: { reloadKey: number; onChanged: () => void }) {
-  const t = useTranslations("portal.client.profile");
-  const [key, setKey] = useState(0);
-  const family = useResource(() => listFamilyMembers(), [key, reloadKey]);
-  const [famOpen, setFamOpen] = useState(false);
-  useAiModal("profile.family.add-modal", () => setFamOpen(true));
-  const reload = () => {
-    setKey((k) => k + 1);
-    onChanged();
-  };
-
-  async function toggleShare(id: string, next: boolean) {
-    try {
-      await setFamilyMemberAccess(id, next);
-      reload();
-    } catch (e) {
-      notify.error(t("notify.shareFailed"), { id: `fam-share-${id}`, error: e, map: { 402: t("familyPlanRequired") } });
-    }
-  }
-
-  async function remove(id: string, who: string) {
-    const ok = await confirmDialog({ title: t("confirmFamilyTitle"), text: t("confirmFamilyText", { name: who }), confirmLabel: t("remove"), tone: "danger" });
-    if (!ok) return;
-    try {
-      await deleteFamilyMember(id);
-      reload();
-    } catch (e) {
-      notify.error(t("notify.removeFailed"), { id: `fam-remove-${id}`, error: e });
-    }
-  }
-
+function PersonalTab() {
   return (
     <div className="pgrid2 cprofile__grid">
-      <div className="ppanel" data-ai-target="profile:family" data-ai-id="profile.family" data-ai-type="section">
-        <div className="ppanel__h">
-          <b className="ppanel__t">
-            <span className="pico">
-              <IconUsers />
-            </span>
-            {t("family")}
-            {family.data.length ? <span className="cx-count">{family.data.length}</span> : null}
-          </b>
-          {family.data.length ? (
-            <button className="btn btn--soft btn--sm btn--pill" type="button" onClick={() => setFamOpen(true)} data-ai-id="profile.family.add">
-              <IconPlus />
-              {t("addFamily")}
-            </button>
-          ) : null}
-        </div>
-        <p className="ppanel__note">{t("familyShareNote")}</p>
-        {family.status === "loading" ? (
-          <Skeleton rows={2} />
-        ) : family.status === "error" ? (
-          <ErrorState error={family.error} onRetry={reload} compact />
-        ) : !family.data.length ? (
-          <EmptyState
-            size="sm"
-            className="pf-empty"
-            icon={<span className="pf-emptyart pf-emptyart--plate" style={art("/img/category/Oila_huquqi.webp")} aria-hidden="true" />}
-            title={t("noFamily")}
-            text={t("noFamilyText")}
-            action={{ label: t("addFamily"), onClick: () => setFamOpen(true), aiId: "profile.family.add" }}
-          />
-        ) : (
-          <div className="alist pf-list" data-ai-private>
-            {family.data.map((m) => (
-              <div className="creq pf-row" key={m.id}>
-                <span className="cx-av pf-row__av" aria-hidden="true">
-                  {initials(m.name)}
-                </span>
-                <div className="creq__m">
-                  <b>{m.name}</b>
-                  <span>{[m.phone, m.relation].filter(Boolean).join(" · ")}</span>
-                </div>
-                <div className="pf-row__end">
-                  <button type="button" className={`famshare${m.sharedAccess ? " on" : ""}`} aria-pressed={m.sharedAccess} onClick={() => toggleShare(m.id, !m.sharedAccess)}>
-                    {m.sharedAccess ? <IconCheck /> : null}
-                    {m.sharedAccess ? t("shared") : t("share")}
-                  </button>
-                  <button className="calev__x cx-iconbtn pf-row__x" type="button" aria-label={`${t("remove")}: ${m.name}`} onClick={() => void remove(m.id, m.name)}>
-                    <IconClose />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <div data-ai-target="profile:family" data-ai-id="profile.family" data-ai-type="section">
+        <FamilyPanel plansLink />
       </div>
       <IdentityVerify />
-      <FamilyModal open={famOpen} onClose={() => setFamOpen(false)} onSaved={reload} />
     </div>
   );
 }
@@ -749,92 +653,6 @@ function DialogFoot({ formId, busy, onCancel }: { formId: string; busy: boolean;
         {busy ? t("saving") : t("save")}
       </button>
     </>
-  );
-}
-
-function FamilyModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
-  const t = useTranslations("portal.client.profile");
-  const tc = useTranslations("common");
-  const uid = useId();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [relation, setRelation] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [errs, setErrs] = useState<{ name?: string; phone?: string }>({});
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    const n = name.trim();
-    const ph = uzPhone(phone);
-    const next = {
-      name: !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined,
-      phone: !phone.trim() ? tc("required") : !ph ? t("errors.phoneInvalid") : undefined,
-    };
-    if (next.name || next.phone || !ph) {
-      setErrs(next);
-      return;
-    }
-    setBusy(true);
-    setErrs({});
-    try {
-      await addFamilyMember({ name: n, phone: ph, relation: relation.trim() || undefined });
-      notify.success(t("saved"), { id: "family-add" });
-      setName("");
-      setPhone("");
-      setRelation("");
-      onSaved();
-      onClose();
-    } catch (err) {
-      notify.error(t("notify.saveFailed"), { id: "family-add", error: err });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal open={open} onClose={onClose} title={t("addFamily")} footer={<DialogFoot formId={`${uid}-form`} busy={busy} onCancel={onClose} />}>
-      <form id={`${uid}-form`} className="cform pfdlg" style={{ maxWidth: "none" }} onSubmit={submit} noValidate data-ai-id="profile.family.add-modal" data-ai-type="modal" data-ai-label={t("addFamily")} data-ai-private>
-        <div>
-          <label htmlFor={`${uid}-name`}>{t("memberName")}</label>
-          <input
-            id={`${uid}-name`}
-            value={name}
-            maxLength={80}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (errs.name) setErrs((x) => ({ ...x, name: undefined }));
-            }}
-            placeholder={t("namePh")}
-            aria-invalid={errs.name ? true : undefined}
-            aria-describedby={errs.name ? `${uid}-name-err` : undefined}
-          />
-          <FieldError id={`${uid}-name-err`} msg={errs.name} />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-phone`}>{t("memberPhone")}</label>
-          <input
-            id={`${uid}-phone`}
-            value={phone}
-            onChange={(e) => {
-              setPhone(e.target.value);
-              if (errs.phone) setErrs((x) => ({ ...x, phone: undefined }));
-            }}
-            placeholder="+998 __ ___ __ __"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            aria-invalid={errs.phone ? true : undefined}
-            aria-describedby={errs.phone ? `${uid}-phone-err` : undefined}
-          />
-          <FieldError id={`${uid}-phone-err`} msg={errs.phone} />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-rel`}>{t("relation")}</label>
-          <input id={`${uid}-rel`} value={relation} maxLength={60} onChange={(e) => setRelation(e.target.value)} placeholder={t("relationPh")} />
-        </div>
-      </form>
-    </Modal>
   );
 }
 

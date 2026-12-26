@@ -296,7 +296,7 @@ export default function DocAnalysisApp({ openLink }: NativeProps) {
                     {lawyerReview ? null : (
                       <Btn onClick={() => (setLawyerReview(true), void getQuote({ ...opts, lawyerReview: true }))}>{t("upsellAdd")}</Btn>
                     )}
-                    <Btn kind="plain" icon={<IconArrowRight />} onClick={() => openLink({ appId: "", route: "/portal/client/lawyers" })}>
+                    <Btn kind="plain" icon={<IconArrowRight />} onClick={() => openLink({ appId: "", route: "/portal/client/services" })}>
                       {t("upsellLawyers")}
                     </Btn>
                   </span>

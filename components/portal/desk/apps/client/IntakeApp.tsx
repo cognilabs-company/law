@@ -1,16 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import AiLabel from "@/components/ui/AiLabel";
-import { classifyProblem, getLegalCorpus, getMyMatches, sendAiFeedback, type AiClassification, type AiOffer, type LawyerMatch, type LegalSource } from "@/lib/services/backend";
+import { classifyProblem, getLegalCorpus, sendAiFeedback, type AiClassification, type AiOffer, type LegalSource } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
-import { humanizeSlug } from "@/lib/lawyers";
 import { fmtUzs } from "@/lib/money";
-import { fmtRating } from "@/lib/date";
 import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
-import { IconAlert, IconArrowRight, IconClock, IconDocLines, IconExternal, IconInfo, IconPhone, IconShieldCheck, IconSparkle, IconUsers } from "@/components/icons";
-import { App, Avatar, Banner, Btn, Empty, Tag, Toolbar, useOs, type Tone } from "../../kit/kit";
+import { IconAlert, IconArrowRight, IconClock, IconDocLines, IconExternal, IconInfo, IconPhone, IconShieldCheck, IconSparkle } from "@/components/icons";
+import { App, Banner, Btn, Empty, Tag, Toolbar, useOs, type Tone } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import "./client.css";
 
@@ -19,7 +17,7 @@ import { humanText } from "@/lib/humanText";
 // happened, in the client's words) and the AI's reading of it on the right,
 // like a Mac inspector / a Windows details pane: the area of law and how
 // urgent it is, the services that fit (basic, standard, premium) with their
-// terms, the advocates matched to it, the official sources it rests on, and
+// terms, the official sources it rests on, and
 // whether the answer helped. An urgent matter puts SOS and the hotline
 // first.
 
@@ -31,9 +29,7 @@ export default function IntakeApp({ openLink }: NativeProps) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AiClassification | null>(null);
-  const [matches, setMatches] = useState<LawyerMatch[]>([]);
   const [failed, setFailed] = useState(false);
-  const prev = useResource(() => getMyMatches(), []);
   const corpus = useResource(getLegalCorpus, []);
   const go = (route: string) => openLink({ appId: "", route });
 
@@ -42,14 +38,9 @@ export default function IntakeApp({ openLink }: NativeProps) {
     setBusy(true);
     setFailed(false);
     setResult(null);
-    setMatches([]);
     try {
       const cls = await classifyProblem(text.trim());
       setResult(cls);
-      // The classification made a lead; the backend matches advocates to it.
-      getMyMatches()
-        .then(setMatches)
-        .catch(() => setMatches([]));
     } catch {
       setFailed(true);
     } finally {
@@ -147,7 +138,6 @@ export default function IntakeApp({ openLink }: NativeProps) {
                   </div>
                 </section>
               ) : null}
-              {matches.length ? <Matches items={matches} title={t("matchesTitle")} onOpen={(id) => go(`/portal/client/lawyers/${encodeURIComponent(id)}`)} /> : null}
               <Sources sources={result.sources} title={t("sourcesTitle")} />
               {result.answerStatus === "reliable_source_required" ? <Banner tone="warn">{t("sourceUnverified")}</Banner> : null}
               <p className="dxci-disc">
@@ -169,7 +159,6 @@ export default function IntakeApp({ openLink }: NativeProps) {
                 <h2>{t("title")}</h2>
                 <p>{t("subtitle")}</p>
               </div>
-              {prev.data.length ? <Matches items={prev.data} title={t("prevMatchesTitle")} onOpen={(id) => go(`/portal/client/lawyers/${encodeURIComponent(id)}`)} /> : null}
               <Sources sources={corpus.data} title={t("corpusTitle")} lead={t("corpusLead")} />
             </>
           )}
@@ -242,44 +231,6 @@ function Offer({ o, onOrder }: { o: AiOffer; onOrder: () => void }) {
         </Btn>
       </span>
     </article>
-  );
-}
-
-function Matches({ items, title, onOpen }: { items: LawyerMatch[]; title: string; onOpen: (id: string) => void }) {
-  const t = useTranslations("portal.client.intake");
-  const te = useTranslations("enums");
-  const locale = useLocale();
-  const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, 4);
-  return (
-    <section className="dxcs-box">
-      <h2>
-        <IconUsers aria-hidden /> {title}
-      </h2>
-      <ul className="dxch-list">
-        {shown.map((m) => (
-          <li key={m.id}>
-            <button type="button" onClick={() => onOpen(m.lawyerUserId || m.id)}>
-              <Avatar name={m.name || "A"} size={32} />
-              <span className="dxci-m">
-                <b>{m.name || "—"}</b>
-                <small>
-                  {[m.rating ? `★ ${fmtRating(m.rating, locale)}` : "", m.region ? (te.has(`regions.${m.region}`) ? te(`regions.${m.region}`) : humanizeSlug(m.region)) : "", m.reason].filter(Boolean).join(" · ")}
-                </small>
-              </span>
-              <Tag tone="accent">{t("matchPct", { n: Math.min(m.matchPct, 100) })}</Tag>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {items.length > 4 ? (
-        <span>
-          <Btn small kind="plain" onClick={() => setAll((v) => !v)}>
-            {all ? t("fewerMatches") : t("viewAllMatches")}
-          </Btn>
-        </span>
-      ) : null}
-    </section>
   );
 }
 

@@ -40,7 +40,7 @@ export const RA_PAGES: RaPageDef[] = [
   page("client.academy", "main", "/portal/client/academy"),
   page("client.messages", "main", "/portal/client/messages"),
 
-  page("client.documents", "legal", "/portal/client/services"),
+  page("client.documents", "legal", "/portal/client/services/documents"),
   { pageId: "client.documents.item", group: "legal", match: new RegExp(`^/portal/client/services/(?:document|template)/${ID}$`) },
   page("client.my_documents", "legal", "/portal/client/documents"),
   page("client.doc_analysis", "legal", "/portal/client/doc-analysis"),
@@ -51,7 +51,9 @@ export const RA_PAGES: RaPageDef[] = [
   page("client.urgent_advokat", "legal", "/portal/client/urgent-advokat"),
   page("client.sos", "legal", "/portal/client/sos"),
 
-  page("client.marketplace", "market", "/portal/client/lawyers"),
+  page("client.services", "market", "/portal/client/services"),
+  { pageId: "client.services.order", group: "market", match: new RegExp(`^/portal/client/services/order/${ID}$`) },
+  page("client.marketplace", "market", "/portal/client/lawyers", { home: false }),
   { pageId: "client.marketplace.seller", group: "market", match: new RegExp(`^(?:/portal/client)?/lawyers/${ID}$`) },
   page("client.marketplace_home", "market", "/portal/client/marketplace"),
   page("client.marketplace.orders", "market", "/portal/client/marketplace-orders", { detail: true }),

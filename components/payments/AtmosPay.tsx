@@ -1,5 +1,6 @@
 "use client";
 
+import SupportPhone from "@/components/support/SupportPhone";
 import "./clickPay.css";
 import "./atmosPay.css";
 import { useEffect, useRef, useState } from "react";
@@ -218,9 +219,12 @@ export function AtmosPayPanel({
           {t("signIn")}
         </Link>
       ) : ATMOS_SUPPORT.includes(err.key) ? (
-        <Link href={SUPPORT_HREF} className="ckp__link" data-ai-id={`${aiId}.support`}>
-          {t("support")}
-        </Link>
+        <span className="ckp__err-acts">
+          <Link href={SUPPORT_HREF} className="ckp__link" data-ai-id={`${aiId}.support`}>
+            {t("support")}
+          </Link>
+          <SupportPhone className="ckp__tel" hours={false} aiId={`${aiId}.support-phone`} />
+        </span>
       ) : null}
     </div>
   ) : null;
@@ -278,6 +282,7 @@ export function AtmosPayPanel({
           <div className="ckp__done-t">
             <b>{t("failedTitle")}</b>
             <p>{t("failedText")}</p>
+            <SupportPhone className="ckp__tel" hours={false} aiId={`${aiId}.support-phone`} />
           </div>
         </div>
       ) : shown === "off" ? (

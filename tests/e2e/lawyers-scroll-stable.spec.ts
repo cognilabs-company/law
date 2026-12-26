@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { CLIENT, mockBackend, signIn } from "./mock";
+import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // The lawyers list takes seconds on the backend. A client who starts
 // scrolling before it arrives must not see the page jump when it does: the

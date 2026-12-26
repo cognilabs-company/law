@@ -369,7 +369,7 @@ export default function ClientWorks() {
             title={t("empty")}
             text={t("emptyText")}
             action={
-              <Link href="/portal/client/lawyers" className="btn btn--pri btn--sm">
+              <Link href="/portal/client/services" className="btn btn--pri btn--sm">
                 {tl("emptyCta")}
                 <ArrowRight aria-hidden />
               </Link>

@@ -227,7 +227,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
                         const q = lastQuestionBefore(i);
                         if (q) void send(q);
                       }}
-                      documentHref={session?.role === "client" ? "/portal/client/services" : undefined}
+                      documentHref={session?.role === "client" ? "/portal/client/services/documents" : undefined}
                     />}
                     {m.contracts?.length ? (
                       <div className="dxcq-files">

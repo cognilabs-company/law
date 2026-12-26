@@ -413,7 +413,7 @@ function Waiting({ s }: { s: PhoneState }) {
       {desk?.ringing.map((r) => (
         <Asking key={r.id} what={t(`in.${["conference", "transfer"].includes(r.mode) ? r.mode : "internal"}`)} who={r.name} busy={s.working} no={t("decline")} onYes={() => phone.accept(r)} onNo={() => phone.decline(r)} />
       ))}
-      {s.ready ? s.rings.map((r) => <Asking key={r.callId} what={t("in.customer")} who={r.number ? prettyPhone(r.number) : t("in.hidden")} number busy={s.working} no={t("skip")} onYes={() => phone.answer(r)} onNo={() => phone.skip(r)} />) : null}
+      {s.ready ? s.rings.map((r) => <Asking key={r.callId} what={t("in.customer")} who={r.number ? prettyPhone(r.number) : t("in.hidden")} number brief={r} busy={s.working} no={t("skip")} onYes={() => phone.answer(r)} onNo={() => phone.skip(r)} />) : null}
 
       <div className="thp-duty" data-on={s.ready || undefined}>
         <p className="thp-duty__st">
@@ -452,10 +452,38 @@ function Waiting({ s }: { s: PhoneState }) {
   );
 }
 
-function Asking({ what, who, number, busy, no, onYes, onNo }: { what: string; who: string; number?: boolean; busy: boolean; no: string; onYes: () => void; onNo: () => void }) {
+// Why TH AI handed the customer over, and what was said before (guide
+// 2026-12-26 §8). A call for help is named first.
+type Brief = { urgent: boolean; reason: string; turns: { question: string; answer: string }[] };
+function Handoff({ b }: { b: Brief }) {
+  const t = useTranslations("crm.phone.ai");
+  const th = useTranslations("svc.help");
+  if (!b.urgent && !b.reason && !b.turns.length) return null;
+  return (
+    <div className="thp-brief" data-ai-private>
+      {b.urgent ? <strong className="thp-sos">{t("sos")}</strong> : null}
+      {b.reason && !(b.urgent && b.reason === "sos") ? <p>{th("reasonIs", { reason: th(`reason.${th.has(`reason.${b.reason}`) ? b.reason : "other"}`) })}</p> : null}
+      {b.turns.length ? (
+        <details>
+          <summary>{th("before")}</summary>
+          <ol>
+            {b.turns.map((x, i) => (
+              <li key={i}>
+                {x.question ? <p><b>{t("client")}</b> {x.question}</p> : null}
+                {x.answer ? <p><b>TH AI:</b> {x.answer}</p> : null}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+function Asking({ what, who, number, busy, no, brief, onYes, onNo }: { what: string; who: string; number?: boolean; brief?: Brief; busy: boolean; no: string; onYes: () => void; onNo: () => void }) {
   const t = useTranslations("crm.phone");
   return (
-    <div className="thp-ask" role="alert">
+    <div className="thp-ask" role="alert" data-sos={brief?.urgent || undefined}>
       <span className="thp-ask__ic" aria-hidden="true">
         <PhoneIncoming size={20} />
       </span>
@@ -463,6 +491,7 @@ function Asking({ what, who, number, busy, no, onYes, onNo }: { what: string; wh
         <small>{what}</small>
         <b className={number ? "thp-num" : undefined}>{who}</b>
       </span>
+      {brief ? <Handoff b={brief} /> : null}
       <div className="thp-two">
         <button type="button" className="thp-btn" disabled={busy} onClick={onNo}>
           {no}
@@ -491,6 +520,7 @@ function Dial({ s }: { s: PhoneState }) {
         <label htmlFor={`${id}n`}>{t("number")}</label>
         <input id={`${id}n`} type="tel" inputMode="tel" autoComplete="off" placeholder="+998 90 000 00 00" value={s.number} onChange={(e) => phone.setNumber(e.target.value)} maxLength={32} aria-invalid={s.notice === "badNumber" || undefined} />
       </div>
+      {s.taken && s.taken.number === s.number ? <Handoff b={s.taken} /> : null}
       {s.canRetry ? (
         <>
           <button type="button" className="thp-btn thp-btn--main" disabled={s.working} aria-busy={s.working || undefined} onClick={() => void phone.retry()}>
@@ -510,6 +540,7 @@ function Dial({ s }: { s: PhoneState }) {
 }
 
 function Missed({ s, onTaken }: { s: PhoneState; onTaken: () => void }) {
+  const th = useTranslations("svc.help");
   const t = useTranslations("crm.phone");
   const locale = useLocale();
   if (!s.missed.length) return <Empty icon={<PhoneMissed size={20} />} text={t("missed.none")} />;
@@ -523,6 +554,7 @@ function Missed({ s, onTaken }: { s: PhoneState; onTaken: () => void }) {
           <span className="thp-row__t">
             <b className="thp-num">••• {m.lastFour}</b>
             <small>{shortDateTime(m.when, locale)}</small>
+            {m.urgent ? <strong className="thp-sos">{t("ai.sos")}</strong> : m.reason ? <small>{th.has(`reason.${m.reason}`) ? th(`reason.${m.reason}`) : th("reason.other")}</small> : null}
           </span>
           <button type="button" className="thp-btn thp-btn--sm" disabled={s.working} onClick={() => void phone.takeMissed(m.id).then((ok) => ok && onTaken())}>
             {t("missed.take")}
@@ -686,6 +718,7 @@ function InCall({ s, call }: { s: PhoneState; call: PhoneCall }) {
           {s.advice}
         </p>
       ) : null}
+      {call.brief ? <Handoff b={call.brief} /> : null}
       <Sound s={s} call={call} />
       {s.held ? <Note>{t("held")}</Note> : null}
       {s.recording ? <Note tone="ok">{t("record.on")}</Note> : null}

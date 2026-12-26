@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   getDocumentTemplateCategories,
-  getLawyerServices,
   getServiceCategories,
   getServiceDocumentFields,
   getServicePassport,
@@ -14,7 +13,7 @@ import {
   type BackendCategory,
   type BackendService,
 } from "@/lib/services/backend";
-import { ApiError, asDict, asStr, errDetail, http } from "@/lib/http";
+import { ApiError, errDetail } from "@/lib/http";
 import { extFromMime, fetchAndDeliver } from "@/lib/download";
 import { cleanDocTitle } from "@/lib/docTitle";
 import { normalizeSearchText } from "@/lib/searchText";
@@ -24,7 +23,6 @@ import { fmtUzs } from "@/lib/money";
 import { IconAlert, IconBolt, IconBriefcase, IconDocLines, IconDownload, IconEdit, IconEye, IconFileText, IconFolder, IconGrid, IconLock, IconPlus, IconRefresh, IconScale, IconSparkle, IconUsers } from "@/components/icons";
 import { App, Banner, Btn, Dialog, Empty, Loading, Search, Select, Sidebar, Table, Tag, Tool, Toolbar, useOs, useToast, type Col, type NavSection, type Tone } from "../../kit/kit";
 import type { NativeProps } from "../../native";
-import CatalogOrder from "./CatalogOrder";
 import DocBuilder from "./DocBuilder";
 import DocOrderDialog from "./DocOrder";
 import DocPreview from "./DocPreview";
@@ -75,7 +73,7 @@ export default function CatalogApp(props: NativeProps) {
   const { route, base, openApp } = props;
   const path = route.split("?")[0];
   const m = /\/services\/document\/([^/?#]+)(\/view)?/.exec(path);
-  const toCatalog = useCallback(() => openApp("services", `${base}/services`), [openApp, base]);
+  const toCatalog = useCallback(() => openApp("services", `${base}/services/documents`), [openApp, base]);
   if (m) {
     const id = decodeURIComponent(m[1]);
     if (m[2]) return <DocPreview key={id} serviceId={id} base={base} openApp={openApp} back={toCatalog} />;
@@ -106,14 +104,9 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
   const [price, setPrice] = useState<Price>("all");
   const [sort, setSort] = useState<Sort>("rel");
   const [sel, setSel] = useState("");
-  const [order, setOrder] = useState<BackendService | null>(null);
   const [newDoc, setNewDoc] = useState(false);
   const [gate, setGate] = useState<"" | "pro" | string>("");
   const [dl, setDl] = useState("");
-  const [region, setRegion] = useState("");
-  const [preSeller, setPreSeller] = useState<{ id: string; name: string } | null>(null);
-  const [preIds, setPreIds] = useState<Set<string> | null>(null);
-  const [packageId, setPackageId] = useState("");
   const [deep, setDeep] = useState("");
 
   useEffect(() => {
@@ -130,43 +123,18 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
       alive = false;
     };
   }, [catsTry]);
-  useEffect(() => {
-    let alive = true;
-    http("/auth/me")
-      .then((x) => alive && setRegion(asStr(asDict(x).region)))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-  // What a link asks for: a search, a direction, one service, one
-  // advocate's services, a package. Read, then dropped from the address.
+  // What a link asks for: a search, a direction, one service. Read, then dropped from the address.
   useEffect(() => {
     if (!route.includes("?")) return;
     const sp = new URLSearchParams(route.split("?")[1]);
     const h = setTimeout(() => {
       if (sp.get("q")) setQ(sp.get("q") ?? "");
       if (sp.get("cat")) setOpen({ cat: sp.get("cat") ?? "", sub: sp.get("subcat") ?? "" });
-      if (sp.get("lawyer")) setPreSeller({ id: sp.get("lawyer") ?? "", name: sp.get("name") ?? "" });
-      if (sp.get("package")) setPackageId(sp.get("package") ?? "");
       if (sp.get("service")) setDeep(sp.get("service") ?? "");
       onRoute(route.split("?")[0]);
     }, 0);
     return () => clearTimeout(h);
   }, [route, onRoute]);
-  // One advocate's services only, when the client came from their page.
-  useEffect(() => {
-    if (!preSeller) return;
-    let alive = true;
-    getLawyerServices(preSeller.id)
-      .then((rows) => alive && setPreIds(new Set(rows.map((r) => r.id).filter(Boolean))))
-      .catch(() => alive && setPreIds(new Set()));
-    return () => {
-      alive = false;
-    };
-  }, [preSeller]);
-  const narrowed = !!preSeller && !!preIds?.size;
-  const offered = useCallback((s: BackendService) => !narrowed || !!preIds?.has(s.id), [narrowed, preIds]);
   // A service named by the link: a template opens its builder, anything
   // else its order.
   useEffect(() => {
@@ -176,7 +144,7 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
       .then((r) => {
         if (!alive || !r.service.id) return;
         if (r.service.documentTemplateId) openApp("services", `${base}/services/document/${encodeURIComponent(r.service.id)}`);
-        else setOrder(r.service);
+        else openApp("services", `${base}/services/order/${encodeURIComponent(r.service.id)}`);
       })
       .catch(() => undefined)
       .finally(() => alive && setDeep(""));
@@ -239,22 +207,22 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
   const shownDirs = fam ? dirs.filter((x) => x.cat === fam) : dirs;
   const list = useMemo(() => {
     const rows = searching ? (remote && remote.q === term ? remote.list : []) : open && svcs?.cat === open.cat ? svcs.list.filter((s) => (s.subcategory || NO_SUBCAT) === open.sub) : [];
-    const out = rows.filter((s) => offered(s) && (exec === "all" || execOf(s) === exec) && inPrice(s, price));
+    const out = rows.filter((s) => (exec === "all" || execOf(s) === exec) && inPrice(s, price));
     if (sort === "az") out.sort((a, b) => a.name.localeCompare(b.name, locale));
     else if (sort === "cheap") out.sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
     else if (sort === "doc") out.sort((a, b) => Number(!!b.documentTemplateId) - Number(!!a.documentTemplateId));
     else if (!searching) out.sort((a, b) => a.name.localeCompare(b.name, locale));
     return out;
-  }, [searching, remote, term, open, svcs, offered, exec, price, sort, locale]);
+  }, [searching, remote, term, open, svcs, exec, price, sort, locale]);
   const listing = searching || !!open?.sub;
   const loadingList = searching ? !remote || remote.q !== term : !!open && svcs?.cat !== open.cat && !svcErr;
   const cur = list.find((s) => s.id === sel) ?? null;
-  useServiceViewed(order?.id ?? cur?.id ?? "");
+  useServiceViewed(cur?.id ?? "");
   const famName = (id: string) => cats?.find((c) => c.id === id)?.name ?? "";
 
   const fill = (s: BackendService) => openApp("services", `${base}/services/document/${encodeURIComponent(s.id)}`);
   const view = (s: BackendService) => openApp("services", `${base}/services/document/${encodeURIComponent(s.id)}/view`);
-  const toLawyer = (s: BackendService) => (s.documentTemplateId ? openApp("services", `${base}/services/document/${encodeURIComponent(s.id)}?mode=lawyer`) : setOrder(s));
+  const toLawyer = (s: BackendService) => (s.documentTemplateId ? openApp("services", `${base}/services/document/${encodeURIComponent(s.id)}?mode=lawyer`) : openApp("services", `${base}/services/order/${encodeURIComponent(s.id)}`));
   const dlRef = useRef<(s: BackendService) => void>(() => undefined);
   async function download(s: BackendService) {
     if (free) return setGate("pro");
@@ -329,21 +297,6 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
           <Select value={sort} onChange={setSort} ariaLabel={t("sortLabel")} options={(["rel", "az", "cheap", "doc"] as const).map((v) => ({ value: v, label: t(v === "rel" ? "sortRelevance" : v === "az" ? "sortByName" : v === "cheap" ? "sortCheapFirst" : "sortDocFirst") }))} />
           </div>
       ) : null}
-      {preSeller ? (
-        <div className="dxcg-bar">
-          <Banner
-            tone="info"
-            title={t("preSellerTitle", { name: preSeller.name || t("preSellerAnon") })}
-            action={
-              <Btn small onClick={() => (setPreSeller(null), setPreIds(null))}>
-                {t("preSellerClear")}
-              </Btn>
-            }
-          >
-            {narrowed ? t("preSellerOnly", { n: preIds?.size ?? 0 }) : preIds && !preIds.size ? t("preSellerNoList") : t("preSellerLead")}
-          </Banner>
-        </div>
-      ) : null}
       <div className="dxcw-body dxcg-body">
         {catsErr ? (
           <Empty icon={<IconAlert />} title={t("empty")} action={<Btn icon={<IconRefresh />} onClick={() => (setCatsErr(false), setCatsTry((n) => n + 1))}>{d("refresh")}</Btn>} />
@@ -357,7 +310,7 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
           ) : !list.length ? (
             <Empty icon={<IconFileText />} title={t("empty")} text={t("emptyText")} action={<Btn icon={<IconPlus />} onClick={() => setNewDoc(true)}>{t("newDocOrder")}</Btn>} />
           ) : (
-            <Table label={t("title")} cols={cols} rows={list} rowKey={(s) => s.id} selected={sel} onSelect={(s) => setSel(s.id)} onOpen={(s) => (s.documentTemplateId ? fill(s) : setOrder(s))} />
+            <Table label={t("title")} cols={cols} rows={list} rowKey={(s) => s.id} selected={sel} onSelect={(s) => setSel(s.id)} onOpen={fill} />
           )
         ) : !shownDirs.length ? (
           <Empty icon={<IconFolder />} title={t("empty")} text={t("emptyText")} />
@@ -385,7 +338,6 @@ function Browse({ route, base, onRoute, openApp, openLink }: NativeProps) {
           </>
         )}
       </div>
-      {order ? <CatalogOrder service={order} packageId={packageId} preSeller={preSeller} region={region} openLink={openLink} onClose={() => setOrder(null)} /> : null}
       {newDoc ? <DocOrderDialog onClose={() => setNewDoc(false)} openLink={openLink} /> : null}
       {gate ? (
         <Dialog

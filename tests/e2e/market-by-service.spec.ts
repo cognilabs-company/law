@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { CLIENT, mockBackend, signIn } from "./mock";
+import { CLIENT, mockBackend, signIn, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Browsing the marketplace by service: every service as a card with how
 // many specialists offer it; picking one shows exactly those specialists.

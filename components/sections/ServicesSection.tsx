@@ -14,7 +14,7 @@ import {
   IconInfo,
 } from "../icons";
 
-type Card = { title: string; text: string; price?: string; unit?: string };
+type Card = { title: string; text: string };
 type Step = { title: string; text: string };
 export type Tab = "consultation" | "docPrep" | "docReview";
 
@@ -45,12 +45,6 @@ function CardGrid({
             ) : null}
             <h3 className="h4">{c.title}</h3>
             <p>{c.text}</p>
-            {c.price ? (
-              <div className="card__p">
-                <b>{c.price}</b>
-                <span>{c.unit}</span>
-              </div>
-            ) : null}
           </article>
         );
       })}
@@ -90,7 +84,7 @@ export default function ServicesSection({ initialTab = "consultation" }: { initi
       <div className="wrap">
         <div className="head">
           <span className="kick">{t("kicker")}</span>
-          <h1 className="h2">{t("title")}</h1>
+          <h2 className="h2">{t("title")}</h2>
           <p className="lead">{t("lead")}</p>
         </div>
 

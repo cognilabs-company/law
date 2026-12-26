@@ -1,5 +1,6 @@
 "use client";
 
+import SupportPhone from "@/components/support/SupportPhone";
 import "@/components/admin/studio/sx/sx-core.css";
 import "./order.css";
 import "./orderLook.css";
@@ -235,7 +236,7 @@ function Sections({ d, o, phase, view, aiBase, listHref, preview, payouts }: { d
           <b className="odx-empty__t">{tl("cancelled.title")}</b>
           {/* The backend's own words about why, when it gives them (Click web contract §7). */}
           <p className="odx-empty__p">{o.clientMessage || tl("cancelled.text")}</p>
-          <SxLinkButton variant="primary" icon={SearchIcon} href="/portal/client/lawyers" aiId={`${aiBase}.find-other`}>
+          <SxLinkButton variant="primary" icon={SearchIcon} href="/portal/client/services" aiId={`${aiBase}.find-other`}>
             {t("cancelledFind")}
           </SxLinkButton>
         </div>
@@ -271,6 +272,7 @@ export function OrderDetailView({
   preview?: boolean;
 }): ReactElement {
   const t = useTranslations("marketplace.orderDetail");
+  const th = useTranslations("svc.checkout");
   const aiBase = orderAiBase(view);
   const phase = d.phase;
   const o = d.order;
@@ -385,6 +387,11 @@ export function OrderDetailView({
               {view === "seller" ? <PayoutStages data={payouts} items={d.checklistState === "ready" || d.checklistState === "none" ? (d.checklist?.items ?? []) : null} aiBase={aiBase} /> : null}
               <OrderRules view={view} runtime={d.runtime} aiBase={aiBase} />
             </div>
+            {view === "client" ? (
+              <p className="mod__help">
+                {th("help")} <SupportPhone icon={false} aiId={`${aiBase}.support-phone`} />
+              </p>
+            ) : null}
           </aside>
         </div>
       </>

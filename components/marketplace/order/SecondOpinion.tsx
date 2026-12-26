@@ -7,6 +7,8 @@ import { SxPanel } from "@/components/admin/studio/sx/layout/Panel";
 import { SxNote } from "@/components/admin/studio/sx/layout/Note";
 import { SxButton, SxLinkButton } from "@/components/admin/studio/sx/Button";
 import { aiId } from "@/lib/ai/ids";
+import { orderHref } from "@/components/services/ServiceCatalog";
+import { useServiceOptions } from "@/lib/useServiceOptions";
 import { fmtRating } from "@/lib/date";
 import { fmtUzs } from "@/lib/money";
 import type { MarketOrder, MarketPhase } from "@/lib/services/marketplace";
@@ -141,6 +143,8 @@ export default function SecondOpinion({
 }): ReactElement | null {
   const t = useTranslations("marketplace.orderDetail");
   const tg = useTranslations("marketplace.orderDetail.opinionGroup");
+  const ts = useTranslations("svc.second");
+  const { options } = useServiceOptions();
   const listId = useId();
   const [expanded, setExpanded] = useState(false);
   const [dialog, setDialog] = useState(0);
@@ -220,7 +224,18 @@ export default function SecondOpinion({
     );
   } else if (state !== "none" && opinionVisible(opinion, phase)) {
     const sellers = opinionSellers(opinion, o.lawyerUserId);
-    if (sellers.length) {
+    // The client orders the service again; who does it is our choice.
+    const serviceId = sellers.find((s) => s.serviceId)?.serviceId || o.serviceId;
+    if (sellers.length && !options.showSpecialists) {
+      if (serviceId)
+        list = (
+          <SxPanel title={t("opinion.title")} lead={ts("lead")} aiId={`${aiBase}.second-opinion`} className="mso">
+            <SxLinkButton href={orderHref(serviceId)} size="sm" variant="secondary" aiId={`${aiBase}.second-opinion.order`}>
+              {ts("go")}
+            </SxLinkButton>
+          </SxPanel>
+        );
+    } else if (sellers.length) {
       const extra = Math.max(0, sellers.length - OPINION_MAX);
       const shown = expanded ? sellers : sellers.slice(0, OPINION_MAX);
       list = (

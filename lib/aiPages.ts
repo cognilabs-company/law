@@ -10,7 +10,7 @@ const PAGE_ROUTE: Record<string, string | ((role: AiRouteRole) => string)> = {
   client_documents: "/portal/client/documents",
   client_works: "/portal/client/works",
   service_catalog: "/services",
-  marketplace_lawyers: "/portal/client/lawyers",
+  marketplace_lawyers: "/portal/client/services",
   urgent_advokat: "/portal/client/urgent",
   notifications: notificationsFor,
   lawyer_dashboard: (role) => (role === "lawyer" ? "/portal/lawyer" : "/portal/advocate"),
@@ -25,7 +25,7 @@ const PAGE_ROUTE: Record<string, string | ((role: AiRouteRole) => string)> = {
 };
 
 const LEGACY_ROUTE: Record<string, string | ((role: AiRouteRole) => string)> = {
-  "/marketplace/lawyers": "/portal/client/lawyers",
+  "/marketplace/lawyers": "/portal/client/services",
   "/portal/client/urgent-advokat": "/portal/client/urgent",
   "/notifications": notificationsFor,
   "/portal/call-center/urgent-advokat": "/admin/call-center",
@@ -104,6 +104,7 @@ const PATH_PAGE: [string, string][] = [
   ["/portal/client/works", "client_works"],
   ["/portal/client/urgent", "urgent_advokat"],
   ["/portal/client/lawyers", "marketplace_lawyers"],
+  ["/portal/client/services", "service_catalog"],
   ["/portal/client/notifications", "notifications"],
   ["/portal/client", "client_dashboard"],
   ["/portal/lawyer/document-requests", "lawyer_document_requests"],

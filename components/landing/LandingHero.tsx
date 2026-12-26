@@ -144,7 +144,7 @@ export default function LandingHero() {
             </ul>
           </figure>
 
-          <Link href="/lawyers" className="lh-hero__lawyers">
+          <Link href="/services" className="lh-hero__lawyers">
             <span className="lh-hero__lawyers-ic">
               <Shield />
             </span>

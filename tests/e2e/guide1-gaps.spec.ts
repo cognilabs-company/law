@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVOCATE, CLIENT, mockBackend, signIn, type Routes } from "./mock";
+import { ADVOCATE, CLIENT, mockBackend, signIn, type Routes, openDirectory } from "./mock";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // What the re-check of the first guide found missing, against a mocked
 // backend: a specialist who does not take this field now, a used-up SOS call

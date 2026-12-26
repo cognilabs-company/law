@@ -1245,7 +1245,7 @@ export default function DocumentRequestPanel({
                 <span className="lxdp-opt__t">{t("offerReview", { price: fmtUzs(policies?.documentAnalysis.ranges[0]?.amount || 149000) })}</span>
                 <span className="lxdp-opt__go" aria-hidden="true"><ArrowUpRight /></span>
               </Link>
-              <Link href="/portal/client/services?q=shablon" className="lxdp-opt">
+              <Link href="/portal/client/services/documents" className="lxdp-opt">
                 <span className="lxdp-opt__art" style={art("Huquqiy_hujjatlar")} aria-hidden="true" />
                 <span className="lxdp-opt__t">{t("offerHelp", { price: fmtUzs(399000) })}</span>
                 <span className="lxdp-opt__go" aria-hidden="true"><ArrowUpRight /></span>

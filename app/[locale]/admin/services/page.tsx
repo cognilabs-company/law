@@ -23,6 +23,7 @@ import { matchesSearch } from "@/lib/searchText";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
 import { AdminForm, AdminItem, useReload } from "@/components/admin/AdminBits";
 import Modal from "@/components/admin/Modal";
+import TierRatesModal from "@/components/admin/access/TierRatesModal";
 import FilterBar from "@/components/filters/FilterBar";
 import ServiceEditModal from "@/components/admin/ServiceEditModal";
 import { useAiSelection } from "@/lib/ai/registry";
@@ -128,6 +129,8 @@ export default function AdminServices() {
   const [svcKey, reloadSvcs] = useReload();
   const [svcOpen, setSvcOpen] = useState(false);
   const [edit, setEdit] = useState<AdminService | null>(null);
+  const [rates, setRates] = useState<AdminService | null>(null);
+  const tl = useTranslations("svc.rates");
   const [del, setDel] = useState<AdminService | null>(null);
   const [delBusy, setDelBusy] = useState(false);
   const [reactivating, setReactivating] = useState("");
@@ -405,6 +408,11 @@ export default function AdminServices() {
                         <IconEdit />
                       </button>
                       {s.isActive ? (
+                        <button className="aitem__act" type="button" aria-label={tl("title")} title={tl("title")} onClick={() => setRates(s)}>
+                          <IconLayers />
+                        </button>
+                      ) : null}
+                      {s.isActive ? (
                         <button
                           className="aitem__act aitem__act--danger"
                           type="button"
@@ -423,6 +431,8 @@ export default function AdminServices() {
           </div>
         )}
       </div>
+
+      {rates && canManage ? <TierRatesModal key={rates.id} service={{ id: rates.id, name: rates.name }} onClose={() => setRates(null)} /> : null}
 
       <Modal open={svcOpen && canManage} onClose={() => setSvcOpen(false)} title={t("services.svcCreate")}>
         <AdminForm

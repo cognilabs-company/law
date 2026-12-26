@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mocksFor } from "./design1920/data";
-import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
+import { CLIENT, mockBackend, signIn, type Routes, openDirectory } from "./mock";
 import { agoMin } from "./workspaceSosData";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // The client's dashboard by the 2026-12-21 web guide §2: search and the legal
 // areas lead, an open SOS case is on the page, and so are the services opened

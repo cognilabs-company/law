@@ -11,7 +11,6 @@ import LandingAi from "@/components/landing/LandingAi";
 import LandingStages from "@/components/landing/LandingStages";
 import LandingServices from "@/components/landing/LandingServices";
 import LandingBenefits from "@/components/landing/LandingBenefits";
-import LandingLawyers from "@/components/landing/LandingLawyers";
 import LandingWarranty from "@/components/landing/LandingWarranty";
 import LandingSubscription from "@/components/landing/LandingSubscription";
 import LandingFaq from "@/components/landing/LandingFaq";
@@ -28,8 +27,7 @@ export default async function HomePage({
 
   return (
     // One plain root: React removes it whole when leaving the page, which keeps
-    // pinned sections safe. Only real data here: the lawyers come from the
-    // backend, and the page carries no invented counters or quotes.
+    // pinned sections safe. Only real data here: the page carries no invented counters or quotes.
     <div className={`lhome ${landingSans.variable} ${landingSerif.variable}`}>
       <LandingDefs />
       {/* Attention */}
@@ -46,7 +44,6 @@ export default async function HomePage({
       {/* Benefits */}
       <LandingBenefits />
       {/* Trust */}
-      <LandingLawyers />
       <LandingWarranty />
       {/* Offer */}
       <LandingSubscription />

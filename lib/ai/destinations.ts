@@ -12,9 +12,9 @@ const LABEL_MAX = 80;
 type Dest = { id: string; type: string; route: string; key: string; sellers?: boolean };
 
 const SUB = "/portal/client/subscription";
-const DOCS = "/portal/client/services";
+const SERVICES = "/portal/client/services";
+const DOCS = "/portal/client/services/documents";
 const MY_DOCS = "/portal/client/documents";
-const MARKET = "/portal/client/lawyers";
 const SUPPORT = "/portal/client/support";
 const URGENT = "/portal/client/urgent";
 const WORKS = "/portal/client/works";
@@ -22,7 +22,7 @@ const WORKS = "/portal/client/works";
 const DESTS: Dest[] = [
   { id: "pricing.plan.tezkor-himoya-ai-pro", type: "card", route: SUB, key: "planPro", sellers: true },
   { id: "documents.create.open", type: "button", route: DOCS, key: "docCreate" },
-  { id: "marketplace.ai-search.input", type: "input", route: MARKET, key: "aiSearch" },
+  { id: "services.catalog.search", type: "input", route: SERVICES, key: "search" },
   { id: "support.operator-handoff.button", type: "button", route: SUPPORT, key: "operator", sellers: true },
   { id: "urgent_advokat.services", type: "section", route: URGENT, key: "urgentServices" },
   { id: "pricing.plan.tezkor-himoya-ai-lite", type: "card", route: SUB, key: "planLite", sellers: true },
@@ -34,8 +34,6 @@ const DESTS: Dest[] = [
   { id: "documents.catalog.category.mamuriy", type: "card", route: DOCS, key: "catAdmin" },
   { id: "documents.catalog.category.iqtisodiy", type: "card", route: DOCS, key: "catEconomic" },
   { id: "documents.my.list", type: "list", route: MY_DOCS, key: "myDocs" },
-  { id: "marketplace.search.input", type: "input", route: MARKET, key: "search" },
-  { id: "marketplace.filters.seller-type", type: "select", route: MARKET, key: "sellerType" },
   { id: "support.new-ticket", type: "section", route: SUPPORT, key: "newTicket", sellers: true },
   { id: "urgent_advokat.service.video-consultation", type: "card", route: URGENT, key: "urgentVideo" },
   { id: "urgent_advokat.service.chat-consultation", type: "card", route: URGENT, key: "urgentChat" },

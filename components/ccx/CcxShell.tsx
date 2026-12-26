@@ -35,7 +35,7 @@ const subscribeCalm = (cb: () => void) => {
 };
 const readCalm = () => window.matchMedia(CALM).matches;
 const serverCalm = () => false;
-const ORDER = ["callCenter", "sosDesk", "crm", "supportTickets", "meetings", "teamTasks", "callAnalytics"];
+const ORDER = ["callCenter", "sosDesk", "crm", "supportTickets", "familyReviews", "meetings", "teamTasks", "callAnalytics"];
 const rank = (key: string) => {
   const i = ORDER.indexOf(key);
   return i < 0 ? ORDER.length : i;

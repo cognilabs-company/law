@@ -8,7 +8,6 @@ import {
   ClipboardList,
   CreditCard,
   FileQuestion,
-  FileText,
   Files,
   Folder,
   Gift,
@@ -44,17 +43,16 @@ export const CLIENT_GROUPS: NavGroup[] = [
   {
     key: "help",
     items: [
+      { href: "/portal/client/services", key: "services", Icon: BriefcaseBusiness },
       { href: "/portal/client/sos", key: "sos", Icon: Siren, tone: "danger" },
       { href: "/portal/client/urgent", key: "urgent", Icon: Zap },
-      { href: "/portal/client/services", key: "services", Icon: FileText },
-      { href: "/portal/client/lawyers", key: "lawyers", Icon: Users },
       { href: "/portal/client/ai", key: "ai", Icon: Sparkles },
     ],
   },
   {
     key: "myWork",
     items: [
-      { href: "/portal/client/works", key: "works", Icon: BriefcaseBusiness },
+      { href: "/portal/client/works", key: "works", Icon: ClipboardList },
       { href: "/portal/client/marketplace-orders", key: "marketplaceOrders", Icon: ShoppingBag },
       { href: "/portal/client/documents", key: "documentRequests", Icon: Folder },
       { href: "/portal/client/messages", key: "messages", Icon: MessageSquare },

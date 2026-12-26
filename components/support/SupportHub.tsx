@@ -52,9 +52,10 @@ import {
 } from "@/components/icons";
 import SupportChat from "./SupportChat";
 import CopilotLauncher from "@/components/copilot/CopilotLauncher";
-import { SupportStatus, TicketCard, agoText, lastPreview, useMinuteNow, useSupportHours, useSupportLabels } from "./bits";
+import { SupportStatus, TicketCard, agoText, lastPreview, useMinuteNow, useSupportLabels } from "./bits";
 import { useMyChats } from "./useMyChats";
-import { SUPPORT_PHONE, SUPPORT_TEL } from "./contact";
+import { useServiceOptions } from "@/lib/useServiceOptions";
+import { prettyLine, telHref } from "@/lib/supportLine";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
 
 type Tab = "active" | "closed";
@@ -210,6 +211,7 @@ export default function SupportHub({ role, ticketId }: { role: Role; ticketId?: 
   const [askPh, askRef] = useFitPlaceholder([t("hub.askPh"), t("hub.askPhShort")]);
   const tc = useTranslations("common");
   const tf = useTranslations("filterBar");
+  const { options: line } = useServiceOptions();
   const tp = useTranslations("portal.client.copilot");
   const { session } = useAuth();
   const params = useSearchParams();
@@ -261,7 +263,6 @@ export default function SupportHub({ role, ticketId }: { role: Role; ticketId?: 
     }
   }
   const now = useMinuteNow();
-  const hours = useSupportHours();
   const missing = chats.status === "error" && isRouteMissing(chats.error);
   const placeholder = useMemo(() => (selected ? normSupportTicket({ id: selected, status: "" }) : null), [selected]);
   const current = selected ? chats.map[selected] ?? placeholder : null;
@@ -547,7 +548,7 @@ export default function SupportHub({ role, ticketId }: { role: Role; ticketId?: 
               <IconSparkle />
               {t("channels.ai.title")}
             </button>
-            <a className="btn btn--line btn--sm" href={`tel:${SUPPORT_TEL}`}>
+            <a className="btn btn--line btn--sm" href={telHref(line.phone)}>
               <IconPhone />
               {t("callUs")}
             </a>
@@ -805,12 +806,12 @@ export default function SupportHub({ role, ticketId }: { role: Role; ticketId?: 
               </button>
             </li>
             <li>
-              <a href={`tel:${SUPPORT_TEL}`} className="cx-svc supway" data-ai-target="support:call" data-ai-id="support.channels.call">
+              <a href={telHref(line.phone)} className="cx-svc supway" data-ai-target="support:call" data-ai-id="support.channels.call">
                 <span className="cx-svc__ic" style={art("Telefon_liniya")} aria-hidden="true" />
                 <b className="cx-svc__t">{t("channels.call.title")}</b>
                 <span className="cx-svc__s">
-                  <span className="supway__tel">{SUPPORT_PHONE}</span>
-                  {hours ? <span className="supway__hrs">{hours.schedule}</span> : null}
+                  <span className="supway__tel">{prettyLine(line.phone)}</span>
+                  <span className="supway__hrs">24/7</span>
                 </span>
               </a>
             </li>

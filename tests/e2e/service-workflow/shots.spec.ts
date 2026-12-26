@@ -1,8 +1,11 @@
 import { join } from "node:path";
 import { test, type Page } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn } from "../mock";
+import { ADVOCATE, CALL_CENTER, CLIENT, mockBackend, signIn, openDirectory } from "../mock";
 import { COMPLAINT, ORDER_ID, REGIONS, SELLER, SERVICE, SERVICE_CONFIG, agreementRoutes, delivered, shopRoutes, withAgreement } from "./fixture";
 import { financials } from "../fixtures";
+
+// The specialist directory, kept behind the backend's switch (guide 2026-12-26).
+test.beforeEach(({ page }) => openDirectory(page));
 
 // Before/after pictures for the owner (SWF_SHOTS=<dir> SWF_TAG=before|after):
 // the same mocked data, 1470×900, Uzbek, light theme, viewport shots only.

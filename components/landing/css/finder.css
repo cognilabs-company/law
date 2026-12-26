@@ -118,6 +118,9 @@
   box-shadow: inset 0 0 0 1.5px var(--lh-accent), 0 0 0 4px color-mix(in srgb, var(--lh-accent) 16%, transparent);
 }
 .lhome .lh-finder .fbar--ai { grid-template-columns: minmax(0, 1fr) auto; }
+.lhome .lh-finder .fbar--svc { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto; }
+.lhome .lh-finder .fbar__in { width: 100%; min-height: calc(var(--lh-f) * 2); padding: 0; border: 0; outline: 0; background: transparent; color: var(--lh-text); font: inherit; font-size: calc(var(--lh-f) * 1.1); text-overflow: ellipsis; }
+.lhome .lh-finder .fbar__in::placeholder { color: var(--lh-mute); }
 .lhome .lh-finder .fbar__f {
   grid-column: auto;
   padding: calc(var(--lh-f) * 1.05) calc(var(--lh-f) * 1.5);
@@ -303,7 +306,10 @@
    -------------------------------------------------------------------------- */
 @container lh-finder (max-width: 60rem) {
   .lhome .lh-finder .fbar,
+  .lhome .lh-finder .fbar--svc,
   .lhome .lh-finder .fbar--ai { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lhome .lh-finder .fbar--svc .fbar__f { grid-column: 1 / -1; }
+  .lhome .lh-finder .fbar--svc .fbar__f:nth-child(2)::before { top: 0; bottom: auto; right: calc(var(--lh-f) * 1.5); width: auto; height: 1px; }
   .lhome .lh-finder .fbar__f--txt,
   .lhome .lh-finder .fbar__f:nth-child(3),
   .lhome .lh-finder .fgo { grid-column: 1 / -1; }
