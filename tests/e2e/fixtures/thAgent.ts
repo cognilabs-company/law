@@ -21,7 +21,8 @@ export const agentProfile = (over: Record<string, unknown> = {}) => ({
   revision: 3,
   enabled: true,
   display_name: "",
-  name: "Sardor Misolov",
+  // The server names the agent here, never the person.
+  name: "TH AI Agent",
   telegram_available: true,
   telegram_linked: false,
   permissions: { intake: true, client_calls: false, screen_guidance: true, auto_memory: false, voice_approvals: false, copilot: false, reminders: true },
@@ -82,6 +83,7 @@ export const agentSchedule = () => ({
     calls_enabled: true, phone_consent: false,
     briefing_opt_in: true, briefing_time: "08:30", briefing_channels: ["in_app", "telegram"],
     evening_opt_in: false, evening_time: "19:00", evening_channels: ["in_app"],
+    overrides: {}, override_times: {}, calls_paused_until: "",
   },
 });
 
@@ -125,7 +127,7 @@ export function agentRoutes(): Routes {
     "/agent/voice/info": { ws_path: "/ws/agent/voice", callout: true, briefing: true },
     "/agent/tasks": agentTasks(),
     "/agent/reminders": agentReminders(),
-    "/agent/ui/contract": { screens: [{ key: "advocate.dashboard" }, { key: "advocate.cases" }, { key: "advocate.clients" }] },
+    "/agent/ui/contract": { features: ["navigate", "filters", "focus", "prefill", "tour", "back", "cards", "toast"], screens: [{ key: "advocate.dashboard" }, { key: "advocate.cases" }, { key: "advocate.clients" }] },
     "/agent/assistant/usage": agentUsage(),
     "/agent/assistant/interviews": { items: [] },
   };
@@ -214,11 +216,11 @@ export const agendaOf = (offset = 0, over: Record<string, unknown> = {}) =>
 
 export const watchList = () => ({
   items: [
-    { kind: "overlap", id: "ev-1", order_id: AGENT_ORDER, at: tkAt(0, "10:00"), advice: "Ikki uchrashuv vaqti ustma-ust tushgan. Birini boshqa vaqtga ko'chiring." },
-    { kind: "late_task", id: "t-1", order_id: AGENT_ORDER, at: tkAt(-1, "18:00"), advice: "Talabnoma loyihasi muddati o'tgan." },
-    { kind: "legal_deadline", id: "dl-1", order_id: AGENT_ORDER, at: tkDay(3), advice: "Mehnat inspeksiyasiga ariza topshirish muddati yaqin." },
-    { kind: "review", id: AGENT_ORDER, at: tkAt(0, "09:10"), advice: "Mijozning huquqiy savoliga javob loyihasi tayyor." },
-    { kind: "idle", id: AGENT_ORDER_2, at: tkAt(-4, "12:00"), advice: "Bu ishda uch kundan beri yangilanish yo'q. Holatini tekshirib qo'ying." },
+    { kind: "overlap", id: "ev-1", order_id: AGENT_ORDER, at: tkAt(0, "10:00"), advice: "Uchrashuv vaqtini kelishing." },
+    { kind: "late_task", id: "t-1", order_id: AGENT_ORDER, at: tkAt(-1, "18:00"), advice: "Kechikkan vazifani tekshiring." },
+    { kind: "legal_deadline", id: "dl-1", order_id: AGENT_ORDER, at: tkDay(3), advice: "Muddat va hisoblash asosini tekshiring." },
+    { kind: "review", id: AGENT_ORDER, at: tkAt(0, "09:10"), advice: "Mijoz murojaatini ko‘rib chiqing." },
+    { kind: "idle", id: AGENT_ORDER_2, at: tkAt(-4, "12:00"), advice: "Keyingi vazifani belgilang." },
   ],
 });
 

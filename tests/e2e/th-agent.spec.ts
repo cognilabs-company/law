@@ -415,3 +415,107 @@ test("professional: a task is edited in place and only the change is sent", asyn
   await expect(form).toHaveCount(0);
   expect(mock.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([{ title: "Talabnomani yuborish", reminder_minutes_before: null }]);
 });
+
+const AGENT = "/uz/portal/advocate/agent";
+const guided = (href: string) => ({ reply: "Mana sahifa", run_id: "run-9", conversation_id: "c", ui_render: { web: [{ type: "navigate", href, text: "Mijozlar", payload: { action_ids: ["act-1"] } }] } });
+const results = (mock: { calls: { method: string; path: string; body: unknown }[] }) => mock.calls.filter((c) => c.method === "POST" && c.path === "/agent/ui/results").map((c) => c.body);
+
+test("professional: a shown page opens alone in its frame and is reported in the page's language", async ({ page }) => {
+  const mock = await open(page, ADVOCATE_S, pro({ "POST /agent/chat": guided("/portal/advocate/clients"), "POST /agent/ui/results": { ok: true } }), "/ru/portal/advocate/agent");
+  await page.locator(".tha-compose textarea").fill("Клиенты");
+  await page.locator(".tha-compose textarea").press("Enter");
+  const frame = page.locator(".tha-demo iframe");
+  // The name keeps the cabinet's desktop from opening inside the frame.
+  await expect(frame).toHaveAttribute("name", /^lexgo-desk:(win|mac):preview$/, { timeout: 30000 });
+  await expect(page.locator(".tha-pointer")).toBeVisible({ timeout: 60000 });
+  expect(results(mock)).toEqual([{ run_id: "run-9", action_id: "act-1", status: "ok", locale: "ru" }]);
+  await expect(page.frameLocator(".tha-demo iframe").locator("html")).toHaveAttribute("data-desk-embed", "1");
+});
+
+test("professional: a page outside the cabinet is never opened, and both sides hear it", async ({ page }) => {
+  const mock = await open(page, ADVOCATE_S, pro({ "POST /agent/chat": guided("https://example.org/portal/advocate"), "POST /agent/ui/results": { ok: true } }), AGENT);
+  await page.locator(".tha-compose textarea").fill("Mijozlar");
+  await page.locator(".tha-compose textarea").press("Enter");
+  await expect(page.locator(".tha-preview")).toContainText("bu yerda ochib bo'lmaydi", { timeout: 30000 });
+  await expect(page.locator(".tha-demo iframe")).toHaveCount(0);
+  await expect.poll(() => results(mock)).toEqual([{ run_id: "run-9", action_id: "act-1", status: "failed", code: "unsupported_route", locale: "uz" }]);
+});
+
+test("professional: with screen help switched off on the server there is no switch for it", async ({ page }) => {
+  const mock = await open(page, ADVOCATE_S, pro({ "/agent/ui/contract": { status: 404, json: { detail: { code: "agent_ui_disabled" } } } }), AGENT);
+  await expect.poll(() => mock.count("GET", /\/agent\/ui\/contract$/), { timeout: 30000 }).toBeGreaterThan(0);
+  await expect(page.locator(".tha-compose textarea")).toBeVisible();
+  await expect(page.getByText("Kerakli sahifani ekranda ko'rsatish")).toHaveCount(0);
+});
+
+test("professional: reports switched off close only their tab, with nothing to retry", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro({ "/agent/outreach/settings": { status: 404, json: { detail: { code: "agent_outreach_disabled" } } } }), AGENT);
+  await page.getByRole("tab", { name: "Hisobot va vaqt" }).click({ timeout: 30000 });
+  const work = page.locator(".tha-work");
+  await expect(work).toContainText("Hisobotlar hozircha o'chirilgan");
+  await expect(work.getByRole("button", { name: "Qayta urinish" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Sozlamalar" }).click();
+  await expect(page.locator(".tha-settings")).toBeVisible();
+});
+
+test("professional: today's report that is not turned on says how to get it", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro({ "/agent/outreach/briefing/today": { status: 409, json: { detail: { code: "briefing_opt_in_required" } } } }), AGENT);
+  await page.getByRole("tab", { name: "Hisobot va vaqt" }).click({ timeout: 30000 });
+  const evening = page.locator(".tha-slot").nth(1);
+  await evening.getByRole("button", { name: "Bugungi hisobotni ko'rish" }).click();
+  await expect(evening.getByRole("alert")).toContainText("Avval shu hisobotni yoqing");
+});
+
+test("professional: calls are offered only where the account has them; a pause can be taken back", async ({ page }) => {
+  const settings = (over: Record<string, unknown> = {}) => ({ settings: { ...(agentRoutes()["/agent/outreach/settings"] as { settings: object }).settings, ...over } });
+  let state = settings({ calls_paused_until: new Date(Date.now() + 3600_000).toISOString() });
+  const puts: unknown[] = [];
+  let callout = false;
+  await open(page, ADVOCATE_S, pro({
+    "/agent/voice/info": () => ({ ws_path: "/ws/agent/voice", callout, briefing: callout }),
+    "/agent/outreach/settings": () => state,
+    "PUT /agent/outreach/settings": (b: unknown) => (puts.push(b), (state = settings())),
+  }), AGENT);
+  await page.getByRole("tab", { name: "Hisobot va vaqt" }).click({ timeout: 30000 });
+  const slot = page.locator(".tha-slot").first();
+  await expect(slot).toContainText("Telegram");
+  await expect(slot).not.toContainText("Ilovada qo'ng'iroq");
+  await expect(slot).not.toContainText("Telefon");
+  await expect(page.getByText("telefonimga qo'ng'iroq qilishga roziman")).toHaveCount(0);
+  await expect(page.locator(".tha-paused")).toContainText("gacha qo'ng'iroq qilmaydi");
+  await page.locator(".tha-paused").getByRole("button").click();
+  await expect(page.locator(".tha-paused")).toHaveCount(0);
+  expect(puts).toEqual([{ calls_paused_until: "" }]);
+  callout = true;
+  await page.reload();
+  await page.getByRole("tab", { name: "Hisobot va vaqt" }).click({ timeout: 30000 });
+  await expect(page.locator(".tha-slot").first()).toContainText("Ilovada qo'ng'iroq");
+});
+
+test("professional: a note with a password says exactly that; an empty name shows the person's own", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro({ "POST /agent/assistant/memory": { status: 422, json: { detail: "sensitive_memory" } } }), AGENT);
+  await page.getByRole("tab", { name: "Xotira" }).click({ timeout: 30000 });
+  await page.getByRole("textbox", { name: "Yangi qayd" }).fill("Kabinet paroli 12345");
+  await page.getByRole("button", { name: "Qo'shish" }).click();
+  await expect(page.locator(".ntf")).toContainText("parol, PIN-kod yoki karta raqamiga");
+  await page.getByRole("textbox", { name: "Yangi qayd" }).fill("");
+  await page.getByRole("tab", { name: "Sozlamalar" }).click();
+  await expect(page.getByRole("textbox", { name: "Agent sizni qanday chaqirsin" })).toHaveAttribute("placeholder", ADVOCATE_S.name);
+});
+
+test("professional: a case without a brief says so beside its deadlines", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro({ [`/agent/assistant/cases/${AGENT_ORDER}`]: { ...(agentRoutes()[`/agent/assistant/cases/${AGENT_ORDER}`] as object), brief_ready: false, summary: "", facts: [], risks: [], missing: [], advice: [] } }), AGENT);
+  await pickOrder(page, "MP-10427");
+  await page.getByRole("tab", { name: "Ish kartasi" }).click();
+  await expect(page.locator(".tha-case")).toContainText("xulosa hali tayyor emas");
+  await expect(page.locator(".tha-brief__s--deadlines")).toBeVisible();
+});
+
+test("the guide's workspace addresses open the pages they stand for", async ({ page }) => {
+  await open(page, ADVOCATE_S, pro(), "/uz/workspace/pro/agent?tab=tasks");
+  await page.waitForURL(/\/uz\/portal\/advocate\/agent/, { timeout: 30000 });
+  await expect(page.getByRole("tab", { name: "Vazifalar" })).toHaveAttribute("aria-selected", "true", { timeout: 30000 });
+  const admin = await page.request.get("/uz/workspace/admin/agent", { maxRedirects: 0 });
+  expect(admin.status()).toBe(307);
+  expect(admin.headers().location).toMatch(/\/uz\/admin\/ceo\/agent$/);
+});
