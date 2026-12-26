@@ -43,8 +43,8 @@ for (const width of [1440, 390])
     expect(order).toEqual([...order].sort((a, b) => a - b));
     const recent = page.locator('[data-ai-id="home.recent"] a');
     await expect(recent).toHaveCount(2);
-    await expect(recent.nth(0)).toHaveAttribute("href", "/uz/portal/client/lawyers/u-adv?buy=svc-1");
-    await expect(recent.nth(1)).toHaveAttribute("href", "/uz/portal/client/lawyers?service=svc-2");
+    await expect(recent.nth(0)).toHaveAttribute("href", "/uz/portal/client/services/order/svc-1");
+    await expect(recent.nth(1)).toHaveAttribute("href", "/uz/portal/client/services/order/svc-2");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
     await block.locator('[data-case="sos-1"]').click();
     await expect(page).toHaveURL(/\/portal\/client\/sos\/sos-1$/);

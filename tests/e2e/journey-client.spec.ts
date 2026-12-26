@@ -38,7 +38,7 @@ test("client buys a service and reaches the protected chat once payment is confi
   const dialog = page.getByRole("dialog", { name: "Покупка услуги" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("textbox").first().fill("Ajrashish bo'yicha maslahat kerak, bolalar masalasi bor");
-  await dialog.getByText("В течение часа").click();
+  await dialog.getByText("В течение дня").click();
   await dialog.getByRole("button", { name: "Купить" }).click();
 
   await expect.poll(() => purchase).not.toBeNull();

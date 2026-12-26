@@ -15,7 +15,7 @@ type Turn = { id: string; ask: string; answer?: CopilotAnswer; error?: string };
 const LAWYER_WORK = ["plan", "timeline", "evidence", "strategy", "redline", "meetingPrep", "clientReply", "scope", "quality", "health", "secondOpinion"];
 const LAWYER_FREE = ["prioritize", "intake", "grounding", "handoff"];
 const CLIENT_WORK = ["status", "meetingPrep", "explainDoc", "secondOpinion", "complaint"];
-const CLIENT_FREE = ["findService", "findLawyer", "intake", "navigate"];
+const CLIENT_FREE = ["findService", "intake", "navigate"];
 // A secure chat in focus (sent from the chat's own window): the backend
 // reads the part of its history this person may see.
 const LAWYER_CHAT = ["chatSummary", "clientReply", "intake", "translate", "meetingSummary"];

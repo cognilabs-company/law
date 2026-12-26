@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
+import CopilotLauncher from "@/components/copilot/CopilotLauncher";
 import ServiceCatalog, { orderHref } from "@/components/services/ServiceCatalog";
 import ServiceTabs, { DOCUMENTS_HREF, ServiceShortcuts } from "@/components/services/ServiceTabs";
 import { getServicePassport } from "@/lib/services/backend";
@@ -37,7 +38,10 @@ export default function ClientServices() {
 
   return (
     <div className="svpage">
-      <ServiceTabs on="services" />
+      <div className="svpage__h">
+        <ServiceTabs on="services" />
+        <CopilotLauncher surface="service_catalog" context={{}} />
+      </div>
       <ServiceCatalog initialQuery={first.q} initialArea={first.area} />
       <ServiceShortcuts />
     </div>
