@@ -80,6 +80,9 @@ const nextConfig: NextConfig = {
       // Promotion CTA links are written by the backend as
       // /portal/client/marketplace/lawyers/{id}; the profile page is /portal/client/lawyers/{id}.
       { source: "/:locale(uz|ru|en)/portal/client/marketplace/lawyers/:id", destination: "/:locale/portal/client/lawyers/:id", permanent: false },
+      // The TH AI Agent guide names the usage report /workspace/admin/agent; the
+      // professional's /workspace/pro/agent picks the cabinet by role in its page.
+      { source: "/:locale(uz|ru|en)/workspace/admin/agent", destination: "/:locale/admin/ceo/agent", permanent: false },
     ];
   },
 };
