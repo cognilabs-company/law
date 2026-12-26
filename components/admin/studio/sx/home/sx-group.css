@@ -309,10 +309,8 @@ html[data-theme="dark"] .sx .sx-tl__node[data-state="done"] {
 }
 .sx .sx-tl__card[data-state="next"] {
   border-color: var(--hue-6, var(--sx-line-strong));
-  background:
-    radial-gradient(90% 80% at 0% 0%, color-mix(in srgb, var(--hue-3) 90%, transparent) 0%, transparent 65%),
-    var(--sx-surface);
-  box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--hue-9) 70%, transparent);
+  background: var(--sx-surface);
+  box-shadow: none;
 }
 .sx .sx-tl__card[data-state="blocked"] {
   background: color-mix(in srgb, var(--sx-surface-2) 70%, var(--sx-surface));

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { listB2bProducts } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { IconBuilding } from "@/components/icons";
 
 const som = (n?: number) => (n ? fmtUzs(n) : "");
@@ -27,6 +27,8 @@ export default function B2bSection() {
 
         {res.status === "loading" ? (
           <Skeleton rows={3} />
+        ) : res.status === "error" ? (
+          <ErrorState error={res.error} onRetry={res.refresh} />
         ) : !res.data.length ? (
           <EmptyState icon={<IconBuilding />} title={t("empty")} text={t("emptyText")} />
         ) : (
@@ -37,7 +39,7 @@ export default function B2bSection() {
                 <h3 className="h4">{p.title}</h3>
                 {p.payload?.description ? <p>{String(p.payload.description)}</p> : null}
                 <div className="oprice" style={{ marginTop: 14 }}>
-                  <span>{p.status || t("product")}</span>
+                  <span>{t("product")}</span>
                   <b>{p.price ? `${som(p.price)} ${t("som")}` : t("byRequest")}</b>
                 </div>
               </article>

@@ -68,9 +68,9 @@ export default function PaymentProviders(): ReactElement {
 
   // Owner's PDF 2026-11-27 (S9): the numbers on top, the reconciliation as
   // the main column, the providers and the launch checklist beside it.
-  return (
-    <div className="pmx">
-      {err && !ready ? (
+  if (err && !ready)
+    return (
+      <div className="pmx">
         <div className="pmx__banner pmx__banner--bad" role="alert">
           <IconAlert aria-hidden="true" />
           <span>{t("loadError")}</span>
@@ -78,7 +78,11 @@ export default function PaymentProviders(): ReactElement {
             {t("retry")}
           </button>
         </div>
-      ) : null}
+      </div>
+    );
+
+  return (
+    <div className="pmx">
 
       {ready && ready.flagged && !ready.allEnabled ? (
         <div className="pmx__banner" role="status">

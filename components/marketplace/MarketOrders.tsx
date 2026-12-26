@@ -8,7 +8,6 @@ import { clientStageOf } from "@/lib/orderStatus";
 import { initials } from "@/lib/lawyers";
 import { personName } from "@/lib/labels";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import Modal from "@/components/admin/Modal";
 import { Notice } from "@/components/admin/AdminBits";
 import { IconArrowRight, IconChat, IconCheck, IconClock, IconCoins, IconPackage, IconPhone, IconRefresh, IconSearch, IconSparkle, IconVideo, IconClose, IconUser } from "@/components/icons";
 import { errDetail, isForbidden } from "@/lib/http";
@@ -37,6 +36,7 @@ import {
   type MarketStage,
 } from "@/lib/services/marketplace";
 import CompleteOrderDialog from "./CompleteOrderDialog";
+import CancelReasonDialog from "@/components/sos/CancelReasonDialog";
 import CopilotLauncher from "@/components/copilot/CopilotLauncher";
 import SupplementalDialog from "./SupplementalDialog";
 import { OptionLines, RatingPanel, ResultBlock, SupplementalPanel } from "./OrderExtras";
@@ -51,7 +51,6 @@ import "@/components/portal/dash/seller1920.css";
 import "./order/sellerOrders.css";
 import SellerOrderActions from "@/components/portal/OrderActions";
 import { clockOf, useCountdown } from "@/lib/useCountdown";
-import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
 import { dateOnly } from "@/lib/date";
 import { inRange, orderParams, presetRange, tashkentRange, type DateFilter } from "@/lib/agent/params";
@@ -118,7 +117,6 @@ export default function MarketOrders({ view }: { view: View }) {
   const [agentDate, setAgentDate] = useState<DateFilter | null>(null);
   const [agentClient, setAgentClient] = useState("");
   const [agentPay, setAgentPay] = useState("");
-  const refusedFor = useRefused();
   const seq = useRef(0);
   const owner = useAuth().session?.id ?? "";
   const ownerRef = useRef(owner);
@@ -450,26 +448,25 @@ export default function MarketOrders({ view }: { view: View }) {
   );
   const dialogs = (
     <>
-      <ActionDialog
+      {/* 2026-12-21 guide §5: one of six reasons, "other" in the client's
+          own words — the backend refuses a cancellation without one. */}
+      <CancelReasonDialog
+        open={!!cancelFor}
         aiId={`${ai}.cancel-modal`}
-        order={cancelFor}
         title={t("cancelTitle")}
-        lead={t("cancelLead")}
-        label={t("reason")}
-        placeholder={t("reasonPh")}
-        confirm={t("cancelConfirm")}
-        busyLabel={t("cancelling")}
-        errLabel={t("cancelError")}
-        keep={t("keep")}
-        danger
+        lead={cancelFor ? [cancelFor.serviceTitle, t("cancelLead")].filter(Boolean).join(" — ") : undefined}
+        note={null}
+        errorText={(e) => errDetail(e) || t("cancelError")}
         onClose={() => setCancelFor(null)}
-        refused={(o) => refusedFor(o.id, "cancel")}
-        run={async (o, text) => {
-          const r = await cancelMarketplaceOrder(o.id, text, o.urls.cancel).catch((e: unknown) => {
+        onSubmit={async (pick) => {
+          const o = cancelFor;
+          if (!o) return;
+          const r = await cancelMarketplaceOrder(o.id, pick, o.urls.cancel).catch((e: unknown) => {
             // Refused: the dialog keeps the message, the Cancel action goes.
             if (isForbidden(e)) markRefused(o.id, "cancel");
             throw e;
           });
+          setCancelFor(null);
           patch(o.id, { status: r.status, paymentStatus: r.paymentStatus });
           setFlash(t("updated"));
           void load(true);
@@ -966,95 +963,5 @@ function NewRequest({ o, listHref, onDone }: { o: MarketOrder; listHref: string;
         {left !== 0 ? <SellerOrderActions orderId={o.id} aiBase={aiId("advocate.marketplace-orders.new", o.id)} onDone={() => onDone()} /> : null}
       </div>
     </article>
-  );
-}
-
-function ActionDialog({
-  aiId: modalAiId,
-  order,
-  title,
-  lead,
-  label,
-  placeholder,
-  confirm,
-  busyLabel,
-  errLabel,
-  keep,
-  danger,
-  onClose,
-  refused,
-  run,
-}: {
-  aiId: string;
-  order: MarketOrder | null;
-  title: string;
-  lead: string;
-  label: string;
-  placeholder: string;
-  confirm: string;
-  busyLabel: string;
-  errLabel: string;
-  keep: string;
-  danger?: boolean;
-  onClose: () => void;
-  // The action was refused for this order: the confirm button is not offered.
-  refused?: (o: MarketOrder) => boolean;
-  run: (o: MarketOrder, text: string) => Promise<void>;
-}) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const once = useSameTickGuard();
-  const [err, setErr] = useState("");
-  const key = order?.id ?? "";
-  const [prevKey, setPrevKey] = useState(key);
-  if (key !== prevKey) {
-    setPrevKey(key);
-    setText("");
-    setErr("");
-  }
-  if (!order) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
-  const target = order;
-
-  async function go() {
-    if (busy || !once()) return;
-    setBusy(true);
-    setErr("");
-    try {
-      await run(target, text);
-      onClose();
-    } catch (e) {
-      setErr(errDetail(e) || errLabel);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal open onClose={busy ? () => undefined : onClose} title={title}>
-      <div className="mk-act olx-act" data-ai-id={modalAiId} data-ai-type="modal" data-ai-label={title} data-ai-private>
-        {/* the order it is about: its name, and the work id as grey meta */}
-        <div className="mk-act__head">
-          <b>{target.serviceTitle}</b>
-          {target.workId ? <span className="wid">{target.workId}</span> : null}
-        </div>
-        <p>{lead}</p>
-        <label className="mk-in">
-          <span>{label}</span>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} rows={3} maxLength={500} />
-        </label>
-        {err ? <Notice ok={false} msg={err} /> : null}
-        {/* the dialog's foot: the way back first, the action on the right */}
-        <div className="mk-buy__acts olx-act__foot">
-          <button type="button" className="btn btn--line" disabled={busy} onClick={onClose}>
-            {keep}
-          </button>
-          {refused?.(target) ? null : (
-            <button type="button" className={`btn ${danger ? "btn--line mk-danger olx-danger" : "btn--grad"}`} disabled={busy} onClick={() => void go()}>
-              {busy ? busyLabel : confirm}
-            </button>
-          )}
-        </div>
-      </div>
-    </Modal>
   );
 }

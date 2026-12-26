@@ -58,9 +58,9 @@ export default function DeskCall({ v, refs }: { v: CallView; refs: CallRefs }) {
         ? [
             {
               id: "rec",
-              label: v.rec.on ? t("recStop", { mode: t(v.rec.mode === "screen" ? "recModeScreen" : "recModeAudio") }) : v.rec.req ? t("recWaitingShort") : t("recStart"),
+              label: v.rec.on ? t("recStop", { mode: t(v.rec.mode === "screen" ? "recModeScreen" : "recModeAudio") }) : v.rec.req || v.rec.consent ? t("recWaitingShort") : t("recStart"),
               icon: <IconRecord />,
-              disabled: !!v.rec.req,
+              disabled: !!v.rec.req || !!v.rec.consent,
               danger: v.rec.on,
               onSelect: () => v.rec.toggle(),
             },
@@ -187,8 +187,18 @@ export default function DeskCall({ v, refs }: { v: CallView; refs: CallRefs }) {
         key="recreq"
         icon={<IconRecord />}
         title={t("recWaiting", { s: v.rec.req.left })}
-        text={t("recWaitingLead", { mode: t(v.rec.req.mode === "screen" ? "recModeScreen" : "recModeAudio") })}
+        text={t(v.rec.req.host ? "recWaitingHost" : "recWaitingLead", { mode: t(v.rec.req.mode === "screen" ? "recModeScreen" : "recModeAudio") })}
         acts={<Btn small onClick={v.rec.cancelReq}>{t("cancel")}</Btn>}
+      />,
+    );
+  if (v.rec.consent)
+    notes.push(
+      <Note
+        key="recconsent"
+        icon={<IconRecord />}
+        title={t("recConsentTitle")}
+        text={t("recConsentLead", { name: v.rec.consent })}
+        acts={<Btn small onClick={v.rec.cancelConsent}>{t("cancel")}</Btn>}
       />,
     );
   if (v.rec.asks.length) {

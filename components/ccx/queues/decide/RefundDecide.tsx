@@ -29,7 +29,16 @@ export default function RefundDecide({ item, onDone, onClose, onDirty }: DecideP
   const [err, setErr] = useState("");
   // Already decided elsewhere, or not this account's to decide: no form.
   const [closed, setClosed] = useState(false);
-  const [providerError, setProviderError] = useState(item.providerError);
+  const [providerFail, setProviderFail] = useState({ text: item.providerError, code: item.providerErrorCode });
+  // The provider's own words when it gave some, else its code in our words,
+  // else a plain "did not refund" — never a bare code (2026-11-21 §2.1).
+  const providerError = providerFail.text
+    ? providerFail.text
+    : providerFail.code
+      ? t.has(`providerErrors.${providerFail.code}`)
+        ? t(`providerErrors.${providerFail.code}`)
+        : t("providerErrorGeneric")
+      : "";
 
   const pick = (a: string) => {
     setAction(a as RefundAction);
@@ -60,7 +69,7 @@ export default function RefundDecide({ item, onDone, onClose, onDirty }: DecideP
         return;
       }
       const re = refundErrorOf(e);
-      if (re.refund?.providerError) setProviderError(re.refund.providerError);
+      if (re.refund && (re.refund.providerError || re.refund.providerErrorCode)) setProviderFail({ text: re.refund.providerError, code: re.refund.providerErrorCode });
       if (re.key === "alreadyDecided") {
         setClosed(true);
         onDirty(false);
@@ -93,7 +102,7 @@ export default function RefundDecide({ item, onDone, onClose, onDirty }: DecideP
           label={tx("status")}
           title={
             <span className="opx-pill opx-fpill" data-tone={item.status === "operator_required" ? "hot" : "info"}>
-              {t.has(`status.${item.status}`) ? t(`status.${item.status}`) : humanText(item.status, "status")}
+              {t.has(`status.${item.status}`) ? t(`status.${item.status}`) : t("statusOther")}
             </span>
           }
         >

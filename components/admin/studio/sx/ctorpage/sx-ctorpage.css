@@ -342,7 +342,7 @@ html[data-theme="dark"] .sx .sx-cp-squircle {
   height: 36px;
   border: 1px solid var(--t-line, var(--sx-line));
   border-radius: 11px;
-  background: linear-gradient(150deg, var(--sx-surface), var(--t-bg, var(--sx-surface-2)) 70%);
+  background: var(--sx-surface);
   color: var(--t-fg, var(--sx-muted));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #FFFFFF 60%, transparent);
 }
@@ -568,7 +568,7 @@ html[data-theme="dark"] .sx .sx-cp-tile {
   inset: 0 0 auto;
   z-index: -1;
   height: 110px;
-  background: radial-gradient(260px 110px at 0% 0%, color-mix(in srgb, var(--hue-9, var(--sx-accent)) 14%, transparent), transparent 75%);
+  background: none;
   pointer-events: none;
 }
 @media (hover: hover) {

@@ -248,7 +248,7 @@ html[data-theme="dark"] .sx-stage__skip {
 }
 .sx-stage__spark {
   border-radius: 3px;
-  background: linear-gradient(180deg, var(--t), color-mix(in srgb, var(--t) 30%, transparent));
+  background: var(--t);
   opacity: 0;
 }
 

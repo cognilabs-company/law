@@ -198,7 +198,7 @@ export default function InternalOrgPage() {
       />
       )}
 
-      <HrmPanel flush title={t("positions")} icon={IconBriefcase} count={positions.length} actions={<button className="btn btn--line btn--sm" type="button" onClick={() => setPositionForm("new")}><IconPlus />{t("newPosition")}</button>}>
+      {error && !positions.length ? null : <HrmPanel flush title={t("positions")} icon={IconBriefcase} count={positions.length} actions={<button className="btn btn--line btn--sm" type="button" onClick={() => setPositionForm("new")}><IconPlus />{t("newPosition")}</button>}>
         {loading ? <div style={{ padding: 16 }}><HrmLoading rows={3} /></div> : positions.length ? (
           <div className="hrm-table-wrap">
             <table className="hrm-table">
@@ -218,7 +218,7 @@ export default function InternalOrgPage() {
             </table>
           </div>
         ) : <HrmEmpty icon={IconBriefcase} title={t("emptyPositions")} />}
-      </HrmPanel>
+      </HrmPanel>}
 
       <UnitDrawer state={unitForm?.id ? unitForm : null} board={board} onClose={() => setUnitForm(null)} onSaved={() => { setUnitForm(null); refreshHrmDirectory(); void load(undefined, true); }} />
       <OrgUnitCreate state={unitForm && !unitForm.id ? unitForm : null} board={board} onClose={() => setUnitForm(null)} onSaved={() => { setUnitForm(null); refreshHrmDirectory(); void load(undefined, true); }} />

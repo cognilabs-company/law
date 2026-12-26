@@ -10,7 +10,7 @@ import { aiId } from "@/lib/ai/ids";
 import { useAiField, useAiSelection } from "@/lib/ai/registry";
 import { fmtUzs } from "@/lib/money";
 import { humanizeSlug } from "@/lib/lawyers";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
 import { IconCalendar, IconClipboardCheck, IconDownload, IconSearch } from "@/components/icons";
 import DatePicker from "@/components/DatePicker";
@@ -209,6 +209,8 @@ export default function ClientPayments() {
       />
       {res.status === "loading" ? (
         <Skeleton rows={4} />
+      ) : res.status === "error" ? (
+        <ErrorState error={res.error} onRetry={res.refresh} />
       ) : !res.data.length ? (
         <EmptyState
           className="pf-empty"

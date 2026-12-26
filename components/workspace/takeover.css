@@ -1,0 +1,10 @@
+/* Who answers the client: the AI or a person. Sits between a support
+   chat's messages and its composer, in both support consoles. */
+.ws-take{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 14px 8px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(22,104,240,.09);font-size:.84rem;line-height:1.4;flex:none}
+.ws-take[data-paused="true"]{background:rgba(217,140,20,.14)}
+.ws-take__s{display:inline-flex;align-items:center;gap:8px;min-width:0;font-weight:600}
+.ws-take__s svg{width:18px;height:18px;flex:none}
+.ws-take__b{display:inline-flex;flex-wrap:wrap;gap:6px}
+.ws-take__b button{min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.ws-take__b button:disabled{opacity:.5;cursor:default}
+.ws-take__b button:focus-visible{outline:3px solid #1668F0;outline-offset:2px}

@@ -4,28 +4,37 @@ import "./wsos.css";
 import "@/components/portal/dash/dash1920.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, ChevronDown, Clock, CloudOff, FileText, Gavel, Info, MapPin, MessageSquareText, RefreshCw, RotateCcw, Siren } from "lucide-react";
+import { CalendarClock, ChevronDown, CircleCheck, Clock, CloudOff, FileText, Gavel, Headset, Info, MapPin, MessageSquareText, Navigation, RefreshCw, RotateCcw, Siren } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { shortDateTime } from "@/lib/date";
 import { isAborted, isRouteMissing, logApiError } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { notify } from "@/lib/toast";
+import { usePoll } from "@/lib/useSupportEvents";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import {
   attendanceDecision,
+  attendanceSupport,
+  canSupportAttendance,
   DEST_MAX,
   DOC_TEXT_MAX,
   faultOf,
   fmtCountdown,
   getAttendance,
   getPractice,
+  getProSos,
   getUrgentDocs,
   isDirection,
+  isPlainSos,
+  nextProStep,
   saveUrgentDocResult,
   secondsLeft,
+  setProStep,
   type AttendanceItem,
   type Practice,
+  type ProSosCase,
+  type ProSosQueue,
   type UrgentDocItem,
 } from "@/lib/services/workspaceSos";
 import OfferActions, { SOS_CHANGED } from "./OfferActions";
@@ -47,6 +56,8 @@ export default function SosWorkPanel() {
   const [docs, setDocs] = useState<UrgentDocItem[] | null>(null);
   const [att, setAtt] = useState<AttendanceItem[] | null>(null);
   const [practice, setPractice] = useState<Practice | null>(null);
+  // Open offers and the operator's calls for help, from the same queue.
+  const [queue, setQueue] = useState<ProSosQueue>({ offers: [], cases: [] });
   const [missing, setMissing] = useState(false);
   // A list read that failed for a reason worth retrying (server error, no
   // network); `offline` picks the sentence.
@@ -57,16 +68,18 @@ export default function SosWorkPanel() {
   const [ready, setReady] = useState(false);
 
   const load = useCallback(async (signal?: AbortSignal) => {
-    const [d, a, p] = await Promise.allSettled([getUrgentDocs(signal), getAttendance(signal), getPractice(signal)]);
+    const [d, a, p, q] = await Promise.allSettled([getUrgentDocs(signal), getAttendance(signal), getPractice(signal), getProSos(signal)]);
     if ((d.status === "rejected" && isAborted(d.reason)) || (a.status === "rejected" && isAborted(a.reason))) return;
     if (d.status === "fulfilled") setDocs(d.value.items);
     else logApiError("sos.work.docs", d.reason);
     if (a.status === "fulfilled") setAtt(a.value.items);
     else logApiError("sos.work.att", a.reason);
     if (p.status === "fulfilled") setPractice(p.value);
+    if (q.status === "fulfilled") setQueue(q.value);
+    else logApiError("sos.work.queue", q.reason);
     // Neither SOS route on this server: the section stays out of the way.
     setMissing(d.status === "rejected" && a.status === "rejected" && isRouteMissing(d.reason) && isRouteMissing(a.reason));
-    const faults = [d, a].filter((r): r is PromiseRejectedResult => r.status === "rejected" && !isRouteMissing(r.reason)).map((r) => r.reason);
+    const faults = [d, a, q].filter((r): r is PromiseRejectedResult => r.status === "rejected" && !isRouteMissing(r.reason)).map((r) => r.reason);
     setFailed(faults.length ? { offline: faults.some((e) => faultOf(e) === "offline") } : null);
     setReady(true);
   }, []);
@@ -89,13 +102,22 @@ export default function SosWorkPanel() {
     };
   }, [load]);
 
+  // Offers and cases move without an event for this page: look again.
+  usePoll(() => void load(), 20_000, ready && !missing);
+
   if (missing) return null;
   const allDocs = docs ?? [];
   const allAtt = att ?? [];
-  const offers = [...allDocs.filter((d) => d.status === "lawyer_offered").map((d) => ({ kind: "doc" as const, id: d.key, sosId: d.sosId || d.key, title: d.title || t("doc.title"), text: d.description, deadline: d.deadlineAt })), ...allAtt.filter((a) => a.status === "lawyer_offered").map((a) => ({ kind: "att" as const, id: a.uid, sosId: a.sosId || a.uid, title: t("att.title"), text: a.description, deadline: a.deadlineAt }))];
+  const offers = queue.offers.map((o) => {
+    const doc = o.kind === "urgent_document";
+    const visit = o.kind === "urgent_attendance";
+    const title = visit ? t("att.title") : o.summary || t(doc ? "doc.title" : "offer.kind.other");
+    return { kind: doc ? ("doc" as const) : ("att" as const), id: o.sosId, sosId: o.sosId, title, text: isDirection(o.direction) ? t(`dir.${o.direction}`) : "", deadline: o.deadlineAt };
+  });
+  const calls = queue.cases.filter((c) => isPlainSos(c) && !FINISHED.includes(c.status));
   const workDocs = allDocs.filter((d) => d.status !== "lawyer_offered" && !FINISHED.includes(d.status));
   const workAtt = allAtt.filter((a) => a.status !== "lawyer_offered" && !FINISHED.includes(a.status));
-  const history = [...allDocs.filter((d) => FINISHED.includes(d.status)).map((d) => ({ id: d.key, title: d.title || t("doc.title"), status: d.status, at: d.createdAt })), ...allAtt.filter((a) => FINISHED.includes(a.status)).map((a) => ({ id: a.uid, title: t("att.title"), status: a.status, at: a.createdAt }))];
+  const history = [...allDocs.filter((d) => FINISHED.includes(d.status)).map((d) => ({ id: d.key, title: d.title || t("doc.title"), status: d.status, at: d.createdAt })), ...allAtt.filter((a) => FINISHED.includes(a.status)).map((a) => ({ id: a.uid, title: t("att.title"), status: a.status, at: a.createdAt })), ...queue.cases.filter((c) => isPlainSos(c) && FINISHED.includes(c.status)).map((c) => ({ id: c.sosId, title: c.title || t("offer.kind.other"), status: c.status, at: c.createdAt }))];
   const loading = !ready;
   // Nothing could be read at all: an error block with a retry instead of
   // the list; one list missing (or a refresh that failed over old data): a
@@ -104,7 +126,7 @@ export default function SosWorkPanel() {
   const nothingRead = docs === null && att === null;
   const failAll = ready && !!failed && nothingRead;
   const failSome = ready && !!failed && !nothingRead;
-  const nothing = ready && !failed && !offers.length && !workDocs.length && !workAtt.length;
+  const nothing = ready && !failed && !offers.length && !calls.length && !workDocs.length && !workAtt.length;
   async function refresh() {
     if (busy) return;
     setBusy(true);
@@ -177,6 +199,15 @@ export default function SosWorkPanel() {
           <h3 className="wsx-field__l">{t("work.offers")}</h3>
           {offers.map((o) => (
             <OfferRow key={o.id} {...o} onDone={() => void load()} />
+          ))}
+        </div>
+      ) : null}
+
+      {calls.length ? (
+        <div className="wsx-work__group">
+          <h3 className="wsx-field__l">{t("work.calls")}</h3>
+          {calls.map((c) => (
+            <CallWork key={c.sosId} it={c} onChanged={load} />
           ))}
         </div>
       ) : null}
@@ -255,6 +286,68 @@ function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind: "doc" 
       <div className="wsx-case__acts">
         <OfferActions sosId={sosId} expired={expired} onDone={onDone} />
       </div>
+    </article>
+  );
+}
+
+// The way to the client, one step at a time: on the way, arrived, done. The
+// server takes only the next step; a 409 means it has moved on already.
+function StepButton({ sosId, status, onChanged }: { sosId: string; status: string; onChanged: () => Promise<void> }) {
+  const t = useTranslations("wsos");
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const next = nextProStep(status);
+  if (!next) return null;
+  async function go() {
+    if (lock.current || !next) return;
+    lock.current = true;
+    if (next === "completed" && !(await confirmDialog({ title: t("work.step.doneTitle"), text: t("work.step.doneText"), confirmLabel: t("work.step.completed"), cancelLabel: t("common.back"), tone: "primary" }))) {
+      lock.current = false;
+      return;
+    }
+    setBusy(true);
+    try {
+      await setProStep(sosId, next);
+      notify.success(t(`work.step.said.${next}`));
+    } catch (e) {
+      notify.error(faultText(t, e));
+    } finally {
+      await onChanged();
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <button type="button" className="btn btn--pri btn--sm wsx-self" onClick={() => void go()} disabled={busy} aria-busy={busy} data-ai-id="sos.work.step">
+      {next === "on_the_way" ? <Navigation /> : next === "arrived" ? <MapPin /> : <CircleCheck />}
+      {t(`work.step.${next}`)}
+    </button>
+  );
+}
+
+// A call for help the operator passed on and this advocate accepted.
+function CallWork({ it, onChanged }: { it: ProSosCase; onChanged: () => Promise<void> }) {
+  const t = useTranslations("wsos");
+  const locale = useLocale();
+  return (
+    <article className="wsx-wdoc" data-case={it.sosId}>
+      <div className="wsx-case__top">
+        <span className="wsx-case__ic" aria-hidden><Siren /></span>
+        <b className="wsx-case__t">{it.title || t("offer.kind.other")}</b>
+        <span className="wsx-pill wsx-pill--ok">{t(`work.status.${statusKey(it.status)}`)}</span>
+      </div>
+      <span className="wsx-case__meta">
+        {isDirection(it.direction) ? <span>{t(`dir.${it.direction}`)}</span> : null}
+        {it.createdAt ? <span>{shortDateTime(it.createdAt, locale)}</span> : null}
+      </span>
+      {it.description ? (
+        <div className="wsx-wdoc__sit">
+          <span className="wsx-field__l">{t("work.situation")}</span>
+          <p>{it.description}</p>
+        </div>
+      ) : null}
+      {it.destination ? <span className="wsx-case__dest"><MapPin aria-hidden /><span><b>{t("att.destination")}:</b> {it.destination}</span></span> : null}
+      <StepButton sosId={it.sosId} status={it.status} onChanged={onChanged} />
     </article>
   );
 }
@@ -411,6 +504,21 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
     }
   }
 
+  async function askHelp() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await attendanceSupport(it.uid);
+      notify.success(t("att.supportSent"));
+    } catch (e) {
+      notify.error(faultText(t, e));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
   return (
     <article className="wsx-wdoc" data-case={it.uid}>
       <div className="wsx-case__top">
@@ -440,6 +548,13 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
           <MessageSquareText />
           {it.activeCallId ? t("att.backToCall") : t("att.openRoom")}
         </Link>
+      ) : null}
+      <StepButton sosId={it.sosId || it.uid} status={it.status} onChanged={onChanged} />
+      {canSupportAttendance(it, "advocate") ? (
+        <button type="button" className="btn btn--line btn--sm wsx-self" onClick={() => void askHelp()} disabled={busy} data-ai-id="sos.work.support">
+          <Headset />
+          {t("att.support")}
+        </button>
       ) : null}
       {consulting ? (
         <div className="wsx-decide">

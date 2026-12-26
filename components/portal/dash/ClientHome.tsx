@@ -1,7 +1,7 @@
 "use client";
 
 import "./dash1920.css";
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
@@ -15,7 +15,6 @@ import {
   Sparkles,
   UserRoundSearch,
   Users,
-  X,
 } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
@@ -43,7 +42,6 @@ import { IconArrowRight, IconCheck } from "@/components/icons";
 const FINAL = new Set(["completed", "rated", "lost", "cancelled", "canceled", "declined", "refunded"]);
 const STEP: Record<string, number> = { request: 1, matching: 1, payment: 2, work: 3, done: 4 };
 const REGIONS = ["tashkent", "samarkand", "fergana", "bukhara", "namangan", "andijan", "kashkadarya", "khorezm", "jizzakh", "navoi"];
-const GIFT_KEY = "lexgo_dash_gift_closed";
 
 // The card pictures live in public/img/xizmatlar: 512px PNG sources (the
 // drawing centred in the same frame on each) and the 192px WebP copies the
@@ -93,7 +91,7 @@ export default function ClientHome() {
     () => orders.data.filter((o) => !FINAL.has((o.status || "").toLowerCase())).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")),
     [orders.data],
   );
-  useLxHeader(t("hello", { name: firstName(session?.name ?? "") }), active.length ? t("inProgress", { n: active.length }) : undefined);
+  useLxHeader(t("hello", { name: firstName(session?.name ?? "") }));
   // the find field's hint whole: without the verb where the full one would be cut (a phone)
   const [findPh, findRef] = useFitPlaceholder([t("areas.searchPh"), t("areas.searchPhShort")]);
 
@@ -101,14 +99,6 @@ export default function ClientHome() {
   const [region, setRegion] = useState("tashkent");
   const [ask, setAsk] = useState("");
   const [whoOpen, setWhoOpen] = useState(false);
-  const [giftClosed, setGiftClosed] = useState(false);
-  useEffect(() => {
-    const h = setTimeout(() => {
-      try { setGiftClosed(localStorage.getItem(GIFT_KEY) === "1"); } catch { /* ignore */ }
-    }, 0);
-    return () => clearTimeout(h);
-  }, []);
-
   const find = (e: FormEvent) => {
     e.preventDefault();
     const qs = new URLSearchParams();
@@ -141,7 +131,6 @@ export default function ClientHome() {
             <ArrowRight aria-hidden="true" />
           </Link>
         </div>
-        <p className="cx-ai__lead">{t("aiHero.lead")}</p>
         <form className="cx-ai__f" onSubmit={sendAsk} data-tour="ai-ask">
           {/* A textarea, so the long hint wraps onto a second line on a
               narrower screen instead of being cut off; Enter still sends. */}
@@ -174,17 +163,40 @@ export default function ClientHome() {
         </div>
       </section>
 
+      {/* Cases in progress: the first thing a client comes back for. */}
+      {orders.status === "error" || active.length ? (
+      <section className="lx-card cx-works" aria-labelledby="cx-works-h">
+        <div className="cx-works__h">
+          <h2 id="cx-works-h" className="cx-h3">
+            {t("works.title")}
+            {active.length ? <span className="cx-count">{active.length}</span> : null}
+          </h2>
+          <Link href="/portal/client/marketplace-orders" className="cx-link">
+            {t("works.all")}
+            <ArrowRight />
+          </Link>
+        </div>
+        {orders.status === "error" ? (
+          <div className="cx-empty">
+            <b>{t("works.error")}</b>
+            <button type="button" className="btn btn--line btn--sm" onClick={() => void orders.refresh()}>{t("works.retry")}</button>
+          </div>
+        ) : (
+          <div className="cx-works__list">
+            {active.slice(0, 3).map((o) => (
+              <WorkCard key={o.id} o={o} label={statusLabel(o.status)} locale={locale} />
+            ))}
+          </div>
+        )}
+      </section>
+      ) : null}
+
       {/* Services */}
       <section className="cx-svcs" aria-labelledby="cx-svcs-h">
         <div className="cx-head cx-head--bare">
           <div>
             <h2 id="cx-svcs-h" className="lx-h1">{t("services.title")}</h2>
-            <p className="lx-sub">{t("services.sub")}</p>
           </div>
-          <Link href="/portal/client/marketplace-orders" className="btn btn--line btn--pill cx-head__btn">
-            {t("services.mine")}
-            <ArrowRight />
-          </Link>
         </div>
         <ul className="cx-svcs__grid" data-tour="services">
           {SERVICES.map((s) => (
@@ -206,7 +218,6 @@ export default function ClientHome() {
         </ul>
       </section>
 
-      <div className="cx-row cx-row--top">
         {/* Legal areas + search */}
         <section className="lx-card cx-areas" aria-labelledby="cx-areas-h" data-tour="areas">
           <div className="cx-head">
@@ -250,84 +261,6 @@ export default function ClientHome() {
             ))}
           </ul>
         </section>
-
-        <div className="cx-side">
-          {/* Cases in progress */}
-          <section className="lx-card cx-works" aria-labelledby="cx-works-h">
-            <div className="cx-works__h">
-              <h2 id="cx-works-h" className="cx-h3">
-                {t("works.title")}
-                {active.length ? <span className="cx-count">{active.length}</span> : null}
-              </h2>
-              <Link href="/portal/client/marketplace-orders" className="cx-link">
-                {t("works.all")}
-                <ArrowRight />
-              </Link>
-            </div>
-            {orders.status === "loading" ? (
-              <div className="cx-works__list">
-                <div className="cx-skel" />
-                <div className="cx-skel" />
-              </div>
-            ) : orders.status === "error" ? (
-              <div className="cx-empty">
-                <b>{t("works.error")}</b>
-                <button type="button" className="btn btn--line btn--sm" onClick={() => void orders.refresh()}>{t("works.retry")}</button>
-              </div>
-            ) : !active.length ? (
-              <div className="cx-empty">
-                <span className="cx-empty__ic"><Sparkles /></span>
-                <b>{t("works.empty")}</b>
-                <p>{t("works.emptyText")}</p>
-                <Link href="/portal/client/lawyers" className="btn btn--pri btn--sm">{t("works.emptyCta")}<ArrowRight /></Link>
-              </div>
-            ) : (
-              <div className="cx-works__list">
-                {active.slice(0, 2).map((o) => (
-                  <WorkCard key={o.id} o={o} label={statusLabel(o.status)} locale={locale} />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Gift */}
-          {giftClosed ? (
-            <section className="cx-gift cx-gift--slim" aria-label={t("gift.title")}>
-              <span className="cx-gift__ic"><Gift /></span>
-              <b>{t("gift.title")}</b>
-              <Link href="/portal/client/subscription?tab=gifts" className="btn btn--sm cx-gift__cta">{t("gift.cta")}</Link>
-            </section>
-          ) : (
-            <section className="cx-gift" aria-labelledby="cx-gift-h">
-              <div className="cx-gift__top">
-                <span className="cx-gift__ic"><Gift /></span>
-                <button
-                  type="button"
-                  className="cx-gift__x"
-                  aria-label={t("gift.close")}
-                  onClick={() => {
-                    setGiftClosed(true);
-                    try { localStorage.setItem(GIFT_KEY, "1"); } catch { /* ignore */ }
-                  }}
-                >
-                  <X />
-                </button>
-              </div>
-              <h2 id="cx-gift-h">{t("gift.title")}</h2>
-              <p>{t("gift.text")}</p>
-              <div className="cx-gift__foot">
-                <Link href="/portal/client/subscription?tab=gifts" className="btn cx-gift__cta">{t("gift.cta")}</Link>
-                {referral.data[0] ? (
-                  <Link href="/portal/client/referrals" className="cx-gift__ref">
-                    <Users />
-                    {t("gift.ref", { n: referral.data[0].joined })}
-                  </Link>
-                ) : null}
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
 
       {/* Specialists */}
       <section className="lx-card cx-experts" aria-labelledby="cx-exp-h">
@@ -380,6 +313,23 @@ export default function ClientHome() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="cx-gift" aria-labelledby="cx-gift-h">
+        <span className="cx-gift__ic"><Gift /></span>
+        <div className="cx-gift__m">
+          <h2 id="cx-gift-h">{t("gift.title")}</h2>
+          <p>{t("gift.text")}</p>
+        </div>
+        <div className="cx-gift__foot">
+          {referral.data[0] ? (
+            <Link href="/portal/client/referrals" className="cx-gift__ref">
+              <Users />
+              {t("gift.ref", { n: referral.data[0].joined })}
+            </Link>
+          ) : null}
+          <Link href="/portal/client/subscription?tab=gifts" className="btn btn--sm cx-gift__cta">{t("gift.cta")}</Link>
+        </div>
       </section>
 
       <Modal open={whoOpen} onClose={() => setWhoOpen(false)} title={t("who.title")}>

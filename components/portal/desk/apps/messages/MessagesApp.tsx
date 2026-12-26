@@ -7,6 +7,7 @@ import { subscribeUserEvents } from "@/lib/userSocket";
 import { dateOnly, shortDateTime, timeOnly } from "@/lib/date";
 import { CALL_LINK_RE, chatContacts, isMachineFileName, maskContacts } from "@/lib/chatFilter";
 import { canRecordVoice } from "@/lib/voiceRecorder";
+import CallRecordingStrip from "@/components/chat/CallRecordingStrip";
 import { roomOrderLock, subscribeOrderLock } from "@/components/marketplace/order/lock";
 import CallRoom from "@/components/chat/CallRoom";
 import DeskCall from "../call/DeskCall";
@@ -549,6 +550,8 @@ function Conversation({ roomId, room, title, urgentId, service, workId, join, pi
           </Btn>
         </div>
       ) : null}
+
+      {call ? null : <CallRecordingStrip roomId={roomId} />}
 
       <div className="dxm-body" ref={body}>
         <p className="dxm-sys">

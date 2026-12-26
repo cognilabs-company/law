@@ -1,5 +1,6 @@
 "use client";
 
+import AiTakeover from "@/components/workspace/AiTakeover";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import AiLabel from "@/components/ui/AiLabel";
@@ -889,6 +890,7 @@ export default function SupportChat({
           ) : null}
           {/* Read-only for anyone but the ticket's writer (assignee-only on
               the backend): no disabled composer left on screen. */}
+          {canWrite && mode === "operator" ? <AiTakeover key={ticketId} ticketId={ticketId} stamp={msgs.length} /> : null}
           {canWrite ? (
             <form
               className="supchat__form"

@@ -12,6 +12,14 @@ const base: P = {
   "aria-hidden": true,
 };
 
+export const NavReports = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M4 20.5h16" />
+    <rect x="5" y="12" width="3.6" height="5.5" rx="1" />
+    <rect x="10.2" y="4.5" width="3.6" height="13" rx="1" />
+    <rect x="15.4" y="8.5" width="3.6" height="9" rx="1" />
+  </svg>
+);
 export const NavOverview = (p: P) => (
   <svg {...base} {...p}>
     <rect x="3.5" y="3.5" width="7" height="9" rx="1.8" />

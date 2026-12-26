@@ -1,9 +1,9 @@
 /* TSK-460646 — the Superadvokat override dialog. */
 .sav { display: grid; gap: 14px; }
 .sav__now { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--dk-surface-2, #f6f8fc); }
-.sav__now[data-on] { background: linear-gradient(135deg, color-mix(in srgb, #f59e0b 16%, var(--dk-surface, #fff)), color-mix(in srgb, #f97316 10%, var(--dk-surface, #fff))); box-shadow: inset 0 0 0 1px color-mix(in srgb, #f59e0b 40%, transparent); }
+.sav__now[data-on] { background: color-mix(in srgb, #f97316 10%, var(--dk-surface, #fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #f59e0b 40%, transparent); }
 .sav__crown { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--dk-surface, #fff); color: var(--gray); box-shadow: inset 0 0 0 1px var(--line); }
-.sav__now[data-on] .sav__crown { background: linear-gradient(135deg, #f59e0b, #f97316); color: #fff; box-shadow: 0 10px 22px -12px #f97316; }
+.sav__now[data-on] .sav__crown { background: #f59e0b; color: #fff; box-shadow: none; }
 .sav__crown svg { width: 21px; height: 21px; }
 .sav__now > span:last-child { display: grid; gap: 2px; }
 .sav__now b { font-size: .95rem; }

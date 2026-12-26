@@ -1,12 +1,14 @@
 "use client";
 
 import "./wsos.css";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CircleCheck, Siren, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { subscribeUserEvents } from "@/lib/userSocket";
-import { fmtCountdown, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
+import { isAborted, logApiError } from "@/lib/http";
+import { usePoll } from "@/lib/useSupportEvents";
+import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
+import { fmtCountdown, getProSos, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
 import OfferActions, { OFFER_CHANNEL } from "./OfferActions";
 import { useNow } from "./useNow";
 import { useFloatHeight } from "./useFloatHeight";
@@ -29,12 +31,50 @@ if (typeof window !== "undefined") {
 // countdown to the offer's own deadline_at. It never covers the page: a tab
 // with an expired offer goes on working. An offer answered in another tab
 // disappears here too; a repeated event for the same SOS is ignored.
+// The open offers are also read from the server: on entry, on return to the
+// tab, after a resync and every 20 seconds, so a reload or a lost socket
+// never costs the advocate an offer (the answer window is about a minute).
+const READ_MS = 20_000;
 export default function SosOfferWatcher() {
   const t = useTranslations("wsos");
   const [offers, setOffers] = useState<(SosOffer & { done?: "accepted" })[]>([]);
   const now = useNow(offers.length > 0);
   const box = useRef<HTMLDivElement>(null);
   useFloatHeight(box, "--wsx-offer-h", offers.length > 0);
+
+  const seenAt = useRef<Map<string, number>>(new Map());
+  // Dismissed here: the read must not bring the card back.
+  const closed = useRef<Set<string>>(new Set());
+  const read = useCallback(async (signal?: AbortSignal) => {
+    const asked = Date.now();
+    try {
+      const { offers: open } = await getProSos(signal);
+      const known = new Map(open.map((o) => [o.sosId, o]));
+      setOffers((cur) => {
+        // An offer the server no longer lists was answered elsewhere or has
+        // passed on; one that came by socket during the read stays.
+        const kept = cur.flatMap((o) => {
+          const now = known.get(o.sosId);
+          if (now && !o.done) return [{ ...o, kind: now.kind || o.kind, direction: now.direction || o.direction, summary: o.summary || now.summary, deadlineAt: now.deadlineAt || o.deadlineAt }];
+          return o.done || (seenAt.current.get(o.sosId) ?? 0) > asked || (o.deadlineAt && secondsLeft(o.deadlineAt) === 0) ? [o] : [];
+        });
+        const fresh = open.filter((o) => !closed.current.has(o.sosId) && !cur.some((x) => x.sosId === o.sosId) && !(o.deadlineAt && secondsLeft(o.deadlineAt) === 0));
+        return fresh.length || kept.length !== cur.length || kept.some((k, i) => k !== cur[i]) ? [...kept, ...fresh].slice(-2) : cur;
+      });
+    } catch (e) {
+      if (!isAborted(e)) logApiError("sos.offers", e);
+    }
+  }, []);
+  usePoll(() => void read(), READ_MS, true);
+  useEffect(() => {
+    const ctl = new AbortController();
+    void Promise.resolve().then(() => read(ctl.signal));
+    const off = onUserSocketResync(() => void read());
+    return () => {
+      ctl.abort();
+      off();
+    };
+  }, [read]);
 
   useEffect(() => {
     listening = true;
@@ -47,7 +87,11 @@ export default function SosOfferWatcher() {
       if (!o) return;
       // A late event for an offer that has already run out opens nothing.
       if (o.deadlineAt && secondsLeft(o.deadlineAt) === 0) return;
+      closed.current.delete(o.sosId);
+      seenAt.current.set(o.sosId, Date.now());
       setOffers((cur) => (cur.some((x) => x.sosId === o.sosId) ? cur : [...cur.slice(-1), o]));
+      // Kind, practice area and the summary come from the queue.
+      if (!o.kind || !o.summary) void read();
     });
     let ch: BroadcastChannel | null = null;
     try {
@@ -61,7 +105,7 @@ export default function SosOfferWatcher() {
       off();
       ch?.close();
     };
-  }, []);
+  }, [read]);
 
   // An expired card stays a few seconds to say so, then goes.
   useEffect(() => {
@@ -86,10 +130,10 @@ export default function SosOfferWatcher() {
                 <b className="wsx-offer__t">{t("offer.title")}</b>
                 <span className="wsx-offer__k">
                   {t(`offer.kind.${kind}`)}
-                  {o.direction ? ` · ${isDirection(o.direction) ? t(`dir.${o.direction}`) : o.direction}` : ""}
+                  {isDirection(o.direction) ? ` · ${t(`dir.${o.direction}`)}` : ""}
                 </span>
               </div>
-              <button type="button" className="wsx-offer__x" aria-label={t("offer.dismiss")} onClick={() => setOffers((cur) => cur.filter((x) => x.sosId !== o.sosId))}>
+              <button type="button" className="wsx-offer__x" aria-label={t("offer.dismiss")} onClick={() => (closed.current.add(o.sosId), setOffers((cur) => cur.filter((x) => x.sosId !== o.sosId)))}>
                 <X />
               </button>
             </div>
@@ -113,9 +157,10 @@ export default function SosOfferWatcher() {
               <OfferActions
                 sosId={o.sosId}
                 expired={expired}
-                onDone={(outcome) =>
-                  setOffers((cur) => (outcome === "accepted" ? cur.map((x) => (x.sosId === o.sosId ? { ...x, done: "accepted" as const } : x)) : cur.filter((x) => x.sosId !== o.sosId)))
-                }
+                onDone={(outcome) => {
+                  closed.current.add(o.sosId);
+                  setOffers((cur) => (outcome === "accepted" ? cur.map((x) => (x.sosId === o.sosId ? { ...x, done: "accepted" as const } : x)) : cur.filter((x) => x.sosId !== o.sosId)));
+                }}
               />
             )}
           </section>

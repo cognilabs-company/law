@@ -1,7 +1,7 @@
 "use client";
 
 import "./wsos.css";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Modal from "@/components/admin/Modal";
 import FieldError from "@/components/ui/FieldError";
@@ -19,11 +19,22 @@ export default function CancelReasonDialog({
   onClose,
   onSubmit,
   title,
+  lead,
+  note,
+  aiId = "sos.cancel",
+  errorText,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmit: (pick: { reason_code: CancelReason; reason?: string }) => Promise<void>;
   title?: string;
+  /** Shown above the reasons (what is being cancelled); the SOS lead otherwise. */
+  lead?: ReactNode;
+  /** The line under the reasons; the SOS refund note when absent, nothing when null. */
+  note?: ReactNode | null;
+  aiId?: string;
+  /** How a refusal reads; the SOS wording when absent. */
+  errorText?: (e: unknown) => string;
 }) {
   const t = useTranslations("wsos");
   const [code, setCode] = useState("");
@@ -46,7 +57,7 @@ export default function CancelReasonDialog({
       setText("");
       setTried(false);
     } catch (e) {
-      setErr(faultText(t, e));
+      setErr(errorText ? errorText(e) : faultText(t, e));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -58,17 +69,17 @@ export default function CancelReasonDialog({
       open={open}
       onClose={() => (busy ? undefined : onClose())}
       title={title ?? t("cancel.title")}
-      description={t("cancel.lead")}
+      description={lead ?? t("cancel.lead")}
       icon={<Ban />}
       busy={busy}
       dirty={!!code || !!text}
-      aiId="sos.cancel"
+      aiId={aiId}
       footer={
         <>
           <button type="button" className="btn btn--line" onClick={onClose} disabled={busy}>
             {t("cancel.keep")}
           </button>
-          <button type="button" className="btn btn--danger" onClick={send} disabled={busy} data-ai-id="sos.cancel.submit">
+          <button type="button" className="btn btn--danger" onClick={send} disabled={busy} data-ai-id={`${aiId}.submit`}>
             {busy ? t("cancel.sending") : t("cancel.submit")}
           </button>
         </>
@@ -85,7 +96,7 @@ export default function CancelReasonDialog({
               className={`wsx-chip wsx-chip--row${code === r ? " on" : ""}`}
               onClick={() => setCode(r)}
               disabled={busy}
-              data-ai-id={`sos.cancel.${r}`}
+              data-ai-id={`${aiId}.${r}`}
             >
               <span className="wsx-chip__dot" aria-hidden />
               <span>{t(`cancel.reason.${r}`)}</span>
@@ -113,7 +124,7 @@ export default function CancelReasonDialog({
             </span>
           </label>
         ) : null}
-        <p className="wsx-note">{t("cancel.refundNote")}</p>
+        {note === null ? null : <p className="wsx-note">{note ?? t("cancel.refundNote")}</p>}
         {err ? (
           <p className="wsx-err" role="alert">
             {err}

@@ -14,6 +14,7 @@ import { ALERT_EVENT, callLive, callRinging, isInterviewState, needsMe, rankInbo
 // Waiting decisions first, then ringing calls, then live conversations.
 // Closing the drawer is never a decision; opening a row only selects the
 // order after it is found among the professional's own orders.
+const INBOX_MS = 45_000;
 export function useInbox() {
   const [state, setState] = useState<{ items?: InboxItem[]; error?: ErrKey }>({});
   const [count, tick] = useState(0);
@@ -27,10 +28,14 @@ export function useInbox() {
   }, [count]);
   useEffect(() => {
     const kick = () => document.visibilityState === "visible" && reload();
+    // The server announces a waiting review to the mobile app only: an open
+    // page looks for itself.
+    const timer = setInterval(kick, INBOX_MS);
     window.addEventListener(ALERT_EVENT, reload);
     window.addEventListener("focus", kick);
     window.addEventListener("online", kick);
     return () => {
+      clearInterval(timer);
       window.removeEventListener(ALERT_EVENT, reload);
       window.removeEventListener("focus", kick);
       window.removeEventListener("online", kick);

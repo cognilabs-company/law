@@ -6,8 +6,6 @@
    card's one-line question row must scroll, not widen the page) */
 .cx{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;min-width:0}
 .cx > *{min-width:0}
-.cx-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,507px);gap:24px;align-items:stretch}
-.cx-side{display:grid;gap:24px;grid-template-rows:1fr auto;min-width:0}
 .cx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:22px}
 .cx-head--bare{margin-bottom:20px;align-items:center}
 .cx-head .lx-sub{max-width:540px}
@@ -85,8 +83,7 @@ html[data-theme="dark"] .cx-steps i{background:#26365A}
 .cx-work__stage{font-size:.82rem;color:var(--lx-gray)}
 .cx-work__foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .cx-work__who{display:flex;align-items:center;gap:10px;font-size:.88rem;font-weight:500;color:var(--lx-ink);min-width:0}
-.cx-av{width:32px;height:32px;border-radius:50%;background:var(--lx-navy);color:#fff;display:grid;place-items:center;font-size:.7rem;font-weight:700;flex:none}
-html[data-theme="dark"] .cx-av{background:var(--lx-blue)}
+.cx-av{width:32px;height:32px;border-radius:50%;background:var(--lx-blue-tint);color:var(--lx-blue-ink);display:grid;place-items:center;font-size:.7rem;font-weight:700;flex:none}
 .cx-iconbtn{width:40px;height:40px;border-radius:12px;background:var(--lx-card);border:1px solid var(--lx-line);display:grid;place-items:center;color:var(--lx-ink);flex:none;text-decoration:none}
 .cx-iconbtn svg{width:18px;height:18px}
 .cx-iconbtn:hover{border-color:var(--lx-blue);color:var(--lx-link)}
@@ -108,11 +105,11 @@ html[data-theme="dark"] .cx-skel{background:linear-gradient(90deg,#18253E,#1E2D4
    and the free badge, one line of pitch, a wide prompt field with a dark
    action button, then the questions people actually open with. */
 .cx-ai{padding:26px 28px 24px}
-.cx-ai__h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.cx-ai__h{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px}
 .cx-ai__badge{
   flex:none;white-space:nowrap;margin:0;
   font-family:var(--fd);font-size:1.38rem;font-weight:800;line-height:1.25;
-  letter-spacing:-.01em;text-transform:uppercase;color:var(--lx-ink);
+  letter-spacing:-.01em;color:var(--lx-ink);
 }
 .cx-ai__free{
   display:inline-flex;align-items:center;height:28px;padding:0 13px;border-radius:999px;
@@ -125,7 +122,6 @@ html[data-theme="dark"] .cx-skel{background:linear-gradient(90deg,#18253E,#1E2D4
 }
 .cx-ai__link svg{width:16px;height:16px}
 .cx-ai__link:hover{text-decoration:underline}
-.cx-ai__lead{margin:0 0 18px;font-size:.98rem;line-height:1.5;color:var(--lx-gray);max-width:76ch}
 /* The composer: one box holding the question and the send button. A line
    of text is exactly as tall as the button (13 + 24 + 13 = 50px), so with
    one line the text and "Javob olish" share a centre line; when the text
@@ -188,64 +184,36 @@ html[data-theme="dark"] .cx-skel{background:linear-gradient(90deg,#18253E,#1E2D4
   .cx-ai__go{justify-content:center;height:48px;margin-left:-6px}
 }
 
-/* services
-   Arch cards (reference/design-lexgo-1920/1a_mijoz_boshqaruv.png): a dome top,
-   the picture in a white circle inside it, then the name and the line under
-   it — no price, no button, the whole arch is the link. One fill for every
-   card: the row used to alternate dark / blue, which read as two kinds of
-   service rather than one list. */
-/* grid-auto-rows:1fr so every ROW is the same height too — without it a
-   second row sizes to its own tallest card and the set stops matching.
-   One standard card: never wider than the design's 248px, so the arch keeps
-   its shape on every screen (stretched across a wide one it flattened into a
-   low dome). The row spans the section edge to edge — the first card under
-   the title, the last under the button — with any spare width between the
-   cards, and the cards only ever shrink. */
-.cx-svcs__grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,248px));justify-content:space-between;grid-auto-rows:1fr;gap:18px}
+/* services: plain cards, the drawing in a tinted circle beside the name.
+   Three to a row, two on a phone; every row the same height. */
+.cx-svcs__grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:14px}
 .cx-svcs__grid > li{min-width:0;display:flex}
-/* width:100% — as a flex item the arch used to shrink to its own text, so a
-   row held arches of three different widths. */
 .cx-svc{
-  position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
-  width:100%;min-width:0;height:100%;padding:22px 18px 24px;text-decoration:none;color:#fff;
-  /* from the top: centred content put each picture at its own height, set by
-     how many lines that card's text wraps to */
-  justify-content:flex-start;
-  color:var(--lx-svc-txt);
-  background:linear-gradient(180deg,var(--lx-svc-a) 0%,var(--lx-svc-b) 100%);
-  border-radius:50% 50% 18px 18px / 100px 100px 18px 18px;
-  transition:transform .18s,box-shadow .18s,filter .18s;
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:16px;row-gap:3px;
+  width:100%;min-width:0;padding:18px 20px;text-align:left;text-decoration:none;color:var(--lx-ink);
+  background:var(--lx-card);border:1px solid var(--lx-line-2);border-radius:20px;transition:border-color .15s,box-shadow .15s;
 }
-html[data-theme="dark"] .cx-svc{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
-.cx-svc:hover{transform:translateY(-4px);box-shadow:0 22px 38px -24px rgba(10,47,142,.6);filter:brightness(1.06)}
-/* picture, in the dome */
+.cx-svc:hover{border-color:var(--lx-blue);box-shadow:0 14px 28px -22px rgba(10,21,38,.35)}
 .cx-svc__ic{
-  width:92px;height:92px;flex:none;border-radius:50%;margin-bottom:16px;
-  background:var(--img) center/62% no-repeat,#fff;
-  transition:background-size .2s ease;
+  grid-row:1 / 3;align-self:center;width:56px;height:56px;flex:none;border-radius:50%;
+  background:var(--img) center/60% no-repeat,#EAF1FE;
 }
-.cx-svc:hover .cx-svc__ic{background-size:68%,auto}
-.cx-svc__t{font-size:.98rem;font-weight:600;line-height:1.35;letter-spacing:-.005em}
-/* "24/7" on the on-duty advocate's card: a round sticker in the top-right
-   corner, half over the dome's edge, ringed in the page colour so it reads on
-   both the navy arch and the background. */
+.cx-svc__t{align-self:end;font-size:1rem;font-weight:600;line-height:1.35;letter-spacing:-.005em}
+.cx-svc__t:last-child{grid-row:1 / 3;align-self:center}
+.cx-svc__s{font-size:.84rem;line-height:1.45;color:var(--lx-gray)}
+/* "24/7": a small mark in the card's corner */
 .cx-svc__247{
-  position:absolute;top:2px;right:2px;z-index:1;width:48px;height:48px;border-radius:50%;
-  display:grid;place-items:center;background:#fff;color:var(--lx-svc-b);
-  font:800 .8rem/1 var(--fd);letter-spacing:-.02em;font-variant-numeric:tabular-nums;
-  box-shadow:0 0 0 3px var(--lx-bg),0 10px 20px -10px rgba(10,47,142,.75);
+  position:absolute;top:12px;right:12px;padding:3px 8px;border-radius:999px;background:var(--lx-ok-bg);color:var(--lx-ok);
+  font-size:.7rem;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;
 }
-.cx-svc__247::before{content:"";position:absolute;inset:4px;border-radius:50%;border:1.5px dashed rgba(10,47,142,.45)}
-.cx-svc:hover .cx-svc__247{filter:brightness(.96)}
-.cx-svc__s{margin-top:6px;font-size:.81rem;line-height:1.45;color:var(--lx-svc-sub)}
+.cx-svc:has(.cx-svc__247) .cx-svc__t{padding-right:44px}
 
 /* specialists */
 .cx-experts{padding:28px}
 .cx-experts__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
 .cx-exp{display:flex;gap:16px;border:1px solid var(--lx-line);border-radius:16px;padding:16px;min-width:0}
-.cx-exp__ph{width:108px;flex:none;border-radius:12px;background:linear-gradient(160deg,var(--lx-blue-tint),var(--lx-chip));border:1px dashed #C9D4E3;display:grid;place-items:center;align-self:stretch;min-height:132px}
-.cx-exp__ph span{width:56px;height:56px;border-radius:50%;background:var(--lx-blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:1.05rem}
-html[data-theme="dark"] .cx-exp__ph{border-color:#2C3D60}
+.cx-exp__ph{width:72px;height:72px;flex:none;border-radius:50%;background:var(--lx-blue-tint);display:grid;place-items:center}
+.cx-exp__ph span{color:var(--lx-blue-ink);font-weight:700;font-size:1.2rem}
 .cx-exp__b{display:grid;gap:7px;min-width:0;flex:1;align-content:start}
 .cx-exp__name{font-weight:600;font-size:1.02rem;color:var(--lx-ink);text-decoration:none}
 .cx-exp__name:hover{color:var(--lx-link)}
@@ -259,28 +227,19 @@ html[data-theme="dark"] .cx-exp__ph{border-color:#2C3D60}
 .cx-exp__act{display:flex;gap:10px;margin-top:4px}
 .cx-exp__act .btn{flex:1;height:40px}
 
-/* gift */
-/* The service cards' blue (the gift card was left on the promo navy that the
-   Tezkor Advokat banner keeps). */
-.cx-gift{background:linear-gradient(180deg,var(--lx-svc-a) 0%,var(--lx-svc-b) 100%);color:#fff;border-radius:24px;padding:26px 24px 24px;display:flex;flex-direction:column;min-width:0}
-html[data-theme="dark"] .cx-gift{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
-/* the close button on the gift picture's centre line, not hung from its top */
-.cx-gift__top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.cx-gift__ic{width:48px;height:48px;border-radius:12px;background:#fff;color:var(--lx-blue);display:grid;place-items:center;flex:none}
-.cx-gift__ic svg{width:22px;height:22px}
-.cx-gift__x{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s}
-.cx-gift__x:hover{background:rgba(255,255,255,.26)}
-.cx-gift__x:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.cx-gift__x svg{width:18px;height:18px}
-.cx-gift h2{font-family:var(--fd);font-size:1.45rem;font-weight:700;margin:0 0 12px;letter-spacing:-.015em}
-.cx-gift p{margin:0;color:var(--lx-svc-sub);font-size:.92rem;line-height:1.6;flex:1}
-.cx-gift__foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:28px}
-.portal.lx .cx-gift__cta{background:#fff;color:var(--lx-blue);height:48px}
-.portal.lx .cx-gift__cta:hover{background:#E9EFF8}
-.cx-gift__ref{display:inline-flex;align-items:center;gap:8px;color:#fff;font-size:.86rem;font-weight:500;text-decoration:none}
+/* gift: one slim card */
+.cx-gift{display:flex;align-items:center;gap:14px 16px;min-width:0;padding:16px 20px;border-radius:20px;background:var(--lx-card);border:1px solid var(--lx-line-2);color:var(--lx-ink)}
+.cx-gift__ic{width:44px;height:44px;border-radius:12px;background:var(--lx-blue-tint);color:var(--lx-link);display:grid;place-items:center;flex:none}
+.cx-gift__ic svg{width:21px;height:21px}
+.cx-gift__m{flex:1 1 240px;min-width:0;display:grid;gap:2px}
+.cx-gift h2{font-size:1rem;font-weight:600;margin:0}
+.cx-gift p{margin:0;color:var(--lx-gray);font-size:.86rem;line-height:1.5}
+.cx-gift__foot{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.portal.lx .cx-gift__cta{background:var(--lx-blue);color:#fff}
+.portal.lx .cx-gift__cta:hover{background:var(--lx-blue-h)}
+.cx-gift__ref{display:inline-flex;align-items:center;gap:8px;color:var(--lx-link);font-size:.86rem;font-weight:500;text-decoration:none}
 .cx-gift__ref svg{width:17px;height:17px}
-.cx-gift--slim{flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap}
-.cx-gift--slim b{flex:1;min-width:160px}
+@container cx (max-width:719px){.cx-gift{flex-wrap:wrap;padding:16px}.cx-gift__m{flex-basis:calc(100% - 60px)}}
 
 /* responsive
    The breakpoints follow the width the dashboard actually gets, not the
@@ -290,64 +249,21 @@ html[data-theme="dark"] .cx-gift{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10
    squeezed four area cards into 120-130px there. `.cx` is the query
    container; its own children size from it. */
 .cx{container:cx / inline-size}
-/* Two columns only where the areas still get four cards of ~200px beside a
-   side column wide enough for its header on one line. */
-/* One column: the areas, then "Jarayondagi ishlar" full width with its two
-   cases side by side, then the gift as a slim banner. Side by side the gift
-   card used to stretch to the cases' height around a large empty navy
-   block. */
-@container cx (max-width:1299px){
-  .cx-row{grid-template-columns:minmax(0,1fr)}
-  .cx-side{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
-  .cx-works__list{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cx-gift:not(.cx-gift--slim){
-    position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
-    grid-template-areas:"ic h foot" "ic p foot";column-gap:20px;row-gap:4px;align-items:center;
-    padding:22px 72px 22px 24px;
-  }
-  .cx-gift:not(.cx-gift--slim) .cx-gift__top{display:contents}
-  .cx-gift:not(.cx-gift--slim) .cx-gift__ic{grid-area:ic}
-  .cx-gift:not(.cx-gift--slim) .cx-gift__x{position:absolute;top:50%;right:16px;transform:translateY(-50%)}
-  .cx-gift:not(.cx-gift--slim) h2{grid-area:h;margin:0;font-size:1.25rem}
-  .cx-gift:not(.cx-gift--slim) p{grid-area:p}
-  .cx-gift:not(.cx-gift--slim) .cx-gift__foot{grid-area:foot;margin-top:0;flex-wrap:nowrap}
-}
-@container cx (max-width:719px){
-  .cx-works__list{grid-template-columns:minmax(0,1fr)}
-  .cx-gift:not(.cx-gift--slim){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic h" "p p" "foot foot";row-gap:10px;padding:20px 64px 20px 20px}
-  .cx-gift:not(.cx-gift--slim) .cx-gift__foot{flex-wrap:wrap;margin-top:6px}
-  .cx-gift:not(.cx-gift--slim) .cx-gift__x{top:16px;transform:none}
-}
-@container cx (min-width:1300px){
-  .cx-row{grid-template-columns:minmax(0,1fr) clamp(380px,32%,507px)}
-}
-/* Five arches stay in one row down to ~165px each (a 13" MacBook, a 1280px
-   window). Once a card is narrower than the standard 248px (the row needs
-   1312px) its type tightens with it, so it keeps the design's proportions
-   instead of growing tall around wrapped lines. Narrower still they go three
-   over two, and two-two-one on a phone, the short last row centred. */
-@container cx (max-width:1311px){
-  .cx-svcs__grid{gap:14px}
-  .cx-svc{padding:20px 12px 22px}
-  .cx-svc__ic{width:80px;height:80px;margin-bottom:14px}
-  .cx-svc__t{font-size:.9rem}
-  .cx-svc__s{font-size:.77rem}
-}
+.cx-works__list{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 @container cx (max-width:859px){
-  /* six half-columns, each card spans two, so a short last row can sit in the middle */
-  .cx-svcs__grid{grid-template-columns:repeat(6,minmax(0,116px));justify-content:center;gap:16px}
-  .cx-svcs__grid > li{grid-column:span 2}
-  .cx-svcs__grid > li:nth-child(3n+1):nth-last-child(2){grid-column:2 / span 2}
-  .cx-svcs__grid > li:nth-child(3n+1):last-child{grid-column:3 / span 2}
+  .cx-svcs__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* Eight areas: four per row, or two — three would leave a hole. */
 @container cx (max-width:859px){
   .cx-areas__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
 @container cx (max-width:539px){
-  .cx-svcs__grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .cx-svcs__grid > li:nth-child(3n+1):nth-last-child(2),.cx-svcs__grid > li:nth-child(3n+1):last-child{grid-column:span 2}
-  .cx-svcs__grid > li:nth-child(odd):last-child{grid-column:2 / span 2}
+  .cx-svcs__grid{gap:10px}
+  .cx-svc{grid-template-columns:minmax(0,1fr);align-content:start;padding:14px;row-gap:4px}
+  .cx-svc__ic{grid-row:auto;width:44px;height:44px;margin-bottom:6px}
+  .cx-svc__t,.cx-svc__t:last-child{grid-row:auto;align-self:start;font-size:.92rem}
+  .cx-svc:has(.cx-svc__247) .cx-svc__t{padding-right:0}
+  .cx-svc__s{font-size:.78rem}
   .cx-areas__grid{gap:10px}
 }
 .cx-works__h{flex-wrap:wrap;row-gap:8px}
@@ -384,7 +300,6 @@ html[data-theme="dark"] .cx-gift{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10
   .cx-ai__h{gap:10px}
   .cx-ai__badge{font-size:1.16rem}
   .cx-ai__free + .cx-ai__link{margin-left:0}
-  .cx-ai__lead{font-size:.9rem;margin-bottom:14px}
   .cx-ai__q{font-size:.92rem}
   .cx-ai__chips{gap:8px;margin-top:14px}
   .cx-ai__chipsL{display:none}
@@ -394,11 +309,4 @@ html[data-theme="dark"] .cx-gift{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10
   .cx-area__txt b{font-size:.9rem}
   .cx-area__txt small{font-size:.76rem}
   .cx-area__go{display:none}
-  .cx-svc{padding:16px 10px 18px;border-radius:50% 50% 14px 14px / 72px 72px 14px 14px}
-  .cx-svc__ic{width:64px;height:64px;margin-bottom:12px}
-  .cx-svc__247{width:40px;height:40px;top:0;right:0;font-size:.7rem}
-  .cx-svc__t{font-size:.86rem}
-  .cx-svc__s{font-size:.74rem}
-  .cx-exp{flex-direction:column}
-  .cx-exp__ph{width:100%;min-height:96px}
 }

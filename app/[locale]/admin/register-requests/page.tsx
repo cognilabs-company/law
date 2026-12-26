@@ -11,7 +11,7 @@ import {
   type RegisterRequest,
 } from "@/lib/services/backend";
 import { useResourceOne } from "@/lib/useResource";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { AdminItem, useReload } from "@/components/admin/AdminBits";
 import DatePicker from "@/components/DatePicker";
 import FilterBar from "@/components/filters/FilterBar";
@@ -154,20 +154,18 @@ export default function AdminRegisterRequests() {
   return (
     <>
       <div className="adm-kpis" data-ai-target="register-requests:stats" data-ai-id="admin.register-requests.stats" data-ai-type="section" data-ai-label={t("stats.total")}>
-        <div className="adm-kpi adm-kpi--pri"><span>{t("stats.pending")}</span><b className="sx-num">{stats ? stats.pending : "…"}</b></div>
-        <div className="adm-kpi"><span>{t("stats.approved")}</span><b className="sx-num">{stats ? stats.approved : "…"}</b></div>
-        <div className="adm-kpi"><span>{t("stats.rejected")}</span><b className="sx-num">{stats ? stats.rejected : "…"}</b></div>
-        <div className="adm-kpi"><span>{t("stats.total")}</span><b className="sx-num">{stats ? stats.total : "…"}</b></div>
+        <div className="adm-kpi adm-kpi--pri"><span>{t("stats.pending")}</span><b className="sx-num">{stats ? stats.pending : res.status === "error" ? "—" : "…"}</b></div>
+        <div className="adm-kpi"><span>{t("stats.approved")}</span><b className="sx-num">{stats ? stats.approved : res.status === "error" ? "—" : "…"}</b></div>
+        <div className="adm-kpi"><span>{t("stats.rejected")}</span><b className="sx-num">{stats ? stats.rejected : res.status === "error" ? "—" : "…"}</b></div>
+        <div className="adm-kpi"><span>{t("stats.total")}</span><b className="sx-num">{stats ? stats.total : res.status === "error" ? "—" : "…"}</b></div>
       </div>
       <div className="adm-split">
       <div className="ppanel adm-split__main">
       <div className="ppanel__h">
         <b>{t("title")}</b>
-        <span className="advmuted">{items.length}</span>
+        {res.status === "ready" ? <span className="advmuted">{items.length}</span> : null}
       </div>
       <p className="advmuted" style={{ marginBottom: 16 }}>{t("lead")}</p>
-
-
       <FilterBar
         className="uf--tray"
         fields={[
@@ -208,6 +206,8 @@ export default function AdminRegisterRequests() {
 
       {res.status === "loading" ? (
         <Skeleton rows={3} />
+      ) : res.status === "error" ? (
+        <ErrorState onRetry={reload} />
       ) : !items.length ? (
         <EmptyState icon={<IconUser />} title={t("empty")} text={t("emptyText")} />
       ) : (
@@ -240,7 +240,7 @@ export default function AdminRegisterRequests() {
       )}
       <RegisterRequestDetail id={detail} onClose={() => setDetail(null)} />
     </div>
-        <aside className="ppanel adm-split__side">
+        {stats ? <aside className="ppanel adm-split__side">
           <div className="ppanel__h"><b>{t("roleLabel")}</b></div>
           <ul className="adm-bars">
             {roleBars.map((r) => (
@@ -251,8 +251,7 @@ export default function AdminRegisterRequests() {
               </li>
             ))}
           </ul>
-          <p className="advmuted">{t("lead")}</p>
-        </aside>
+        </aside> : null}
       </div>
     </>
   );

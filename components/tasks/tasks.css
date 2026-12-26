@@ -14,7 +14,7 @@
   --ttk-warn: #b45309;
   --ttk-tint: 11%;
   --ttk-r: 16px;
-  --ttk-shadow: 0 1px 2px rgba(11, 31, 69, 0.05), 0 6px 18px -10px rgba(11, 31, 69, 0.18);
+  --ttk-shadow: none;
   --ttk-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ttk-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -28,7 +28,7 @@ html[data-theme="dark"] .ttk-scope {
   --ttk-late: #ff7a7a;
   --ttk-warn: #f5b54a;
   --ttk-tint: 18%;
-  --ttk-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px -12px rgba(0, 0, 0, 0.6);
+  --ttk-shadow: none;
 }
 
 @keyframes ttk-rise {
@@ -91,64 +91,18 @@ html[data-theme="dark"] .ttk-scope {
   letter-spacing: -0.02em;
 }
 
-.ttk-top__t p {
-  margin: 4px 0 0;
-  color: var(--ttk-gray);
-  font-size: 14px;
-}
-
 .ttk-top__acts {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.ttk-today {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 14px 5px 5px;
-  border-radius: 14px;
-  background: var(--ttk-surface);
-  border: 1px solid var(--ttk-line);
-  box-shadow: var(--ttk-shadow);
-}
 
-.ttk-today--ph {
-  width: 170px;
-  height: 50px;
-}
 
-.ttk-today__d {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: var(--ttk-acc);
-  color: #fff;
-  font: 800 18px/1 var(--fd);
-  font-variant-numeric: tabular-nums;
-}
 
-.ttk-today__t {
-  display: grid;
-  line-height: 1.2;
-}
 
-.ttk-today__t b {
-  font-size: 13.5px;
-}
 
-.ttk-today__t b::first-letter,
-.ttk-today__t span::first-letter {
-  text-transform: uppercase;
-}
 
-.ttk-today__t span {
-  font-size: 12.5px;
-  color: var(--ttk-gray);
-}
 
 .ttk-btn {
   --c: var(--ttk-acc);
@@ -191,13 +145,9 @@ html[data-theme="dark"] .ttk-scope {
   outline-offset: 2px;
 }
 
-.ttk-btn--pri {
-  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--c) 85%, transparent);
-}
 
 .ttk-btn--ok {
   --c: var(--ttk-ready);
-  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--c) 85%, transparent);
 }
 
 .ttk-btn--lg {
@@ -259,7 +209,6 @@ html[data-theme="dark"] .ttk-scope {
   border: 1px solid var(--ttk-line);
   border-radius: var(--ttk-r);
   background: var(--ttk-surface);
-  box-shadow: var(--ttk-shadow);
   color: var(--ttk-ink);
   font: inherit;
   text-align: left;
@@ -390,7 +339,6 @@ html[data-theme="dark"] .ttk-scope {
   border: 1px solid var(--ttk-line);
   border-radius: var(--ttk-r);
   background: var(--ttk-surface);
-  box-shadow: var(--ttk-shadow);
 }
 
 .ttk-aside2 {
@@ -510,7 +458,6 @@ html[data-theme="dark"] .ttk-scope {
   border: 1px solid var(--ttk-line);
   border-radius: var(--ttk-r);
   background: var(--ttk-surface);
-  box-shadow: var(--ttk-shadow);
   animation: ttk-rise 0.4s 0.1s var(--ttk-ease) both;
 }
 
@@ -667,7 +614,6 @@ html[data-theme="dark"] .ttk-scope {
   border: 1px solid var(--ttk-line);
   border-radius: var(--ttk-r);
   background: var(--ttk-surface);
-  box-shadow: var(--ttk-shadow);
   animation: ttk-rise 0.36s var(--ttk-ease) both;
   transition: transform 0.18s var(--ttk-ease), border-color 0.2s, box-shadow 0.2s;
 }
@@ -689,7 +635,7 @@ html[data-theme="dark"] .ttk-scope {
 
 .ttk-row.is-open {
   border-color: var(--c);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent), var(--ttk-shadow);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent);
 }
 
 .ttk-row.is-late {
@@ -1435,7 +1381,6 @@ html[data-theme="dark"] .ttk-face {
 
 .ttk-att__open:not(:disabled):hover {
   border-color: var(--ttk-acc);
-  box-shadow: var(--ttk-shadow);
   transform: translateY(-1px);
 }
 
@@ -2249,8 +2194,7 @@ html[data-theme="dark"] .ttk-face {
     padding: 10px 4px 8px;
     border: 1px solid var(--ttk-line);
     background: var(--ttk-surface);
-    box-shadow: var(--ttk-shadow);
-    text-align: center;
+      text-align: center;
   }
 
   .ttk-seg__l {
@@ -2579,48 +2523,14 @@ html[data-theme="dark"] .ttk-face {
 /* One period for the whole page, above everything it filters. */
 .ttk-period {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "ic t t" "ic chips pick";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "chips pick";
   align-items: center;
   gap: 10px 16px;
   padding: 14px 16px;
   border-radius: var(--ttk-r);
-  background:
-    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--ttk-acc) 10%, transparent), transparent 60%),
-    var(--ttk-surface);
-  box-shadow: inset 0 0 0 1px var(--ttk-line), var(--ttk-shadow);
-}
-.ttk-period__ic {
-  grid-area: ic;
-  align-self: start;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ttk-acc) var(--ttk-tint), transparent);
-  color: var(--ttk-acc);
-}
-.ttk-period__ic svg {
-  width: 20px;
-  height: 20px;
-}
-.ttk-period__t {
-  grid-area: t;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ttk-period__h {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 750;
-}
-.ttk-period__hint {
-  margin: 0;
-  color: var(--ttk-gray);
-  font-size: 12.5px;
-  line-height: 1.4;
+  background: var(--ttk-surface);
+  box-shadow: inset 0 0 0 1px var(--ttk-line);
 }
 .ttk-period__chips {
   grid-area: chips;
@@ -2662,7 +2572,7 @@ html[data-theme="dark"] .ttk-face {
 }
 /* Which date the period applies to; only while a period is set. */
 .ttk-period:has(.ttk-period__field) {
-  grid-template-areas: "ic t t" "ic chips pick" "ic field field";
+  grid-template-areas: "chips pick" "field field";
 }
 .ttk-period__field {
   grid-area: field;
@@ -2680,8 +2590,8 @@ html[data-theme="dark"] .ttk-face {
 @media (max-width: 1100px) {
   .ttk-period,
   .ttk-period:has(.ttk-period__field) {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "ic t" "chips chips" "pick pick" "field field";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "chips" "pick" "field";
   }
 }
 @media (max-width: 560px) {

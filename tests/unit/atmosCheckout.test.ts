@@ -108,6 +108,8 @@ describe("ATMOS errors", () => {
     expect(atmosErrorOf(err(502, "payment_provider_checkout_url_rejected")).key).toBe("urlRejected");
     expect(atmosErrorOf(err(422, "atmos_fiscal_items_amount_mismatch")).key).toBe("fiscal");
     expect(atmosErrorOf(err(409, "payment_not_payable")).key).toBe("notPayable");
+    expect(atmosErrorOf(err(422, "payment_provider_not_allowed")).key).toBe("providerInvalid");
+    expect(atmosErrorOf(err(410, "payment_provider_removed")).key).toBe("providerInvalid");
     expect(atmosErrorOf(err(409, "marketplace_order_already_active", { order_id: "order-9" }))).toEqual({ key: "activeOrder", message: "", orderId: "order-9" });
     expect(atmosErrorOf(err(401, "not_authenticated")).key).toBe("auth");
   });

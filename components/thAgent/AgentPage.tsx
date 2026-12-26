@@ -10,7 +10,7 @@ import Tabs, { tabDomId } from "@/components/ui/Tabs";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/portal/DataState";
 import { IconBriefcase, IconCheck, IconLayers, IconLock, IconRefresh, IconSparkle } from "@/components/icons";
-import { root, type Profile } from "./model";
+import { root, useData, type Profile } from "./model";
 import { Wait, type Aim } from "./bits";
 import { Planner } from "./Planner";
 import { useDesk, type WatchTarget } from "./plan";
@@ -51,6 +51,9 @@ export default function AgentPage() {
 function Workspace({ token, role }: { token: string; role: string }) {
   const t = useTranslations("thAgent");
   const q = useDesk<Profile>(root + "/profile");
+  // Voice is switched on separately; without it there is no microphone.
+  const voice = useData(q.data ? "/agent/voice/info" : null);
+  const voiceReady = voice.status !== 403 && voice.status !== 404;
   const [orders, setOrders] = useState<BackendOrder[]>();
   const [ordersFailed, setOrdersFailed] = useState(false);
   const [order, setOrder] = useState("");
@@ -141,6 +144,10 @@ function Workspace({ token, role }: { token: string; role: string }) {
     return confirmDialog({ title: t("leave.title"), text: t("leave.text"), confirmLabel: t("leave.ok"), cancelLabel: t("leave.stay"), tone: "danger" });
   }
 
+  // Switched off on the server: no retry, it would answer the same.
+  if (q.error === "off") {
+    return <div className="tha"><EmptyState icon={<IconLock />} title={t("gate.offTitle")} text={t("gate.offText")} action={{ label: t("gate.toOrders"), href: `/portal/${role}/marketplace-orders` }} /></div>;
+  }
   // 403/404 on the profile: the pilot gate. Ordinary order features stay
   // where they are; only the agent is closed.
   if (q.status === 403 || q.status === 404) {
@@ -157,7 +164,7 @@ function Workspace({ token, role }: { token: string; role: string }) {
 
   let panel;
   if (tab === "chat") panel = null;
-  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} aim={aim} intake={p.permissions.intake} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
+  else if (tab === "case") panel = order ? <CasePanel key={order} order={order} aim={aim} intake={p.permissions.intake} calls={p.permissions.client_calls !== false} role={role} label={orderLabel(picked, t("orders.untitled"))} /> : <PickOrder />;
   else if (tab === "memory") panel = <Memory key={order} order={order} orders={orders} autoMemory={p.permissions.auto_memory} aim={aim} onSource={(id, note) => void go(id, "memory", { key: `note:${note}` })} />;
   else if (tab === "approvals") panel = <Approvals inbox={inbox} orders={orders} order={order} />;
   else if (tab === "schedule") panel = <SchedulePanel />;
@@ -233,7 +240,8 @@ function Workspace({ token, role }: { token: string; role: string }) {
             role={role}
             token={token}
             guidance={p.permissions.screen_guidance}
-            voiceApprovals={p.permissions.voice_approvals === true}
+            voice={voiceReady}
+            voiceApprovals={voiceReady && p.permissions.voice_approvals === true}
             orders={orders}
             active={tab === "chat" && id === order}
             onReturn={() => void go(id, "chat")}

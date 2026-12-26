@@ -12,9 +12,8 @@ type Tone = "err" | "warn" | "info";
 type Source = { key: string; count: number; href: string; Icon: NavIcon; tone: Tone };
 
 // "What needs me today": each thing that is waiting is a tile with its count
-// and a link straight to it; everything with nothing waiting collapses into
-// one "all clear" line, so an empty day reads as empty.
-export default function AttentionTiles({ overdue, approvals, unread, notCheckedIn, manager, loading }: { overdue: number; approvals: number; unread: number; notCheckedIn: boolean; manager: boolean; loading: boolean }) {
+// and a link straight to it; a day with nothing waiting is one "all clear" line.
+export default function AttentionTiles({ overdue, approvals, unread, notCheckedIn, manager, loading, failed }: { overdue: number; approvals: number; unread: number; notCheckedIn: boolean; manager: boolean; loading: boolean; failed?: boolean }) {
   const t = useTranslations("internal.dashboard.attention");
   const [team, setTeam] = useState<{ corrections: number; hr: number; feedback: number } | null>(null);
 
@@ -48,9 +47,9 @@ export default function AttentionTiles({ overdue, approvals, unread, notCheckedI
       : []),
   ];
   const hot = sources.filter((s) => s.count > 0);
-  const clear = sources.filter((s) => s.count === 0);
 
   if (loading) return <div className="hrm-att" aria-busy="true">{[0, 1, 2].map((i) => <span key={i} className="hrm-att__tile is-skel" />)}</div>;
+  if (failed && !hot.length) return null;
   return (
     <div className="hrm-attwrap">
       {hot.length ? (
@@ -66,10 +65,10 @@ export default function AttentionTiles({ overdue, approvals, unread, notCheckedI
           ))}
         </div>
       ) : null}
-      {clear.length ? (
+      {!hot.length ? (
         <p className="hrm-att__clear">
           <IconCheck />
-          <span>{hot.length ? t("restClear") : t("allClear")}: {clear.map((s) => t(`${s.key}.title`)).join(" · ")}</span>
+          <span>{t("allClear")}</span>
         </p>
       ) : null}
     </div>

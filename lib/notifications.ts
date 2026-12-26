@@ -215,8 +215,9 @@ function rawNotifLink(event: string, category: NotifCategory, data: Dict, role: 
     const callId = asStr(data.call_id).trim();
     return `/portal/chat/${roomId}${joinable && callId ? `?join=${encodeURIComponent(callId)}` : ""}`;
   }
-  // §2.3: a refund only the call center can finish now.
-  if (event === "marketplace.refund_operator_required") return staff && callCenter ? "/admin/call-center?tab=refunds" : "";
+  // §2.3: a refund that needs a person: the call center has it in its
+  // queues, other staff (payments.manage) on the payments page.
+  if (event === "marketplace.refund_operator_required") return !staff ? "" : callCenter ? "/admin/call-center?tab=refunds" : "/admin/payments#refunds";
   // §8: the order went to another lawyer — it is no longer this one's.
   if (event === "marketplace.assignment_revoked" && role !== "client") return `/portal/${role}/marketplace-orders`;
   if (!role) return "";

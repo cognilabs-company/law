@@ -345,7 +345,12 @@ export default function RaConsole({ state }: { state: RaConsoleState }) {
   // mayCommand: the session grants this operator commands at all (can_command);
   // without it no command control is rendered. canCommand/canDraw add the
   // moment-to-moment state (active, mirror known, not cooling down).
-  const mayCommand = session?.caps?.canCommand === true && !refused.has("command");
+  // can_command also turns false while the client pauses the session: an
+  // operator who had it keeps the controls on screen, switched off.
+  const commandNow = session?.caps?.canCommand === true;
+  const [commandSid, setCommandSid] = useState("");
+  if (commandNow && session.id !== commandSid) setCommandSid(session.id);
+  const mayCommand = (commandNow || (phase === "paused" && session?.id === commandSid)) && !refused.has("command");
   const mayEnd = session?.caps?.canEnd !== false && !refused.has("end");
   const canCommand = phase === "active" && mayCommand && Boolean(mirror) && !cooling;
   const canDraw = phase === "active" && mayCommand && !cooling;

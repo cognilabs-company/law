@@ -2,12 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { mockBackend, signIn, type Mock, type Who } from "./mock";
 import { CLIENT_ORDERS, mocksFor } from "./design1920/data";
 import { ADVOCATE_S, CLIENT_M } from "./design1920/shots";
-import { agentIntake, agentRoutes, AGENT_ORDER, AGENT_ORDER_2, clientRinging, interviewInbox, proRequested, proReview } from "./fixtures/thAgent";
+import { agentProfile, agentIntake, agentRoutes, AGENT_ORDER, AGENT_ORDER_2, clientRinging, interviewInbox, proRequested, proReview } from "./fixtures/thAgent";
 
 // TH AI Agent interview follow-up (web guide 2026-12-21) against a mocked
 // backend: the professional's inbox, private review decisions and call
 // actions; the client's text-first interview and the in-app ring. No real
 // media server: LiveKit never connects here.
+test.use({ timezoneId: "Asia/Tashkent" });
 
 async function open(page: Page, who: Who, routes: Record<string, unknown>, path: string, size = { width: 1470, height: 900 }) {
   await page.addInitScript((id) => localStorage.setItem(`lexgo_onboarding_v1:${id}`, "1"), who.id);
@@ -155,6 +156,8 @@ test("professional: a private request is invited or refused only after a decisio
 test("professional: call now omits retry_at; a picked time sends it", async ({ page }) => {
   const active = proReview(AGENT_ORDER, { state: "active", revision: 8, draft: "", answers: [] });
   const mock = await open(page, ADVOCATE_S, pro({
+    // Calls to clients are off until the professional turns them on.
+    "/agent/assistant/profile": agentProfile({ permissions: { ...agentProfile().permissions, client_calls: true } }),
     [`/agent/assistant/intake/${AGENT_ORDER}`]: active,
     [`POST /agent/assistant/cases/${AGENT_ORDER}/interview`]: active,
   }), "/uz/portal/advocate/agent");

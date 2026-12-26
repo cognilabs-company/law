@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { fmtDate, monthTitle, weekdays } from "@/lib/date";
+import { dateOnly, fmtDate, monthTitle, weekdays } from "@/lib/date";
 import { focusField, isCoarsePointer, useCoarsePointer, usePopover } from "@/lib/usePopover";
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconClose } from "./icons";
 
@@ -321,6 +321,8 @@ export default function DatePicker({
   const firstYear = lo ? Number(lo.slice(0, 4)) : lastYear - 110;
   const yearAt = parsed || vy !== today.getFullYear() ? vy : Math.max(firstYear, lastYear - 35);
 
+  const said = parsed && typed === toTyped(parsed) ? dateOnly(`${selIso}T00:00`, locale) : "";
+
   return (
     <div className="mpick dpick" data-open={open}>
       <div
@@ -348,27 +350,31 @@ export default function DatePicker({
         }}
       >
         <IconCalendar />
-        <input
-          ref={inputRef}
-          type="text"
-          inputMode={coarse ? "none" : "numeric"}
-          autoComplete="off"
-          maxLength={10}
-          className="mpick__val"
-          placeholder={placeholder}
-          aria-label={ariaLabel}
-          role="combobox"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={open ? popId : undefined}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          disabled={disabled}
-          value={typed}
-          onKeyDown={onInputKey}
-          onChange={(e) => typeText(e.target.value)}
-          onBlur={settleTyped}
-        />
+        {/* At rest the field reads "25 Dek 2026"; its digits show while typing. */}
+        <span className="dpick__f" data-said={said || undefined}>
+          <input
+            ref={inputRef}
+            type="text"
+            inputMode={coarse ? "none" : "numeric"}
+            autoComplete="off"
+            maxLength={10}
+            className="mpick__val"
+            placeholder={placeholder}
+            aria-label={ariaLabel}
+            role="combobox"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls={open ? popId : undefined}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            disabled={disabled}
+            value={typed}
+            onKeyDown={onInputKey}
+            onChange={(e) => typeText(e.target.value)}
+            onBlur={settleTyped}
+          />
+          {said ? <span className="dpick__said" aria-hidden="true">{said}</span> : null}
+        </span>
         <span className="mpick__cv" />
       </div>
       {open ? createPortal(

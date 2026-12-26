@@ -243,9 +243,18 @@ export function CcxEmblem({ size = 40, className }: { size?: number; className?:
   );
 }
 
+export const IcSos = (p: CcxIconProps) => (
+  <Glyph {...p}>
+    <path className="opx-i__t" d="M6.5 17v-5a5.5 5.5 0 0 1 11 0v5h-11Z" />
+    <path d="M6.5 17v-5a5.5 5.5 0 0 1 11 0v5M4.5 20.5h15M5.5 17h13M12 2.5v1.5M3.8 6l1.2 1M20.2 6 19 7" />
+    <path className="opx-i__a" d="M10 12.5a2 2 0 0 1 2-2" />
+  </Glyph>
+);
+
 export const NAV_ICON: Record<string, CcxIcon> = {
   callCenter: IcNow,
   crm: IcPipeline,
+  sosDesk: IcSos,
   meetings: IcMeeting,
   supportTickets: IcSupport,
   teamTasks: IcTasks,

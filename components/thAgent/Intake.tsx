@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { http } from "@/lib/http";
+import { useAuth } from "@/lib/auth";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { IconPhone, IconRefresh, IconSparkle } from "@/components/icons";
@@ -38,6 +39,7 @@ function ClientInterview({ order }: { order: string }) {
   const [tick, setTick] = useState(0);
   const once = useSameTickGuard();
   const live = useLive();
+  const me = useAuth().session?.id;
   const watch = !!item && (item.state === "processing" || item.state === "review" || callLive(item.app_call));
 
   // One read; the answer is applied only while this panel is current.
@@ -54,7 +56,7 @@ function ClientInterview({ order }: { order: string }) {
       if (signal?.aborted) return;
       const k = errKey(err);
       // The client sees nothing where there is no interview for them.
-      if (k === "missing" || k === "denied") setHidden(true);
+      if (k === "missing" || k === "denied" || k === "off") setHidden(true);
       else setWarning(k);
       if (k === "auth") setItem(undefined);
     }
@@ -137,7 +139,7 @@ function ClientInterview({ order }: { order: string }) {
   if (!item || item.order_id !== order || item.state === "unavailable" || item.state === "requested" || item.state === "refused") return null;
   const state = item.state;
   const can = clientActions(item);
-  const lines = recentLines(item, 4);
+  const lines = recentLines(item, (id) => id === me, 4);
   const ring = live.ring?.order_id === order ? live.ring : null;
   const inRoom = live.order === order && (live.phase === "connected" || live.phase === "connecting");
   const stateKey = isInterviewState(state) ? `state.${state}` : "state.unknown";

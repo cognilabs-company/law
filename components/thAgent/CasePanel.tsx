@@ -15,7 +15,7 @@ const SECTIONS = ["summary", "facts", "risks", "deadlines", "missing", "tasks", 
 // The order's case card: whether the agent works on it (inherit, on, off),
 // the interview invitation and the brief. Empty sections are normal while
 // no brief exists yet.
-export function CasePanel({ order, intake, role, label, aim }: { order: string; intake: boolean; role: string; label: string; aim?: Aim }) {
+export function CasePanel({ order, intake, calls, role, label, aim }: { order: string; intake: boolean; calls: boolean; role: string; label: string; aim?: Aim }) {
   const t = useTranslations("thAgent.case");
   const te = useTranslations("thAgent.err");
   const path = `${root}/cases/${encodeURIComponent(order)}`;
@@ -69,7 +69,7 @@ export function CasePanel({ order, intake, role, label, aim }: { order: string; 
         />
       </div>
       {failure ? <p className="tha-warn" role="alert">{te(failure)}</p> : null}
-      {intake && data.enabled ? <ProInterview order={order} status={data.status} label={label} /> : null}
+      {intake && data.enabled ? <ProInterview order={order} status={data.status} label={label} calls={calls} /> : null}
       {!data.enabled || !intake || !intakeEligible(order, data.status) ? (
         <p className="tha-info">
           <IconInfo aria-hidden="true" />

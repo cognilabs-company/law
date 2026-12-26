@@ -18,6 +18,7 @@ import { hasInternalAccess } from "@/lib/services/internalHrm";
 import dynamic from "next/dynamic";
 import {
   NavOverview,
+  NavReports,
   NavCeo,
   NavLiveOffice,
   NavPipeline,
@@ -70,7 +71,7 @@ type SvgC = ComponentType<{ className?: string }>;
 // perm: one code, or a list where any one code is enough. Codes outside
 // ADMIN_PERMISSIONS (b2b.manage, meetings.manage) only gate the item; they
 // don't grant admin access on their own.
-type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "workspace.sos_prices";
+type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "crm.analytics.global" | "documents.manage";
 type NavItem = { href: string; key: string; Icon: SvgC; perm?: NavPerm | NavPerm[]; hidden?: boolean };
 // CRM modules grouped per the platform plan. `perm` = the backend permission a
 // page needs; items without a perm (overview, ceo, bootstrap…) are full-admin
@@ -82,6 +83,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin", key: "overview", Icon: NavOverview },
       { href: "/admin/profile", key: "profile", Icon: NavOverview, hidden: true },
       { href: "/admin/ceo", key: "ceo", Icon: NavCeo },
+      // Figures of every department for two periods, with Excel (contract
+      // 2026-12-21 §10): the page lists the departments the server allows.
+      { href: "/admin/reports", key: "reports", Icon: NavReports, perm: ["executive.analytics.view", "crm.analytics.global", "internal_hr.manage", "workspace.expenses", "workspace.approve", "workspace.marketing", "workspace.legal", "workspace.publish", "workspace.developer"] },
       { href: "/admin/live-office", key: "liveOffice", Icon: NavLiveOffice, perm: "users.manage" },
       // Owner's PDF 2026-11-27 (S23): team tasks leave the menu (URL kept).
       { href: "/admin/team-tasks", key: "teamTasks", Icon: NavApprovals, perm: "tasks.view", hidden: true },
@@ -105,6 +109,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // The experience record opened from its notification
       // (/admin/call-center/experience/{id}); the console item above
       // matches only itself, so this one lets reviewers in by URL.
+      // Calls for help, taken by an operator and passed to an advocate
+      // (contract 2026-12-21 §4 A). The operators' console opens ?view=sos.
+      { href: "/admin/call-center/sos", key: "sosDesk", Icon: NavSos, perm: "callcenter.access" },
       { href: "/admin/call-center/experience", key: "callCenter", Icon: NavCallCenter, perm: ["marketplace.experience.review"], hidden: true },
       // Platform-wide meeting history (GET /admin/calls — who created it,
       // participants, duration) is a tab inside this same page now, not a
@@ -136,6 +143,9 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // S14: one "documents" entry; the settings are a tab of the templates page.
       { href: "/admin/document-settings", key: "documentSettings", Icon: NavTemplates, perm: "templates.manage", hidden: true },
       { href: "/admin/document-templates", key: "templateEditor", Icon: NavTemplates, perm: "templates.manage", hidden: true },
+      // How the AI talks to clients (contract 2026-12-21 §8): read by
+      // marketing, its rules approved by a developer.
+      { href: "/admin/marketing-inbox", key: "marketingInbox", Icon: NavSupport, perm: ["workspace.marketing", "workspace.developer"] },
       { href: "/admin/ads", key: "ads", Icon: NavAds, perm: "ads.manage" },
       // Discounts on ads and plans (Studio MP09), listed with a way in.
       { href: "/admin/promotions", key: "promotions", Icon: NavAds, perm: ["ads.manage", "subscriptions.manage"] },
@@ -149,11 +159,18 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // requests and advocate/lawyer approval into one page (role tabs +
       // date filter + stats) — no separate "verifications" nav entry.
       { href: "/admin/register-requests", key: "registerRequests", Icon: NavRegisterRequests, perm: "users.manage" },
+      // 2026-12-21 web guide §3: each chosen practice area is approved or
+      // rejected here — ordinary orders and SOS follow approved areas only.
+      { href: "/admin/practice-reviews", key: "practiceReviews", Icon: NavRegisterRequests, perm: "lawyers.verify" },
+      // Clients' document requests with no practice area yet (§6).
+      { href: "/admin/document-routing", key: "documentRouting", Icon: NavTemplates, perm: "documents.manage" },
       { href: "/admin/reviews", key: "reviews", Icon: NavReviews, perm: "lawyers.verify" },
       // TSK-664399: Click / Payme readiness and provider reconciliation.
       { href: "/admin/payments", key: "payments", Icon: NavPayouts, perm: "payments.manage" },
       { href: "/admin/payouts", key: "payouts", Icon: NavPayouts, perm: "payments.manage" },
       { href: "/admin/approvals", key: "approvals", Icon: NavApprovals, perm: "approvals.manage" },
+      // Operating expenses apart from payroll (contract 2026-12-21 §9).
+      { href: "/admin/expenses", key: "expenses", Icon: NavPayouts, perm: ["workspace.expenses", "workspace.approve", "executive.analytics.view"] },
     ],
   },
   {
@@ -184,6 +201,8 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin/roles", key: "roles", Icon: NavRoles, perm: "roles.manage" },
       { href: "/admin/audit-trail", key: "audit", Icon: NavAudit, perm: "users.manage" },
       { href: "/admin/legal", key: "legal", Icon: NavLegal, perm: "users.manage" },
+      // The company's own texts (§12), apart from the public ones above.
+      { href: "/admin/internal-documents", key: "internalDocs", Icon: NavLegal, perm: ["workspace.legal", "workspace.publish"] },
       { href: "/admin/policies", key: "policies", Icon: NavPolicies },
       // S16: the AI rules live with the platform rules; the page leaves the menu.
       { href: "/admin/ai-reglaments", key: "aiReglaments", Icon: NavAiReglaments, hidden: true },
@@ -225,11 +244,14 @@ function writeNav(state: Record<string, boolean>) {
 }
 const parseNav = (v: string): Record<string, boolean> => Object.fromEntries(v.split(",").filter(Boolean).map((x) => { const [k, b] = x.split(":"); return [k, b === "1"]; }));
 const MOBILE = "(max-width: 900px)";
-function subscribeMobile(cb: () => void) {
-  const mq = window.matchMedia(MOBILE);
+const PHONE = "(max-width: 560px)";
+const subscribeTo = (query: string) => (cb: () => void) => {
+  const mq = window.matchMedia(query);
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
-}
+};
+const subscribeMobile = subscribeTo(MOBILE);
+const subscribePhone = subscribeTo(PHONE);
 // The overview (/admin) matches only itself; other items also cover their
 // sub-pages. A prefix match on /admin would let any page through by URL.
 const EXACT_NAV = new Set(["/admin/call-center"]);
@@ -267,6 +289,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const navRaw = useSyncExternalStore(subscribeNav, readNav, () => "");
   const navState = useMemo(() => parseNav(navRaw), [navRaw]);
   const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE).matches, () => false);
+  // A phone's bar keeps the page's name readable: theme and language live in its menu.
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -524,11 +548,6 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 >
                   <span className="psb__glabel2" title={t(`groups.${g.group}`)}>{t(`groups.${g.group}`)}</span>
                   {holdsCurrent ? <i className="psb__gdot" aria-hidden="true" /> : null}
-                  <span className="psb__gpeek" aria-hidden="true">
-                    {items.slice(0, 3).map(({ key, Icon }) => (
-                      <Icon key={key} />
-                    ))}
-                  </span>
                   <NavChevron className="psb__gchev" />
                 </button>
                 <div className="psb__gitems" id={id} inert={!expanded}>
@@ -553,6 +572,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           {q && !firstMatch ? <p className="psb__none">{t("navEmpty")}</p> : null}
         </nav>
         <div className="psb__foot">
+          {phone ? (
+            <div className="psb__prefs">
+              <ThemeToggle variant="square" />
+              <LanguageSwitcher />
+            </div>
+          ) : null}
           {staffSession ? null : (
             <Link href={session ? `/portal/${session.role}` : "/portal/client"} className="psb__link">
               <IconGrid />
@@ -585,8 +610,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 room for it, so there it floats at the bottom corner. */}
             <PhoneDock media="(min-width: 561px)" />
             <FeedbackButton />
-            <ThemeToggle variant="square" />
-            <LanguageSwitcher />
+            {phone ? null : (
+              <>
+                <ThemeToggle variant="square" />
+                <LanguageSwitcher />
+              </>
+            )}
             <Link className="ptop__user" href={profileHref} title={session?.name || t("badge")} data-ai-target="header:profile">
               <span className="ptop__av">{initials(session?.name || "A")}</span>
               <span>{session?.name || t("badge")}</span>

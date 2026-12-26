@@ -1192,9 +1192,8 @@ export default function MeetingLauncher({ rich = false }: { rich?: boolean }) {
             ))}
         </div>
         <aside className="pp">
-          <div className="pp-card">
-            {history === null ? <Skeleton rows={3} /> : histErr ? <ErrorState compact error={histErr.error} /> : <MiniCalendar events={calEvents} />}
-          </div>
+          {/* the list beside it already says it could not load */}
+          {histErr ? null : <div className="pp-card">{history === null ? <Skeleton rows={3} /> : <MiniCalendar events={calEvents} />}</div>}
           {externalNote ? <div className="pp-note mext">{externalNote}</div> : null}
         </aside>
       </div>

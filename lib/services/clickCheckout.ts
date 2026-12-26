@@ -233,8 +233,10 @@ export function clickErrorOf(e: unknown): ClickError {
   if (code === "payment_not_payable") return { key: "notPayable", ...none };
   // Click web contract §8: not retried; the order is read again instead.
   if (code === "payment_not_found") return { key: "notFound", ...none };
+  // 2026-11-21 contract §1.1/§1.4: a provider that is not allowed (422) or was
+  // removed (410) is not an expired link — the provider list is re-read.
+  if (code === "marketplace_payment_provider_invalid" || code === "payment_provider_not_allowed" || code === "payment_provider_removed") return { key: "providerInvalid", ...none };
   if (code === "click_checkout_expired" || e.status === 410) return { key: "expired", ...none };
-  if (code === "marketplace_payment_provider_invalid") return { key: "providerInvalid", ...none };
   if (code === "payment_currency_not_supported" || code === "marketplace_currency_not_supported") return { key: "currency", ...none };
   if (code === "payment_invoice_rejected") return { key: "rejected", message: safeProviderText(e), orderId: "" };
   if (code === "payment_provider_not_configured" || e.status === 503) return { key: "notConfigured", ...none };
@@ -288,8 +290,10 @@ export function notifPaymentOf(data: Record<string, unknown>): ClickPayment | nu
   const id = asStr(data.payment_id).trim();
   const url = checkoutUrlOf(data.payment_url);
   const provider = asStr(data.provider ?? data.payment_provider).toLowerCase();
-  if (!id || !url || (provider && provider !== "click")) return null;
-  return { id, status: "pending", amount: asNum(data.amount), currency: asStr(data.currency, "UZS") || "UZS", provider: "click", url };
+  // The SOS payment is taken through Click or ATMOS (2026-11-21 §1); the
+  // caller opens the matching provider page.
+  if (!id || !url || (provider && provider !== "click" && provider !== "atmos")) return null;
+  return { id, status: "pending", amount: asNum(data.amount), currency: asStr(data.currency, "UZS") || "UZS", provider: provider === "atmos" ? "atmos" : "click", url };
 }
 export function isSosPaymentNotice(kind: string, data: Record<string, unknown>): boolean {
   return /sos/i.test(kind) || /sos/i.test(asStr(data.target_type)) || !!asStr(data.sos_id);

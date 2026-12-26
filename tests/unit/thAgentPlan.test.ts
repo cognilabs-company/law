@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, approvalRefs, conflictCount, dayOffset, groupWatch, inQuiet, nextDelivery, oneOffs, outcomeOf, plannerChange, slotOn, strategySteps, tk, tkToday, watchGroup, watchTarget } from "@/components/thAgent/plan";
+import { addDays, approvalRefs, conflictCount, dayOffset, groupWatch, inQuiet, nextDelivery, oneOffs, failedWhy, outcomeOf, plannerChange, slotOn, strategySteps, tk, tkToday, watchGroup, watchTarget } from "@/components/thAgent/plan";
 import { clientView, isWatchEvent, type Interview } from "@/components/thAgent/interview";
 import { errText, type Schedule } from "@/components/thAgent/model";
 import { ApiError } from "@/lib/http";
@@ -81,8 +81,12 @@ describe("agent.planner.change", () => {
   it("calls only executed applied", () => {
     expect(outcomeOf({ status: "executed" })).toBe("applied");
     expect(outcomeOf({ status: "approved" })).toBe("running");
-    expect(outcomeOf({ status: "approved", execution_status: "failed" })).toBe("failed");
-    expect(outcomeOf({ status: "approved", execution: { status: "executed" } })).toBe("applied");
+    expect(outcomeOf({ status: "approved", execution_state: "running" })).toBe("running");
+    // The server leaves "approved" on a change it could not carry out.
+    const busy = { status: "approved", execution_state: "failed", result: { error: "calendar_busy" } };
+    expect(outcomeOf(busy)).toBe("failed");
+    expect(failedWhy(busy)).toBe("calendar_busy");
+    expect(failedWhy({ ...busy, result: { error: "execution_error" } })).toBe("");
     expect(outcomeOf({ status: "ok" })).toBe("unknown");
     expect(outcomeOf(undefined)).toBe("unknown");
   });

@@ -1,11 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import AdminTabs from "@/components/admin/AdminTabs";
 import { getIntegrationsOverview, type DataResidency, type Integration } from "@/lib/services/backend";
 import { useResourceOne } from "@/lib/useResource";
 import { humanizeSlug } from "@/lib/lawyers";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { IconBolt, IconLock } from "@/components/icons";
 import "./integrations.css";
 import { dateTimeFull } from "@/lib/date";
@@ -45,8 +46,8 @@ function ResidencyCard({ r }: { r: DataResidency | null }) {
 
 export default function AdminIntegrations() {
   const t = useTranslations("admin.integrations");
-  const tp = useTranslations("portal.common");
-  const res = useResourceOne(getIntegrationsOverview, []);
+  const [attempt, setAttempt] = useState(0);
+  const res = useResourceOne(getIntegrationsOverview, [attempt]);
   const items = res.data?.items ?? [];
 
   // Group by backend category, keeping the order the backend returns them in.
@@ -79,7 +80,7 @@ export default function AdminIntegrations() {
       {res.status === "loading" ? (
         <Skeleton rows={3} />
       ) : res.status === "error" ? (
-        <EmptyState icon={<IconBolt />} title={tp("loadError")} text={tp("loadErrorText")} />
+        <ErrorState onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
         <ResidencyCard r={res.data?.dataResidency ?? null} />
       )}

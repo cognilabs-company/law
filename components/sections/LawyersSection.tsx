@@ -13,7 +13,7 @@ import { listLawyers, listMarketplaceLawyers, demoPrivateChat, getLawyerPrivateC
 import { ApiError, errDetail, isDemoUnavailable, isProviderUnavailable } from "@/lib/http";
 import { evalBusinessHours, responseDeadline, deadlineLabel } from "@/lib/businessHours";
 import { DEFAULT_BUSINESS_HOURS, getBusinessHours, type BusinessHours } from "@/lib/services/backend";
-import { createCheckout, isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
+import { isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
 import { CheckoutIntent } from "../portal/OrderMilestones";
 import Modal from "../admin/Modal";
 import { useResource } from "@/lib/useResource";
@@ -21,7 +21,7 @@ import { useScrollEdges } from "@/lib/useScrollEdges";
 import { fmtUzs } from "@/lib/money";
 import { useAuth } from "@/lib/auth";
 import { Link, useRouter } from "@/i18n/navigation";
-import { Skeleton, EmptyState } from "../portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "../portal/DataState";
 import FilterBar, { type FilterField } from "../filters/FilterBar";
 import { IconChevronLeft, IconChevronRight, IconInfo, IconScale, IconShieldCheck, IconStar, IconUsers } from "../icons";
 import { fmtRating } from "@/lib/date";
@@ -161,8 +161,10 @@ export default function LawyersSection({
         return;
       }
       if (!isDemoCheckout()) {
-        // Real checkout: invoice for the private chat; the room opens once paid.
-        setIntent(await createCheckout({ kind: "private_chat", sellerUserId: l.userId }));
+        // 2026-11-21 contract §0.3: there is no checkout of its own for a
+        // private chat (POST /payments answers 403 to a client) — the chat
+        // opens once an order with this specialist is paid. Say so.
+        setChatErr(tcommon("privateChatViaOrder"));
         return;
       }
       const r = await demoPrivateChat({ lawyer_user_id: l.userId });
@@ -430,6 +432,8 @@ export default function LawyersSection({
 
         {res.status === "loading" ? (
           <Skeleton rows={3} />
+        ) : res.status === "error" && !list.length ? (
+          <ErrorState error={res.error} onRetry={res.refresh} />
         ) : !list.length ? (
           <EmptyState
             title={t("empty")}

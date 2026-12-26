@@ -781,8 +781,7 @@ export default function SupportHub({ role, ticketId }: { role: Role; ticketId?: 
               <BusinessHoursBadge />
             </span>
           </div>
-          {/* The dashboard's arches: navy, a dome top, the drawing in a white
-              circle, the name and one line; the whole arch is the action. */}
+          {/* The dashboard's service cards; the whole card is the action. */}
           <ul className="cx-svcs__grid supways__grid">
             {client ? (
               <li>

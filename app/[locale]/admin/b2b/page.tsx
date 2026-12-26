@@ -21,7 +21,7 @@ import { useReload, AdminForm } from "@/components/admin/AdminBits";
 import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import MonthPicker from "@/components/MonthPicker";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { IconBuilding, IconPlus, IconDownload, IconFileText, IconCard } from "@/components/icons";
 
 import { humanText } from "@/lib/humanText";
@@ -67,6 +67,8 @@ export default function AdminB2b() {
       </Modal>
       {res.status === "loading" ? (
         <Skeleton rows={4} />
+      ) : res.status === "error" ? (
+        <ErrorState error={res.error} onRetry={res.refresh} />
       ) : !res.data.length ? (
         <EmptyState icon={<IconBuilding />} title={t("empty")} text={t("emptyText")} />
       ) : (

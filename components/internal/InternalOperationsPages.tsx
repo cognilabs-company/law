@@ -210,10 +210,10 @@ function ExecutionPage() {
     <section className="hrm-page">
       <HrmHead kicker={t("kicker")} title={t("titles.execution")} lead={t("subtitles.execution")} actions={<><RefreshButton onClick={reload} busy={loading} label={t("refresh")} />{manage ? <button className="btn btn--pri btn--sm" type="button" onClick={() => setCreating(true)}><IconPlus />{t("new.execution")}</button> : null}</>} />
       <div className="hrm-stats">
-        <HrmStat icon={IconBriefcase} tone="blue" label={t("stat.open")} value={loading ? "…" : stats.open} />
-        <HrmStat icon={IconChat} tone="warn" label={t("stat.review")} value={loading ? "…" : stats.review} />
-        <HrmStat icon={IconCheck} tone="ok" label={t("stat.done")} value={loading ? "…" : stats.done} />
-        <HrmStat icon={IconAlert} tone="err" label={t("stat.overdue")} value={loading ? "…" : stats.overdue} />
+        <HrmStat icon={IconBriefcase} tone="blue" label={t("stat.open")} value={loading ? "…" : error && !page.items.length ? "—" : stats.open} />
+        <HrmStat icon={IconChat} tone="warn" label={t("stat.review")} value={loading ? "…" : error && !page.items.length ? "—" : stats.review} />
+        <HrmStat icon={IconCheck} tone="ok" label={t("stat.done")} value={loading ? "…" : error && !page.items.length ? "—" : stats.done} />
+        <HrmStat icon={IconAlert} tone="err" label={t("stat.overdue")} value={loading ? "…" : error && !page.items.length ? "—" : stats.overdue} />
       </div>
       <FilterBar
         search={{ value: filters.q, onChange: set("q"), placeholder: t("filters.search"), maxLength: 120 }}
@@ -444,10 +444,10 @@ function TimePage() {
         {note === "ok" ? <div className="hrm-ok" style={{ marginTop: 12 }}><IconCheck />{t("eventSaved")}</div> : note === "err" ? <div style={{ marginTop: 12 }}><HrmError text={t("eventError")} /></div> : null}
       </HrmPanel>
       <div className="hrm-stats">
-        <HrmStat icon={IconCheck} tone="ok" label={t("stat.present")} value={loading ? "…" : sum.present} />
-        <HrmStat icon={IconAlert} tone="err" label={t("stat.absent")} value={loading ? "…" : sum.absent} />
-        <HrmStat icon={IconCalendar} tone="warn" label={t("stat.late")} value={loading ? "…" : sum.late} />
-        <HrmStat icon={IconClock} tone="blue" label={t("stat.avgDay")} value={loading ? "…" : f.minutes(sum.avg)} />
+        <HrmStat icon={IconCheck} tone="ok" label={t("stat.present")} value={loading ? "…" : error && !page.items.length ? "—" : sum.present} />
+        <HrmStat icon={IconAlert} tone="err" label={t("stat.absent")} value={loading ? "…" : error && !page.items.length ? "—" : sum.absent} />
+        <HrmStat icon={IconCalendar} tone="warn" label={t("stat.late")} value={loading ? "…" : error && !page.items.length ? "—" : sum.late} />
+        <HrmStat icon={IconClock} tone="blue" label={t("stat.avgDay")} value={loading ? "…" : error && !page.items.length ? "—" : f.minutes(sum.avg)} />
       </div>
       <FilterBar
         fields={[
@@ -501,10 +501,10 @@ function KpiPage() {
     <section className="hrm-page">
       <HrmHead kicker={t("kicker")} title={t("titles.kpi")} lead={t("subtitles.kpi")} actions={<><RefreshButton onClick={reload} busy={loading} label={t("refresh")} />{manage ? <button className="btn btn--pri btn--sm" type="button" onClick={() => setCreating(true)}><IconPlus />{t("new.kpi")}</button> : null}</>} />
       <div className="hrm-stats">
-        <HrmStat icon={IconTrendingUp} tone="blue" label={t("stat.avgScore")} value={loading ? "…" : f.num(sum.avg)} />
-        <HrmStat icon={IconChartBar} tone="violet" label={t("stat.metrics")} value={loading ? "…" : page.total} />
-        <HrmStat icon={IconUsers} tone="ok" label={t("stat.people")} value={loading ? "…" : sum.people} />
-        <HrmStat icon={IconAlert} tone="warn" label={t("stat.belowTarget")} value={loading ? "…" : sum.below} />
+        <HrmStat icon={IconTrendingUp} tone="blue" label={t("stat.avgScore")} value={loading ? "…" : error && !page.items.length ? "—" : f.num(sum.avg)} />
+        <HrmStat icon={IconChartBar} tone="violet" label={t("stat.metrics")} value={loading ? "…" : error && !page.items.length ? "—" : page.total} />
+        <HrmStat icon={IconUsers} tone="ok" label={t("stat.people")} value={loading ? "…" : error && !page.items.length ? "—" : sum.people} />
+        <HrmStat icon={IconAlert} tone="warn" label={t("stat.belowTarget")} value={loading ? "…" : error && !page.items.length ? "—" : sum.below} />
       </div>
       <FilterBar
         fields={[

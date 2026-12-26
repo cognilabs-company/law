@@ -24,10 +24,7 @@
   align-items: start;
   padding: 18px;
   border-radius: 18px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #8b5cf6 16%, transparent), transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--ads-acc) 10%, transparent), transparent 60%),
-    var(--ads-soft);
+  background: var(--dk-surface, #fff);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .ads-hero__ico {
@@ -36,9 +33,9 @@
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--ads-acc), #8b5cf6);
+  background: var(--b600, #1668f0);
   color: #fff;
-  box-shadow: 0 10px 22px -12px #8b5cf6;
+  box-shadow: none;
 }
 .ads-hero__ico svg { width: 24px; height: 24px; }
 .ads-hero__txt { display: grid; gap: 6px; min-width: 0; }
@@ -175,7 +172,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: linear-gradient(90deg, var(--ads-pl), color-mix(in srgb, var(--ads-pl) 30%, transparent));
+  background: var(--ads-pl);
 }
 .ads-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ads-pl) 45%, var(--line)), 0 12px 24px -18px var(--ads-pl); }
 .ads-card[data-placement="banner"] { --ads-pl: #8b5cf6; }

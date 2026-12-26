@@ -17,7 +17,7 @@
   background: var(--opx-glass);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
   backdrop-filter: blur(24px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
 }
 
 .opx-sx-head h2 {
@@ -70,7 +70,7 @@
 .opx-sx-tab.is-on {
   background: var(--opx-blue-soft);
   color: var(--opx-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 55%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 55%, transparent);
 }
 
 .opx-sx-tab b {
@@ -211,7 +211,7 @@
   background: var(--opx-card);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 30px 70px -46px rgba(41, 120, 255, 0.6);
+  box-shadow: none;
 }
 
 .opx-sx-col::before {
@@ -302,7 +302,7 @@
 .opx-sx-item.is-on {
   border-color: color-mix(in srgb, var(--opx-aqua) 70%, transparent);
   background: color-mix(in srgb, var(--opx-aqua) 7%, var(--opx-card-2));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 40%, transparent), 0 16px 36px -20px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 40%, transparent);
 }
 
 .opx-sx-item.is-closed:not(.is-on) {
@@ -359,7 +359,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--dot);
-  box-shadow: 0 0 8px var(--dot);
+  box-shadow: none;
 }
 
 .opx-sx-dot[data-tone="warn"] {
@@ -472,7 +472,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--tone);
-  box-shadow: 0 0 10px var(--tone);
+  box-shadow: none;
   transform-origin: left center;
   animation: opx-bar 0.8s var(--opx-ease) both;
 }
@@ -522,8 +522,8 @@
   padding: 0 11px;
   border-radius: 10px;
   border: 1px solid rgba(94, 230, 208, 0.6);
-  background: linear-gradient(120deg, #18a99d, #23c3b4);
-  color: #032623;
+  background: var(--opx-fill);
+  color: #ffffff;
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
@@ -532,7 +532,7 @@
 }
 
 .opx-sx-claim:hover {
-  box-shadow: 0 10px 22px -12px rgba(60, 220, 200, 0.95);
+  box-shadow: none;
 }
 
 .opx-sx-claim:active {
@@ -545,8 +545,8 @@
 }
 
 html[data-opx-theme="light"] .opx-sx-claim {
-  background: linear-gradient(120deg, #0e8b80, #12a497);
-  color: #fff;
+  background: var(--opx-fill);
+  color: #ffffff;
 }
 
 .opx-sx-ghosts {
@@ -984,7 +984,7 @@ html[data-opx-theme="light"] .opx-sx-claim {
   background: var(--opx-glass-2);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   color: var(--opx-ink);
 }
 
@@ -1556,7 +1556,7 @@ a.opx-sx-file:hover {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 30%, transparent);
   background: var(--opx-blue-soft);
   color: var(--opx-ice);
-  box-shadow: 0 24px 50px -28px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  box-shadow: none;
   animation: opx-pop 0.5s var(--opx-spring) both;
 }
 
@@ -1580,7 +1580,7 @@ a.opx-sx-file:hover {
   background: var(--opx-card);
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
   text-align: center;
 }
 
@@ -1939,10 +1939,10 @@ a.opx-sx-file:hover {
 
 .opx-pbtn.opx-sx-do {
   width: 100%;
-  min-height: 64px;
-  border-radius: 999px;
-  font-size: 20px;
-  font-weight: 800;
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .opx-sx-pick .opx-pbtn.opx-sx-do {
@@ -1984,8 +1984,8 @@ a.opx-sx-file:hover {
   min-height: 42px;
   border: 0;
   border-radius: 0;
-  background: linear-gradient(120deg, #18a99d, #23c3b4);
-  color: #032623;
+  background: var(--opx-fill);
+  color: #ffffff;
   font-size: 14px;
   font-weight: 800;
   justify-content: center;
@@ -2016,15 +2016,11 @@ a.opx-sx-file:hover {
 /* Header: a soft top light, gradient title, tabs with a gradient count. */
 .opx-sx-head {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 60%),
     var(--opx-glass);
 }
 
 .opx-sx-head h2 {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-sx-tabs {
@@ -2044,19 +2040,19 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-tab.is-on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 50%, transparent), 0 10px 26px -14px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 50%, transparent);
 }
 
 .opx-sx-tab b {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: background 0.2s, color 0.2s, box-shadow 0.3s;
 }
 
 .opx-sx-tab.is-on b {
   background: linear-gradient(135deg, #5d97f5, #9cc6ff);
   color: #06162e;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 12px -5px rgba(127, 178, 255, 0.95);
+  box-shadow: none;
 }
 
 .opx-sx-search {
@@ -2068,14 +2064,14 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-search:focus-within {
-  box-shadow: var(--opx-ring), 0 10px 24px -16px color-mix(in srgb, var(--opx-aqua) 70%, transparent);
+  box-shadow: var(--opx-ring);
 }
 
 .opx-sx-mine,
 .opx-sx-sync,
 .opx-sx-back,
 .opx-sx-x {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.3s, transform 0.25s var(--opx-spring);
 }
 
@@ -2084,7 +2080,7 @@ a.opx-sx-file:hover {
 .opx-sx-back:hover,
 .opx-sx-x:hover {
   border-color: color-mix(in srgb, var(--opx-aqua) 40%, transparent);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px color-mix(in srgb, var(--opx-aqua) 70%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-mine:active,
@@ -2095,8 +2091,8 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-mine.is-on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-aqua) 20%, transparent), color-mix(in srgb, var(--opx-aqua) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 20%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-mine:focus-visible,
@@ -2104,7 +2100,7 @@ a.opx-sx-file:hover {
 .opx-sx-back:focus-visible,
 .opx-sx-x:focus-visible,
 .opx-sx-tab:focus-visible {
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-ring);
+  box-shadow: var(--opx-ring);
 }
 
 /* Columns: a soft top light over the glass card. */
@@ -2150,7 +2146,7 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-sort {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: border-color 0.2s, box-shadow 0.25s;
 }
 
@@ -2159,7 +2155,7 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-sort:focus-within {
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-ring);
+  box-shadow: var(--opx-ring);
 }
 
 /* The list fades out at its bottom edge, so the last card reads as "more below". */
@@ -2171,9 +2167,8 @@ a.opx-sx-file:hover {
 /* Ticket cards: layered surface, a tone edge, a hover lift and a glowing selection. */
 .opx-sx-item {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 48%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 34px -30px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.75);
   transition: border-color 0.25s, box-shadow 0.3s, background 0.25s, translate 0.35s var(--opx-spring);
 }
 
@@ -2200,7 +2195,6 @@ a.opx-sx-file:hover {
 .opx-sx-item[data-tone="hot"]:not(.is-on) {
   background:
     radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--opx-hot) 7%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 48%),
     var(--opx-card-2);
 }
 
@@ -2209,7 +2203,7 @@ a.opx-sx-file:hover {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--opx-ice) 6%, transparent), transparent 58%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 20px 40px -26px rgba(41, 120, 255, 0.55);
+  box-shadow: none;
   translate: 0 -1px;
 }
 
@@ -2217,7 +2211,7 @@ a.opx-sx-file:hover {
   background:
     radial-gradient(100% 80% at 0% 0%, color-mix(in srgb, var(--opx-aqua) 13%, transparent), transparent 62%),
     color-mix(in srgb, var(--opx-aqua) 5%, var(--opx-card-2));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 34%, transparent), 0 18px 40px -22px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 34%, transparent);
 }
 
 .opx-sx-item__main:active {
@@ -2236,18 +2230,18 @@ a.opx-sx-file:hover {
 .opx-sx-unread {
   background: linear-gradient(135deg, #2fcfba, #7ff2df);
   color: #032623;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px -4px rgba(94, 230, 208, 0.9);
+  box-shadow: none;
 }
 
 /* Priority and status pills: a soft gradient with depth in their own tone. */
 .opx-sx-urg {
-  background: linear-gradient(180deg, color-mix(in srgb, currentColor 20%, transparent), color-mix(in srgb, currentColor 9%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 5px 12px -8px color-mix(in srgb, currentColor 85%, transparent);
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx .opx-pill {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 20%, transparent), color-mix(in srgb, var(--tone) 9%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 5px 12px -8px color-mix(in srgb, var(--tone) 85%, transparent);
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-meter {
@@ -2260,17 +2254,17 @@ a.opx-sx-file:hover {
 
 /* Claim button on a card. */
 .opx-sx-claim {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 18px -12px rgba(60, 220, 200, 0.9);
+  box-shadow: none;
 }
 
 .opx-sx-item.has-claim .opx-sx-claim {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: none;
   transition: background 0.25s, box-shadow 0.3s, filter 0.2s;
 }
 
 .opx-sx-item.has-claim .opx-sx-claim:hover:not(:disabled) {
-  background: linear-gradient(120deg, #22bcae, #36d8c8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -10px 22px -16px rgba(0, 0, 0, 0.35);
+  background: var(--opx-fill);
+  box-shadow: inset 0 -10px 22px -16px rgba(0, 0, 0, 0.35);
 }
 
 .opx-sx-item.has-claim .opx-sx-claim:focus-visible {
@@ -2290,17 +2284,17 @@ a.opx-sx-file:hover {
   padding: 12px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--opx-ice) 26%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-ice) 6%, transparent));
+  background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
   color: var(--opx-ice);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-empty[role="alert"] > .opx-i,
 .opx-sx-state[role="alert"] > .opx-i {
   border-color: color-mix(in srgb, var(--opx-hot) 30%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-hot) 22%, transparent), color-mix(in srgb, var(--opx-hot) 6%, transparent));
+  background: color-mix(in srgb, var(--opx-hot) 22%, transparent);
   color: var(--opx-hot);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--opx-hot) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-empty p,
@@ -2312,7 +2306,7 @@ a.opx-sx-file:hover {
   padding: 6px 14px;
   border-radius: 999px;
   background: var(--opx-glass-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px var(--opx-line);
+  box-shadow: inset 0 0 0 1px var(--opx-line);
 }
 
 /* No ticket picked: a glowing icon tile over a soft spotlight. */
@@ -2324,13 +2318,8 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-pick__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 6px color-mix(in srgb, var(--opx-ice) 6%, transparent), 0 24px 50px -24px color-mix(in srgb, var(--opx-ice) 90%, transparent);
-}
-
-.opx-sx .opx-pbtn.opx-sx-do {
-  --pb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 38px -18px rgba(60, 220, 200, 0.95);
-  --pb-shadow-h: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 22px 44px -16px rgba(60, 220, 200, 1);
+  background: color-mix(in srgb, var(--opx-ice) 26%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--opx-ice) 6%, transparent);
 }
 
 /* Panel-kit buttons in this view: a top highlight and a gentle glow on hover. */
@@ -2346,17 +2335,17 @@ a.opx-sx-file:hover {
 
 .opx-sx-chead__ic {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 26%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -12px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-op {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-sx-op > i {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 28%, transparent), color-mix(in srgb, var(--opx-ice) 10%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: color-mix(in srgb, var(--opx-ice) 28%, transparent);
+  box-shadow: none;
 }
 
 /* Stepper strip: a soft spotlight behind the current step (icons untouched). */
@@ -2367,8 +2356,8 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-note {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 13%, transparent), color-mix(in srgb, var(--tone) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -16px color-mix(in srgb, var(--tone) 80%, transparent);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  box-shadow: none;
 }
 
 /* Messages: a faint wash; date and system chips with depth. */
@@ -2378,23 +2367,22 @@ a.opx-sx-file:hover {
 
 .opx-sx-day span {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent),
     var(--opx-glass-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -10px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 6px 14px -10px rgba(0, 0, 0, 0.6);
 }
 
 .opx-sx-sys {
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px var(--opx-line);
+  box-shadow: inset 0 0 0 1px var(--opx-line);
 }
 
 .opx-sx-older {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: color 0.2s, border-color 0.2s, box-shadow 0.25s, transform 0.25s var(--opx-spring);
 }
 
 .opx-sx-older:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--opx-ice) 45%, transparent);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-older:active:not(:disabled) {
@@ -2403,18 +2391,18 @@ a.opx-sx-file:hover {
 
 /* Avatars: gradient discs. */
 .opx-sx-av {
-  background: linear-gradient(145deg, var(--opx-glass-3), var(--opx-glass-2));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -10px rgba(0, 0, 0, 0.6);
+  background: var(--opx-glass-3);
+  box-shadow: 0 6px 14px -10px rgba(0, 0, 0, 0.6);
 }
 
 .opx-sx-msg[data-side="out"] .opx-sx-av {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 30%, transparent), color-mix(in srgb, var(--opx-ice) 10%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 16px -10px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 30%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-msg[data-who="ai"] .opx-sx-av {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 28%, transparent), color-mix(in srgb, var(--opx-aqua) 9%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 16px -10px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 28%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-msg[data-cont] .opx-sx-av {
@@ -2427,21 +2415,21 @@ a.opx-sx-file:hover {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01) 60%),
     var(--opx-glass-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 14px 28px -22px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 14px 28px -22px rgba(0, 0, 0, 0.8);
 }
 
 .opx-sx-msg[data-side="out"] .opx-sx-bub {
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-ice) 9%, transparent) 70%),
     var(--opx-glass-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 32px -22px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-msg[data-who="ai"] .opx-sx-bub {
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 20%, transparent), color-mix(in srgb, var(--opx-aqua) 6%, transparent) 70%),
     var(--opx-glass-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 32px -22px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-msg[data-side="out"] .opx-sx-bub__who em {
@@ -2450,36 +2438,35 @@ a.opx-sx-file:hover {
 
 /* Attachments inside bubbles. */
 .opx-sx-file {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: border-color 0.2s, background 0.2s, box-shadow 0.25s, translate 0.3s var(--opx-spring);
 }
 
 a.opx-sx-file:hover {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 22px -16px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  box-shadow: none;
   translate: 0 -1px;
 }
 
 .opx-sx-file__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -10px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 26%, transparent);
+  box-shadow: none;
 }
 
 /* Composer: a layered dock; quick replies and the form get clear states. */
 .opx-sx-compose {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 70%),
     var(--opx-glass);
   box-shadow: 0 -14px 30px -26px rgba(0, 0, 0, 0.7);
 }
 
 .opx-sx-quick button {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: border-color 0.2s, background 0.2s, box-shadow 0.25s, transform 0.25s var(--opx-spring);
 }
 
 .opx-sx-quick button:hover {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-aqua) 18%, transparent), color-mix(in srgb, var(--opx-aqua) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 18%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-quick button:active {
@@ -2487,7 +2474,7 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-quick button:focus-visible {
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-ring);
+  box-shadow: var(--opx-ring);
 }
 
 .opx-sx-form {
@@ -2502,11 +2489,11 @@ a.opx-sx-file:hover {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--opx-aqua) 4%, transparent), transparent),
     var(--opx-glass-2);
-  box-shadow: var(--opx-ring), 0 14px 30px -20px color-mix(in srgb, var(--opx-aqua) 70%, transparent);
+  box-shadow: var(--opx-ring);
 }
 
 .opx-sx-ro {
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px color-mix(in srgb, var(--opx-warn) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-warn) 22%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--opx-warn) 8%, transparent), transparent), var(--opx-glass-2);
 }
 
@@ -2515,12 +2502,12 @@ a.opx-sx-file:hover {
   background:
     radial-gradient(100% 90% at 0% 0%, color-mix(in srgb, var(--opx-aqua) 14%, transparent), transparent 60%),
     var(--opx-teal-soft);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 34px -24px color-mix(in srgb, var(--opx-aqua) 75%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-end__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 30%, transparent), color-mix(in srgb, var(--opx-aqua) 10%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -10px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 30%, transparent);
+  box-shadow: none;
 }
 
 /* Side panel: switch with a gradient selection. */
@@ -2541,12 +2528,12 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-switch button.is-on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 45%, transparent), 0 8px 20px -14px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 45%, transparent);
 }
 
 .opx-sx-switch button:focus-visible {
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-ring);
+  box-shadow: var(--opx-ring);
 }
 
 /* The details panel fades at its bottom edge, so the history no longer looks
@@ -2562,9 +2549,8 @@ a.opx-sx-file:hover {
 .opx-sx-details .opx-psec,
 .opx-sx-facts {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 36px -30px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.75);
   transition: border-color 0.25s;
 }
 
@@ -2577,8 +2563,8 @@ a.opx-sx-file:hover {
 .opx-sx-details .opx-party__ic,
 .opx-sx-facts__ic {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 24%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--opx-ice) 85%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-facts > div {
@@ -2586,18 +2572,18 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-details .opx-psec h3 b {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 10%, transparent));
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
   color: var(--opx-ink);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-sx-cbtn {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: border-color 0.2s, background 0.2s, box-shadow 0.25s, transform 0.25s var(--opx-spring);
 }
 
 .opx-sx-cbtn:hover:not(:disabled) {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 18px -12px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-cbtn:active:not(:disabled) {
@@ -2605,17 +2591,17 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-cbtn:focus-visible {
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-ring);
+  box-shadow: var(--opx-ring);
 }
 
 /* History: dots get a gradient fill and a highlight (icons kept). */
 .opx-sx-details .opx-dk-tl__dot {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 26%, var(--opx-base-2)), color-mix(in srgb, var(--tone) 8%, var(--opx-base-2)));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: color-mix(in srgb, var(--tone) 26%, var(--opx-base-2));
+  box-shadow: none;
 }
 
 .opx-sx-details .opx-dk-tl > li[data-lit] .opx-dk-tl__dot {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 4px color-mix(in srgb, var(--tone) 16%, transparent), 0 0 16px color-mix(in srgb, var(--tone) 45%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 16%, transparent);
 }
 
 .opx-sx-details .opx-dk-tl > li:not(:last-child)::before {
@@ -2624,20 +2610,19 @@ a.opx-sx-file:hover {
 
 /* Client-help (assist) side: the header and cards get the same depth. */
 .opx-sx-assist .sasst__h {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-ice) 18%, transparent), color-mix(in srgb, var(--opx-ice) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 30%, transparent), 0 12px 26px -20px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opx-ice) 30%, transparent);
 }
 
 .opx-sx-assist .sasst__hic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-ice) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  background: color-mix(in srgb, var(--opx-ice) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-assist .sasst__card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 0 0 1px var(--opx-line), inset 0 1px 0 var(--opx-hi), 0 14px 30px -26px rgba(0, 0, 0, 0.75);
+  box-shadow: inset 0 0 0 1px var(--opx-line), 0 14px 30px -26px rgba(0, 0, 0, 0.75);
 }
 
 /* Access gate. */
@@ -2649,8 +2634,8 @@ a.opx-sx-file:hover {
 
 .opx-sx-gate__ic {
   border: 1px solid color-mix(in srgb, var(--opx-ice) 28%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 26%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 34px -18px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 26%, transparent);
+  box-shadow: none;
 }
 
 /* Transfer / close sheets: search field and operator rows. */
@@ -2664,15 +2649,14 @@ a.opx-sx-file:hover {
 
 .opx-sx-opt {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: border-color 0.2s, background 0.2s, box-shadow 0.25s, translate 0.3s var(--opx-spring);
 }
 
 .opx-sx-opt:hover:not(.is-on) {
   border-color: color-mix(in srgb, var(--opx-aqua) 35%, transparent);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 12px 26px -18px color-mix(in srgb, var(--opx-aqua) 70%, transparent);
+  box-shadow: none;
   translate: 0 -1px;
 }
 
@@ -2681,21 +2665,21 @@ a.opx-sx-file:hover {
 }
 
 .opx-sx-opt.is-on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-aqua) 18%, transparent), color-mix(in srgb, var(--opx-aqua) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 26%, transparent), 0 12px 26px -16px color-mix(in srgb, var(--opx-aqua) 80%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 18%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 26%, transparent);
 }
 
 .opx-sx-opt:focus-visible {
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-ring);
+  box-shadow: var(--opx-ring);
 }
 
 .opx-sx-opt__av {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 30%, transparent), color-mix(in srgb, var(--opx-ice) 9%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -10px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 30%, transparent);
+  box-shadow: none;
 }
 
 .opx-sx-opt.is-on .opx-sx-opt__av {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 32%, transparent), color-mix(in srgb, var(--opx-aqua) 10%, transparent));
+  background: color-mix(in srgb, var(--opx-aqua) 32%, transparent);
   color: var(--opx-aqua);
 }
 
@@ -2723,21 +2707,21 @@ html[data-opx-theme="light"] .opx-sx-find:focus-within {
 
 html[data-opx-theme="light"] .opx-sx-tab.is-on,
 html[data-opx-theme="light"] .opx-sx-switch button.is-on {
-  background: linear-gradient(135deg, rgba(42, 99, 201, 0.14), rgba(42, 99, 201, 0.05));
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(42, 99, 201, 0.35), 0 10px 22px -14px rgba(30, 70, 140, 0.45);
+  background: rgba(42, 99, 201, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(42, 99, 201, 0.35);
 }
 
 html[data-opx-theme="light"] .opx-sx-tab.is-on b {
   background: linear-gradient(135deg, #1f5fc4, #2f74ec);
   color: #ffffff;
-  box-shadow: 0 4px 10px -4px rgba(31, 95, 196, 0.6);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-mine:hover,
 html[data-opx-theme="light"] .opx-sx-sync:hover,
 html[data-opx-theme="light"] .opx-sx-back:hover,
 html[data-opx-theme="light"] .opx-sx-x:hover {
-  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -12px rgba(14, 139, 128, 0.5);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-col {
@@ -2751,28 +2735,28 @@ html[data-opx-theme="light"] .opx-sx-details .opx-party,
 html[data-opx-theme="light"] .opx-sx-details .opx-psec,
 html[data-opx-theme="light"] .opx-sx-facts,
 html[data-opx-theme="light"] .opx-sx-opt {
-  box-shadow: inset 0 1px 0 #fff, 0 14px 30px -24px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-item:hover:not(.is-on),
 html[data-opx-theme="light"] .opx-sx-opt:hover:not(.is-on) {
-  box-shadow: inset 0 1px 0 #fff, 0 18px 36px -22px rgba(30, 80, 160, 0.4);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-item.is-on,
 html[data-opx-theme="light"] .opx-sx-opt.is-on {
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(14, 139, 128, 0.3), 0 18px 38px -22px rgba(14, 139, 128, 0.45);
+  box-shadow: 0 0 0 1px rgba(14, 139, 128, 0.3);
 }
 
 html[data-opx-theme="light"] .opx-sx-unread {
-  background: linear-gradient(135deg, #0e8b80, #12a497);
+  background: var(--opx-fill);
   color: #ffffff;
-  box-shadow: 0 4px 10px -4px rgba(14, 139, 128, 0.6);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-urg,
 html[data-opx-theme="light"] .opx-sx .opx-pill {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 10px -7px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-meter {
@@ -2785,18 +2769,13 @@ html[data-opx-theme="light"] .opx-sx-meter > i {
 
 html[data-opx-theme="light"] .opx-sx-claim,
 html[data-opx-theme="light"] .opx-sx-item.has-claim .opx-sx-claim {
-  background: linear-gradient(120deg, #0e8b80, #12a497);
+  background: var(--opx-fill);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 18px -12px rgba(14, 139, 128, 0.55);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-item.has-claim .opx-sx-claim:hover:not(:disabled) {
   background: linear-gradient(120deg, #0c7d73, #0e9488);
-}
-
-html[data-opx-theme="light"] .opx-sx .opx-pbtn.opx-sx-do {
-  --pb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 16px 34px -18px rgba(14, 139, 128, 0.6);
-  --pb-shadow-h: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 20px 40px -16px rgba(14, 139, 128, 0.7);
 }
 
 html[data-opx-theme="light"] .opx-sx .opx-pbtn:not(.opx-pbtn--main, .opx-pbtn--call, .opx-pbtn--blue) {
@@ -2817,7 +2796,7 @@ html[data-opx-theme="light"] .opx-sx-pick {
 
 html[data-opx-theme="light"] .opx-sx-pick__ic,
 html[data-opx-theme="light"] .opx-sx-gate__ic {
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 6px rgba(42, 99, 201, 0.05), 0 20px 40px -22px rgba(30, 70, 140, 0.45);
+  box-shadow: 0 0 0 6px rgba(42, 99, 201, 0.05);
 }
 
 html[data-opx-theme="light"] .opx-sx-gate {
@@ -2833,24 +2812,24 @@ html[data-opx-theme="light"] .opx-sx-head {
 
 html[data-opx-theme="light"] .opx-sx-day span,
 html[data-opx-theme="light"] .opx-sx-av {
-  box-shadow: inset 0 1px 0 #fff, 0 4px 10px -7px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-bub {
   background:
     linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.82)),
     var(--opx-glass-2);
-  box-shadow: inset 0 1px 0 #fff, 0 12px 26px -20px rgba(30, 70, 140, 0.4);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-msg[data-side="out"] .opx-sx-bub {
   background: linear-gradient(145deg, rgba(42, 99, 201, 0.16), rgba(42, 99, 201, 0.06) 70%), #f7faff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 14px 28px -20px rgba(30, 80, 160, 0.45);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-msg[data-who="ai"] .opx-sx-bub {
   background: linear-gradient(145deg, rgba(14, 139, 128, 0.14), rgba(14, 139, 128, 0.05) 70%), #f6fcfb;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 14px 28px -20px rgba(14, 139, 128, 0.45);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-msg[data-cont] .opx-sx-av {
@@ -2861,42 +2840,42 @@ html[data-opx-theme="light"] .opx-sx-compose {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.6), transparent 70%),
     var(--opx-glass);
-  box-shadow: 0 -12px 26px -24px rgba(30, 70, 140, 0.35);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-form {
-  box-shadow: inset 0 1px 2px rgba(20, 50, 90, 0.07), 0 8px 20px -18px rgba(30, 70, 140, 0.35);
+  box-shadow: inset 0 1px 2px rgba(20, 50, 90, 0.07);
 }
 
 html[data-opx-theme="light"] .opx-sx-form:focus-within {
-  box-shadow: var(--opx-ring), 0 12px 26px -20px rgba(14, 139, 128, 0.45);
+  box-shadow: var(--opx-ring);
 }
 
 html[data-opx-theme="light"] .opx-sx-quick button:hover,
 html[data-opx-theme="light"] .opx-sx-cbtn:hover:not(:disabled) {
-  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -12px rgba(14, 139, 128, 0.5);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-older:hover:not(:disabled),
 html[data-opx-theme="light"] a.opx-sx-file:hover {
-  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -12px rgba(30, 80, 160, 0.45);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-end {
-  box-shadow: inset 0 1px 0 #fff, 0 14px 30px -24px rgba(14, 139, 128, 0.45);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-details .opx-dk-tl__dot {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 16%, #ffffff), color-mix(in srgb, var(--tone) 5%, #ffffff));
-  box-shadow: inset 0 1px 0 #fff, 0 4px 10px -6px rgba(30, 70, 140, 0.3);
+  background: color-mix(in srgb, var(--tone) 16%, #ffffff);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-sx-assist .sasst__card {
-  box-shadow: inset 0 0 0 1px var(--opx-line), inset 0 1px 0 #fff, 0 12px 26px -22px rgba(30, 70, 140, 0.35);
+  box-shadow: inset 0 0 0 1px var(--opx-line);
 }
 
 html[data-opx-theme="light"] .opx-sx-assist .sasst__h {
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(42, 99, 201, 0.25), 0 10px 22px -18px rgba(30, 70, 140, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(42, 99, 201, 0.25);
 }
 
 @media (max-width: 1319px) {

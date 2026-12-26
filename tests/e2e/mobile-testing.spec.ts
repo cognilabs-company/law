@@ -174,7 +174,7 @@ test("1, 3, 4, 5, 8, 12, 13, 14: the primary superadmin sees the cards and phone
   // PDF 2026-11-27, S4) and are opened by address, so no menu item is listed.
   await expect(page.locator(".psb__nav")).toBeVisible();
   await expect(page.locator('.psb__nav a[data-ai-target="nav:mobileTesting"]')).toHaveCount(0);
-  await expect(page.locator(".mtm-hero__h")).toHaveText("Mobile test monitoring");
+  await expect(page.locator(".mtm-hero h2")).toHaveText("Mobile test monitoring");
   // No date picked: the backend picks today in Tashkent and its date is shown.
   expect(st.dashCalls[0]).toBe("");
   await expect(page.getByTestId("mtm-date")).toHaveText("1 November 2026");
@@ -193,7 +193,7 @@ test("1, 3, 4, 5, 8, 12, 13, 14: the primary superadmin sees the cards and phone
   // 12: times are on the Tashkent clock (03:00Z → 08:00, 12:30Z → 17:30) and the zone is named.
   await expect(table.locator("tbody tr").first()).toContainText("08:00");
   await expect(table.locator("tbody tr").first()).toContainText("17:30");
-  await expect(page.locator(".mtm-panel .mtm-tz").first()).toContainText("Tashkent time (UTC+5)");
+  await expect(page.locator(".mtm-panel .mtm-tz").first()).toContainText("Tashkent time");
 
   // Pagination of the device list.
   await page.getByRole("button", { name: "Next", exact: true }).click();
@@ -399,7 +399,7 @@ test("9: releases are created, a duplicate and field errors read as words, and c
   await expect(list.locator("li")).toHaveCount(3);
 
   // Closing asks first, then sends status closed + auto_enroll false.
-  const row = list.locator("li", { hasText: "build 20400" });
+  const row = list.locator("li", { hasText: "20400" });
   await row.getByRole("button", { name: "Close", exact: true }).click();
   const ask = page.locator(".amodal__c");
   await expect(ask).toContainText("Close release 2.4.0?");

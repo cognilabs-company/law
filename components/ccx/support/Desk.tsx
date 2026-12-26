@@ -9,6 +9,7 @@ import AssistPanel from "@/components/support/assist/AssistPanel";
 import { IcClose } from "../icons";
 import { IcLock } from "./icons";
 import { ChatHead, ClosedBanner, Composer, MessageLog } from "./Chat";
+import AiTakeover from "@/components/workspace/AiTakeover";
 import Details from "./Details";
 import { useTicketChat } from "./useTicketChat";
 
@@ -85,6 +86,7 @@ export default function Desk(p: Props) {
           onBack={p.onBack}
         />
         <MessageLog chat={chat} bindBox={bindBox} ticket={ticket} meId={meId} now={p.now} onBack={p.onBack} />
+        {canWrite && !closed && chat.state !== "missing" ? <AiTakeover key={ticket.id} ticketId={ticket.id} stamp={chat.msgs.length} /> : null}
         {closed ? <ClosedBanner ticket={ticket} /> : chat.state === "missing" ? null : <Composer chat={chat} ticket={ticket} canWrite={canWrite} claimable={p.claimable} />}
       </section>
 

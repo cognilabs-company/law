@@ -34,8 +34,7 @@ function dayParts(value: string): [number, number, number] | null {
 function dayText(y: number, m: number, d: number, locale: string, withYear = true): string {
   const months = MONTHS[locale] || MONTHS.uz;
   const year = withYear ? ` ${y}` : "";
-  if (locale === "ru" || locale === "en") return `${d} ${months[m - 1]}${year}`;
-  return `${d}-${MONTHS.uz[m - 1].toLowerCase()}${year}`;
+  return `${d} ${months[m - 1]}${year}`;
 }
 
 export function fmtDate(iso: string, locale: string): string {
@@ -254,7 +253,7 @@ export function fmtRating(n: number, locale: string, digits = 1): string {
   return n.toFixed(digits).replace(".", locale === "en" ? "." : ",");
 }
 
-// "Juma, 30-oktabr 2026" / "Пятница, 30 октября 2026" / "Friday, 30 October
+// "Juma, 30 Oktabr 2026" / "Пятница, 30 октября 2026" / "Friday, 30 October
 // 2026" — the cabinet header's date line (Tezkor Himoya 1920 design).
 const WEEKDAYS_LONG: Record<string, string[]> = {
   uz: ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"],

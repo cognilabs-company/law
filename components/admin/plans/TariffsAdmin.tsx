@@ -48,14 +48,8 @@ export default function TariffsAdmin(): ReactElement {
     <div className="ppanel trf-page" data-ai-id="admin.tariffs" data-ai-type="section" data-ai-label={t("title")}>
       {/* Owner's PDF 2026-11-27 (S7): a slim head, the numbers as tiles, the
           "how it works" folded away — the tariffs themselves come first. */}
-      <header className="trf-hero trf-hero--slim">
-        <span className="trf-hero__ico" aria-hidden="true">
-          <IconStar />
-        </span>
-        <div className="trf-hero__txt">
-          <h2>{t("title")}</h2>
-          <p>{t("lead")}</p>
-        </div>
+      <header className="trf-hero">
+        <h2 className="sr-only">{t("title")}</h2>
         <div className="trf-hero__acts">
           <Link href="/admin/promotions" className="btn btn--line btn--sm" data-ai-id="admin.plans.promotions">
             <IconTag aria-hidden="true" />

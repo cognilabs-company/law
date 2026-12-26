@@ -4,7 +4,7 @@ import "./wsos.css";
 import "@/components/portal/dash/dash1920.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { useTranslations } from "next-intl";
-import { CloudOff, FileText, Gavel, Lock, RotateCcw, Siren, Timer } from "lucide-react";
+import { CloudOff, FileText, Gavel, Lock, RotateCcw, Timer } from "lucide-react";
 import { isAborted, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import {
@@ -116,14 +116,11 @@ export default function SosPricesAdmin() {
     }
   }
 
-  // The page's own head, as the other admin pages open: icon, title, lead.
+  // The shell's bar already shows the title: one line of context, then the actions.
   const head = (
     <header className="wsx-ahead">
-      <span className="wsx-ahead__ic" aria-hidden><Siren /></span>
-      <div className="wsx-ahead__m">
-        <h2 className="wsx-ahead__t">{t("admin.title")}</h2>
-        <p className="wsx-lead">{t("admin.lead")}</p>
-      </div>
+      <h2 className="sr-only">{t("admin.title")}</h2>
+      <p className="wsx-lead">{t("admin.lead")}</p>
     </header>
   );
 
@@ -163,7 +160,6 @@ export default function SosPricesAdmin() {
           <span className="wsx-duty__ic" aria-hidden><FileText /></span>
           <div>
             <h2 className="cx-h3" id="wsx-a-docs">{t("admin.docs")}</h2>
-            <p className="wsx-note">{t("admin.docsLead")}</p>
           </div>
         </div>
         <div className="wsx-arows" role="table" aria-labelledby="wsx-a-docs">
@@ -187,7 +183,6 @@ export default function SosPricesAdmin() {
           <span className="wsx-duty__ic" aria-hidden><Gavel /></span>
           <div>
             <h2 className="cx-h3" id="wsx-a-att">{t("admin.att")}</h2>
-            <p className="wsx-note">{t("admin.attLead")}</p>
           </div>
         </div>
         <div className="wsx-adirs">
@@ -427,10 +422,10 @@ function AttCard({ c, raw, onSaved }: { c: AttendanceOffer; raw: RawAtt; onSaved
       </div>
       {issue && issueKey ? <span className="wsx-err" role="alert">{t(`admin.issue.${issueKey}`)}</span> : null}
       {note ? <p className="wsx-warn" role="alert">{note}</p> : null}
-      <div className="wsx-adir__foot">
+      {dirty || busy ? <div className="wsx-adir__foot">
         <button type="button" className="btn btn--line btn--sm" onClick={() => (setF(init()), setNote(""))} disabled={busy || !dirty}>{t("admin.cancelEdit")}</button>
         <button type="button" className="btn btn--pri btn--sm" onClick={save} disabled={busy || !dirty || !!issue} data-ai-id={`admin.sos-prices.att.${c.direction}`}>{busy ? t("common.saving") : t("common.save")}</button>
-      </div>
+      </div> : null}
     </div>
   );
 }

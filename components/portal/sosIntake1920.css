@@ -156,7 +156,7 @@ html[data-theme="dark"] .sosi-state__art{box-shadow:none}
   display:flex;align-items:center;gap:12px;width:100%;max-width:380px;margin-top:8px;padding:14px 16px;
   border:0;border-radius:16px;background:var(--lx-chip);text-align:left;
 }
-.portal.lx .sos2__av.sosi-duty__av{width:40px;height:40px;border-radius:50%;background:var(--lx-navy);color:#fff;font-size:.8rem;font-weight:700;text-transform:uppercase}
+.portal.lx .sos2__av.sosi-duty__av{width:40px;height:40px;border-radius:50%;background:var(--lx-blue-tint);color:var(--lx-blue-ink);font-size:.8rem;font-weight:700;text-transform:uppercase}
 html[data-theme="dark"] .portal.lx .sos2__av.sosi-duty__av{background:var(--lx-blue)}
 .sosi-duty__m{display:grid;gap:2px;min-width:0}
 .sosi-duty__n{font-size:.98rem;font-weight:600;color:var(--lx-ink)}
@@ -166,13 +166,13 @@ html[data-theme="dark"] .portal.lx .sos2__av.sosi-duty__av{background:var(--lx-b
 /* the hotline, as the dashboard's navy strip with a white icon tile */
 .portal.lx .sos2__call.sosi-hot{
   display:flex;align-items:center;gap:14px;width:100%;max-width:380px;margin-top:8px;padding:14px 16px;border-radius:16px;
-  background:var(--lx-navy);color:#fff;text-decoration:none;box-shadow:none;transform:none;text-align:left;
+  background:var(--lx-blue);color:#fff;text-decoration:none;box-shadow:none;transform:none;text-align:left;
 }
 html[data-theme="dark"] .portal.lx .sos2__call.sosi-hot{background:#0B1830;box-shadow:inset 0 0 0 1px var(--lx-navy-line)}
 .sosi-hot__i{width:48px;height:48px;flex:none;border-radius:12px;background:#fff;color:#0A1526;display:grid;place-items:center}
 .sosi-hot__i svg{width:22px;height:22px}
 .sosi-hot__t{display:grid;gap:2px;min-width:0}
-.sosi-hot__t > span{font-size:.8rem;color:#C9D4E3}
+.sosi-hot__t > span{font-size:.8rem;color:rgba(255,255,255,.9)}
 .portal.lx .sosi-hot__t b{font-family:var(--fd);font-size:1.15rem;font-weight:700;color:#fff;white-space:nowrap}
 
 @container sosi (max-width:900px){
@@ -228,7 +228,7 @@ html[data-theme="dark"] .sosi-ask__art{box-shadow:none}
   width:auto;min-height:74px;margin:0;padding:13px 0;border:0;border-radius:0;background:none;box-shadow:none;
   color:var(--lx-ink);font-size:.98rem;line-height:24px;resize:none;outline:0;
 }
-.portal.lx .cx-ai__go.sosi-ask__go:disabled{opacity:.55;cursor:default;background:var(--lx-navy)}
+.portal.lx .cx-ai__go.sosi-ask__go:disabled{opacity:.55;cursor:default;background:var(--lx-blue)}
 html[data-theme="dark"] .portal.lx .cx-ai__go.sosi-ask__go:disabled{background:var(--lx-blue)}
 .sosi-ask__ft{display:grid;gap:8px;margin-top:14px}
 .portal.lx .sosi-ask__ft .intake__hint{margin:0;text-align:left;font-size:.84rem;line-height:1.45;color:var(--lx-gray)}
@@ -298,7 +298,7 @@ html[data-theme="dark"] .portal.lx .sosi-res .ailbl{background:var(--lx-chip)}
   background:var(--lx-card);color:var(--lx-gray);box-shadow:inset 0 0 0 1px var(--lx-line);
 }
 .portal.lx .sosi-off--standard .aioff__lv.sosi-off__lv{background:var(--lx-blue-tint);color:var(--lx-blue-ink);box-shadow:none}
-.portal.lx .sosi-off--premium .aioff__lv.sosi-off__lv{background:var(--lx-navy);color:#fff;box-shadow:none}
+.portal.lx .sosi-off--premium .aioff__lv.sosi-off__lv{background:var(--lx-blue);color:#fff;box-shadow:none}
 html[data-theme="dark"] .portal.lx .sosi-off--premium .aioff__lv.sosi-off__lv{background:var(--lx-blue)}
 .portal.lx .aioff__t.sosi-off__t{font-size:.98rem;font-weight:600;line-height:1.35;color:var(--lx-ink);overflow-wrap:break-word}
 .portal.lx .aioff__price.sosi-off__price{font-family:var(--fd);font-size:1.15rem;font-weight:700;color:var(--lx-ink)}
@@ -324,7 +324,7 @@ html[data-theme="dark"] .portal.lx .sosi-off--premium .aioff__lv.sosi-off__lv{ba
 .portal.lx .advpick__c.sosi-mt:hover{border-color:#C7D6EC;transform:translateY(-2px);box-shadow:0 14px 28px -20px rgba(10,21,38,.35)}
 html[data-theme="dark"] .portal.lx .advpick__c.sosi-mt:hover{border-color:#3A4E75;box-shadow:none}
 .portal.lx .advpick__c.sosi-mt:focus-visible{outline:3px solid var(--lx-blue);outline-offset:2px}
-.portal.lx .advpick__av.cx-av.sosi-mt__av{width:44px;height:44px;background:var(--lx-navy);color:#fff;font-size:.84rem;font-weight:700}
+.portal.lx .advpick__av.cx-av.sosi-mt__av{width:44px;height:44px;background:var(--lx-blue-tint);color:var(--lx-blue-ink);font-size:.84rem;font-weight:700}
 html[data-theme="dark"] .portal.lx .advpick__av.cx-av.sosi-mt__av{background:var(--lx-blue)}
 .portal.lx .advpick__m.sosi-mt__m{flex:1;min-width:0;display:grid;gap:7px}
 .sosi-mt__top{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;min-width:0}
@@ -418,7 +418,7 @@ html[data-theme="dark"] .portal.lx .advpick__av.cx-av.sosi-mt__av{background:var
 /* ═══════════════ the advocate profile dialog (portalled) ═══════════════ */
 .sosi-lp.lprof{gap:18px}
 .sosi-lp .lprof__head{gap:16px;align-items:center}
-.sosi-lp .lprof__av.sosi-lp__av{width:56px;height:56px;border-radius:50%;background:var(--lx-navy);color:#fff;font-size:1.02rem;font-weight:700}
+.sosi-lp .lprof__av.sosi-lp__av{width:56px;height:56px;border-radius:50%;background:var(--lx-blue-tint);color:var(--lx-blue-ink);font-size:1.02rem;font-weight:700}
 html[data-theme="dark"] .sosi-lp .lprof__av.sosi-lp__av{background:var(--lx-blue)}
 .sosi-lp .lprof__n{font-size:1.12rem;font-weight:600;line-height:1.3;color:var(--lx-ink)}
 .sosi-lp .lprof__tags.sosi-lp__role{margin-top:6px;gap:6px 10px}
@@ -499,10 +499,10 @@ html:has(.sosi-lp) .vmodal__hero .vmodal__seal{
   background:url(/img/xizmatlar/Tasdiqlangan_mutaxassis.webp) center/62% no-repeat,#fff;
 }
 html:has(.sosi-lp) .vmodal__hero .vmodal__seal img{visibility:hidden}
-html:has(.sosi-lp) .vmodal__hero .vmodal__kicker{margin-top:12px;font-weight:700;letter-spacing:.12em;color:#C9D4E3}
+html:has(.sosi-lp) .vmodal__hero .vmodal__kicker{margin-top:12px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.9)}
 html:has(.sosi-lp) .vmodal__hero > .vmodal__name{font-weight:700;letter-spacing:-.015em}
 html:has(.sosi-lp) .vmodal__hero .vmodal__who{background:rgba(255,255,255,.08)}
-html:has(.sosi-lp) .vmodal__hero .vmodal__who span{color:#C9D4E3}
+html:has(.sosi-lp) .vmodal__hero .vmodal__who span{color:rgba(255,255,255,.9)}
 html:has(.sosi-lp) .amodal__c:has(> .amodal__b > .vmodal__hero) > .amodal__h > .amodal__x::before{background:rgba(255,255,255,.08);border-radius:12px}
 html:has(.sosi-lp) .amodal__c:has(> .amodal__b > .vmodal__hero) > .amodal__h > .amodal__x{background:rgba(255,255,255,.08);color:#fff}
 html:has(.sosi-lp) .amodal__c:has(> .amodal__b > .vmodal__hero) > .amodal__h > .amodal__x:hover{background:rgba(255,255,255,.16)}

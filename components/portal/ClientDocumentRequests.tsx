@@ -814,15 +814,9 @@ export default function ClientDocumentRequests() {
   return (
     <div className="lxd" data-ai-target="documents:my-documents" data-ai-id="documents.my.page" data-ai-type="section" data-ai-label={t("title")}>
       {/* The page's own title is the shell header's "Mening hujjatlarim";
-          this is the dashboard's navy feature card under it: the "Huquqiy
-          hujjatlar" drawing in a white circle, what the page is for, the AI
-          helper, and the four counts — each a quick filter by status. */}
+          under it the four counts, each a quick filter by status, and the
+          AI helper. */}
       <header className="lxd-hero">
-        <span className="lxd-hero__art" style={art("Huquqiy_hujjatlar")} aria-hidden />
-        <div className="lxd-hero__main">
-          <h2 className="lxd-hero__t">{t("lead")}</h2>
-          <p className="lxd-hero__s">{tx("heroSub")}</p>
-        </div>
         <div className="lxd-hero__tools">
           <CopilotLauncher surface="client_document_detail" title={t("title")} className="lxd-hero__ai" />
         </div>

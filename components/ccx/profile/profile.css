@@ -24,7 +24,7 @@
   background: var(--opx-card);
   -webkit-backdrop-filter: blur(26px) saturate(150%);
   backdrop-filter: blur(26px) saturate(150%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 40px 80px -52px rgba(41, 120, 255, 0.7);
+  box-shadow: none;
   animation: opx-rise 0.5s var(--opx-ease) both;
 }
 
@@ -51,7 +51,7 @@
   border-radius: 22px;
   background: var(--opx-grad);
   color: #fff;
-  box-shadow: 0 16px 34px -18px rgba(47, 116, 236, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: none;
 }
 
 .opx-pf-av__img {
@@ -168,7 +168,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--opx-dot);
-  box-shadow: 0 0 10px var(--opx-dot);
+  box-shadow: none;
 }
 
 .opx-pf-head__out {
@@ -194,7 +194,7 @@
   background: var(--opx-glass);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
   animation: opx-rise 0.5s var(--opx-ease) both;
 }
 
@@ -329,7 +329,7 @@
   background: var(--opx-glass);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
   animation: opx-rise 0.55s 0.08s var(--opx-ease) both;
 }
 
@@ -546,9 +546,9 @@
 }
 
 .opx-pf-seg button.is-on {
-  background: linear-gradient(120deg, rgba(31, 159, 149, 0.55), rgba(31, 159, 149, 0.3));
-  color: #effffb;
-  box-shadow: 0 8px 22px -12px rgba(60, 220, 200, 0.9), inset 0 0 0 1px rgba(94, 230, 208, 0.55);
+  background: var(--opx-blue-soft);
+  color: var(--opx-ink);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-pf-seg button.is-on {
@@ -731,7 +731,7 @@ html[data-opx-theme="light"] .opx-pf-seg button.is-on {
   background: var(--opx-glass);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px 0 var(--opx-hi), var(--opx-shadow);
+  box-shadow: var(--opx-shadow);
   color: var(--opx-ink);
   animation: opx-rise 0.55s 0.12s var(--opx-ease) both;
 }
@@ -771,15 +771,15 @@ html[data-opx-theme="light"] .opx-pf-seg button.is-on {
 .opx-pf .opx-pf-legacy .btn--pri,
 .opx-pf .opx-pf-legacy .btn--grad {
   border: 1px solid rgba(94, 230, 208, 0.6);
-  background: linear-gradient(120deg, #18a99d, #23c3b4);
-  box-shadow: 0 14px 30px -16px rgba(60, 220, 200, 0.95);
-  color: #032623;
+  background: var(--opx-fill);
+  box-shadow: none;
+  color: #ffffff;
 }
 
 html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--pri,
 html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
-  background: linear-gradient(120deg, #0e8b80, #12a497);
-  color: #fff;
+  background: var(--opx-fill);
+  color: #ffffff;
 }
 
 .opx-pf .opx-pf-legacy .btn--line,
@@ -852,7 +852,7 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 
 .opx-pf .opx-pf-legacy .creq__st {
   background: var(--opx-ice);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--opx-ice) 60%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf .opx-pf-legacy .prefs__row {
@@ -979,23 +979,20 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 }
 
 .opx-pf-av {
-  box-shadow: 0 16px 34px -18px rgba(47, 116, 236, 0.9), 0 0 0 4px color-mix(in srgb, var(--opx-ice) 12%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--opx-ice) 12%, transparent);
 }
 
 .opx-pf-av__dot {
-  box-shadow: 0 0 10px var(--opx-dot);
+  box-shadow: none;
 }
 
 .opx-pf-head__name {
-  background: linear-gradient(180deg, var(--opx-ink) 35%, color-mix(in srgb, var(--opx-ink) 70%, var(--opx-ice)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--opx-ink);
 }
 
 .opx-pf-role {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 22%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 6px 14px -10px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 22%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf-meta .opx-i {
@@ -1003,13 +1000,13 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 }
 
 .opx-pf-head__out {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-pf-head__out:hover {
   border-color: color-mix(in srgb, var(--opx-hot) 45%, transparent);
   color: var(--opx-hot);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -14px color-mix(in srgb, var(--opx-hot) 85%, transparent);
+  box-shadow: none;
 }
 
 /* Tiles: a tone wash and gradient icon tiles with a glow. */
@@ -1034,19 +1031,19 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 
 .opx-pf-card__ic,
 .opx-pf-tile__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tone, var(--opx-ice)) 26%, transparent), color-mix(in srgb, var(--tone, var(--opx-ice)) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--tone, var(--opx-ice)) 90%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--opx-ice)) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf-tile__ic--st {
   border-color: color-mix(in srgb, var(--opx-dot) 35%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-dot) 26%, transparent), color-mix(in srgb, var(--opx-dot) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 10px 24px -14px color-mix(in srgb, var(--opx-dot) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-dot) 26%, transparent);
+  box-shadow: none;
 }
 
 /* Status switch: a top highlight, a glowing selected status. */
 .opx-pf-sts button {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-pf-sts button:hover:not(.is-on) {
@@ -1055,12 +1052,12 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 }
 
 .opx-pf-sts button.is-on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--opx-dot) 24%, transparent), color-mix(in srgb, var(--opx-dot) 8%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 22px -12px color-mix(in srgb, var(--opx-dot) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-dot) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf-sts button.is-on .opx-pf-dot {
-  box-shadow: 0 0 8px var(--opx-dot);
+  box-shadow: none;
 }
 
 .opx-pf-sts button:focus-visible {
@@ -1071,7 +1068,6 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 /* Cards: a soft top light. */
 .opx-pf-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-glass);
 }
 
@@ -1099,41 +1095,40 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 
 .opx-pf-photo .phup__av:hover {
   border-color: color-mix(in srgb, var(--opx-aqua) 45%, transparent);
-  box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf-photo .phup__m .btn {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 /* Work preferences: glowing selected looks, switches with a lit track. */
 .opx-pf-work .opx-look__theme,
 .opx-pf-work .opx-look__bg {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
   transition: border-color 0.2s, box-shadow 0.3s, transform 0.35s var(--opx-spring);
 }
 
 .opx-pf-work .opx-look__theme:hover:not(.is-on),
 .opx-pf-work .opx-look__bg:hover:not(.is-on) {
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 16px 32px -22px color-mix(in srgb, var(--opx-ice) 80%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf-work .opx-look__theme.is-on,
 .opx-pf-work .opx-look__bg.is-on {
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 40%, transparent), 0 16px 36px -20px color-mix(in srgb, var(--opx-aqua) 85%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--opx-aqua) 40%, transparent);
 }
 
 .opx-pf-work .opx-look__switch {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-pf-work .opx-look__swic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 24%, transparent), color-mix(in srgb, var(--opx-aqua) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -14px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf-seg {
@@ -1147,54 +1142,52 @@ html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .btn--grad {
 /* Roles and permissions. */
 .opx-pf-roles li {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
     var(--opx-card-2);
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-pf-roles__ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-aqua) 26%, transparent), color-mix(in srgb, var(--opx-aqua) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -14px color-mix(in srgb, var(--opx-aqua) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-aqua) 26%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf-perms li {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 /* Security, notifications and the audit (shared cards in the workspace look). */
 .opx-pf .opx-pf-legacy .ppanel {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
     var(--opx-glass);
 }
 
 .opx-pf .opx-pf-legacy .pico,
 .opx-pf .opx-pf-legacy .tfa__method-ic {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--opx-ice) 24%, transparent), color-mix(in srgb, var(--opx-ice) 7%, transparent));
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 8px 20px -14px color-mix(in srgb, var(--opx-ice) 90%, transparent);
+  background: color-mix(in srgb, var(--opx-ice) 24%, transparent);
+  box-shadow: none;
 }
 
 .opx-pf .opx-pf-legacy .tfa__method {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 .opx-pf .opx-pf-legacy .btn--soft {
-  box-shadow: inset 0 1px 0 var(--opx-hi);
+  box-shadow: none;
 }
 
 /* Light theme. */
 html[data-opx-theme="light"] .opx-pf-head {
   background:
     radial-gradient(70% 140% at 0% 0%, rgba(42, 99, 201, 0.09), transparent 60%),
-    radial-gradient(60% 140% at 100% 100%, rgba(14, 139, 128, 0.07), transparent 60%),
+    radial-gradient(60% 140% at 100% 100%, transparent, transparent 60%),
     var(--opx-card);
-  box-shadow: inset 0 1px 0 #fff, 0 30px 60px -44px rgba(30, 70, 140, 0.5);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-pf-tile,
 html[data-opx-theme="light"] .opx-pf-card,
 html[data-opx-theme="light"] .opx-pf .opx-pf-legacy .ppanel {
-  box-shadow: inset 0 1px 0 #fff, 0 20px 44px -34px rgba(30, 70, 140, 0.45);
+  box-shadow: none;
 }
 
 html[data-opx-theme="light"] .opx-pf-form .opx-field input:not([type="file"]),

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { listCourses } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
-import { Skeleton, EmptyState } from "@/components/portal/DataState";
+import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { IconGraduation } from "@/components/icons";
 
 const som = (n?: number) => (n ? fmtUzs(n) : "");
@@ -27,6 +27,8 @@ export default function AcademySection() {
 
         {res.status === "loading" ? (
           <Skeleton rows={3} />
+        ) : res.status === "error" ? (
+          <ErrorState error={res.error} onRetry={res.refresh} />
         ) : !res.data.length ? (
           <EmptyState icon={<IconGraduation />} title={t("empty")} text={t("emptyText")} />
         ) : (

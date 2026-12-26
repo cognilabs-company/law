@@ -276,19 +276,19 @@ html[data-theme="dark"] .portal.lx .mk-prof .mk-safe{border-color:var(--lx-line)
 /* second opinion: the dashboard's navy banner (.cx-gift), compact, with the
    "Ikkinchi fikr" drawing in a white circle */
 .portal.lx .mk-prof .sxo-entry.sxo-entry--side{
-  margin:0;padding:22px;gap:14px 16px;border-radius:24px;background:var(--lx-navy);color:#fff;box-shadow:none;animation:none;
+  margin:0;padding:22px;gap:14px 16px;border-radius:24px;background:var(--lx-card);color:var(--lx-ink);box-shadow:none;animation:none;
 }
-html[data-theme="dark"] .portal.lx .mk-prof .sxo-entry.sxo-entry--side{background:#0B1830;box-shadow:inset 0 0 0 1px var(--lx-navy-line)}
+html[data-theme="dark"] .portal.lx .mk-prof .sxo-entry.sxo-entry--side{box-shadow:inset 0 0 0 1px var(--lx-line)}
 .portal.lx .mk-prof .sxo-entry .sxo-entry__mark{width:56px;height:56px;border-radius:50%;background:url(/img/xizmatlar/Ikkinchi_fikr.webp) center/62% no-repeat,#fff;color:transparent}
 .portal.lx .mk-prof .sxo-entry .sxo-entry__mark svg{display:none}
-.portal.lx .mk-prof .sxo-entry .sxo-entry__title{font-size:1rem;font-weight:700;color:#fff}
-.portal.lx .mk-prof .sxo-entry .sxo-entry__lead{font-size:.86rem;line-height:1.55;color:#C9D4E3}
-.portal.lx .mk-prof .sxo-entry .sxo-entry__note,.portal.lx .mk-prof .sxo-entry .sxo-entry__login{color:#8494AB}
+.portal.lx .mk-prof .sxo-entry .sxo-entry__title{font-size:1rem;font-weight:700;color:var(--lx-ink)}
+.portal.lx .mk-prof .sxo-entry .sxo-entry__lead{font-size:.86rem;line-height:1.55;color:var(--lx-gray)}
+.portal.lx .mk-prof .sxo-entry .sxo-entry__note,.portal.lx .mk-prof .sxo-entry .sxo-entry__login{color:var(--lx-gray2)}
 .portal.lx .mk-prof .sxo-entry .sxo-entry__acts{gap:10px}
-.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--grad{background:#fff;color:var(--lx-navy);border:0}
-.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--grad:hover{background:#E9EFF8}
-.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--line{background:rgba(255,255,255,.08);color:#fff;border-color:transparent}
-.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--line:hover{background:rgba(255,255,255,.14);color:#fff}
+.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--grad{background:var(--lx-blue);color:#fff;border:0}
+.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--grad:hover{background:var(--lx-blue-h)}
+.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--line{background:var(--lx-chip);color:var(--lx-ink);border-color:transparent}
+.portal.lx .mk-prof .sxo-entry .sxo-entry__btn.btn--line:hover{background:var(--lx-blue-tint);color:var(--lx-ink)}
 
 /* "Narx qanday hisoblanadi?": a chip pill; the popover a 16px card */
 .portal.lx .mk-prof .mkpx__btn{gap:6px;height:34px;padding:0 14px 0 10px;border-radius:999px;background:var(--lx-chip);box-shadow:none;color:var(--lx-ink);font-size:.84rem;font-weight:600}
@@ -471,7 +471,7 @@ html[data-theme="dark"]:has(.portal.lx) :is(.mk-buy,.pks) > .lxp-steps.mk-steps 
 /* ═══ the package-sellers dialog (portalled) ═══ */
 :where(html:has(.portal.lx)) .pks.pks{gap:16px}
 :where(html:has(.portal.lx)) .pks .pks__pkg{gap:14px;padding:14px 16px;border-radius:16px;background:var(--lx-chip);box-shadow:none;color:var(--lx-ink)}
-:where(html:has(.portal.lx)) .pks .pks__pkg.pks__pkg--premium{background:var(--lx-navy);color:#fff}
+:where(html:has(.portal.lx)) .pks .pks__pkg.pks__pkg--premium{background:var(--lx-blue);color:#fff}
 html[data-theme="dark"]:has(.portal.lx) .pks .pks__pkg.pks__pkg--premium{background:#0B1830;box-shadow:inset 0 0 0 1px var(--lx-navy-line)}
 :where(html:has(.portal.lx)) .pks .pks__pkg .pks__ti.lxp-plate{width:56px;height:56px;border-radius:14px;color:transparent}
 :where(html:has(.portal.lx)) .pks .pks__pkg .pks__pkgt{gap:4px}
@@ -497,7 +497,7 @@ html[data-theme="dark"]:has(.portal.lx) .pks .pks__pkg.pks__pkg--premium{backgro
 html[data-theme="dark"]:has(.portal.lx) .pks .pks__card:hover{border-color:#3A4E75}
 :where(html:has(.portal.lx)) .pks .pks__card.is-off{opacity:1;background:var(--lx-chip);border-color:transparent}
 :where(html:has(.portal.lx)) .pks .pks__card.is-off:hover{box-shadow:none;border-color:transparent}
-:where(html:has(.portal.lx)) .pks .pks__av.cx-av{width:48px;height:48px;font-size:.9rem;background:var(--lx-navy);color:#fff}
+:where(html:has(.portal.lx)) .pks .pks__av.cx-av{width:48px;height:48px;font-size:.9rem;background:var(--lx-blue-tint);color:var(--lx-blue-ink)}
 html[data-theme="dark"]:has(.portal.lx) .pks .pks__av.cx-av{background:var(--lx-blue)}
 :where(html:has(.portal.lx)) .pks .pks__on{background:var(--lx-ok);box-shadow:0 0 0 2.5px var(--lx-card)}
 :where(html:has(.portal.lx)) .pks .pks__name{font-weight:600;color:var(--lx-ink)}

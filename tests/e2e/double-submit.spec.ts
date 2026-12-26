@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADVOCATE, CALL_CENTER, mockBackend, signIn } from "./mock";
+import { ADVOCATE, CC_ADMIN, mockBackend, signIn } from "./mock";
 import { ORDER_ID, financials, order } from "./fixtures";
 
 // Decision actions go out once even when two clicks land in the same tick
@@ -42,7 +42,7 @@ test("a payout is marked paid once; its button is gone right after", async ({ pa
   const row = { id: "po-1", order_id: ORDER_ID, work_id: "ADV-7Q2", service_title: "Maslahat", seller: { id: "u-adv", name: "Aziz Karimov" }, stage: "acceptance", status: "operator_required", gross_percent: 30, payable_amount: 33000, created_at: "2026-10-28T08:00:00Z" };
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       // The list is read again right after, and still lags behind: the row
       // must stay done all the same.
       "/call-center/marketplace/payouts": { items: [row], total: 1, has_more: false },
@@ -51,7 +51,7 @@ test("a payout is marked paid once; its button is gone right after", async ({ pa
   );
   await page.goto("/uz/admin/call-center?tab=payouts");
   await page.getByRole("button", { name: "To'landi deb belgilash" }).click();
-  const dlg = page.getByRole("dialog", { name: "Payout to'landi" });
+  const dlg = page.getByRole("dialog", { name: "O'tkazma bajarildi" });
   await dlg.getByRole("textbox", { name: /Tranzaksiya raqami/ }).fill("TRX-1");
   await doubleClick(dlg.getByRole("button", { name: "To'landi" }));
   await expect.poll(() => paid.length).toBe(1);
@@ -77,7 +77,7 @@ test("a complaint ruling goes out once; the decide button is gone right after", 
   };
   await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/call-center/marketplace/complaints": { items: [complaint], total: 1, has_more: false },
       "POST /call-center/marketplace/complaints/mc-1/resolve": (b: unknown) => (ruled.push(b), { status: "resolved" }),
     }),
@@ -111,7 +111,7 @@ test("an escalation reassign goes out once, with an Idempotency-Key", async ({ p
   };
   const mock = await mockBackend(
     page,
-    await signIn(page, CALL_CENTER, {
+    await signIn(page, CC_ADMIN, {
       "/call-center/marketplace/assignment-escalations": { items: [esc], total: 1 },
       "POST /call-center/marketplace/assignment-escalations/esc-1/resolve": (b: unknown) => (sent.push({ body: b, key: "" }), { action: "reassign" }),
     }),

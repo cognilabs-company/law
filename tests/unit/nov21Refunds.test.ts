@@ -23,10 +23,23 @@ describe("call-center refund requests (§2)", () => {
   });
   it("maps the documented errors", () => {
     const err = (status: number, code: string, extra: Record<string, unknown> = {}) => new ApiError(status, code, undefined, { code, data: { detail: { code, ...extra } } });
-    expect(refundErrorOf(err(409, "provider_refund_failed", { refund_request: { id: "rf-1", payload: { provider_error: "again" } } }))).toMatchObject({ key: "providerFailed", refund: { providerError: "again" } });
+    expect(refundErrorOf(err(409, "provider_refund_failed", { refund_request: { id: "rf-1", payload: { provider_error: "Refund declined again" } } }))).toMatchObject({ key: "providerFailed", refund: { providerError: "Refund declined again" } });
     expect(refundErrorOf(err(409, "refund_already_decided")).key).toBe("alreadyDecided");
     expect(refundErrorOf(err(422, "refund_note_required")).key).toBe("noteRequired");
     expect(refundErrorOf(err(422, "refund_action_invalid")).key).toBe("actionInvalid");
     expect(refundErrorOf(new Error("x")).key).toBe("generic");
+  });
+});
+
+describe("provider_error never reaches the screen as a code (2026-11-21 §2.1)", () => {
+  it("keeps the code apart and the words only", () => {
+    const coded = refundRequestOf({ id: "rf-2", status: "operator_required", payload: { provider_error: { code: "provider_refund_unavailable", provider: "atmos" } } });
+    expect(coded.providerError).toBe("");
+    expect(coded.providerErrorCode).toBe("provider_refund_unavailable");
+    const bare = refundRequestOf({ id: "rf-3", payload: { provider_error: "provider_refund_failed" } });
+    expect(bare.providerError).toBe("");
+    expect(bare.providerErrorCode).toBe("provider_refund_failed");
+    const json = refundRequestOf({ id: "rf-4", payload: { provider_error: '{"errorCode":-31}' } });
+    expect(json.providerError).toBe("");
   });
 });

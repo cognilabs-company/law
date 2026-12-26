@@ -20,11 +20,11 @@ import {
   type HrmTask,
   type InternalPermission,
 } from "@/lib/services/internalHrm";
-import { HrmEmpty, HrmError, HrmLoading, HrmPanel, HrmPriority, HrmStatus, isOverdue, useHrmFormat, useNow } from "@/components/internal/HrmUi";
+import { HrmEmpty, HrmError, HrmHead, HrmLoading, HrmPanel, HrmPriority, HrmStatus, isOverdue, useHrmFormat, useNow } from "@/components/internal/HrmUi";
 import AttentionTiles from "@/components/internal/AttentionTiles";
 import { MyRecords } from "@/components/internal/hrm/HrmHub";
 import { useHrmCatalog } from "@/lib/services/hrm";
-import { IconBriefcase, IconBuilding, IconCalendar, IconChartBar, IconChat, IconCheck, IconClock, IconFolder, IconMonitor, IconRefresh, IconUsers } from "@/components/icons";
+import { IconBriefcase, IconBuilding, IconChartBar, IconChat, IconCheck, IconClock, IconFolder, IconMonitor, IconRefresh, IconUsers } from "@/components/icons";
 
 type Today = { name: string; code: string; date: string; attendance: HrmAttendance | null; tasks: HrmTask[]; approvals: number; messages: HrmMessage[]; unread: number };
 
@@ -111,23 +111,17 @@ export default function InternalDashboard() {
 
   return (
     <section className="hrm-page">
-      <div className="hrm-hero">
-        <div>
-          <span className="hrm-kicker">{t("kicker")}</span>
-          <h2>{data?.name ? t("greeting", { name: data.name.split(" ")[0] }) : t("title")}</h2>
-          <p>{t("lead")}</p>
-          <div className="hrm-hero__meta">
-            {data?.date ? <span className="pill pill--glass"><IconCalendar />{f.date(data.date)}</span> : null}
-            {data?.code ? <span className="pill pill--glass">{data.code}</span> : null}
-          </div>
-        </div>
-        <button className="btn btn--glass btn--sm" type="button" onClick={() => void load()} disabled={loading}><IconRefresh />{t("refresh")}</button>
-      </div>
+      <HrmHead
+        title={data?.name ? t("greeting", { name: data.name.split(" ")[0] }) : t("title")}
+        lead={[data?.date ? f.date(data.date) : "", data?.code ?? ""].filter(Boolean).join(" · ") || undefined}
+        actions={<button className="btn btn--line btn--sm" type="button" onClick={() => void load()} disabled={loading}><IconRefresh />{t("refresh")}</button>}
+      />
 
       {error ? <HrmError text={t("error")} onRetry={() => void load()} retryLabel={t("refresh")} /> : null}
 
       <AttentionTiles
         loading={loading && !data}
+        failed={!!error}
         overdue={openTasks.filter((task) => isOverdue(task.deadline, task.status, now)).length}
         approvals={data?.approvals ?? 0}
         unread={data?.unread ?? 0}

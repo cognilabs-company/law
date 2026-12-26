@@ -10,7 +10,7 @@ import { subscribeUserEvents, onUserSocketResync } from "@/lib/userSocket";
 import { agentRingOf } from "@/lib/services/lawyerAgent";
 import CheckBox from "@/components/CheckBox";
 import { IconAlert, IconClose, IconMic, IconMicOff, IconPhone, IconSparkle, IconUser } from "@/components/icons";
-import { ALERT_EVENT, REPORT_CALL_EVENT, alertOf, interviewEventOf, isWatchEvent, ringConfirmed, ringOf, type Interview, type Ring } from "./interview";
+import { ALERT_EVENT, REPORT_CALL_EVENT, alertOf, alertTab, interviewEventOf, isWatchEvent, ringConfirmed, ringOf, type Interview, type Ring } from "./interview";
 import { callErr, holdInline, declineRing, dismissedCalls, enableAudio, enterCall, forgetEnded, hangUp, liveState, reconcileCall, resetLive, showRing, clearRing, toggleMute, useLive } from "./liveCall";
 import { CaseName } from "./bits";
 import "./call.css";
@@ -65,7 +65,7 @@ export default function CallWatcher({ quiet = false, openAt }: { quiet?: boolean
       const alert = alertOf(ev);
       if (alert && pro) {
         window.dispatchEvent(new CustomEvent(ALERT_EVENT, { detail: alert }));
-        tell(t("alertTitle"), "th-interview-alert", t("alertOpen"), `/portal/${role}/agent?order=${encodeURIComponent(alert.order_id)}&tab=case`);
+        tell(t("alertTitle"), "th-interview-alert", t("alertOpen"), `/portal/${role}/agent?order=${encodeURIComponent(alert.order_id)}&tab=${alertTab(alert.kind)}`);
         return;
       }
       // The daily work check: open the overview, never a case title here.

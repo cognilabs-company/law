@@ -216,7 +216,7 @@ export default function TemplateCatalog({ actions, initialCategory = "", initial
         </span>
       </div>
 
-      {cats.status === "error" ? (
+      {cats.status === "error" ? (status === "error" ? null :
         <ErrorState error={cats.error} onRetry={() => setCatTry((n) => n + 1)} />
       ) : (
         <div className="tcat__cats" role="radiogroup" aria-label={t("category")} data-ai-id="documents.categories" data-ai-type="list">
@@ -281,7 +281,7 @@ export default function TemplateCatalog({ actions, initialCategory = "", initial
           </ul>
         </div>
       ) : status === "error" ? (
-        <ErrorState error={loaded?.error} title={t("error")} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorState error={loaded?.error} title={t("error")} onRetry={() => { setAttempt((n) => n + 1); if (cats.status === "error") setCatTry((n) => n + 1); }} />
       ) : !rows.length ? (
         searching ? (
           <EmptyState

@@ -1,17 +1,11 @@
-/* One finish for every dialog built on <Modal> (components/admin/Modal.tsx):
-   a thin brand strip on top, a softly tinted header, the same corner radius,
-   a hairline frame that also reads in dark, and a visible keyboard ring on
-   the close button. Layout and sizes stay with globals.css. */
-.amodal>.amodal__c{position:relative;border-radius:22px;box-shadow:0 28px 64px -24px rgba(3,16,43,.5),0 0 0 1px var(--dk-line, rgba(11,31,69,.06))}
-.amodal>.amodal__c::before{content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--dk-acc, var(--b600)),var(--b400, #4D8DF7) 55%,var(--dk-txt-ok, #19B37B));opacity:.9;pointer-events:none}
-.amodal>.amodal__c--drawer::before{display:none}
-.amodal__c:not(:has(>.amodal__b>.vmodal__hero))>.amodal__h{background:linear-gradient(180deg,var(--dk-tint-blue, #F2F7FF) 0%,transparent 100%);border-bottom-color:var(--line)}
-.amodal__c>.amodal__h .amodal__ic{box-shadow:inset 0 0 0 1px var(--dk-bd-blue, #D5E4FB)}
+/* Small finish for every dialog built on <Modal> (components/admin/Modal.tsx):
+   the plain white card of the cabinets (2026-12-26: no strips, tints or
+   glow), a hairline frame that also reads in dark, and a visible keyboard
+   ring on the close button. Layout and sizes stay with globals.css. */
+.amodal>.amodal__c{border-radius:20px;box-shadow:0 24px 56px -28px rgba(3,16,43,.45),0 0 0 1px var(--dk-line, rgba(11,31,69,.06))}
 .amodal__x:focus-visible{outline:3px solid var(--focus);outline-offset:-2px}
 .amodal__b>.uamore{gap:14px}
 .amodal__b .uamore__block{padding:14px 16px;border-radius:16px;gap:6px}
 @media (max-width:640px){
-  :root .amodal>.amodal__c{border-radius:22px 22px 0 0}
-  .amodal>.amodal__c::before{left:40%;right:40%;top:auto;height:0}
+  :root .amodal>.amodal__c{border-radius:20px 20px 0 0}
 }
-@media (prefers-reduced-transparency:reduce){.amodal>.amodal__c::before{opacity:1}}

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { demoPrivateChat, getLawyerPrivateChat } from "@/lib/services/backend";
-import { createCheckout, isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
+import { isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
 import { ApiError, errDetail, isDemoUnavailable, isForbidden, isProviderUnavailable } from "@/lib/http";
 import { CheckoutIntent } from "@/components/portal/OrderMilestones";
 import Modal from "@/components/admin/Modal";
@@ -53,7 +53,8 @@ export default function PrivateChatButton({ sellerUserId, returnPath }: { seller
         return;
       }
       if (!isDemoCheckout()) {
-        setIntent(await createCheckout({ kind: "private_chat", sellerUserId }));
+        // 2026-11-21 contract §0.3: a private chat opens with a paid order.
+        setErr(tc("privateChatViaOrder"));
         return;
       }
       const r = await demoPrivateChat({ lawyer_user_id: sellerUserId });

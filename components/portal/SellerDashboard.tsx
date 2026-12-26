@@ -163,7 +163,7 @@ export default function SellerDashboard({ role, compact = false }: { role: Role;
       {compact ? null : (
         <>
           <DashFilterBar value={filter} onChange={setFilter} demoForced={demoForced} onDemoForced={setDemoForced} note={isFiltered(filter) ? td("filter.sellerNote") : undefined} compact />
-          {demo ? <p className="bhnote" role="status"><IconInfo />{demoForced ? td("demo.forced") : td("demo.sellerBanner")}</p> : null}
+          {demo ? <p className="bhnote" role="status"><IconInfo />{td("demo.forced")}</p> : null}
           <div className="ppanel">
             <div className="ppanel__h">
               <b>{t("today")}</b>

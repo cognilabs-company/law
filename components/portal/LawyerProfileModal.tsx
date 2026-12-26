@@ -16,7 +16,7 @@ import {
 import { ApiError, errDetail, isDemoUnavailable, isProviderUnavailable } from "@/lib/http";
 import { evalBusinessHours, responseDeadline, deadlineLabel } from "@/lib/businessHours";
 import { DEFAULT_BUSINESS_HOURS, getBusinessHours, type BusinessHours } from "@/lib/services/backend";
-import { createCheckout, isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
+import { isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
 import { CheckoutIntent } from "./OrderMilestones";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
@@ -164,8 +164,9 @@ export default function LawyerProfileModal({
         return;
       }
       if (!isDemoCheckout()) {
-        // Real checkout: invoice for the private chat; the room opens once paid.
-        setIntent(await createCheckout({ kind: "private_chat", sellerUserId: data.userId }));
+        // 2026-11-21 contract §0.3: no checkout of its own for a private chat
+        // (POST /payments answers 403 to a client); it opens with a paid order.
+        setChooseErr(tcommon("privateChatViaOrder"));
         return;
       }
       const r = await demoPrivateChat({ lawyer_user_id: data.userId });

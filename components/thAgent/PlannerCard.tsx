@@ -8,7 +8,7 @@ import { IconAlert, IconCalendar, IconCircleCheck, IconCircleX, IconClock, IconC
 import { errKey, errText, useHold, write, type Decision } from "./model";
 import { CaseName, Lines } from "./bits";
 import { orderLabel } from "./Inbox";
-import { PLANNER, outcomeOf, pingDesk, plannerChange, tkWhen, useDeskRefresh, type Outcome, type PlannerChange } from "./plan";
+import { PLANNER, failedWhy, outcomeOf, pingDesk, plannerChange, tkWhen, useDeskRefresh, type Outcome, type PlannerChange } from "./plan";
 
 import { humanText } from "@/lib/humanText";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -25,7 +25,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
   back: () => HTMLElement | null;
   focus?: boolean;
   onClose?: () => void;
-  onDone?: (outcome: Outcome) => void;
+  onDone?: (outcome: Outcome, why: string) => void;
   onOther?: () => void;
   // The card has its content for the first time.
   onRead?: (card: HTMLElement) => void;
@@ -106,6 +106,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
     setBusy(true);
     setFailure("");
     let last: Outcome = "unknown";
+    let why = "";
     try {
       await write(`${path}/decision`, { decision, channel: "in_app", payload_hash: d.payload_hash });
       if (alive.current) setMine(true);
@@ -114,6 +115,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
       for (let i = 0; i < SETTLE && alive.current; i++) {
         const now = await read();
         last = outcomeOf(now);
+        why = failedWhy(now);
         if (now && last !== "running" && last !== "pending") break;
         await wait(1200);
       }
@@ -133,7 +135,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
         setBusy(false);
         pingDesk();
         if (last !== "pending" && last !== "unknown") {
-          onDone?.(last);
+          onDone?.(last, why);
           back()?.focus();
         }
       }
@@ -165,6 +167,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
   } else {
     const outcome = outcomeOf(d);
     const change = plannerChange(d);
+    const said = outcome === "failed" && failedWhy(d) ? t(`why.${failedWhy(d)}`) : t(`out.${outcome}`);
     inner = (
       <>
         <Preview change={change} settled={outcome !== "pending"} summary={d.summary} orders={orders} />
@@ -186,7 +189,7 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
           <>
             <p className={`tha-change__out is-${outcome}`} role="status">
               {outcome === "applied" ? <IconCircleCheck aria-hidden="true" /> : outcome === "running" ? <IconClock aria-hidden="true" /> : <IconAlert aria-hidden="true" />}
-              <span>{mine || outcome === "running" ? t(`out.${outcome}`) : `${t("elsewhere")} ${t(`out.${outcome}`)}`}</span>
+              <span>{mine || outcome === "running" ? said : `${t("elsewhere")} ${said}`}</span>
             </p>
             {outcome === "running" ? <button type="button" className="btn btn--line btn--sm tha-change__check" disabled={busy} onClick={() => void read()}><IconRefresh aria-hidden="true" />{busy ? t("checking") : t("check")}</button> : null}
           </>

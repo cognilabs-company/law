@@ -47,7 +47,7 @@ html[data-opx-theme="light"] .opx-sheet__scrim {
   margin: 12px;
   border-radius: 26px;
   background: var(--opx-solid);
-  box-shadow: inset 0 1px 0 var(--opx-hi), 0 40px 120px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(127, 178, 255, 0.12);
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(127, 178, 255, 0.12);
   outline: none;
   overflow: hidden;
   animation: opx-sheet-in 0.45s var(--opx-ease) both;
@@ -483,7 +483,7 @@ html[data-opx-theme="light"] .opx-sheet__scrim {
 
 .opx-tl li.is-last::before {
   background: var(--opx-ice);
-  box-shadow: 0 0 10px var(--opx-ice);
+  box-shadow: none;
 }
 
 .opx-tl time {
@@ -616,9 +616,9 @@ html[data-opx-theme="light"] .opx-sheet__scrim {
 }
 
 .opx-choice__opt.is-on {
-  background: linear-gradient(120deg, rgba(31, 159, 149, 0.55), rgba(31, 159, 149, 0.3));
-  color: #effffb;
-  box-shadow: inset 0 0 0 1px rgba(94, 230, 208, 0.6), 0 10px 26px -14px rgba(60, 220, 200, 0.9);
+  background: var(--opx-blue-soft);
+  color: var(--opx-ink);
+  box-shadow: none;
 }
 
 .opx-choice__opt.is-on.is-danger {
@@ -821,19 +821,24 @@ html[data-opx-theme="light"] .opx-choice__opt.is-on:not(.is-danger) {
 }
 
 /* Teal fill (main action, Call): a brighter teal on hover, same dark ink. */
-.opx-pbtn--main,
-.opx-pbtn--call {
-  --pb-bd: rgba(94, 230, 208, 0.6);
-  --pb-bd-h: rgba(94, 230, 208, 0.9);
-  --pb-bg: linear-gradient(120deg, #18a99d, #23c3b4);
-  --pb-bg-h: linear-gradient(120deg, #22bcae, #36d8c8);
-  --pb-ink: #032623;
-  --pb-shadow-h: 0 14px 30px -14px rgba(60, 220, 200, 0.95);
+.opx-pbtn--main {
+  --pb-bd: transparent;
+  --pb-bd-h: transparent;
+  --pb-bg: #1f63d6;
+  --pb-bg-h: #1a56bd;
+  --pb-ink: #fff;
+  --pb-shadow: 0 0 #0000;
+  --pb-shadow-h: 0 0 #0000;
 }
 
-.opx-pbtn--main {
-  --pb-shadow: 0 14px 30px -16px rgba(60, 220, 200, 0.95);
-  --pb-shadow-h: 0 16px 34px -14px rgba(60, 220, 200, 1);
+.opx-pbtn--call {
+  --pb-bd: transparent;
+  --pb-bd-h: transparent;
+  --pb-bg: #0d7d73;
+  --pb-bg-h: #0b6b62;
+  --pb-ink: #fff;
+  --pb-shadow: 0 0 #0000;
+  --pb-shadow-h: 0 0 #0000;
 }
 
 .opx-pbtn--call {
@@ -843,22 +848,23 @@ html[data-opx-theme="light"] .opx-choice__opt.is-on:not(.is-danger) {
 }
 
 .opx-pbtn--main.is-danger {
-  --pb-bd: color-mix(in srgb, var(--opx-hot) 70%, transparent);
-  --pb-bd-h: color-mix(in srgb, var(--opx-hot) 95%, transparent);
-  --pb-bg: linear-gradient(120deg, #c2405a, #db5a73);
-  --pb-bg-h: linear-gradient(120deg, #b0344d, #cc4b65);
+  --pb-bd: transparent;
+  --pb-bd-h: transparent;
+  --pb-bg: #b93a54;
+  --pb-bg-h: #a3304a;
   --pb-ink: #fff;
-  --pb-shadow: 0 14px 30px -16px rgba(255, 120, 140, 0.8);
-  --pb-shadow-h: 0 16px 34px -14px rgba(255, 120, 140, 0.95);
+  --pb-shadow: 0 0 #0000;
+  --pb-shadow-h: 0 0 #0000;
 }
 
 .opx-pbtn--blue {
-  --pb-bd: rgba(120, 175, 255, 0.6);
-  --pb-bd-h: rgba(150, 195, 255, 0.9);
-  --pb-bg: linear-gradient(120deg, #2a6ff0, #3b8cff);
-  --pb-bg-h: linear-gradient(120deg, #2462d8, #2f7cec);
+  --pb-bd: transparent;
+  --pb-bd-h: transparent;
+  --pb-bg: #1f63d6;
+  --pb-bg-h: #1a56bd;
   --pb-ink: #fff;
-  --pb-shadow-h: 0 14px 30px -16px rgba(59, 140, 255, 0.85);
+  --pb-shadow: 0 0 #0000;
+  --pb-shadow-h: 0 0 #0000;
 }
 
 .opx-pbtn--ghost {
@@ -877,29 +883,6 @@ html[data-opx-theme="light"] .opx-choice__opt.is-on:not(.is-danger) {
 }
 
 /* Light theme: deeper teal under a white label; hover deepens it. */
-html[data-opx-theme="light"] .opx-pbtn--main,
-html[data-opx-theme="light"] .opx-pbtn--call {
-  --pb-bd: rgba(14, 139, 128, 0.55);
-  --pb-bd-h: rgba(11, 116, 107, 0.9);
-  --pb-bg: linear-gradient(120deg, #0e8b80, #12a497);
-  --pb-bg-h: linear-gradient(120deg, #0a7a70, #0e9285);
-  --pb-ink: #fff;
-  --pb-shadow-h: 0 12px 26px -14px rgba(14, 139, 128, 0.75);
-}
-
-html[data-opx-theme="light"] .opx-pbtn--main.is-danger {
-  --pb-bd: color-mix(in srgb, var(--opx-hot) 70%, transparent);
-  --pb-bd-h: var(--opx-hot);
-  --pb-bg: linear-gradient(120deg, #c2405a, #db5a73);
-  --pb-bg-h: linear-gradient(120deg, #a8304a, #c4465f);
-  --pb-ink: #fff;
-}
-
-html[data-opx-theme="light"] .opx-pbtn--blue {
-  --pb-bg-h: linear-gradient(120deg, #1f58c4, #2a72e0);
-  --pb-shadow-h: 0 12px 26px -14px rgba(31, 95, 196, 0.6);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .opx-pbtn {
     transition: none;

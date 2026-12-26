@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { isReferralShape, readReferral, referralFromUrl, validateReferral } from "@/lib/referral";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
-import { ApiError, errDetail, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
+import FieldError from "@/components/ui/FieldError";
+import { ApiError, errDetail, errorCode, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import { consentsFor, currentConsents, listLegalConsents, type RegisterStartResult } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { clearPendingRegistration, savePendingRegistration } from "@/lib/consents";
@@ -145,6 +146,8 @@ export default function RegisterFlow() {
   // wait = the server refused a new code for now (cooldown / daily quota).
   // channel = the picked delivery channel is down (503): offer the others
   // instead of silently using one of them.
+  // The server refused the region (region_invalid): cleared, said under the field.
+  const [regionRefused, setRegionRefused] = useState(false);
   const [startErr, setStartErr] = useState<{ msg: string; login?: boolean; wait?: boolean; channel?: OtpDeliveryMethod } | null>(null);
   // Three wrong codes → the server blocks the phone for 15 min and the old
   // code is dead: the inputs are hidden until the block ends and a new code
@@ -387,6 +390,12 @@ export default function RegisterFlow() {
         const code = (d.referralCode ?? "").trim();
         if (code) setRefCheck({ code, state: "invalid", name: "" });
         setStartErr({ msg: t("fields.referralInvalid") });
+      } else if (errorCode(e) === "region_invalid") {
+        // The list has changed since it was picked: back to the step that asks it.
+        setProfile({ region: "" });
+        setRegionRefused(true);
+        const at = steps.findIndex((s) => s === "clientInfo" || s === "lawyerBasic" || s === "personal");
+        if (at >= 0) setIdx(at);
       } else if (channelDown(e)) {
         setStartErr({ msg: tm("unavailable", { method: methodName(d.otpDeliveryMethod) }), channel: d.otpDeliveryMethod });
       } else {
@@ -808,6 +817,7 @@ export default function RegisterFlow() {
                 <div>
                   <label>{t("fields.region")}</label>
                   <Select value={p.region ?? ""} onChange={(v) => setProfile({ region: v })} options={regionOpts} ariaLabel={t("fields.region")} placeholder={t("fields.regionPh")} />
+                  <FieldError id="rf-region-err" msg={regionRefused && !p.region ? tc("apiErrors.region_invalid") : ""} />
                 </div>
                 <div>
                   <label>
@@ -845,6 +855,7 @@ export default function RegisterFlow() {
                   <div>
                     <label>{t("fields.region")}</label>
                     <Select value={p.region ?? ""} onChange={(v) => setProfile({ region: v })} options={regionOpts} ariaLabel={t("fields.region")} placeholder={t("fields.regionPh")} />
+                    <FieldError id="rf-region-err" msg={regionRefused && !p.region ? tc("apiErrors.region_invalid") : ""} />
                   </div>
                   <div>
                     <label>{t("lawyer.expLabel")}</label>
@@ -901,6 +912,7 @@ export default function RegisterFlow() {
                   <div>
                     <label>{t("fields.region")}</label>
                     <Select value={p.region ?? ""} onChange={(v) => setProfile({ region: v })} options={regionOpts} ariaLabel={t("fields.region")} placeholder={t("fields.regionPh")} />
+                    <FieldError id="rf-region-err" msg={regionRefused && !p.region ? tc("apiErrors.region_invalid") : ""} />
                   </div>
                   <div />
                 </div>
