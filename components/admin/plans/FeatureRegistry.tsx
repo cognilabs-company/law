@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/portal/DataState";
 import { errDetail, logApiError } from "@/lib/http";
 import { conflictCode, createSubscriptionFeature, listSubscriptionFeatures, type FeatureRegistry as Registry } from "@/lib/services/tariffs";
 
+import { humanText } from "@/lib/humanText";
 // The features a tariff can grant (contract §3). Tariffs pick from this list;
 // a key is unique (409 feature_key_exists). Each tariff version then makes
 // a feature unavailable, limited or unlimited, and a limited one resets
@@ -22,7 +23,7 @@ export default function FeatureRegistry(): ReactElement {
   const t = useTranslations("admin.tariffs");
   const ts = useTranslations("studio");
   // The backend names features in Uzbek; known ones read in the viewer's language.
-  const featureName = (key: string, title: string) => (ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : title || t("featureUnnamed"));
+  const featureName = (key: string, title: string) => (ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : humanText(title || t("featureUnnamed")));
   const ids = useId();
   const [reg, setReg] = useState<Registry | null>(null);
   const [failed, setFailed] = useState(false);
@@ -113,7 +114,7 @@ export default function FeatureRegistry(): ReactElement {
           {reg.items.map((f) => (
             <tr key={f.key}>
               <th scope="row">{featureName(f.key, f.title)}</th>
-              <td>{f.unit ? (t.has(`unitName.${f.unit}`) ? t(`unitName.${f.unit}`) : f.unit) : "—"}</td>
+              <td>{f.unit ? (t.has(`unitName.${f.unit}`) ? t(`unitName.${f.unit}`) : humanText(f.unit)) : "—"}</td>
               <td>{f.resetPeriods.map(reset).join(", ") || "—"}</td>
             </tr>
           ))}

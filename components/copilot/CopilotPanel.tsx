@@ -48,6 +48,7 @@ import { LegalStreamError, type LegalDepth, type LegalLive } from "@/lib/service
 import DepthPicker, { readDepth, saveDepth } from "./DepthPicker";
 import "./copilot.css";
 
+import { humanText } from "@/lib/humanText";
 const ICON = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
 const DOCK = "(min-width: 1024px)";
 const subscribeDock = (cb: () => void) => {
@@ -101,7 +102,7 @@ export default function CopilotPanel({ state, mode, role }: Props) {
   const last = conv ? conv.turns[conv.turns.length - 1] : undefined;
   const reqState = !last ? "idle" : last.status === "sending" ? "sending" : last.status === "done" ? (last.reply?.limited ? "limited_fallback" : "completed") : "failed";
   const prompts = conv ? copilotPrompts(mode, conv.surface, !!entity, state.access.tools) : [];
-  const typeLabel = (type: string) => (t.has(`ctx.type.${type}`) ? t(`ctx.type.${type}`) : type);
+  const typeLabel = (type: string) => (t.has(`ctx.type.${type}`) ? t(`ctx.type.${type}`) : humanText(type, "type"));
   const liveSize = last?.status === "sending" && last.live ? last.live.text.length + last.live.events.length : 0;
   const scrollKey = conv ? `${conv.key}|${conv.turns.length}|${last?.status ?? ""}` : "";
 

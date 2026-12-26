@@ -10,6 +10,7 @@ import type { SxValues } from "../contract";
 import { useStudioLabels } from "../useStudioLabels";
 import { promoPreviewOf, promoTermsOf, promoTiming, type PromoBackendPreview } from "../ctor/mp09";
 
+import { humanText } from "@/lib/humanText";
 // The MP09 editor's "what the buyer will pay": each chosen package or plan
 // with the backend's own price before and after the discount (POST
 // /studio/constructors/MP09/preview — nothing is saved), plus the period,
@@ -62,7 +63,7 @@ export function PromoPreview({ payload, title }: { payload: SxValues; title: str
   const byId = new Map((data?.targets ?? []).map((x) => [x.id, x.label]));
   const warnText = (w: { code: string; id: string }) => {
     const target = w.id ? byId.get(w.id) || w.id : "";
-    return t.has(`sx.mp09.pv.warn.${w.code}`) ? t(`sx.mp09.pv.warn.${w.code}`, { name: target }) : w.code;
+    return t.has(`sx.mp09.pv.warn.${w.code}`) ? t(`sx.mp09.pv.warn.${w.code}`, { name: target }) : humanText(w.code);
   };
   const period =
     terms.startsAt && terms.endsAt

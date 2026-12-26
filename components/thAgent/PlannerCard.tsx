@@ -10,6 +10,7 @@ import { CaseName, Lines } from "./bits";
 import { orderLabel } from "./Inbox";
 import { PLANNER, failedWhy, outcomeOf, pingDesk, plannerChange, tkWhen, useDeskRefresh, type Outcome, type PlannerChange } from "./plan";
 
+import { humanText } from "@/lib/humanText";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const SETTLE = 6;
 
@@ -258,7 +259,7 @@ function Preview({ change, settled, summary, orders }: { change: PlannerChange; 
         <dl className="tha-change__dl">
           <div><dt>{tc("date")}</dt><dd>{tkWhen(change.date, locale)}</dd></div>
           {change.time ? <div><dt>{t("clock")}</dt><dd>{change.time}</dd></div> : null}
-          {change.channels ? <div><dt>{t("channels")}</dt><dd>{change.channels.length ? change.channels.map((c) => (tc.has(`ch.${c}`) ? tc(`ch.${c}`) : c)).join(", ") : tc("skipped")}</dd></div> : null}
+          {change.channels ? <div><dt>{t("channels")}</dt><dd>{change.channels.length ? change.channels.map((c) => (tc.has(`ch.${c}`) ? tc(`ch.${c}`) : humanText(c))).join(", ") : tc("skipped")}</dd></div> : null}
         </dl>
         <p className="tha-mute">{change.reset ? t("reportReset") : t("reportOnce")}</p>
       </>

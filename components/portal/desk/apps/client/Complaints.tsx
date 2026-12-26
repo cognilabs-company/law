@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { contactBlockedOf } from "@/lib/http";
 import { dateOnly, dateTimeFull } from "@/lib/date";
-import { humanize, personName } from "@/lib/labels";
+import { personName } from "@/lib/labels";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import {
   COMPLAINT_CATEGORIES,
@@ -38,6 +38,7 @@ import type { NativeProps } from "../../native";
 import { StarsView } from "./bits";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 
+import { humanText } from "@/lib/humanText";
 // Complaints as a settings page: the three steps (write, review, the
 // decision) and the client's complaints — written ones and those opened by
 // a 1–2 star rating — as rows with their stage; a row opens its details
@@ -237,7 +238,7 @@ function DetailDialog({ item, openLink, onClose }: { item: ComplaintItem; openLi
     quality && item.source
       ? { title: d?.workTitle || item.subject || L.source(item.source), id: "", href: sourceHref(item.source) }
       : workRef && workRef !== "loading" && workRef.id
-        ? { title: workRef.title || (tw.has(`type.${workRef.type}`) ? tw(`type.${workRef.type}`) : humanize(workRef.type)), id: workRef.workId, href: workHref(workRef.type) }
+        ? { title: workRef.title || (tw.has(`type.${workRef.type}`) ? tw(`type.${workRef.type}`) : humanText(workRef.type, "type")), id: workRef.workId, href: workHref(workRef.type) }
         : item.relatedRef && workRef !== "loading"
           ? { title: t("relatedId", { id: item.relatedRef }), id: "", href: "" }
           : null;
@@ -401,7 +402,7 @@ function NewDialog({ about, onClose, onCreated, onError }: { about: string; onCl
               value={target ? workRefValue(target) : ""}
               onChange={(v) => set({ related: v })}
               ariaLabel={t("form.related")}
-              options={[{ value: "", label: t("form.relatedNone") }, ...works.map((w) => ({ value: workRefValue(w), label: [w.title || (tw.has(`type.${w.type}`) ? tw(`type.${w.type}`) : humanize(w.type)), w.workId].filter(Boolean).join(" · ") }))]}
+              options={[{ value: "", label: t("form.relatedNone") }, ...works.map((w) => ({ value: workRefValue(w), label: [w.title || (tw.has(`type.${w.type}`) ? tw(`type.${w.type}`) : humanText(w.type, "type")), w.workId].filter(Boolean).join(" · ") }))]}
             />
           )}
         </Field>

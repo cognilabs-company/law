@@ -30,6 +30,7 @@ import {
 import { getDocumentTemplateCleanFile, normTemplateCard, renderDocumentTemplate, type TemplateCard } from "@/lib/services/docTemplates";
 import { generalCategoryImage, subcategoryImage } from "./images";
 
+import { humanText } from "@/lib/humanText";
 // A ready template on its own page (§3.2): the document as the backend
 // renders it, and the three ways to get it — fill it in yourself, hand it to
 // the duty lawyer, or take the clean DOCX. No linked service is needed: the
@@ -256,8 +257,8 @@ export default function TemplateDocumentPage({ templateId }: { templateId: strin
   }
 
   const card = loaded.card;
-  const catName = t.has(`cat.${card.category}`) ? t(`cat.${card.category}`) : card.category;
-  const langName = t.has(`lang.${card.language}`) ? t(`lang.${card.language}`) : card.language;
+  const catName = t.has(`cat.${card.category}`) ? t(`cat.${card.category}`) : humanText(card.category);
+  const langName = t.has(`lang.${card.language}`) ? t(`lang.${card.language}`) : humanText(card.language);
   const img = subcategoryImage(card.title) ?? generalCategoryImage(CATEGORY_IMAGE_NAME[card.category] ?? "");
   const nFields = tpl.questionnaire.length;
 

@@ -11,6 +11,7 @@ import { IconEye, IconClose, IconFileText } from "@/components/icons";
 import { IconCheck, IconClock, IconShieldCheck } from "@/components/icons";
 import { dateTimeFull } from "@/lib/date";
 
+import { humanText } from "@/lib/humanText";
 const fmt = (v: string | undefined, locale: string) => {
   if (!v) return "";
   const d = new Date(v);
@@ -117,8 +118,8 @@ export default function RegisterRequestDetail({ id, onClose }: { id: string | nu
     getRegisterRequestDetail(id).then((x) => { if (alive) { setD(x); setNow(Date.now()); } }).catch((error: unknown) => { if (alive) setErr({ error }); });
     return () => { alive = false; clearTimeout(h); };
   }, [id, tick]);
-  const roleLabel = (r: string) => (r ? (t.has(`role.${r}`) ? t(`role.${r}`) : r) : "—");
-  const statusLabel = (s: string) => (s ? (t.has(`status.${s}`) ? t(`status.${s}`) : s) : "—");
+  const roleLabel = (r: string) => (r ? (t.has(`role.${r}`) ? t(`role.${r}`) : humanText(r)) : "—");
+  const statusLabel = (s: string) => (s ? (t.has(`status.${s}`) ? t(`status.${s}`) : humanText(s, "status")) : "—");
   const row = (k: string, v?: string | number | null) => (v === undefined || v === null || v === "" ? null : (
     <div className="dkv__row" key={k}><span>{k}</span><b>{String(v)}</b></div>
   ));

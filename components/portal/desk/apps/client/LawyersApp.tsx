@@ -15,6 +15,7 @@ import SellerPage from "./SellerPage";
 import "./client.css";
 import { categoryName } from "@/lib/categoryNames";
 
+import { humanText } from "@/lib/humanText";
 // Advocates and lawyers as a desktop program — a directory like the Mac's
 // Contacts in a gallery, or a Windows "People" view: who on the side (all,
 // advocates, lawyers), the region, category and rating in the toolbar, the
@@ -120,7 +121,7 @@ function Directory({ base, openApp }: NativeProps) {
   }, [all, ai, who, region, cat, rating, q]);
   const cur = shown.find((s) => s.userId === sel) ?? null;
   const ts = useTranslations("portal.client.dashboard.search.filters");
-  const typeName = (k: string) => (t.has(`roles.${k}`) ? t(`roles.${k}`) : k);
+  const typeName = (k: string) => (t.has(`roles.${k}`) ? t(`roles.${k}`) : humanText(k));
   const sections: NavSection[] = [
     {
       id: "w",
@@ -237,7 +238,7 @@ function Profile({ s, onOrder, reasons }: { s: MarketSeller; onOrder: () => void
       <header className="dxcl-hero">
         <Avatar name={x.name || "?"} size={72} />
         <h2>{x.name}</h2>
-        <small>{[t.has(`roles.${x.sellerType}`) ? t(`roles.${x.sellerType}`) : x.sellerType, x.organizationName, x.region ? regionLabel(te, x.region) : ""].filter(Boolean).join(" · ")}</small>
+        <small>{[t.has(`roles.${x.sellerType}`) ? t(`roles.${x.sellerType}`) : humanText(x.sellerType, "type"), x.organizationName, x.region ? regionLabel(te, x.region) : ""].filter(Boolean).join(" · ")}</small>
         <span className="dxcw-tags">
           {x.verified ? (
             <Tag tone="ok">

@@ -32,6 +32,7 @@ import { FlagEn, FlagRu, FlagUz } from "@/components/flags";
 import { humanize } from "@/lib/labels";
 import { isForbidden } from "@/lib/http";
 
+import { humanText } from "@/lib/humanText";
 // T0-18: the legal documents with their versions and the consents journal
 // (who accepted what, when, from which IP). Every document is written in
 // Uzbek (required), Russian and English (LEXGO_LEGAL_DOCUMENT_LANGUAGES_
@@ -433,7 +434,7 @@ function Journal() {
     const counts = new Map<string, number>();
     for (const r of rows.data) if (r.slug) counts.set(r.slug, (counts.get(r.slug) ?? 0) + 1);
     if (slug !== "all" && !counts.has(slug)) counts.set(slug, 0);
-    const name = (x: string) => (t.has(`slugs.${x}`) ? t(`slugs.${x}`) : x);
+    const name = (x: string) => (t.has(`slugs.${x}`) ? t(`slugs.${x}`) : humanText(x));
     return [
       { value: "all", label: `${t("allDocs")} (${rows.data.length})` },
       ...[...counts.keys()].sort().map((x) => ({ value: x, label: `${name(x)} (${counts.get(x) ?? 0})` })),
@@ -507,7 +508,7 @@ function Journal() {
                 <tr key={r.id}>
                   <td>{fmt(r.acceptedAt, locale)}</td>
                   <td><PersonName id={r.userId} withPhone /></td>
-                  <td>{t.has(`slugs.${r.slug}`) ? t(`slugs.${r.slug}`) : r.slug || "—"}</td>
+                  <td>{t.has(`slugs.${r.slug}`) ? t(`slugs.${r.slug}`) : humanText(r.slug || "—")}</td>
                   <td>v{r.version}</td>
                   <td>{r.ip || "—"}</td>
                 </tr>

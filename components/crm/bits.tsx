@@ -19,6 +19,7 @@ import { crmCode, journeyOf, type CrmMeta } from "@/lib/services/crm";
 import { visibleSections } from "./sections";
 import { loadCrmMeta, minutesUntil, useCrmMeta, useLiveState } from "@/lib/crm/useCrm";
 
+import { humanText } from "@/lib/humanText";
 // A column's colour: the backend's (set on .crm by CrmFrame as --s-<key>),
 // else the built-in one for that key.
 export const statusVar = (s: string) => ({ ["--sc" as string]: `var(--s-${s}, var(--crm-muted))` });
@@ -87,7 +88,7 @@ export function ScoreChip({ score }: { score: string }): ReactElement | null {
   return (
     <span className="crm-score" data-s={score}>
       {score === "hot" ? <IconFlame aria-hidden="true" /> : null}
-      {t.has(score) ? t(score) : score}
+      {t.has(score) ? t(score) : humanText(score)}
     </span>
   );
 }

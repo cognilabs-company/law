@@ -17,6 +17,7 @@ import { Empty } from "../bits";
 import { CrmSelect } from "../fields";
 import "./scripts.css";
 
+import { humanText } from "@/lib/humanText";
 // Versioned sales scripts (contract 2026-11-13 §8), for whoever holds
 // sales_scripts.manage (ROP, superadmin). A new version goes back to draft;
 // publishing one archives the version that was published before. A call
@@ -35,7 +36,7 @@ function useLabels() {
   return {
     status: (s: string) => (s ? (t.has(`status.${s}`) ? t(`status.${s}`) : humanizeSlug(s)) : ""),
     audience: (s: string) => (t.has(`audience.${s}`) ? t(`audience.${s}`) : humanizeSlug(s)),
-    language: (s: string) => (t.has(`lang.${s}`) ? t(`lang.${s}`) : s),
+    language: (s: string) => (t.has(`lang.${s}`) ? t(`lang.${s}`) : humanText(s)),
   };
 }
 

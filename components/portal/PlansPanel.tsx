@@ -35,7 +35,6 @@ import { Skeleton, EmptyState, ErrorState } from "./DataState";
 import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import CheckBox from "@/components/CheckBox";
-import { humanize } from "@/lib/labels";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
 import ScrollCue from "@/components/ui/ScrollCue";
@@ -64,6 +63,7 @@ import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckou
 import { purchasePlanVia } from "@/lib/services/planCheckout";
 import { PAYMENT_PROVIDER_ERRORS, PROVIDER_LIST_ERRORS, marketErrorCode } from "@/lib/services/marketplace";
 
+import { humanText } from "@/lib/humanText";
 type Term = 1 | 6 | 12;
 type Variant = "personal" | "all";
 
@@ -788,7 +788,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
                   <b className="plx-bill__sum">{som(p.amount)} {p.currency}</b>
                   <span className={`cx-pill ${tone === "err" ? "plx-pill--err" : `cx-pill--${tone}`}`}>
                     {tone === "ok" ? <CircleCheck aria-hidden /> : tone === "err" ? <CircleX aria-hidden /> : <Hourglass aria-hidden />}
-                    {t.has(`states.${p.status}`) ? t(`states.${p.status}`) : humanize(p.status || "pending")}
+                    {t.has(`states.${p.status}`) ? t(`states.${p.status}`) : humanText(p.status || "pending", "status")}
                   </span>
                 </div>
               );

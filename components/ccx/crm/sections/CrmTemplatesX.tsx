@@ -14,6 +14,7 @@ import type { CrmSectionProps } from "../nav";
 import { useCrmErr } from "../leads/util";
 import Select from "@/components/Select";
 
+import { humanText } from "@/lib/humanText";
 export default function CrmTemplatesX({ meta }: CrmSectionProps) {
   const t = useTranslations("crm.templates");
   const tl = useTranslations("admin.ccx.crm.lang");
@@ -57,8 +58,8 @@ export default function CrmTemplatesX({ meta }: CrmSectionProps) {
   }, [load]);
 
   const canManage = crmCan(meta, "crm.templates.manage");
-  const typeName = (x: string) => (t.has(`t.${x}`) ? t(`t.${x}`) : x);
-  const langName = (l: string) => (tl.has(l) ? tl(l) : l);
+  const typeName = (x: string) => (t.has(`t.${x}`) ? t(`t.${x}`) : humanText(x));
+  const langName = (l: string) => (tl.has(l) ? tl(l) : humanText(l));
 
   return (
     <div className="opx-cm" data-ai-target="callcenter:crm:templates">
@@ -203,7 +204,7 @@ function NewTemplate({ meta, onClose, onSaved }: { meta: CrmMeta; onClose: () =>
       <div className="opx-pscroll">
         <Field label={t("titleLabel")} value={title} onChange={setTitle} required />
         <Choice label={t("type")} value={type} onChange={setType} options={TEMPLATE_TYPES.map((x) => ({ value: x, label: t(`t.${x}`) }))} />
-        {meta.languages.length ? <Choice label={t("language")} value={language} onChange={setLanguage} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }))} /> : null}
+        {meta.languages.length ? <Choice label={t("language")} value={language} onChange={setLanguage} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }))} /> : null}
         <Field label={t("content")} value={content} onChange={setContent} multiline rows={8} required />
         {err ? <Note tone="bad">{err}</Note> : null}
       </div>

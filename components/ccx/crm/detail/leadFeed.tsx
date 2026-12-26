@@ -17,6 +17,7 @@ import { Card, DateTimeInput, Empty, Failed, Pill, Shim, StatusChip, StatusGlyph
 import type { LeadWrite } from "./types";
 import { useCrmErr } from "../leads/util";
 
+import { humanText } from "@/lib/humanText";
 export type Pane = "timeline" | "history" | "calls" | "sms";
 export const PANES: Pane[] = ["timeline", "history", "calls", "sms"];
 
@@ -73,7 +74,7 @@ export function ActivityList({ items, empty }: { items: CrmActivity[]; empty?: s
         </span>
         <article>
           <header>
-            <b>{a.title || (t.has(`type.${a.type}`) ? t(`type.${a.type}`) : a.type)}</b>
+            <b>{a.title || (t.has(`type.${a.type}`) ? t(`type.${a.type}`) : humanText(a.type, "type"))}</b>
             <small>
               {who}
               <i aria-hidden="true">·</i>

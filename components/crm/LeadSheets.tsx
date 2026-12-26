@@ -38,6 +38,7 @@ import { CrmDateTime, CrmSelect } from "./fields";
 import type { LeadWrite } from "./CrmLeadPage";
 import { LookupPicker } from "./LookupPicker";
 
+import { humanText } from "@/lib/humanText";
 export const toLocalInput = (iso: string): string => {
   if (!iso) return "";
   const d = new Date(iso);
@@ -262,12 +263,12 @@ export function EditSheet({ meta, lead, write, onClose }: { meta: CrmMeta; lead:
           </div>
           <div className="crm-field">
             <span>{t("score")}</span>
-            <CrmSelect value={f.score} onChange={set("score")} label={t("score")} options={meta.scores.map((s) => ({ value: s, label: tsc.has(s) ? tsc(s) : s }))} />
+            <CrmSelect value={f.score} onChange={set("score")} label={t("score")} options={meta.scores.map((s) => ({ value: s, label: tsc.has(s) ? tsc(s) : humanText(s) }))} />
           </div>
         </div>
         <div className="crm-field">
           <span>{tn("language")}</span>
-          <CrmSelect value={f.language} onChange={set("language")} label={tn("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }))} />
+          <CrmSelect value={f.language} onChange={set("language")} label={tn("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }))} />
         </div>
       </div>
     </Modal>

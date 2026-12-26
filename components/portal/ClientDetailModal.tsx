@@ -14,6 +14,7 @@ import { statusLabel, regionLabel } from "@/lib/labels";
 import "./clientPhone.css";
 import IntakeLauncher from "@/components/lawyerAi/IntakeLauncher";
 
+import { humanText } from "@/lib/humanText";
 const fmtNum = (n: number, locale: string) => fmtInt(n, locale);
 
 // GET /lawyers/me/clients/{id}: one client's shared work with this seller —
@@ -103,7 +104,7 @@ export default function ClientDetailModal({ id, onClose }: { id: string | null; 
               <ul className="dkv__list">
                 {d.timeline.map((x) => (
                   <li key={`${x.type}-${x.id}`}>
-                    <b>{t.has(`types.${x.type}`) ? t(`types.${x.type}`) : x.type}: {x.title || "—"}</b>
+                    <b>{t.has(`types.${x.type}`) ? t(`types.${x.type}`) : humanText(x.type, "type")}: {x.title || "—"}</b>
                     <span>{[statusLabel(tc, x.status), fmt(x.updatedAt || x.createdAt)].filter(Boolean).join(" · ")}</span>
                   </li>
                 ))}

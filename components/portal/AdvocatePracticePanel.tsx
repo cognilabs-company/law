@@ -29,6 +29,7 @@ import {
 } from "@/lib/services/advocatePractice";
 import { acceptOf, fileIssue, type EvidenceRules } from "@/lib/services/achievements";
 
+import { freeText } from "@/lib/humanText";
 // "Advokatlik amaliyoti" (contract 2026-10-29 §4): the advocate's verified
 // status and tenure exactly as the backend counts them — active years and
 // days, suspended days and periods, the legal basis — and the certificate
@@ -320,7 +321,7 @@ export default function AdvocatePracticePanel(): ReactElement | null {
                   <li key={s.id || s.startedAt} data-open={!s.endedAt || undefined}>
                     <span>{[dateOnly(s.startedAt, locale), s.endedAt ? dateOnly(s.endedAt, locale) : t("suspOpen")].join(" — ")}</span>
                     {s.days !== null ? <em>{t("daysN", { n: fmtNum(s.days, locale) })}</em> : null}
-                    {s.reason ? <small>{s.reason}</small> : null}
+                    {s.reason ? <small>{freeText(s.reason, "reason")}</small> : null}
                   </li>
                 ))}
               </ul>

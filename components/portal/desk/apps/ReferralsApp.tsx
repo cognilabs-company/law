@@ -11,6 +11,7 @@ import { App, Avatar, Btn, Loading, Progress, Tag, Toolbar, useOs, useToast } fr
 import type { NativeProps } from "../native";
 import "./referrals.css";
 
+import { humanText } from "@/lib/humanText";
 // Referrals as a desktop program: the code and the link to share (copy or
 // the system share sheet), the QR to show, what invitations have brought,
 // the discount and how far it is, the three steps, and who joined.
@@ -135,7 +136,7 @@ export default function ReferralsApp(_props: NativeProps) {
                     <Avatar name={it.name || it.phone || "?"} size={os === "mac" ? 30 : 32} />
                     <span>
                       <b>{it.name || it.phone || "—"}</b>
-                      <small>{[it.name ? it.phone : "", t.has(`status.${it.status}`) ? t(`status.${it.status}`) : it.status, it.joinedAt ? dateOnly(it.joinedAt, locale) : ""].filter(Boolean).join(" · ")}</small>
+                      <small>{[it.name ? it.phone : "", t.has(`status.${it.status}`) ? t(`status.${it.status}`) : humanText(it.status, "status"), it.joinedAt ? dateOnly(it.joinedAt, locale) : ""].filter(Boolean).join(" · ")}</small>
                     </span>
                     {it.reward ? (
                       <Tag tone="ok">

@@ -32,6 +32,7 @@ import { faultText, sum } from "./format";
 import { rememberCase } from "./pending";
 import { useNow } from "./useNow";
 
+import { freeText, humanText } from "@/lib/humanText";
 type Tone = "red" | "blue" | "warn" | "ok" | "gray";
 const pill = (tone: Tone) => `wsx-pill wsx-pill--${tone}`;
 
@@ -163,7 +164,7 @@ function DocCard({ it, now, checking, onChanged }: { it: UrgentDocItem; now: num
         </span>
         {paying ? <span className="wsx-case__s">{t("doc.draftNote")}</span> : null}
         {st === "review_required" ? <span className="wsx-case__s">{t("doc.reviewNote")}</span> : null}
-        {(st === "expired" || st === "cancelled") && it.reason ? <span className="wsx-case__s">{it.reason}</span> : null}
+        {(st === "expired" || st === "cancelled") && it.reason ? <span className="wsx-case__s">{freeText(it.reason, "reason")}</span> : null}
         {st === "completed" && it.result && open ? (
           <div className="wsx-result">
             <pre className="wsx-result__text">{it.result}</pre>
@@ -300,7 +301,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged }: { it: Atten
           <span className={pill(checking && (stage === "pay" || stage === "visitPay") ? "warn" : tone)}>{checking && (stage === "pay" || stage === "visitPay") ? t("doc.checking") : title}</span>
         </div>
         <span className="wsx-case__meta">
-          {it.direction ? <span>{t.has(`dir.${it.direction}`) ? t(`dir.${it.direction}`) : it.direction}</span> : null}
+          {it.direction ? <span>{t.has(`dir.${it.direction}`) ? t(`dir.${it.direction}`) : humanText(it.direction)}</span> : null}
           {it.advocate ? <span><UserRound aria-hidden />{it.advocate}</span> : null}
           {it.createdAt ? <span>{shortDateTime(it.createdAt, locale)}</span> : null}
         </span>

@@ -20,6 +20,7 @@ import SttPrefsCard from "@/components/portal/SttPrefsCard";
 import AccountAudit from "@/components/portal/AccountAudit";
 import { IconBell, IconEdit, IconMail, IconPhone, IconShieldCheck, IconUser } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TABS = ["personal", "security", "notifications"] as const;
 type StaffTab = (typeof TABS)[number];
@@ -60,7 +61,7 @@ function StaffProfileInner() {
   const phone = p?.phone || session?.phone || "";
   const lexgoId = session?.lexgoId || "";
   const roles = sessionRoles(session);
-  const roleLabel = (r: string) => (ta.has(`roleBadges.${r}`) ? ta(`roleBadges.${r}`) : r);
+  const roleLabel = (r: string) => (ta.has(`roleBadges.${r}`) ? ta(`roleBadges.${r}`) : humanText(r));
   const permCount = session?.permissions?.length ?? 0;
 
   const panels: Record<StaffTab, React.ReactNode> = {

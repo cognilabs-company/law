@@ -9,6 +9,7 @@ import { App, Btn, Check, Empty, Field, Input, Loading, Search, Sidebar, Tag, Te
 import type { NativeProps } from "../native";
 import "./snippets.css";
 
+import { humanText } from "@/lib/humanText";
 // Legal snippets (§14) as a desktop program — Notes on the Mac, a OneNote-
 // like page list on Windows: folders on the side (all, favourites, each
 // category), the snippets in the middle, the chosen one on the right to
@@ -60,7 +61,7 @@ export default function SnippetsApp(_props: NativeProps) {
   }, [q, category, favourite, tick]);
 
   const cur = list?.find((s) => s.id === sel) ?? null;
-  const catName = (c: string) => (t.has(`cat.${c}`) ? t(`cat.${c}`) : c);
+  const catName = (c: string) => (t.has(`cat.${c}`) ? t(`cat.${c}`) : humanText(c));
   const sections: NavSection[] = [
     { id: "lib", title: os === "mac" ? t("library") : undefined, items: [
       { id: "all", label: t("all"), icon: <IconInbox /> },

@@ -24,6 +24,7 @@ import { TimeField } from "../kit/pickers";
 import type { NativeProps } from "../native";
 import "./profile.css";
 
+import { humanText } from "@/lib/humanText";
 // The profile as a desktop program, the way a computer's settings are:
 // the sections on the side (account, professional, hours, security,
 // notifications), each a page of grouped rows. Edits are kept in a draft
@@ -623,7 +624,7 @@ export function Security({ say }: { say: (text: string, tone?: "ok" | "err") => 
                 <IconHistory />
               </span>
               <div className="dx-srow__t">
-                <b>{(locale === "uz" && e.titleUz) || e.title || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : e.action)}</b>
+                <b>{(locale === "uz" && e.titleUz) || e.title || (ta.has(`types.${e.action}`) ? ta(`types.${e.action}`) : humanText(e.action, "type"))}</b>
                 <small>{[e.createdAt ? shortDateTime(e.createdAt, locale) : "", e.section, (locale === "uz" && e.descriptionUz) || e.detail].filter(Boolean).join(" · ")}</small>
                 <ActivityChanges changes={e.changes} />
               </div>
@@ -670,7 +671,7 @@ export function Notes() {
   return (
     <Group title={t("notifPrefs")}>
       {NOTIF_KEYS.map((k) => (
-        <SettingRow key={k} icon={<IconBell />} title={t.has(`notif.${k}`) ? t(`notif.${k}`) : k} desc={k === "telegram" && session?.telegramLinked === false ? t("notifTelegramHint") : undefined}>
+        <SettingRow key={k} icon={<IconBell />} title={t.has(`notif.${k}`) ? t(`notif.${k}`) : humanText(k)} desc={k === "telegram" && session?.telegramLinked === false ? t("notifTelegramHint") : undefined}>
           <Toggle
             checked={!!prefs[k]}
             label={k}

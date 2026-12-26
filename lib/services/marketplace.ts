@@ -292,10 +292,10 @@ function normMeta(v: unknown): MarketMeta | null {
   };
 }
 
-export async function listMarketplace(opts: { sort?: string; offset?: number; includeMeta?: boolean } = {}): Promise<MarketList> {
-  const qs = new URLSearchParams({ limit: "100", offset: String(opts.offset ?? 0) });
-  if (opts.sort) qs.set("sort", opts.sort);
-  if (opts.includeMeta) qs.set("include_meta", "true");
+async function fetchMarketplaceList(sort: string | undefined, offset: number, includeMeta: boolean): Promise<MarketList> {
+  const qs = new URLSearchParams({ limit: "100", offset: String(offset) });
+  if (sort) qs.set("sort", sort);
+  if (includeMeta) qs.set("include_meta", "true");
   const d = asDict(await http(`/marketplace/lawyers?${qs}`));
   // Public marketplace results must contain only Tezkor Himoya-approved professionals.
   // Admin monitoring uses its own endpoint and is intentionally unaffected.
@@ -304,6 +304,91 @@ export async function listMarketplace(opts: { sort?: string; offset?: number; in
   const banners = asArr(d.banners).map(normPromotionSurface).filter((item) => item.id || item.imageUrl || item.title);
   const sponsoredProfiles = asArr(d.sponsored_profiles).map(normPromotionSurface).filter((item) => item.id || item.sellerUserId);
   return { items, total: asNum(d.total, items.length), meta: normMeta(d.meta), sponsored, sponsoredProfiles, banners };
+}
+
+// GET /marketplace/lawyers is slow on the backend (measured 2026-12-25: 3.5–6 s
+// for five lawyers, the handler builds every profile's full card before it
+// pages) and the lawyers page used to ask for it twice at once — the directory
+// with include_meta, the specialist list without — so the two competed and
+// each took 5–9 s. Now one request per page of results serves every caller:
+// - the first page always carries the meta (it costs the backend nothing
+//   extra), so both callers share it;
+// - a request already in flight is joined, not repeated;
+// - an answer stays fresh for a minute, and for ten minutes it is shown at
+//   once while a quiet refresh runs (also across a reload, from
+//   sessionStorage) — a returning visitor no longer waits for the backend.
+const LIST_FRESH_MS = 60_000;
+const LIST_KEEP_MS = 10 * 60_000;
+const LIST_STORE = "lexgo_mkt_list_v1:";
+type ListEntry = { at: number; value?: MarketList; p?: Promise<MarketList> };
+const listCache = new Map<string, ListEntry>();
+const copyList = (l: MarketList): MarketList => ({ ...l, items: [...l.items], sponsored: [...l.sponsored], sponsoredProfiles: [...l.sponsoredProfiles], banners: [...l.banners] });
+
+function readListStore(key: string): ListEntry | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(LIST_STORE + key);
+    if (!raw) return undefined;
+    const v = JSON.parse(raw) as { at?: number; value?: MarketList };
+    return typeof v.at === "number" && v.value && Array.isArray(v.value.items) ? { at: v.at, value: v.value } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function writeListStore(key: string, e: ListEntry) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(LIST_STORE + key, JSON.stringify({ at: e.at, value: e.value }));
+  } catch {
+    // Quota or private mode: the in-memory copy still serves this tab.
+  }
+}
+
+/** Forget cached marketplace lists (tests; after a change that affects them). */
+export function forgetMarketplaceLists() {
+  listCache.clear();
+  if (typeof window === "undefined") return;
+  try {
+    for (const k of Object.keys(window.sessionStorage)) if (k.startsWith(LIST_STORE)) window.sessionStorage.removeItem(k);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function listMarketplace(opts: { sort?: string; offset?: number; includeMeta?: boolean } = {}): Promise<MarketList> {
+  const offset = opts.offset ?? 0;
+  const meta = offset === 0 || !!opts.includeMeta;
+  const key = `${opts.sort ?? ""}|${offset}|${meta ? "m" : ""}`;
+  let entry = listCache.get(key);
+  if (!entry) {
+    entry = readListStore(key);
+    if (entry) listCache.set(key, entry);
+  }
+  const age = entry ? Date.now() - entry.at : Infinity;
+  if (entry?.value && age < LIST_FRESH_MS) return Promise.resolve(copyList(entry.value));
+  const stale = entry?.value && age < LIST_KEEP_MS ? entry.value : undefined;
+  // A refresh already running: a stale answer still serves at once, else wait.
+  if (entry?.p) return stale ? Promise.resolve(copyList(stale)) : entry.p.then(copyList);
+  const p = fetchMarketplaceList(opts.sort, offset, meta).then(
+    (value) => {
+      const done: ListEntry = { at: Date.now(), value };
+      listCache.set(key, done);
+      writeListStore(key, done);
+      return value;
+    },
+    (e: unknown) => {
+      const cur = listCache.get(key);
+      if (cur?.p === p) listCache.set(key, { at: cur.at, value: cur.value });
+      if (!cur?.value) listCache.delete(key);
+      throw e;
+    },
+  );
+  listCache.set(key, { at: entry?.at ?? 0, value: entry?.value, p });
+  if (stale) {
+    p.catch(() => undefined);
+    return Promise.resolve(copyList(stale));
+  }
+  return p.then(copyList);
 }
 
 export async function searchMarketplaceSellers(

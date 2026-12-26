@@ -15,6 +15,7 @@ import { aiId } from "@/lib/ai/ids";
 import { Skeleton } from "./DataState";
 import { IconBell } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // The toggles in two groups, as the dashboard's chip cards: where the
 // notifications arrive (channels) and what they are about (topics).
 const CHANNELS: ReadonlySet<string> = new Set(["push", "sms", "telegram", "email"]);
@@ -70,7 +71,7 @@ export default function NotificationPrefsCard() {
                       data-ai-id={aiId("profile.notification-prefs", k)}
                     >
                       <span>
-                        {t.has(`notif.${k}`) ? t(`notif.${k}`) : k}
+                        {t.has(`notif.${k}`) ? t(`notif.${k}`) : humanText(k)}
                         {/* Only when the link state is known to be off, never when unknown. */}
                         {k === "telegram" && session?.telegramLinked === false ? (
                           <small className="prefs__hint">{t("notifTelegramHint")}</small>

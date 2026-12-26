@@ -14,6 +14,7 @@ import { CrmDateTime, CrmSelect } from "./fields";
 import { copyText } from "./LeadSide";
 import type { LeadWrite } from "./CrmLeadPage";
 
+import { humanText } from "@/lib/humanText";
 const POLL = [1200, 2000, 3000, 4000, 6000];
 export const textOf = (v: unknown): string => {
   if (typeof v === "string") return v;
@@ -305,12 +306,12 @@ export function CopilotPanel({ meta, lead, write, refreshKey, onSmsDraft }: { me
                     ) : c.path === "urgency" ? (
                       <CrmSelect value={valueOf(c)} onChange={(v) => setEdits((cur) => ({ ...cur, [c.path]: v }))} label={t(pathKey("urgency"))} options={URGENCIES.map((u) => ({ value: u, label: tu(`urg.${u}`) }))} />
                     ) : c.path === "category" || c.path === "subcategory" ? (
-                      <input className="crm-input" value={valueOf(c)} onChange={(e) => setEdits((cur) => ({ ...cur, [c.path]: e.target.value }))} aria-label={t.has(pathKey(c.path)) ? t(pathKey(c.path)) : c.path} maxLength={120} />
+                      <input className="crm-input" value={valueOf(c)} onChange={(e) => setEdits((cur) => ({ ...cur, [c.path]: e.target.value }))} aria-label={t.has(pathKey(c.path)) ? t(pathKey(c.path)) : humanText(c.path)} maxLength={120} />
                     ) : c.kind === "next" ? (
                       <CrmDateTime value={edits[c.path] ?? toLocal(String(c.value))} onChange={(v) => setEdits((cur) => ({ ...cur, [c.path]: v }))} label={t(pathKey("next_action.at"))} />
                     ) : (
                       <>
-                        <textarea className="crm-textarea" value={valueOf(c)} onChange={(e) => setEdits((cur) => ({ ...cur, [c.path]: e.target.value }))} aria-label={t.has(pathKey(c.path)) ? t(pathKey(c.path)) : c.path} style={{ minHeight: c.kind === "draft" ? 110 : 60 }} />
+                        <textarea className="crm-textarea" value={valueOf(c)} onChange={(e) => setEdits((cur) => ({ ...cur, [c.path]: e.target.value }))} aria-label={t.has(pathKey(c.path)) ? t(pathKey(c.path)) : humanText(c.path)} style={{ minHeight: c.kind === "draft" ? 110 : 60 }} />
                         {c.kind === "draft" ? (
                           <span style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                             <button type="button" className="crm-btn crm-btn--sm" onClick={() => copyText(valueOf(c), t("copied"))}>
@@ -400,7 +401,7 @@ export function CopilotPanel({ meta, lead, write, refreshKey, onSmsDraft }: { me
               const after = c ? (c.kind === "next" ? edits[p] ?? toLocal(String(c.value)) : valueOf(c)) : "";
               return (
                 <div key={p} className="crm-diff__row">
-                  <b>{t.has(pathKey(p)) ? t(pathKey(p)) : p}</b>
+                  <b>{t.has(pathKey(p)) ? t(pathKey(p)) : humanText(p)}</b>
                   <div className="crm-diff__pair">
                     <span>{before(p) || "—"}</span>
                     <IconArrowRight aria-hidden="true" />

@@ -24,6 +24,7 @@ import MonthPicker from "@/components/MonthPicker";
 import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
 import { IconBuilding, IconPlus, IconDownload, IconFileText, IconCard } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 const som = (n: number) => fmtUzs(n);
 const STAGES = ["discovered", "contacted", "meeting", "diagnostics", "proposal", "negotiation", "contract", "active", "renewal", "lost"];
 const VAT = 12;
@@ -37,7 +38,7 @@ export default function AdminB2b() {
   const res = useResource(() => listB2bClients(), [key]);
   const [open, setOpen] = useState(false);
   const [doc, setDoc] = useState<{ kind: "invoice" | "contract" | "report"; client: B2bClient } | null>(null);
-  const stageOpts = STAGES.map((s) => ({ value: s, label: t.has(`stage.${s}`) ? t(`stage.${s}`) : s }));
+  const stageOpts = STAGES.map((s) => ({ value: s, label: t.has(`stage.${s}`) ? t(`stage.${s}`) : humanText(s, "status") }));
   // Every /b2b/* write needs the page's own b2b.manage. If the backend still
   // answers 403 (revoked mid-session), the message stays and the add, stage
   // and document actions leave the screen; the list stays readable.

@@ -19,6 +19,7 @@ import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
 import { useAgentFilters, useAgentSelection } from "@/lib/agent/selection";
 import "./clientPhone.css";
 
+import { humanText } from "@/lib/humanText";
 // Query parameters an agent link may carry (?client=&q=&focus=).
 const AGENT_KEYS = ["client", "q", "focus"] as const;
 const SEARCH_MAX = 100;
@@ -271,7 +272,7 @@ export function ConflictView({ r }: { r: ConflictResult }) {
     <InlineAlert tone="warn" title={tc("potential")}>
       <ul className="cconf__list">
         {r.matches.slice(0, 8).map((m, i) => (
-          <li key={i}>{m.title || m.caseNumber || "—"} — {tc.has(`reasons.${m.reason}`) ? tc(`reasons.${m.reason}`) : m.reason}</li>
+          <li key={i}>{m.title || m.caseNumber || "—"} — {tc.has(`reasons.${m.reason}`) ? tc(`reasons.${m.reason}`) : humanText(m.reason, "reason")}</li>
         ))}
       </ul>
     </InlineAlert>

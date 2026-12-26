@@ -2,6 +2,7 @@
 // regions) with a safe fallback to a readable version of the raw value, so no
 // locale ever shows a bare slug or hits a MISSING_MESSAGE.
 import { REGION_KEYS } from "@/lib/lawyers";
+import { humanText } from "@/lib/humanText";
 
 type T = ((key: string, values?: Record<string, string | number | Date>) => string) & { has: (key: string) => boolean };
 
@@ -29,7 +30,9 @@ export function statusLabel(tc: T, value?: string | null, prefer?: StatusNamespa
   for (const ns of STATUS_NAMESPACES) {
     if (tc.has(`${ns}.${v}`)) return tc(`${ns}.${v}`);
   }
-  return (fallback || "").trim() || humanize(v);
+  // Never the code itself (UI law): words pass through, a code becomes
+  // "Boshqa holat" in the UI language.
+  return (fallback || "").trim() || humanText(v, "status");
 }
 
 export function labelOf(t: T, prefix: string, value?: string | null, fallback?: string | null): string {
@@ -40,7 +43,7 @@ export function labelOf(t: T, prefix: string, value?: string | null, fallback?: 
   const low = v.toLowerCase();
   const lowKey = prefix ? `${prefix}.${low}` : low;
   if (low !== v && t.has(lowKey)) return t(lowKey);
-  return (fallback || "").trim() || humanize(v);
+  return (fallback || "").trim() || humanText(v);
 }
 
 export type StatusTone = "neutral" | "info" | "ok" | "warn" | "err";
@@ -64,7 +67,7 @@ export function statusSpecOf(map: StatusMap, status?: string | null, fallback?: 
   if (!v) return null;
   const hit = map[v] ?? map[v.toLowerCase()];
   if (hit) return hit;
-  return { label: (fallback || "").trim() || humanize(v), tone: "neutral" };
+  return { label: (fallback || "").trim() || humanText(v, "status"), tone: "neutral" };
 }
 
 // te = useTranslations("enums"): backend region may be a key ("tashkent") or

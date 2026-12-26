@@ -6,6 +6,7 @@ import type { EditorField, EditorIssue, EditorSection } from "@/lib/services/tem
 import { fieldsOf, orphanFields, type IssueIndex, type Selection } from "./model";
 import { IconAlert, IconChevronDown, IconEdit, IconFileText, IconMenu, IconPlus, IconTrash } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 type Drag = { kind: "section" | "field"; id: string } | null;
 type Over = { kind: "section" | "field" | "end"; id: string } | null;
 
@@ -55,7 +56,7 @@ export default function Navigator({
   const [adding, setAdding] = useState<string | null>(null);
 
   const orphans = orphanFields(fields, sections);
-  const typeLabel = (type: string) => (t.has(`types.${type}`) ? t(`types.${type}`) : type);
+  const typeLabel = (type: string) => (t.has(`types.${type}`) ? t(`types.${type}`) : humanText(type, "type"));
 
   function start(e: DragEvent, d: Drag) {
     if (!d) return;

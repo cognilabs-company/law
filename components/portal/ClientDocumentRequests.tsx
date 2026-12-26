@@ -60,6 +60,7 @@ import { KIND_ART, docKindOf } from "./docs/DocIcons";
 import { aiId, aiSeg } from "@/lib/ai/ids";
 import { useAiField, useAiSelection } from "@/lib/ai/registry";
 
+import { humanText } from "@/lib/humanText";
 // Which way this document is being produced — the client filled it in, the
 // AI drafted it, or an advocate is writing it. It changes what the card
 // means, so it leads the card's meta line as a chip.
@@ -541,7 +542,7 @@ export default function ClientDocumentRequests() {
     const info = rated[item.id];
     const workId = item.workId || info?.workId || "";
     const itemAi = aiId("documents.my.item", item.id);
-    const modeText = t.has(`tab_${item.mode}`) ? t(`tab_${item.mode}`) : item.mode;
+    const modeText = t.has(`tab_${item.mode}`) ? t(`tab_${item.mode}`) : humanText(item.mode);
     const statusText = shownStatus === item.status ? statusLabel(tcm, item.status, "docStatus") || item.statusLabel : statusLabel(tcm, shownStatus, "docStatus");
     const flow = flowOf(item, shownStatus, phase, tone);
     const servicePrice = item.service?.price ?? 0;

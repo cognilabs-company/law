@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/portal/DataState";
 import { IconChat, IconCalendar, IconChartBar, IconUsers } from "@/components/icons";
 import "@/components/admin/adminQueue.css";
 
+import { humanText } from "@/lib/humanText";
 // Owner's PDF 2026-11-27 (S17): the duty service as the superadmin watches
 // it — every operator queue's open total, how long its oldest item has
 // waited, and the longest waits across all queues. Read-only: the operators
@@ -61,7 +62,7 @@ export default function CcOversight(): ReactElement {
 
   const loading = res.status === "loading";
   const n = (v: number | undefined) => (loading ? "…" : v === undefined ? "—" : v);
-  const lane = (q: CockpitQueue) => (tc.has(`lane.${q}`) ? tc(`lane.${q}`) : q);
+  const lane = (q: CockpitQueue) => (tc.has(`lane.${q}`) ? tc(`lane.${q}`) : humanText(q));
 
   return (
     <section className="cco" aria-label={t("title")} data-ai-target="call-center:oversight" data-ai-id="admin.call-center.oversight" data-ai-type="section" data-ai-label={t("title")}>

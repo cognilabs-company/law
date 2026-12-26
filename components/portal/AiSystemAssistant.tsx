@@ -108,6 +108,7 @@ import {
   IconVideo,
 } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 const MAX = 1000;
 const HISTORY = 30;
 
@@ -529,7 +530,7 @@ export default function AiSystemAssistant({
     (route: string, fallbackCaption: string): GuideTour => {
       const target = pageFor(route, gRole);
       const steps = target?.tour.length
-        ? target.tour.map((s) => ({ target: s.target, caption: tg.has(s.text) ? tg(s.text) : fallbackCaption, focus: true }))
+        ? target.tour.map((s) => ({ target: s.target, caption: tg.has(s.text) ? tg(s.text) : humanText(fallbackCaption), focus: true }))
         : [{ target: "ai-help:current-page", caption: fallbackCaption, focus: true }];
       return { id: newTourId(), source: "page", navigate: route, steps };
     },

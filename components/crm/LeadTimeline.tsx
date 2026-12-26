@@ -13,6 +13,7 @@ import { CrmDateTime } from "./fields";
 import { fromLocalInput, inHours } from "./LeadSheets";
 import { PayloadDetails, hasReadable } from "./DetailSections";
 
+import { humanText } from "@/lib/humanText";
 const TYPE_ICON: Record<string, typeof IconChat> = { note: IconFileText, call_note: IconPhone, message: IconChat, meeting: IconUsers, follow_up: IconClock, document: IconFileText, system: IconLayers };
 // The call result first: it is what an operator writes most.
 const WRITABLE = ["call_note", "note", "message", "meeting", "follow_up", "document"] as const;
@@ -44,7 +45,7 @@ export function Timeline({ items, empty }: { items: CrmActivity[]; empty?: strin
         </span>
         <article className="crm-tl__body">
           <header>
-            <b>{a.title || (t.has(`type.${a.type}`) ? t(`type.${a.type}`) : a.type)}</b>
+            <b>{a.title || (t.has(`type.${a.type}`) ? t(`type.${a.type}`) : humanText(a.type, "type"))}</b>
             <small>{a.actor?.name || (a.type === "system" || !a.actorId ? t("system") : t("someone"))}</small>
             <time dateTime={a.createdAt}>{a.createdAt ? timeOnly(a.createdAt, locale) : ""}</time>
           </header>

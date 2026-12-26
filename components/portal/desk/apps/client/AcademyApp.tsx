@@ -8,6 +8,7 @@ import { IconClock, IconFileText, IconGraduation, IconGrid, IconLayers, IconSear
 import { App, Empty, Loading, Progress, Search, Sidebar, Tag, Toolbar, useOs, type NavSection } from "../../kit/kit";
 import "./client.css";
 
+import { humanText } from "@/lib/humanText";
 // The academy as a desktop program — Apple's Books / a Store gallery of
 // courses: the categories on the side, the courses as covers with their
 // level, lessons, length and progress. Courses open when the backend
@@ -56,7 +57,7 @@ export default function AcademyApp() {
               <article key={c.id} className="dxcy-course" style={{ ["--k" as string]: TONES[c.title.length % TONES.length] }}>
                 <span className="dxcy-cover" aria-hidden>
                   <IconGraduation />
-                  <Tag>{t.has(`level.${c.level}`) ? t(`level.${c.level}`) : c.level}</Tag>
+                  <Tag>{t.has(`level.${c.level}`) ? t(`level.${c.level}`) : humanText(c.level)}</Tag>
                 </span>
                 {c.category ? <small>{catName(c.category)}</small> : null}
                 <b>{c.title}</b>

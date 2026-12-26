@@ -13,6 +13,7 @@ import { App, Banner, Btn, Check, Empty, Field, Input, Loading, Tag, Toolbar, us
 import type { NativeProps } from "../../native";
 import "./client.css";
 
+import { humanText } from "@/lib/humanText";
 // Document analysis as a desktop program — the document on the left (a
 // file dropped in, or the text pasted), with its pages and the extras
 // (OCR, urgent, an advocate's check, a written opinion) and the price
@@ -251,7 +252,7 @@ export default function DocAnalysisApp({ openLink }: NativeProps) {
                   <ul className="dxca-risks">
                     {res.risks.map((r, i) => (
                       <li key={i} className={`is-${RISK_TONE[r.level] ?? "neutral"}`}>
-                        <Tag tone={RISK_TONE[r.level] ?? "neutral"}>{t.has(`level.${r.level}`) ? t(`level.${r.level}`) : r.level}</Tag>
+                        <Tag tone={RISK_TONE[r.level] ?? "neutral"}>{t.has(`level.${r.level}`) ? t(`level.${r.level}`) : humanText(r.level)}</Tag>
                         <span>{r.text}</span>
                       </li>
                     ))}

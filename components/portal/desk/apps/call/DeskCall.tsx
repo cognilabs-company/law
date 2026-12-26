@@ -12,6 +12,7 @@ import { IconBgPerson, IconChat, IconCheck, IconClock, IconClose, IconDownload, 
 import { Avatar, Btn, Dialog, Seg, useHost, useOs } from "../../kit/kit";
 import "./call.css";
 
+import { humanText } from "@/lib/humanText";
 // A call as a desktop program. On the Mac it is FaceTime: the picture fills
 // the window, the title floats over it beside the traffic lights, and the
 // controls sit in a dark glass capsule at the bottom; requests arrive as
@@ -522,7 +523,7 @@ function Side({ v, chatEnd }: { v: CallView; chatEnd: CallRefs["chatEnd"] }) {
                       {p.name || "—"}
                       {self ? ` (${t("you")})` : ""}
                     </b>
-                    <small>{p.role === "host" ? t("hostLabel") : live ? t("live") : t.has(`pstatus.${p.status}`) ? t(`pstatus.${p.status}`) : p.status}</small>
+                    <small>{p.role === "host" ? t("hostLabel") : live ? t("live") : t.has(`pstatus.${p.status}`) ? t(`pstatus.${p.status}`) : humanText(p.status, "status")}</small>
                   </span>
                   {recording ? <span className="dxc-recpill is-sm">REC</span> : null}
                   <span className={`dxc-people__mic${mic ? "" : " is-off"}`} aria-label={mic ? t("mic") : t("micUnmute")}>

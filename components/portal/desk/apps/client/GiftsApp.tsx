@@ -11,6 +11,7 @@ import { App, Banner, Btn, Dialog, Empty, Field, Input, Loading, Seg, Select, Si
 import "./client.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 
+import { humanText } from "@/lib/humanText";
 // Gifts as a desktop program — what the client gave and what they got, in
 // a list (Finder's list / Explorer's details), and "Give a gift": a Tezkor Himoya
 // plan for some months or one service, with an estimate; made, it gives
@@ -91,7 +92,7 @@ export default function GiftsApp() {
     },
     { id: "term", label: t("term"), width: "minmax(90px,auto)", cell: (g) => <span className="dxcs-lead">{g.termMonths ? `${g.termMonths} ${t("months")}` : "—"}</span> },
     { id: "date", label: d("created"), width: "minmax(110px,auto)", cell: (g) => <span className="dxcs-lead">{g.createdAt ? dateOnly(g.createdAt, locale) : "—"}</span> },
-    { id: "status", label: "", width: "minmax(110px,auto)", cell: (g) => <Tag tone={toneOf(g.status)}>{tg.has(g.status) ? tg(g.status) : g.status}</Tag> },
+    { id: "status", label: "", width: "minmax(110px,auto)", cell: (g) => <Tag tone={toneOf(g.status)}>{tg.has(g.status) ? tg(g.status) : humanText(g.status, "status")}</Tag> },
   ];
 
   return (
@@ -108,7 +109,7 @@ export default function GiftsApp() {
               <h2>{cur.title || t("untitledGift")}</h2>
               <span className="dxcw-tags">
                 {cur.workId ? <code className="dxcw-code">{cur.workId}</code> : null}
-                <Tag tone={toneOf(cur.status)}>{tg.has(cur.status) ? tg(cur.status) : cur.status}</Tag>
+                <Tag tone={toneOf(cur.status)}>{tg.has(cur.status) ? tg(cur.status) : humanText(cur.status, "status")}</Tag>
                 {cur.direction === "received" ? <Tag tone="ok">{t("gotIt")}</Tag> : null}
               </span>
             </header>

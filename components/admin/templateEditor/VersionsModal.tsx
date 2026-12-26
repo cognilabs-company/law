@@ -11,6 +11,7 @@ import { dateTimeFull } from "@/lib/date";
 import { listTemplateVersions, restoreTemplateVersion, type TemplateVersion } from "@/lib/services/templateEditor";
 import { IconHistory, IconRefresh } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 function localTime(v: string, locale: string): string {
   const ms = parseServerTime(v);
   return Number.isFinite(ms) ? dateTimeFull(new Date(ms).toISOString(), locale) : v;
@@ -97,7 +98,7 @@ export default function VersionsModal({
                 <div className="tpe-ver__m">
                   <b>{v.title || t("untitled")}</b>
                   <span>
-                    {[v.status ? (t.has(`status.${v.status}`) ? t(`status.${v.status}`) : v.status) : "", v.createdAt ? localTime(v.createdAt, locale) : ""].filter(Boolean).join(" · ")}
+                    {[v.status ? (t.has(`status.${v.status}`) ? t(`status.${v.status}`) : humanText(v.status, "status")) : "", v.createdAt ? localTime(v.createdAt, locale) : ""].filter(Boolean).join(" · ")}
                   </span>
                 </div>
                 <button type="button" className="btn btn--soft btn--sm" onClick={() => restore(v)} disabled={blocked} title={blocked ? t("versions.blocked") : undefined}>

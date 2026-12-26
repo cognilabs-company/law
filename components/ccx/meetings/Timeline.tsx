@@ -8,6 +8,7 @@ import { IcCheck, IcClock, IcClose, IcMeeting, IcPhone, IcUser } from "../icons"
 import { IcOpen, IcUsers } from "./glyphs";
 import { avatarText, domSafe, secondsOf, stateOf, useCallStatusMap, END_TONE, LIVE, OUT, type HistoryItem } from "./model";
 
+import { humanText } from "@/lib/humanText";
 type Props = {
   items: HistoryItem[];
   minute: number;
@@ -107,7 +108,7 @@ export default function Timeline({ items, minute, sessionId, uid, canDetail, mix
                   ) : null}
                   <span className="opx-mtg-chip">
                     {audio ? <IcPhone size={15} /> : <IcMeeting size={15} />}
-                    {t.has(`formatLabel.${c.callType}`) ? t(`formatLabel.${c.callType}`) : c.callType}
+                    {t.has(`formatLabel.${c.callType}`) ? t(`formatLabel.${c.callType}`) : humanText(c.callType, "type")}
                   </span>
                   {canDetail && !js.show ? (
                     <button type="button" className="opx-mtg-icon" aria-label={tch("detailTitle")} title={tch("detailTitle")} aria-haspopup="dialog" onClick={() => onDetail(c.callId)}>

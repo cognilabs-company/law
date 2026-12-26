@@ -14,6 +14,7 @@ import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState"
 import { RaAuditList } from "@/components/remoteAssist/RaConsole";
 import { IconAlert, IconChevronDown, IconClock, IconHistory, IconLock, IconMonitor, IconPause, IconRefresh, IconSearch, IconShield, IconUser, IconCircleX, IconCheck } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // Supervisor view of remote assistance (contract §16): monitoring counters,
 // live session summaries, the filterable session table, each session's audit
 // timeline, and emergency revoke behind a confirmation with a required reason.
@@ -100,7 +101,7 @@ export default function RemoteAssistAdmin() {
   }, []);
 
   const statusLabel = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s.replace(/_/g, " "));
-  const modeLabel = (m: string) => (t.has(`modes.${m}.title`) ? t(`modes.${m}.title`) : m);
+  const modeLabel = (m: string) => (t.has(`modes.${m}.title`) ? t(`modes.${m}.title`) : humanText(m));
   const m = mon.data;
   const tiles = [
     { key: "active", value: m?.active, tone: "ok", Icon: IconMonitor },
@@ -311,11 +312,11 @@ function Row({
             </div>
             <div>
               <dt>{t("admin.requested")}</dt>
-              <dd>{s.requestedScopes.map((x) => (t.has(`scopes.${x}`) ? t(`scopes.${x}`) : x)).join(", ") || "—"}</dd>
+              <dd>{s.requestedScopes.map((x) => (t.has(`scopes.${x}`) ? t(`scopes.${x}`) : humanText(x))).join(", ") || "—"}</dd>
             </div>
             <div>
               <dt>{t("admin.granted")}</dt>
-              <dd>{s.grantedScopes.map((x) => (t.has(`scopes.${x}`) ? t(`scopes.${x}`) : x)).join(", ") || "—"}</dd>
+              <dd>{s.grantedScopes.map((x) => (t.has(`scopes.${x}`) ? t(`scopes.${x}`) : humanText(x))).join(", ") || "—"}</dd>
             </div>
             <div>
               <dt>{t("admin.ticket")}</dt>

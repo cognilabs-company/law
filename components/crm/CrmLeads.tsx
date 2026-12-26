@@ -20,6 +20,7 @@ import { EMPTY, LIMIT, queryOf, type Filters, type Tab } from "./leadQuery";
 import { Avatar, Empty, ScoreChip, StageDots, StatusPill, WhenChip, useCrmError, useStatusLabel } from "./bits";
 import { CrmDate, CrmSelect } from "./fields";
 
+import { humanText } from "@/lib/humanText";
 const VIEWS_KEY = "lexgo.crm.views";
 type View = { name: string; tab: Tab; f: Filters };
 
@@ -368,7 +369,7 @@ function LeadTable({ meta, fixed }: { meta: CrmMeta; fixed?: "table" | "board" }
         {view === "table" ? (
           <>
         <CrmSelect value={f.status} onChange={(v) => setFilter({ status: v })} label={t("f.status")} options={[{ value: "", label: t("f.anyStatus") }, ...meta.statuses.map((s) => ({ value: s, label: ts(s) }))]} />
-        <CrmSelect value={f.score} onChange={(v) => setFilter({ score: v })} label={t("f.score")} options={[{ value: "", label: t("f.anyScore") }, ...meta.scores.map((s) => ({ value: s, label: tsc.has(s) ? tsc(s) : s }))]} />
+        <CrmSelect value={f.score} onChange={(v) => setFilter({ score: v })} label={t("f.score")} options={[{ value: "", label: t("f.anyScore") }, ...meta.scores.map((s) => ({ value: s, label: tsc.has(s) ? tsc(s) : humanText(s) }))]} />
         <CrmSelect value={f.source} onChange={(v) => setFilter({ source: v })} label={t("f.source")} options={[{ value: "", label: t("f.anySource") }, ...meta.sources.map((s) => ({ value: s, label: tsrc.has(s) ? tsrc(s) : tsrc("other") }))]} />
         {/* The operator filter only for an "all" scope (ROP contract §5). */}
         {tab === "all" && meta.scope === "all" && ops.length ? (

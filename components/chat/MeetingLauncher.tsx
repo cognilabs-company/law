@@ -31,10 +31,11 @@ import MiniCalendar, { type MiniCalEvent } from "@/components/portal/MiniCalenda
 import "@/components/portal/dash/seller1920.css";
 import "@/components/portal/pdf1920.css";
 import { IconVideo, IconClock, IconRefresh, IconUsers, IconUser, IconCalendar, IconPlus, IconPhone, IconClipboardCheck, IconSearch, IconChevronRight, IconChevronDown } from "@/components/icons";
-import { regionLabel, humanize, statusMap, statusSpecOf, type StatusMap, type StatusTone, type StatusToneRule } from "@/lib/labels";
+import { regionLabel, statusMap, statusSpecOf, type StatusMap, type StatusTone, type StatusToneRule } from "@/lib/labels";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { can } from "@/lib/permissions";
 
+import { humanText } from "@/lib/humanText";
 const DETAIL_SHOWN = 8;
 const PART_JOINED = new Set(["joined", "left"]);
 const PART_ORDER: Record<string, number> = { joined: 1, left: 2, invited: 3 };
@@ -116,7 +117,7 @@ function CallDetailModal({ id, onClose }: { id: string | null; onClose: () => vo
     setErr(null);
     onClose();
   };
-  const partStatus = (s: string) => (t.has(`detail.pstatus.${s}`) ? t(`detail.pstatus.${s}`) : tc.has(`pstatus.${s}`) ? tc(`pstatus.${s}`) : humanize(s));
+  const partStatus = (s: string) => (t.has(`detail.pstatus.${s}`) ? t(`detail.pstatus.${s}`) : tc.has(`pstatus.${s}`) ? tc(`pstatus.${s}`) : humanText(s, "status"));
   const partMap: StatusMap = Object.fromEntries(Object.entries(PART_TONE).map(([s, tone]) => [s, { label: partStatus(s), tone }]));
   const partRole = (r: string) =>
     r === "host" ? tc("hostLabel") : t.has(`detail.role.${r}`) ? t(`detail.role.${r}`) : tc.has(`role.${r}`) ? tc(`role.${r}`) : t("detail.role.participant");
@@ -156,7 +157,7 @@ function CallDetailModal({ id, onClose }: { id: string | null; onClose: () => vo
           <b>{t("detail.meeting")}</b>
           {/* LEXGO_PUBLIC_WORK_IDS_FRONTEND.md: CALL-83JVE. */}
           {row(t("detail.workId"), c.workId)}
-          {row(t("detail.type"), tm.has(`formatLabel.${c.callType}`) ? tm(`formatLabel.${c.callType}`) : humanize(c.callType))}
+          {row(t("detail.type"), tm.has(`formatLabel.${c.callType}`) ? tm(`formatLabel.${c.callType}`) : humanText(c.callType, "type"))}
           {d.room?.title ? row(t("detail.room"), d.room.title) : null}
           {row(t("detail.started"), fmtDateTime(c.startedAt, locale))}
           {row(t("detail.endedAt"), c.endedAt && c.startedAt && sameDay(c.startedAt, c.endedAt) ? timeOnly(c.endedAt, locale) : fmtDateTime(c.endedAt, locale))}

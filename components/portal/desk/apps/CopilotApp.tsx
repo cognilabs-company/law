@@ -9,6 +9,7 @@ import { IconArrowRight, IconBriefcase, IconChat, IconCheck, IconFileText, IconS
 import { App, Btn, Dialog, Empty, Loading, Seg, Sidebar, Tag, Toolbar, type NavSection } from "../kit/kit";
 import "./copilot.css";
 
+import { humanText } from "@/lib/humanText";
 type Turn = { id: string; ask: string; answer?: CopilotAnswer; error?: string };
 // What each copilot offers as a first step, by what is in focus.
 const LAWYER_WORK = ["plan", "timeline", "evidence", "strategy", "redline", "meetingPrep", "clientReply", "scope", "quality", "health", "secondOpinion"];
@@ -115,7 +116,7 @@ export default function CopilotApp({ mode, focus, onFocus, onOpenRoute }: { mode
 
   const chat = !!focus && CHAT_TYPES.has(focus.type);
   const chips = chat ? (lawyer ? LAWYER_CHAT : CLIENT_CHAT) : focus ? (lawyer ? LAWYER_WORK : CLIENT_WORK) : lawyer ? LAWYER_FREE : CLIENT_FREE;
-  const statusOf = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s);
+  const statusOf = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : humanText(s, "status"));
   const sections: NavSection[] = [
     { id: "f", title: t("focus"), items: [{ id: "", label: t("noFocus"), icon: <IconSparkle /> }, ...(chat && focus ? [{ id: focus.id, label: focus.title || t("chatFocus"), icon: <IconChat /> }] : [])] },
     { id: "w", title: t("works"), items: work.slice(0, 30).map((w) => ({ id: w.id, label: w.title || w.code, icon: <IconBriefcase /> })) },
@@ -293,7 +294,7 @@ export default function CopilotApp({ mode, focus, onFocus, onOpenRoute }: { mode
                 <header>
                   <IconFileText aria-hidden />
                   <b>{d.title}</b>
-                  {d.type ? <Tag>{t.has(`draft.${d.type}`) ? t(`draft.${d.type}`) : d.type}</Tag> : null}
+                  {d.type ? <Tag>{t.has(`draft.${d.type}`) ? t(`draft.${d.type}`) : humanText(d.type, "type")}</Tag> : null}
                 </header>
                 <p>{d.content}</p>
               </article>

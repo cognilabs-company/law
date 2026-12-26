@@ -24,6 +24,7 @@ import { isForbidden } from "@/lib/http";
 import "@/components/portal/dash/seller1920.css";
 import "@/components/portal/pdf1920.css";
 
+import { humanText } from "@/lib/humanText";
 // Backend task statuses: todo · doing · review · done (+ blocked as a flag, deleted).
 const STAGES = ["todo", "doing", "review", "done"] as const;
 type Stage = (typeof STAGES)[number];
@@ -291,7 +292,7 @@ export default function TaskBoard() {
                           onDragEnd={() => { setDragId(null); setOverStage(null); }}
                         >
                           <div className="pipe__ctop">
-                            <span className={`tprio tprio--${x.priority}`}>{t.has(`priority.${x.priority}`) ? t(`priority.${x.priority}`) : x.priority}</span>
+                            <span className={`tprio tprio--${x.priority}`}>{t.has(`priority.${x.priority}`) ? t(`priority.${x.priority}`) : humanText(x.priority)}</span>
                             {blocked ? <span className="tprio task__blocked">{t("blocked")}</span> : null}
                           </div>
                           <b className="task__t">{x.title || "—"}</b>

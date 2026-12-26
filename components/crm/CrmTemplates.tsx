@@ -14,6 +14,7 @@ import { copyText } from "./LeadSide";
 import { TagsInput } from "./robots/shared";
 import { humanKey } from "@/lib/services/crmAutomation";
 
+import { humanText } from "@/lib/humanText";
 export default function CrmTemplates(): ReactElement {
   const t = useTranslations("crm");
   return <CrmFrame title={t("templates.title")} section="templates">{(api) => <Library meta={api.meta} />}</CrmFrame>;
@@ -66,7 +67,7 @@ function Library({ meta }: { meta: CrmMeta }): ReactElement {
           <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder={t("search")} aria-label={t("search")} />
         </label>
         <CrmSelect value={type} onChange={setType} label={t("type")} options={[{ value: "", label: t("anyType") }, ...TEMPLATE_TYPES.map((x) => ({ value: x, label: t(`t.${x}`) }))]} />
-        <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={[{ value: "", label: t("anyLanguage") }, ...meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }))]} />
+        <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={[{ value: "", label: t("anyLanguage") }, ...meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }))]} />
         {canManage ? (
           <button type="button" className="crm-btn crm-btn--pri" style={{ marginLeft: "auto" }} onClick={() => setCreating(true)}>
             <IconPlus aria-hidden="true" />
@@ -172,7 +173,7 @@ function NewTemplate({ meta, onClose, onSaved }: { meta: CrmMeta; onClose: () =>
           </div>
           <div className="crm-field">
             <span>{t("language")}</span>
-            <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }))} />
+            <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }))} />
           </div>
         </div>
         <label className="crm-field">

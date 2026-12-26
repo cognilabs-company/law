@@ -16,6 +16,7 @@ import { IcPlus } from "./icons";
 import { DateTimeField, SelectField, TextField } from "./fields";
 import { useCrmErr, useRegionName } from "./util";
 
+import { humanText } from "@/lib/humanText";
 const URGENCIES = ["low", "normal", "high", "urgent"];
 
 export function NewLeadButton({ meta, quiet = false }: { meta: CrmMeta; quiet?: boolean }) {
@@ -72,7 +73,7 @@ function NewLeadSheet({ meta, onClose }: { meta: CrmMeta; onClose: () => void })
   const sending = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
-  const langs = meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }));
+  const langs = meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }));
   const errs = { who: !customer || serverField === "customer_id" ? t("pickCustomer") : "", title: !title.trim() || serverField === "title" ? t("titleRequired") : "" };
   const show = (k: keyof typeof errs) => (tried ? errs[k] : "");
   const dirty = !!(title || problem || customer || cName || cPhone || cTelegram || cEmail || cNotes);

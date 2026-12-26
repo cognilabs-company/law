@@ -11,6 +11,7 @@ import { useHrmText } from "@/components/internal/hrm/text";
 import { domainHref } from "@/components/internal/hrm/routes";
 import { IconBriefcase, IconBuilding, IconCalendar, IconChartBar, IconFolder, IconTrendingUp, IconUserPlus, IconUsers } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // MedControl HR's HR dashboard, from what the workspace already holds: the
 // people (headcount by unit, status and kind of employment, hires by month,
 // tenure), the positions nobody holds, and the HR records of every module.
@@ -99,7 +100,7 @@ export default function HrDashboard() {
           <HrmDonut center={String(data.people.length)} slices={data.byStatus.map(([k, n], i) => ({ label: k === "-" ? "—" : label(k), value: n, color: TONES[i % TONES.length] }))} />
           <div className="hrm-dash__sub">
             <small>{t("byType")}</small>
-            <HrmDonut center={String(data.people.length)} slices={data.byType.map(([k, n], i) => ({ label: k === "-" ? "—" : tp.has(`types.${k}`) ? tp(`types.${k}`) : k, value: n, color: TONES[(i + 2) % TONES.length] }))} />
+            <HrmDonut center={String(data.people.length)} slices={data.byType.map(([k, n], i) => ({ label: k === "-" ? "—" : tp.has(`types.${k}`) ? tp(`types.${k}`) : humanText(k, "type"), value: n, color: TONES[(i + 2) % TONES.length] }))} />
           </div>
         </HrmPanel>
         <HrmPanel title={t("hires")} icon={IconTrendingUp}>

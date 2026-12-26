@@ -1,0 +1,11 @@
+/* Small finish for every dialog built on <Modal> (components/admin/Modal.tsx):
+   the plain white card of the cabinets (2026-12-26: no strips, tints or
+   glow), a hairline frame that also reads in dark, and a visible keyboard
+   ring on the close button. Layout and sizes stay with globals.css. */
+.amodal>.amodal__c{border-radius:20px;box-shadow:0 24px 56px -28px rgba(3,16,43,.45),0 0 0 1px var(--dk-line, rgba(11,31,69,.06))}
+.amodal__x:focus-visible{outline:3px solid var(--focus);outline-offset:-2px}
+.amodal__b>.uamore{gap:14px}
+.amodal__b .uamore__block{padding:14px 16px;border-radius:16px;gap:6px}
+@media (max-width:640px){
+  :root .amodal>.amodal__c{border-radius:20px 20px 0 0}
+}

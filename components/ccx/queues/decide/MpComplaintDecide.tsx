@@ -27,6 +27,7 @@ import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
 import { NOTE_MIN_MEANINGFUL, REWORK_MAX_DAYS, meaningfulLength, reworkDateBounds, reworkDeadlineError, userErrorText, zonedIso } from "@/lib/services/serviceWorkflow";
 
+import { humanText } from "@/lib/humanText";
 const NOTE_MIN = NOTE_MIN_MEANINGFUL;
 const NOTE_MAX = 2000;
 const REFUNDS = new Set<MpComplaintAction>(["full_refund", "partial_refund", "valid_refund"]);
@@ -268,7 +269,7 @@ export default function MpComplaintDecide({ job, item: c, onDone, onClose, onDir
             <Section icon={<IcScale size={17} />} title={t("resolveTitle")}>
               <Choice
                 label={tc("decision")}
-                options={options.map((a) => ({ value: a, label: t(`action.${a}`), hint: t.has(`actionHint.${a}`) ? t(`actionHint.${a}`) : undefined, danger: REFUNDS.has(a), disabled: busy && a !== act }))}
+                options={options.map((a) => ({ value: a, label: t(`action.${a}`), hint: t.has(`actionHint.${a}`) ? t(`actionHint.${a}`) : humanText(undefined), danger: REFUNDS.has(a), disabled: busy && a !== act }))}
                 value={act}
                 onChange={pick}
                 error={shown.action}

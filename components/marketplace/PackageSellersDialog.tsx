@@ -11,6 +11,7 @@ import { fmtUzs } from "@/lib/money";
 import { getPackageEligibleSellers, type BackendPackage, type PackageSeller } from "@/lib/services/backend";
 import { useMarketError } from "./useMarketError";
 
+import { humanText } from "@/lib/humanText";
 const PAGE = 30;
 // The package on its light plate, and the "no one yet" drawing (image-catalog.md).
 const PLATE_STYLE = { "--img": "url(/img/doc-catalog/Paketlar-sq.webp)" } as CSSProperties;
@@ -98,7 +99,7 @@ export default function PackageSellersDialog({
   const mine = list.key === key;
   const loading = !mine || (list.status === "loading" && !list.items.length);
   const tariff = pkg.tariff;
-  const tierLabel = tp.has(`tiers.${tariff}`) ? tp(`tiers.${tariff}`) : tariff;
+  const tierLabel = tp.has(`tiers.${tariff}`) ? tp(`tiers.${tariff}`) : humanText(tariff);
   const premium = tariff === "PREMIUM";
   const altLabel = tp.has("tiers.STANDARD") ? tp("tiers.STANDARD") : "STANDARD";
   const pagingMore = mine && offset > 0 && list.offset !== offset;
@@ -219,7 +220,7 @@ export default function PackageSellersDialog({
                             {t("extended")}
                           </em>
                         ) : null}
-                        {s.sellerType ? <em className="pks__tag">{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : s.sellerType}</em> : null}
+                        {s.sellerType ? <em className="pks__tag">{t.has(`types.${s.sellerType}`) ? t(`types.${s.sellerType}`) : humanText(s.sellerType, "type")}</em> : null}
                         {s.onlineNow ? <em className="pks__tag is-on">{t("online")}</em> : null}
                       </div>
                       {blocked && s.eligibility.reasons.length ? <small className="pks__why">{s.eligibility.reasons.map(reasonText).join(" · ")}</small> : null}

@@ -84,6 +84,7 @@ import { can, hasRole } from "@/lib/permissions";
 import { useRealtimeAssist } from "@/lib/realtime/useRealtimeAssist";
 import RealtimeAssistPanel from "./RealtimeAssistPanel";
 
+import { humanText } from "@/lib/humanText";
 type Props = {
   roomId: string;
   callId: string;
@@ -2748,7 +2749,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
                       <span className="mtg__pav">{initials(p.name || "?")}</span>
                       <div className="mtg__pm">
                         <b>{p.name || "—"}{self ? ` (${t("you")})` : ""}</b>
-                        <span>{p.role === "host" ? t("hostLabel") : live ? t("live") : t.has(`pstatus.${p.status}`) ? t(`pstatus.${p.status}`) : p.status}</span>
+                        <span>{p.role === "host" ? t("hostLabel") : live ? t("live") : t.has(`pstatus.${p.status}`) ? t(`pstatus.${p.status}`) : humanText(p.status, "status")}</span>
                       </div>
                       {recording ? <span className="mtg__precchip"><i />{t("recChip")}</span> : null}
                       <span className={`mtg__pmic${(live ? live.isMicrophoneEnabled : p.micEnabled) ? "" : " off"}`}>{(live ? live.isMicrophoneEnabled : p.micEnabled) ? <IconMic /> : <IconMicOff />}</span>

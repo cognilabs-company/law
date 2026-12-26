@@ -19,6 +19,7 @@ import type { NativeProps } from "../../native";
 import { StarsView } from "./bits";
 import PurchaseSheet from "./Purchase";
 
+import { humanText } from "@/lib/humanText";
 // A specialist's page as a desktop program — the Mac App Store's product
 // page, the Microsoft Store's: who they are and their numbers up top, the
 // services to pick from with what each includes, their about and reviews;
@@ -138,7 +139,7 @@ export default function SellerPage({ base, openApp, openLink, onRoute, route, us
     );
   }
 
-  const typeName = t.has(`roles.${seller.sellerType}`) ? t(`roles.${seller.sellerType}`) : seller.sellerType;
+  const typeName = t.has(`roles.${seller.sellerType}`) ? t(`roles.${seller.sellerType}`) : humanText(seller.sellerType, "type");
   const place = [seller.region ? regionLabel(te, seller.region) : "", seller.district && seller.district.toLowerCase() !== "demo" ? seller.district : ""].filter(Boolean).join(", ");
   const langs = [...new Set(seller.languages.map((l) => langLabel(t, l)))];
   const rated = seller.reviewsCount > 0;

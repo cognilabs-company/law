@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import "./modalPolish.css";
 import { useTranslations } from "next-intl";
 import { isCallRoomMounted } from "@/lib/callEvents";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
