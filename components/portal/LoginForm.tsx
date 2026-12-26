@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { readReferral } from "@/lib/referral";
-import { takeReturnTo } from "@/lib/returnTo";
+import { mayReturnTo, takeReturnTo } from "@/lib/returnTo";
 import { useAuth, hasAdminAccess, type Session } from "@/lib/auth";
+import { stateHidesPath } from "@/lib/roleNav";
+import { hasInternalAccess } from "@/lib/services/internalHrm";
 import { ApiError, errDetail, isAccountClosed, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import type { TwoFactorChallenge } from "@/lib/services/backend";
 import { OTP_RESEND_SEC, useOtpTimer } from "@/lib/useOtpTimer";
@@ -34,7 +36,7 @@ const channelDown = (e: unknown) => e instanceof ApiError && e.status === 503;
 const homeFor = (s: Session) => (hasAdminAccess(s) ? "/admin" : `/portal/${s.role}`);
 const exitFor = (s: Session) => {
   const next = takeReturnTo();
-  return next && s.role === "client" && !hasAdminAccess(s) ? next : homeFor(s);
+  return next && mayReturnTo(next, { role: s.role, staff: hasAdminAccess(s), internal: hasInternalAccess(s) }) ? next : homeFor(s);
 };
 const NID = "login";
 type FieldErrs = { phone?: string; pw?: string; code?: string; cred?: boolean };
@@ -58,7 +60,7 @@ export default function LoginForm() {
   // The one-time-code field's own "accepted" animation. Separate from exitTo
   // so the tick is on screen BEFORE the card starts fading out.
   const [codeOk, setCodeOk] = useState(false);
-  // A client's own return-to link wins over the role's landing page.
+  // The page they were sent here from wins over the role's landing page.
   const exitIsReturn = useRef(false);
   const leave = (s: Session) => {
     const to = exitFor(s);
@@ -87,7 +89,8 @@ export default function LoginForm() {
     const h = setTimeout(() => setNavGaveUp(true), POLICY_WAIT_MS);
     return () => clearTimeout(h);
   }, [exitTo, session]);
-  const landingFor = (s: Session, fallback: string) => (exitIsReturn.current ? fallback : restrictedLanding(roleNav, s) || fallback);
+  // … unless the role policy has taken that page away.
+  const landingFor = (s: Session, fallback: string) => (exitIsReturn.current && !stateHidesPath(roleNav, fallback.split(/[?#]/)[0]) ? fallback : restrictedLanding(roleNav, s) || (exitIsReturn.current ? homeFor(s) : fallback));
   useEffect(() => {
     if (!exitTo || !exitReady || !session || (!navSettled && !navGaveUp)) return;
     router.replace(landingFor(session, exitTo));

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Compon
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, sessionRoles, canMakeCalls, isCallCenterUser, type AdminPermission } from "@/lib/auth";
+import { rememberHere } from "@/lib/returnTo";
 import { initials } from "@/lib/lawyers";
 import { useDemoTools } from "@/lib/demoTools";
 import LanguageSwitcher from "../LanguageSwitcher";
@@ -57,6 +58,8 @@ import { startCcShift } from "@/lib/callcenter/ccOperator";
 import { useCcOpen } from "@/lib/callcenter/useCcOpen";
 import { CCX_HOME, CCX_NAV_HREF, CCX_PROFILE_HREF, ccxRouteFor } from "@/lib/ccx/routes";
 import { policyLanding, useRoleNav } from "@/components/RoleNavHost";
+import { AdminPages } from "@/lib/adminPages";
+import SpaceSwitcher from "@/components/workspace/SpaceSwitcher";
 import { useRaSupervisor } from "@/lib/remoteAssist/useRaSupervisor";
 import { isDutyDesk } from "@/lib/ccx/duty";
 import { navPath } from "@/lib/roleNav";
@@ -71,7 +74,7 @@ type SvgC = ComponentType<{ className?: string }>;
 // perm: one code, or a list where any one code is enough. Codes outside
 // ADMIN_PERMISSIONS (b2b.manage, meetings.manage) only gate the item; they
 // don't grant admin access on their own.
-type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "crm.analytics.global" | "documents.manage";
+type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "crm.analytics.global" | "crm.analytics.self" | "documents.manage";
 type NavItem = { href: string; key: string; Icon: SvgC; perm?: NavPerm | NavPerm[]; hidden?: boolean };
 // CRM modules grouped per the platform plan. `perm` = the backend permission a
 // page needs; items without a perm (overview, ceo, bootstrap…) are full-admin
@@ -85,7 +88,8 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       { href: "/admin/ceo", key: "ceo", Icon: NavCeo },
       // Figures of every department for two periods, with Excel (contract
       // 2026-12-21 §10): the page lists the departments the server allows.
-      { href: "/admin/reports", key: "reports", Icon: NavReports, perm: ["executive.analytics.view", "crm.analytics.global", "internal_hr.manage", "workspace.expenses", "workspace.approve", "workspace.marketing", "workspace.legal", "workspace.publish", "workspace.developer"] },
+      // crm.analytics.self: operators and sales see their own CRM figures.
+      { href: "/admin/reports", key: "reports", Icon: NavReports, perm: ["executive.analytics.view", "crm.analytics.global", "crm.analytics.self", "internal_hr.manage", "workspace.expenses", "workspace.approve", "workspace.marketing", "workspace.legal", "workspace.publish", "workspace.developer"] },
       { href: "/admin/live-office", key: "liveOffice", Icon: NavLiveOffice, perm: "users.manage" },
       // Owner's PDF 2026-11-27 (S23): team tasks leave the menu (URL kept).
       { href: "/admin/team-tasks", key: "teamTasks", Icon: NavApprovals, perm: "tasks.view", hidden: true },
@@ -213,6 +217,11 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
     ],
   },
 ];
+// Reports of one's own CRM work are a page beside the work, not the page an
+// operator or a sales account starts on.
+const OWN_FIGURES = "crm.analytics.self";
+const startsOn = (n: NavItem, perms: readonly string[]) =>
+  !n.hidden && !(n.key === "reports" && perms.includes(OWN_FIGURES) && !(n.perm as string[]).some((p) => p !== OWN_FIGURES && perms.includes(p)));
 const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 const groupOfKey = (key: string) => NAV_GROUPS.find((g) => g.items.some((n) => n.key === key))?.group ?? "";
 
@@ -271,7 +280,8 @@ const BADGE_ORDER = ["superadmin", "admin", "ceo_viewer", "manager", "finance", 
 
 export default function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("admin");
-  const { session, ready, logout } = useAuth();
+  const { session, ready, logout, authNotice } = useAuth();
+  const hadSession = useRef(false);
   const roleNav = useRoleNav();
   const pathname = usePathname();
   const router = useRouter();
@@ -343,7 +353,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // ROP: the CRM workspace and its own profile are the whole menu (§4); any
   // other admin address leads back into the workspace.
   const ropAccount = !ccOperator && isRopAccount(roles);
-  const ropPath = pathname === "/admin/crm" || pathname.startsWith("/admin/crm/") || pathname === "/admin/profile";
+  const ropPath = pathname === "/admin/crm" || pathname.startsWith("/admin/crm/") || pathname === "/admin/reports" || pathname === "/admin/profile";
   useEffect(() => {
     if (ready && ropAccount && !ropPath) router.replace("/admin/crm");
   }, [ready, ropAccount, ropPath, router]);
@@ -389,6 +399,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // A page the role profile lost (GET /me/navigation) is neither in the menu
   // nor in the Ctrl+K search, whatever the permissions say.
   const visibleNav = NAV.filter((n) => canSee(n) && !roleNav.hides(n.href));
+  // The same answer for links drawn inside a page (lib/adminPages.ts).
+  const opens = (path: string) =>
+    path.startsWith("/internal") ? hasInternalAccess(session) : visibleNav.some((n) => onItem(path, n)) && (!ropAccount || path === "/admin/reports" || path.startsWith("/admin/crm"));
   const q = query.trim();
   const matches = (n: NavItem) => !q || fuzzyContains(q, t(`nav.${n.key}`));
   const firstMatch = q ? visibleNav.find((n) => !n.hidden && matches(n)) : undefined;
@@ -400,10 +413,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!session && !isBootstrap) {
+      rememberHere(hadSession.current && authNotice !== "sessionExpired");
       router.replace("/login");
       return;
     }
     if (!session) return;
+    hadSession.current = true;
     if (isStudioPath && studioPending) return;
     if (!adminAccess && !studioUser && !isBootstrap) {
       router.replace(`/portal/${session.role}`);
@@ -429,7 +444,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         }
         const landing = policyLanding(roleNav.state, session);
         const landingOk = !!landing && (!navPath(landing).startsWith("/admin") || visibleNav.some((n) => onItem(navPath(landing), n)));
-        router.replace(landingOk ? landing : visibleNav.find((n) => !n.hidden)?.href ?? `/portal/${session.role}`);
+        router.replace(landingOk ? landing : (visibleNav.find((n) => startsOn(n, perms)) ?? visibleNav.find((n) => !n.hidden))?.href ?? `/portal/${session.role}`);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,6 +473,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // 1920 shell with the §4 menu, built from GET /crm/meta (ROP contract).
   if (ropAccount && ropPath) {
     return (
+      <AdminPages value={opens}>
       <RopShell
         name={session?.name ?? ""}
         roleBadge={roleBadge}
@@ -468,6 +484,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       >
         {children}
       </RopShell>
+      </AdminPages>
     );
   }
 
@@ -475,6 +492,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     const dock = visibleNav.filter((n) => !n.hidden);
     const dockActive = active ? (active.hidden ? dock.find((n) => n.key === active.key)?.href ?? "" : active.href) : "";
     return (
+      <AdminPages value={opens}>
       <CcxShell
         nav={dock.map((n) => ({ href: CCX_NAV_HREF[n.key] ?? n.href, key: n.key }))}
         activeHref={dockActive}
@@ -490,10 +508,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       >
         {ccLegacy ? <CcxViewLoading /> : children}
       </CcxShell>
+      </AdminPages>
     );
   }
 
   return (
+    <AdminPages value={opens}>
     <div className="portal portal--admin">
       <div className={`psb__scrim${open ? " on" : ""}`} onClick={() => setOpenPath(null)} />
       <aside className={`psb psb--admin${open ? " on" : ""}`} inert={mobile && !open}>
@@ -526,6 +546,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           />
           <kbd aria-hidden="true">Ctrl K</kbd>
         </div>
+        <SpaceSwitcher />
         <nav className="psb__nav" aria-label={t("menu")}>
           {NAV_GROUPS.map((g) => {
             const items = g.items.filter((n) => !n.hidden && canSee(n) && matches(n));
@@ -628,5 +649,6 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       </div>
       <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role="client" guideRole="staff" launcher="always" />
     </div>
+    </AdminPages>
   );
 }

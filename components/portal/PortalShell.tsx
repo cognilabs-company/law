@@ -16,6 +16,7 @@ import "./shell/proPages.css";
 import "./shell/proPages2.css";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, type Role } from "@/lib/auth";
+import { rememberHere } from "@/lib/returnTo";
 import { useAiReveal } from "@/lib/guide/targets";
 import { initials } from "@/lib/lawyers";
 import NotificationBell from "./NotificationBell";
@@ -97,7 +98,7 @@ export default function PortalShell({
 }) {
   const t = useTranslations("portal");
   const tx = useTranslations("lxShell");
-  const { session, ready, logout } = useAuth();
+  const { session, ready, logout, authNotice } = useAuth();
   // Pages the account's role profile lost (GET /me/navigation) have no row
   // in the sidebar, the mobile drawer or the desktop; RoleRouteGuard blocks
   // their URLs.
@@ -221,14 +222,17 @@ export default function PortalShell({
     if (!routeLocked && !routeUnknown) lastOkRef.current = pathname;
   }, [ready, session, role, pathname, routeLocked, routeUnknown]);
 
+  const hadSession = useRef(false);
   // Guard: require a session; keep role and route in sync. Limited sellers are
   // bounced off gated (operational) routes back to their dashboard.
   useEffect(() => {
     if (!ready) return;
     if (!session) {
+      rememberHere(hadSession.current && authNotice !== "sessionExpired");
       router.replace("/login");
       return;
     }
+    hadSession.current = true;
     if (session.role !== role) {
       router.replace(`/portal/${session.role}`);
       return;
@@ -237,7 +241,7 @@ export default function PortalShell({
       const back = lastOkRef.current && lastOkRef.current !== pathname ? lastOkRef.current : `/portal/${role}`;
       router.replace(back);
     }
-  }, [ready, session, role, router, pathname, routeLocked]);
+  }, [ready, session, role, router, pathname, routeLocked, authNotice]);
 
   // While the session loads or the guard redirects, keep the portal chrome
   // (the public navbar/footer are hidden by body:has(.portal)).

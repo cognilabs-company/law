@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { hasAdminAccess, useAuth } from "@/lib/auth";
+import { rememberHere } from "@/lib/returnTo";
 import { asDict, asNum } from "@/lib/http";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { hasInternalAccess, canInternal, getMyMessages, getMyToday, internalRoles } from "@/lib/services/internalHrm";
@@ -94,7 +95,8 @@ export default function InternalShell({ children }: { children: ReactNode }) {
 
 function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations("internal");
-  const { session, ready } = useAuth();
+  const { session, ready, authNotice } = useAuth();
+  const hadSession = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
   const typeParam = useSearchParams().get("type") ?? "";
@@ -140,9 +142,11 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!session) {
+      rememberHere(hadSession.current && authNotice !== "sessionExpired");
       router.replace("/login");
       return;
     }
+    hadSession.current = true;
     if (!allowed) router.replace(`/portal/${session.role}`);
     else if (!asking && !visible.some((item) => navMatches(pathname, item))) router.replace("/internal");
     // Route access is checked again by the backend; this only prevents an
