@@ -621,6 +621,10 @@ export type Consent = {
   decision: string;
   expiresAt: string;
 };
+// The row keeps the client's answer as its state (consent.py): once, session,
+// reject, revoke — and "revoked" when the server itself ends a grant. The
+// screens read one word for each.
+const CONSENT_WORDS: Record<string, string> = { reject: "rejected", declined: "rejected", revoke: "revoked", withdrawn: "revoked" };
 export function consentOf(raw: unknown): Consent {
   const d = asDict(raw);
   const ticket = asDict(d.ticket);
@@ -631,7 +635,7 @@ export function consentOf(raw: unknown): Consent {
     operator: personName(d, "operator", "requested_by", "operator_name"),
     action: firstStr(d, "action"),
     scope: firstStr(d, "scope", "scope_text", "description"),
-    status: firstStr(d, "status").toLowerCase() || "pending",
+    status: CONSENT_WORDS[firstStr(d, "status").toLowerCase()] ?? (firstStr(d, "status").toLowerCase() || "pending"),
     // After the client answers, the backend keeps the answer as the status
     // (once | session — consent.py); an explicit decision field wins.
     decision: firstStr(d, "decision").toLowerCase() || (["once", "session"].includes(firstStr(d, "status").toLowerCase()) ? firstStr(d, "status").toLowerCase() : ""),

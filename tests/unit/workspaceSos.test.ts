@@ -293,6 +293,17 @@ describe("operator permission for an action (§4A)", () => {
     expect(consentCovers(c("used"), "plan", now)).toBe(false);
     expect(consentCovers(c("session"), "plan", Date.parse("2026-12-21T10:06:00Z"))).toBe(false);
   });
+  it("reads the backend's own words for a refusal and a withdrawal", () => {
+    // consent.py stores the decision as the state: reject | revoke.
+    expect(c("reject").status).toBe("rejected");
+    expect(c("revoke").status).toBe("revoked");
+    expect(c("revoked").status).toBe("revoked");
+    for (const s of ["reject", "revoke"]) {
+      expect(consentPending(c(s), now)).toBe(false);
+      expect(consentWithdrawable(c(s), now)).toBe(false);
+      expect(consentCovers(c(s), "plan", now)).toBe(false);
+    }
+  });
   it("knows the backend's refusal for a missing permission", () => {
     expect(isConsentRequired(new ApiError(403, "Mijozning ruxsatini oling", undefined, { code: "client_consent_required" }))).toBe(true);
     expect(isConsentRequired(new ApiError(403, "Ruxsat yo'q"))).toBe(false);
