@@ -232,6 +232,21 @@ html[data-theme="dark"] .wsx-doc:hover{border-color:#3A4E75}
 .wsx-result__text{margin:0;padding:14px;font:inherit;font-size:.88rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--lx-ink)}
 
 /* ── closed cases: one row each, the whole row opens the case ── */
+/* the dashboard's SOS line, when no case is open */
+.wsx-home{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;padding:18px 24px}
+.wsx-home__ic{width:44px;height:44px;flex:none;border-radius:12px;background:var(--lx-chip);color:var(--lx-err);display:grid;place-items:center}
+.wsx-home__ic svg{width:22px;height:22px}
+.wsx-home__m{flex:1 1 280px;min-width:0;display:grid;gap:2px}
+.wsx-home__m p{margin:0;font-size:.88rem;line-height:1.5;color:var(--lx-gray)}
+.wsx-home__acts{display:flex;flex-wrap:wrap;gap:8px}
+.wsx-home__acts .btn{white-space:nowrap}
+.wsx-home__acts .btn svg{width:16px;height:16px}
+@container cx (max-width:539px){
+  .wsx-home{padding:16px}
+  .wsx-home__m{flex-basis:calc(100% - 60px)}
+  .wsx-home__acts,.wsx-home__acts .btn{flex:1 1 auto;justify-content:center}
+}
+
 .wsx-hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:0}
 .wsx-histrow{
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 14px;align-items:center;min-width:0;padding:12px 14px;border-radius:16px;

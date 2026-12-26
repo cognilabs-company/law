@@ -31,14 +31,16 @@ import { shortDateTime } from "@/lib/date";
 import { useLocale } from "next-intl";
 import Select from "@/components/Select";
 import Modal from "@/components/admin/Modal";
+import HomeSos from "@/components/sos/HomeSos";
+import { recentHref, useRecentServices } from "@/lib/recentServices";
 import { useLxHeader } from "../shell/lxHeader";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
 import { sellerTypeLabel, specLabel } from "@/components/marketplace/bits";
 import { IconArrowRight, IconCheck } from "@/components/icons";
 
 // The client's dashboard (reference/design-lexgo-1920/1a_mijoz_boshqaruv.png):
-// legal areas with search, cases in progress, a quick AI question, priced
-// services, specialists and the gift card. Every number is the backend's.
+// search with the legal areas, SOS, cases in progress, services, the services
+// opened last, a quick AI question, specialists and the gift card. Every number is the backend's.
 
 const FINAL = new Set(["completed", "rated", "lost", "cancelled", "canceled", "declined", "refunded"]);
 const STEP: Record<string, number> = { request: 1, matching: 1, payment: 2, work: 3, done: 4 };
@@ -88,6 +90,8 @@ export default function ClientHome() {
   const experts = useResource<MarketSeller>(async () => (await listMarketplace({ sort: "recommended" })).items.slice(0, 4), []);
   const referral = useResource(async () => [await getMyReferral()], []);
 
+  const recent = useRecentServices();
+
   const active = useMemo(
     () => orders.data.filter((o) => !FINAL.has((o.status || "").toLowerCase())).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")),
     [orders.data],
@@ -117,52 +121,51 @@ export default function ClientHome() {
   };
   return (
     <div className="cx">
-      {/* AI — a light card like the rest of the dashboard: name, one line of
-          pitch, the prompt field and the questions people actually open with. */}
-      <section className="lx-card cx-ai" aria-labelledby="cx-ai-h">
-        <div className="cx-ai__h">
-          <h2 id="cx-ai-h" className="cx-ai__badge">{t("aiHero.badge")}</h2>
-          <span className="cx-ai__free">{t("aiHero.free")}</span>
-          <button type="button" className="cx-ai__link" onClick={() => setWhoOpen(true)}>
-            <UserRoundSearch aria-hidden="true" />
-            {t("ask.who")}
-          </button>
-          <Link href="/portal/client/ai" className="cx-ai__link">
-            {t("aiHero.open")}
-            <ArrowRight aria-hidden="true" />
+      {/* Search and the legal areas lead the page (web guide §2). */}
+      <section className="lx-card cx-areas cx-areas--lead" aria-labelledby="cx-areas-h" data-tour="areas">
+        <div className="cx-head">
+          <div>
+            <h2 id="cx-areas-h" className="lx-h1">{t("areas.title")}</h2>
+            <p className="lx-sub cx-areas__sub">{t("areas.sub")}</p>
+          </div>
+          <Link href="/portal/client/lawyers" className="btn btn--soft btn--pill cx-head__btn">
+            {t("areas.all")}
+            <ArrowRight />
           </Link>
         </div>
-        <form className="cx-ai__f" onSubmit={sendAsk} data-tour="ai-ask">
-          {/* A textarea, so the long hint wraps onto a second line on a
-              narrower screen instead of being cut off; Enter still sends. */}
-          <textarea
-            className="cx-ai__q"
-            rows={2}
-            value={ask}
-            onChange={(e) => setAsk(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                openAi(ask);
-              }
-            }}
-            placeholder={t("aiHero.ph")}
-            aria-label={t("aiHero.ph")}
-          />
-          <button type="submit" className="cx-ai__go">
-            {t("aiHero.send")}
-            <ArrowRight aria-hidden="true" />
+        <form className="cx-find" onSubmit={find} role="search">
+          <label className="cx-find__q">
+            <Search aria-hidden="true" />
+            <input ref={findRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={findPh} aria-label={t("areas.searchPh")} />
+          </label>
+          <div className="cx-find__region">
+            <MapPin aria-hidden="true" />
+            <Select value={region} onChange={setRegion} ariaLabel={t("areas.region")} options={regionOpts} />
+          </div>
+          <button type="submit" className="btn btn--pri cx-find__go">
+            <Search />
+            {t("areas.search")}
           </button>
         </form>
-        <div className="cx-ai__chips">
-          <span className="cx-ai__chipsL">{t("aiHero.tryLabel")}</span>
-          {AI_PROMPTS.map((k) => (
-            <button key={k} type="button" className="cx-ai__chip" onClick={() => openAi(t(`aiHero.p.${k}`))}>
-              {t(`aiHero.p.${k}`)}
-            </button>
+        <ul className="cx-areas__grid">
+          {LEGAL_AREAS.map((a) => (
+            <li key={a.key}>
+              <Link href={`/portal/client/lawyers?area=${a.key}`} className="cx-area" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
+                <span className="cx-area__img" style={{ "--img": `url(${a.image})` } as CSSProperties} />
+                <span className="cx-area__body">
+                  <span className="cx-area__txt">
+                    <b>{t(`area.${a.key}.t`)}</b>
+                    <small>{t(`area.${a.key}.s`)}</small>
+                  </span>
+                  <span className="cx-area__go" aria-hidden="true"><ArrowUpRight /></span>
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
+
+      <HomeSos />
 
       {/* Cases in progress: the first thing a client comes back for. */}
       {orders.status === "error" || active.length ? (
@@ -219,49 +222,74 @@ export default function ClientHome() {
         </ul>
       </section>
 
-        {/* Legal areas + search */}
-        <section className="lx-card cx-areas" aria-labelledby="cx-areas-h" data-tour="areas">
-          <div className="cx-head">
-            <div>
-              <h2 id="cx-areas-h" className="lx-h1">{t("areas.title")}</h2>
-              <p className="lx-sub cx-areas__sub">{t("areas.sub")}</p>
-            </div>
-            <Link href="/portal/client/lawyers" className="btn btn--soft btn--pill cx-head__btn">
-              {t("areas.all")}
-              <ArrowRight />
-            </Link>
+      {/* The services this client opened last, in this browser. */}
+      {recent.length ? (
+        <section className="lx-card cx-works" aria-labelledby="cx-recent-h" data-ai-id="home.recent">
+          <div className="cx-works__h">
+            <h2 id="cx-recent-h" className="cx-h3">{t("recent.title")}</h2>
           </div>
-          <form className="cx-find" onSubmit={find} role="search">
-            <label className="cx-find__q">
-              <Search aria-hidden="true" />
-              <input ref={findRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={findPh} aria-label={t("areas.searchPh")} />
-            </label>
-            <div className="cx-find__region">
-              <MapPin aria-hidden="true" />
-              <Select value={region} onChange={setRegion} ariaLabel={t("areas.region")} options={regionOpts} />
-            </div>
-            <button type="submit" className="btn btn--pri cx-find__go">
-              <Search />
-              {t("areas.search")}
-            </button>
-          </form>
-          <ul className="cx-areas__grid">
-            {LEGAL_AREAS.map((a) => (
-              <li key={a.key}>
-                <Link href={`/portal/client/lawyers?area=${a.key}`} className="cx-area" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
-                  <span className="cx-area__img" style={{ "--img": `url(${a.image})` } as CSSProperties} />
-                  <span className="cx-area__body">
-                    <span className="cx-area__txt">
-                      <b>{t(`area.${a.key}.t`)}</b>
-                      <small>{t(`area.${a.key}.s`)}</small>
-                    </span>
-                    <span className="cx-area__go" aria-hidden="true"><ArrowUpRight /></span>
+          <ul className="cx-recent">
+            {recent.map((s) => (
+              <li key={`${s.id}:${s.sellerId}`}>
+                <Link href={recentHref(s)} className="cx-recent__i">
+                  <span className="cx-recent__m">
+                    <b>{s.title}</b>
+                    <small>{[s.category, s.sellerId ? personName(s.sellerName) : t("recent.any")].filter(Boolean).join(" · ")}</small>
                   </span>
+                  <ArrowRight aria-hidden="true" />
                 </Link>
               </li>
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {/* AI — a light card like the rest of the dashboard: name, one line of
+          pitch, the prompt field and the questions people actually open with. */}
+      <section className="lx-card cx-ai" aria-labelledby="cx-ai-h">
+        <div className="cx-ai__h">
+          <h2 id="cx-ai-h" className="cx-ai__badge">{t("aiHero.badge")}</h2>
+          <span className="cx-ai__free">{t("aiHero.free")}</span>
+          <button type="button" className="cx-ai__link" onClick={() => setWhoOpen(true)}>
+            <UserRoundSearch aria-hidden="true" />
+            {t("ask.who")}
+          </button>
+          <Link href="/portal/client/ai" className="cx-ai__link">
+            {t("aiHero.open")}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </div>
+        <form className="cx-ai__f" onSubmit={sendAsk} data-tour="ai-ask">
+          {/* A textarea, so the long hint wraps onto a second line on a
+              narrower screen instead of being cut off; Enter still sends. */}
+          <textarea
+            className="cx-ai__q"
+            rows={2}
+            value={ask}
+            onChange={(e) => setAsk(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                openAi(ask);
+              }
+            }}
+            placeholder={t("aiHero.ph")}
+            aria-label={t("aiHero.ph")}
+          />
+          <button type="submit" className="cx-ai__go">
+            {t("aiHero.send")}
+            <ArrowRight aria-hidden="true" />
+          </button>
+        </form>
+        <div className="cx-ai__chips">
+          <span className="cx-ai__chipsL">{t("aiHero.tryLabel")}</span>
+          {AI_PROMPTS.map((k) => (
+            <button key={k} type="button" className="cx-ai__chip" onClick={() => openAi(t(`aiHero.p.${k}`))}>
+              {t(`aiHero.p.${k}`)}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Specialists */}
       <section className="lx-card cx-experts" aria-labelledby="cx-exp-h">

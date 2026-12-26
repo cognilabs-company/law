@@ -4,6 +4,7 @@ import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
 import { useRegionOptions } from "@/lib/useRegions";
 import { useServiceViewed } from "@/lib/useServiceViewed";
+import { useRememberService } from "@/lib/recentServices";
 import { useFlowCaps } from "./order/useFlowCaps";
 import { travelIntakeReady, type TravelIntake } from "@/lib/services/serviceWorkflow";
 import "./profile1920.css";
@@ -200,6 +201,7 @@ export default function PurchaseDialog({
   }, [err, provErr, atmosErr]);
 
   useServiceViewed(service && !pkg ? service.id : "");
+  useRememberService(pkg ? null : service, auto ? "" : sellerUserId, auto ? "" : sellerName);
 
   const key = service ? `${pkg ? "pkg" : "svc"}:${service.id}:${sellerUserId}` : "";
   const [prevKey, setPrevKey] = useState(key);

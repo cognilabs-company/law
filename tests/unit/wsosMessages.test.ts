@@ -27,7 +27,9 @@ const usedKeys = () => {
   const keys = new Set<string>();
   for (const [f, fn] of SOURCES) {
     const src = readFileSync(f, "utf8");
-    for (const m of src.matchAll(new RegExp(`\\b${fn}\\(\\s*(?:"([a-zA-Z0-9_.]+)"|\`([a-zA-Z0-9_.]+)\`)`, "g"))) keys.add(m[1] ?? m[2]);
+    // A screen may read a part of the namespace: useTranslations("wsos.review.licence").
+    const part = src.match(new RegExp(`const ${fn} = useTranslations\\("wsos\\.([a-zA-Z0-9_.]+)"\\)`))?.[1];
+    for (const m of src.matchAll(new RegExp(`\\b${fn}\\(\\s*(?:"([a-zA-Z0-9_.]+)"|\`([a-zA-Z0-9_.]+)\`)`, "g"))) keys.add(`${part ? `${part}.` : ""}${m[1] ?? m[2]}`);
   }
   return [...keys];
 };

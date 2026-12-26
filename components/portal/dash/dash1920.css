@@ -60,6 +60,27 @@ html[data-theme="dark"] .cx-area__img{
 .cx-area__go svg{width:16px;height:16px}
 .cx-area:hover .cx-area__go{background:var(--lx-blue);color:#fff}
 
+/* The dashboard leads with search and the areas: compact tiles, the picture
+   beside the title, so SOS and the cases stay on the first screen. */
+.cx-areas--lead .cx-areas__grid{gap:12px}
+.cx-areas--lead .cx-area{flex-direction:row;align-items:center;border-radius:14px}
+.cx-areas--lead .cx-area__img{width:84px;flex:none;align-self:stretch;aspect-ratio:auto;min-height:64px;border-bottom:0;border-right:1px solid var(--lx-line)}
+html[data-theme="dark"] .cx-areas--lead .cx-area__img{border-right-color:#26365A}
+.cx-areas--lead .cx-area__body{align-items:center;padding:10px 14px}
+.cx-areas--lead .cx-area__txt small,.cx-areas--lead .cx-area__go{display:none}
+.cx-areas--lead .cx-area__txt b{font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
+
+/* services opened last */
+.cx-recent{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
+.cx-recent > li{min-width:0}
+.cx-recent__i{display:flex;align-items:center;gap:12px;height:100%;min-height:60px;padding:12px 16px;border-radius:14px;border:1px solid var(--lx-line);background:var(--lx-card);color:var(--lx-ink);text-decoration:none}
+.cx-recent__i:hover{border-color:var(--lx-blue)}
+.cx-recent__i:focus-visible{outline:3px solid var(--lx-blue);outline-offset:2px}
+.cx-recent__i svg{width:17px;height:17px;flex:none;color:var(--lx-gray)}
+.cx-recent__m{display:grid;gap:3px;flex:1;min-width:0}
+.cx-recent__m b{font-size:.94rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.cx-recent__m small{font-size:.82rem;line-height:1.4;color:var(--lx-gray);overflow-wrap:anywhere}
+
 /* cases in progress */
 .cx-works{display:flex;flex-direction:column;padding:28px 24px}
 .cx-works__h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
@@ -265,6 +286,12 @@ html[data-theme="dark"] .cx-skel{background:linear-gradient(90deg,#18253E,#1E2D4
   .cx-svc:has(.cx-svc__247) .cx-svc__t{padding-right:0}
   .cx-svc__s{font-size:.78rem}
   .cx-areas__grid{gap:10px}
+}
+@container cx (max-width:539px){
+  .cx-areas--lead .cx-areas__grid{gap:8px}
+  .cx-areas--lead .cx-area__img{width:46px;min-height:56px}
+  .cx-areas--lead .cx-area__body{padding:8px 10px}
+  .cx-areas--lead .cx-area__txt b{font-size:.84rem}
 }
 .cx-works__h{flex-wrap:wrap;row-gap:8px}
 .cx-works__h .cx-h3{white-space:nowrap}
