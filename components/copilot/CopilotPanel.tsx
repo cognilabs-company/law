@@ -86,6 +86,9 @@ export default function CopilotPanel({ state, mode, role }: Props) {
   const liveQueue = useRef(new Map<string, { key: string; live: LegalLive }>());
   const liveRaf = useRef(0);
   const stick = useRef(true);
+  // When the person last scrolled up: a scroll event our own jump to the end
+  // left behind must not undo it.
+  const upAt = useRef(0);
   const open = state.open;
   const conv = state.convs.find((c) => c.key === state.active) ?? null;
   const entity = conv && conv.attached ? conv.origin : null;
@@ -490,14 +493,17 @@ export default function CopilotPanel({ state, mode, role }: Props) {
                 aria-label={t("log")}
                 data-ai-private=""
                 onWheel={(e) => {
-                  if (e.deltaY < 0) stick.current = false;
-                }}
-                onTouchMove={() => {
+                  if (e.deltaY >= 0) return;
                   stick.current = false;
+                  upAt.current = e.timeStamp;
+                }}
+                onTouchMove={(e) => {
+                  stick.current = false;
+                  upAt.current = e.timeStamp;
                 }}
                 onScroll={(e) => {
                   const el = e.currentTarget;
-                  if (el.scrollHeight - el.scrollTop - el.clientHeight < 32) stick.current = true;
+                  if (e.timeStamp - upAt.current > 200 && el.scrollHeight - el.scrollTop - el.clientHeight < 32) stick.current = true;
                 }}
               >
                 {conv && !conv.turns.length && !state.denied ? (
