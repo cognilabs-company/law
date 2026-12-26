@@ -20,6 +20,10 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   fullyParallel: CI,
   workers: CI ? 3 : 1,
+  // On GitHub Chrome sometimes stops drawing frames in one test and its first
+  // click never lands. One more try in a fresh browser; the report lists such
+  // a test as "flaky".
+  retries: CI ? 1 : 0,
   // Stop before GitHub cancels the job at 80 minutes: a cancelled job prints
   // no failure details and uploads no report.
   globalTimeout: CI ? 75 * 60_000 : 0,

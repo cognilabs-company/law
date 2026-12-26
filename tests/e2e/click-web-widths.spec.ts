@@ -111,6 +111,9 @@ for (const locale of LOCALES) {
     // Opened: waiting for Click's confirmation.
     await page.setViewportSize({ width: 1440, height: 900 });
     const [tab] = await Promise.all([context.waitForEvent("page"), panel.locator('[data-ai-id$=".click.open"]').click()]);
+    // The tab opens empty and gets its link a moment later; closed before
+    // that, this page itself goes to Click.
+    await tab.waitForURL(/click\/checkout\/opaque-token/);
     await tab.close();
     await expect(panel).toHaveAttribute("data-state", "confirming");
     found.push(...(await sweep(page, `${locale} confirming`, ".odx-pay", ONE_LINE)));
@@ -142,6 +145,9 @@ for (const locale of LOCALES) {
     await page.locator('[data-ai-id="marketplace.purchase.submit"]').click();
     const panel = dialog.locator(".ckp");
     const [tab] = await Promise.all([context.waitForEvent("page"), panel.locator('[data-ai-id$=".click.open"]').click()]);
+    // The tab opens empty and gets its link a moment later; closed before
+    // that, this page itself goes to Click.
+    await tab.waitForURL(/click\/checkout\/opaque-token/);
     await tab.close();
     await expect(panel).toHaveAttribute("data-state", "confirming");
     const found = await sweep(page, `${locale} dialog confirming`, '[data-ai-id="marketplace.purchase.click"]', ONE_LINE);

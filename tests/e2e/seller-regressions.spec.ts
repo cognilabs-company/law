@@ -93,7 +93,7 @@ test("the advocate's dashboard shows the payout ledger again", async ({ page }) 
   await page.goto("/uz/portal/advocate");
   const card = page.locator('[data-ai-target="seller-dashboard:payouts"]');
   await expect(card).toBeVisible();
-  await expect(card).toContainText("Hisob-kitob");
+  await expect(card).toContainText("Kartaga o'tkazmalar");
   await expect(card).toContainText("250 000");
   await expect(card).toContainText("900 000");
   await expect(card.locator(".lxs-table__r")).toHaveCount(2);

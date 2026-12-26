@@ -18,7 +18,7 @@ test("the finished call's recording downloads from the chat", async ({ page }) =
   await page.goto("/uz/portal/chat/r1");
   const strip = page.locator(".crstrip");
   await expect(strip).toContainText("Qo'ng'iroq yozuvi tayyor");
-  await expect(strip).toContainText("dekabr 2026");
+  await expect(strip).toContainText("12 Dekabr 2026");
   await strip.getByRole("button", { name: "Yuklab olish" }).click();
   await expect(page.getByText("Yozuv hali tayyorlanmoqda. Birozdan keyin urinib ko'ring.").first()).toBeVisible();
 
