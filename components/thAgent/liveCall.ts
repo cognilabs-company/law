@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { http, ApiError } from "@/lib/http";
 import { claimMic, releaseMic } from "./mic";
-import { serial, type AppCall, type CallAction, type Interview, type Media, type Ring } from "./interview";
+import { callLive, serial, type AppCall, type CallAction, type Interview, type Media, type Ring } from "./interview";
 
 // The order-interview voice room (guide 2026-12-21 "Client voice room"):
 // LiveKit audio, independent of the professional's /ws/agent/voice. One
@@ -23,7 +23,7 @@ export type LiveState = {
   audioBlocked: boolean;
   joined: boolean;
   micDenied: boolean;
-  error: "" | "mic" | "connect" | "stale" | "auth" | "denied" | "busy" | "generic";
+  error: "" | "mic" | "connect" | "stale" | "auth" | "denied" | "busy" | "down" | "generic";
   ring: (Ring & { label: string }) | null;
   // A ring card already shown inside the open case: the floating one hides.
   inline: string;
@@ -118,7 +118,8 @@ export function disposeLive(phase: LivePhase = "ended") {
   detachAll();
   if (r) void r.disconnect().catch(() => undefined);
   if (state.callId) dismissed.add(state.callId);
-  set({ ...IDLE, phase: state.phase === "idle" ? "idle" : phase, order: state.order, label: state.label, callId: state.callId, role: state.role, account: state.account, ring: state.ring, inline: state.inline });
+  const ring = state.ring?.call_id === state.callId ? null : state.ring;
+  set({ ...IDLE, phase: state.phase === "idle" ? "idle" : phase, order: state.order, label: state.label, callId: state.callId, role: state.role, account: state.account, ring, inline: state.inline });
 }
 
 // Logout or another account: everything goes, including what is cached.
@@ -217,14 +218,15 @@ const errOf = (e: unknown): LiveState["error"] => {
     if (e.status === 401) return "auth";
     if (e.status === 403 || e.status === 404) return "denied";
     if (e.status === 409) return "stale";
-    if (e.status === 429 || e.status === 503) return "busy";
+    if (e.status === 429) return "busy";
+    if (e.status === 503) return "down";
   }
   return "generic";
 };
 
 // A room error as the shared thAgent.err key (the microphone has its own text).
 export const callErr = (e: string): "down" | "stale" | "auth" | "denied" | "busy" | "generic" =>
-  e === "connect" ? "down" : e === "stale" || e === "auth" || e === "denied" || e === "busy" ? e : "generic";
+  e === "connect" ? "down" : e === "down" || e === "stale" || e === "auth" || e === "denied" || e === "busy" ? e : "generic";
 
 export function postCall(order: string, body: { action: CallAction; call_id: string; revision: number; consent?: boolean }) {
   return serial(order, () => http<CallReply>(`/agent/assistant/intake/${encodeURIComponent(order)}/app-call`, { method: "POST", body: JSON.stringify(body) }));
@@ -258,17 +260,24 @@ export async function enterCall(opts: { order: string; label: string; callId: st
     return "mic";
   }
   micId = claimMic(() => disposeLive("ended"));
-  if (role === "client") dismissCall(callId);
+  // From here a hang-up stops it, also while the server is still answering.
+  micTrack = mic;
   let reply: CallReply;
   try {
     reply = await postCall(order, { action, call_id: callId, revision, ...(action === "accept" ? { consent: true } : {}) });
   } catch (e) {
     mic.stop();
-    releaseMic(micId);
-    micId = undefined;
-    if (my === gen) set({ phase: "idle", error: errOf(e) });
+    // The ring is still there: it was not answered, and its card says why.
+    if (my === gen) {
+      micTrack = null;
+      releaseMic(micId);
+      micId = undefined;
+      set({ phase: "idle", error: errOf(e) });
+    }
     return errOf(e);
   }
+  // Answered: it stops in every tab of this browser.
+  if (role === "client") dismissCall(callId);
   if (my !== gen) {
     mic.stop();
     return "";
@@ -294,14 +303,24 @@ export async function enterCall(opts: { order: string; label: string; callId: st
 
 // Hang up: the room goes first (local media never outlives the click), the
 // server is told after. The interview is refreshed separately by its panel.
+// The revision moves on its own during a call (the agent joins, a line is
+// written), so a 409 reads the latest one and says it once more, but only
+// while this very call is still open.
 export async function hangUp() {
   const { order, callId, revision } = state;
+  dismissCall(callId);
   disposeLive("ended");
   if (!order || !callId) return;
   try {
     await postCall(order, { action: "hangup", call_id: callId, revision });
-  } catch {
-    /* the server ends a room nobody is in; the panel re-reads the state */
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 409) return;
+    try {
+      const now = await http<Interview>(`/agent/assistant/intake/${encodeURIComponent(order)}`);
+      if (now.app_call?.id === callId && callLive(now.app_call)) await postCall(order, { action: "hangup", call_id: callId, revision: now.revision });
+    } catch {
+      /* the server ends a room nobody is in; the panel re-reads the state */
+    }
   }
 }
 

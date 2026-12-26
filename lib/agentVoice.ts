@@ -19,6 +19,7 @@
 // The pure helpers at the top are unit-tested; the class below needs a browser.
 import { backendOrigin, refreshAccessToken } from "@/lib/http";
 import { getToken } from "@/lib/client";
+import { claimMic, releaseMic } from "@/components/thAgent/mic";
 import type { VoiceLang } from "@/lib/services/lawyerAgent";
 
 export const MIC_RATE = 16000;
@@ -273,6 +274,7 @@ export class AgentVoiceSession {
   private ws: WebSocket | null = null;
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
+  private micId: symbol | undefined;
   private node: AudioNode | null = null;
   private src: MediaStreamAudioSourceNode | null = null;
   private down: Downsampler | null = null;
@@ -321,6 +323,10 @@ export class AgentVoiceSession {
     this.stopped = false;
     this.fatal = false;
     this.set({ status: "connecting", error: "", summary: "", partial: "" });
+    // One microphone for every talk with the agent: an interview room or the
+    // TH AI Agent chat still holding it ends, and theirs ends this one.
+    releaseMic(this.micId);
+    this.micId = claimMic(() => this.stop());
     try {
       await this.openMic();
     } catch (e) {
@@ -659,6 +665,8 @@ export class AgentVoiceSession {
   }
 
   private teardownAudio() {
+    releaseMic(this.micId);
+    this.micId = undefined;
     try {
       this.src?.disconnect();
       this.node?.disconnect();

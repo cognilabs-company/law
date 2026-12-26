@@ -183,9 +183,10 @@ export function RingCard({ ring, inline = false }: { ring: Ring & { label?: stri
   const [error, setError] = useState("");
   const live = useLive();
   const [left, setLeft] = useState(() => Math.max(0, Math.round((ring.expires_at - Date.now()) / 1000)));
-  // The card remounts while the room connects; a refused microphone is kept
-  // in the call store so its message survives that.
-  const shown = error || (live.callId === ring.call_id && live.phase === "idle" && live.error === "mic" ? t("micDenied") : "");
+  // The card remounts while the room connects; what went wrong is kept in the
+  // call store so its message survives that.
+  const why = (err: string) => (err === "mic" ? t("micDenied") : err === "connect" ? t("connectFailed") : err === "stale" ? t("gone") : te(callErr(err)));
+  const shown = error || (live.callId === ring.call_id && live.phase === "idle" && live.error ? why(live.error) : "");
   useEffect(() => {
     const timer = setInterval(() => setLeft(Math.max(0, Math.round((ring.expires_at - Date.now()) / 1000))), 1000);
     return () => clearInterval(timer);
@@ -199,8 +200,15 @@ export function RingCard({ ring, inline = false }: { ring: Ring & { label?: stri
     setError("");
     const err = await enterCall({ order: ring.order_id, label: ring.label || "", callId: ring.call_id, revision: ring.revision, role: "client", action: "accept" });
     setBusy(false);
-    if (err === "mic") setError(t("micDenied"));
-    else if (err) setError(err === "connect" ? t("connectFailed") : te(callErr(err)));
+    if (!err) return;
+    setError(why(err));
+    // The microphone stopped it before the server heard of it; a room that
+    // did not open is said on the call bar.
+    if (err === "mic" || err === "connect") return;
+    await reread(ring.order_id);
+    window.dispatchEvent(new CustomEvent(ALERT_EVENT, { detail: { order_id: ring.order_id } }));
+    // The call is over and its card with it: the reason still has to be said.
+    if (liveState().ring?.call_id !== ring.call_id) notify.warning(why(err), { id: "th-ring" });
   }
   async function decline() {
     if (busy) return;

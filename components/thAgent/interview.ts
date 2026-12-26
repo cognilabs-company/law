@@ -167,20 +167,21 @@ export function originalQuestion(iv: Interview): string {
 }
 
 // Recent messages without the reply shown separately as last_reply and
-// without exact repeats, so the client never reads the same text twice.
+// without the agent repeating itself, so the client never reads the same text
+// twice. What the client said stays every time: a second "Yo'q" is a second
+// answer.
 // `client`: the line's sender is the client; both sides know only their own
 // id, so each page says how to tell (never guessed when the id is missing).
 export function recentLines(iv: Interview, client: (senderId: string) => boolean, max = 6): { text: string; mine: boolean }[] {
   const out: { text: string; mine: boolean }[] = [];
   const seen = new Set<string>();
   const last = (iv.last_reply || "").trim();
-  if (last) seen.add("a:" + last);
+  if (last) seen.add(last);
   for (const l of iv.messages || []) {
     const text = lineText(l);
     const mine = !!l.sender_user_id && client(l.sender_user_id);
-    const key = (mine ? "c:" : "a:") + text;
-    if (!text || seen.has(key)) continue;
-    seen.add(key);
+    if (!text || (!mine && seen.has(text))) continue;
+    if (!mine) seen.add(text);
     out.push({ text, mine });
   }
   return out.slice(-max);
@@ -267,7 +268,8 @@ export function isWatchEvent(ev: Obj): boolean {
 export const INTERVIEW_EVENTS = ["agent.interview.join", "agent.interview.takeover", "agent.interview.ended"] as const;
 export function interviewEventOf(ev: Obj): { event: string; order_id: string; call_id: string } | null {
   const ls = layers(ev);
-  const event = [str(ev.event), str(pick(ls, "event"))].find((n) => (INTERVIEW_EVENTS as readonly string[]).includes(n));
+  // The server names it in `type` alone; `event` is read as well.
+  const event = ls.flatMap((l) => [str(l.event), str(l.type)]).find((n) => (INTERVIEW_EVENTS as readonly string[]).includes(n));
   if (!event) return null;
   const order_id = str(pick(ls, "order_id"));
   return order_id ? { event, order_id, call_id: str(pick(ls, "call_id")) } : null;
