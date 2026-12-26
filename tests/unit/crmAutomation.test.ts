@@ -141,7 +141,7 @@ describe("kanban rank, realtime and errors", () => {
 describe("ROP navigation (§4)", () => {
   const ALL = ["crm.analytics.self", "crm.leads.view", "crm.customers.view", "crm.live_calls.view", "crm.automation.manage", "crm.exports.create"];
   it("shows every row with the full ROP set and none for revenue", () => {
-    expect(ropVisible(crmMetaOf({ permissions: ALL })).map((i) => i.key)).toEqual(["overview", "leads", "kanban", "customers", "operators", "live", "robots", "runs", "drafts", "templates", "exports"]);
+    expect(ropVisible(crmMetaOf({ permissions: ALL })).map((i) => i.key)).toEqual(["overview", "leads", "kanban", "customers", "operators", "live", "robots", "runs", "drafts", "templates", "exports", "reports"]);
     expect(ROP_NAV.some((i) => /revenue/i.test(i.key))).toBe(false);
   });
   it("drops a row when its permission is revoked", () => {
