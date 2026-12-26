@@ -219,7 +219,7 @@ test("chart type, opening period and a picture behind the cards are previewed an
   await page.getByRole("button", { name: "Sozlash" }).click({ timeout: 30_000 });
   await page.getByRole("group", { name: "Buyurtmalar: grafik turi", exact: true }).getByRole("button", { name: "Jadval" }).click();
   await page.getByRole("group", { name: "Sahifa foni" }).getByRole("button", { name: "Kutubxona" }).click();
-  await page.getByRole("combobox", { name: "Hisobot ochiladigan davr" }).click();
+  await page.getByRole("button", { name: "Hisobot ochiladigan davr" }).click();
   await page.getByRole("option", { name: "Ochilganda: Bugun" }).click();
   await page.getByRole("button", { name: "Ko‘rib chiqish" }).click();
   await expect(page.locator(".ws-card__edit")).toHaveCount(0);
@@ -269,7 +269,7 @@ test("someone with several departments moves between them; a delivered metric is
     "PATCH /workspace/requests/rq-1": {},
   }));
   await page.goto("/uz/admin/reports");
-  const at = page.locator("[data-space-switcher]").getByRole("combobox");
+  const at = page.locator("[data-space-switcher]").locator('[aria-haspopup="listbox"]');
   await at.click({ timeout: 30_000 });
   await page.getByRole("option", { name: "Yuridik bo‘lim" }).click();
   await expect(page).toHaveURL(/\/admin\/internal-documents/);
@@ -279,12 +279,12 @@ test("someone with several departments moves between them; a delivered metric is
   await expect(page.locator('[data-metric="registered"]')).toHaveCount(0);
   const asks = page.locator(".ws-req li");
   await expect(asks.first()).toContainText("Bo‘lim: Rahbariyat");
-  await asks.first().getByRole("combobox").click();
+  await asks.first().locator('[aria-haspopup="listbox"]').click();
   await page.getByRole("option", { name: "Buyurtma manbalari" }).click();
   await asks.first().getByRole("button", { name: "Tayyor deb belgilash" }).click();
   await expect.poll(() => mock.calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "done", metric_key: "order_source" });
   // A department this developer cannot read: its known figures are offered.
-  await asks.nth(1).getByRole("combobox").click();
+  await asks.nth(1).locator('[aria-haspopup="listbox"]').click();
   await expect(page.getByRole("option", { name: "Yangi xodimlar" })).toBeVisible();
   expect(overviews).not.toContain("hrm");
 });

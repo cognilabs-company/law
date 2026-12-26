@@ -51,7 +51,7 @@ test("chat: a call refused because the SOS minutes are used up says so, with the
   const room = { id: "ra", status: "active", participants: [{ user_id: CLIENT.id, name: "Test Mijoz", role: "client" }, { user_id: "u-a", name: "Aziza Karimova", role: "advokat" }], unread_count: 0, last_message_at: "2026-12-07T09:00:00Z" };
   await mockBackend(
     page,
-    await signIn(page, CLIENT, {
+    await signIn(page, { ...CLIENT, permissions: ["meetings.manage"] }, {
       "/secure-chats": { rooms: [room] },
       "/secure-chats/ra": room,
       "/secure-chats/ra/messages": { messages: [] },
