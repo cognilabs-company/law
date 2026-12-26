@@ -1,9 +1,10 @@
-import { createElement, useMemo, useSyncExternalStore, type ComponentProps } from "react";
+import { createElement, useMemo, type ComponentProps } from "react";
 import { useLocale } from "next-intl";
 import { createNavigation } from "next-intl/navigation";
 import NavPendingSignal from "@/components/NavPendingSignal";
+import SpaceLink from "@/components/SpaceLink";
 import { isSamePage, startNavPending } from "@/lib/navProgress";
-import { otherOrigin, SPACE_HOSTS, toAddress, toPage } from "@/lib/spaces";
+import { SPACE_HOSTS, toAddress, toElsewhere, toPage } from "@/lib/spaces";
 import { routing } from "./routing";
 
 // Locale-aware navigation helpers. Always import Link/useRouter/usePathname
@@ -26,20 +27,14 @@ export const useAddress = (): string => nav.usePathname();
 
 // Another space's page once that space has a host of its own: the full URL.
 const HOSTED = Object.keys(SPACE_HOSTS.at).length > 0;
-const elsewhere = (href: unknown, locale: string): string => {
-  if (!HOSTED || typeof window === "undefined" || typeof href !== "string" || !href.startsWith("/")) return "";
-  const origin = otherOrigin(href, window.location.host);
-  return origin ? origin + getPathname({ href, locale }) : "";
-};
-const never = () => () => {};
+const elsewhere = (href: unknown, locale: string): string => (HOSTED ? toElsewhere(href, locale) : "");
 
 // Link and router.push/replace also switch on the navigation pending state
 // (lib/navProgress) at the click, so a page that takes a moment to arrive
 // still answers the click at once (top bar) instead of looking ignored.
 export function Link({ children, href, ...props }: ComponentProps<typeof nav.Link>) {
-  const current = useLocale();
-  const away = useSyncExternalStore(never, () => elsewhere(href, props.locale || current), () => "");
-  return createElement(nav.Link, { ...props, href: away || addressed(href) }, children, createElement(NavPendingSignal));
+  const to = { ...props, href: addressed(href) };
+  return HOSTED ? createElement(SpaceLink, to, children, createElement(NavPendingSignal)) : createElement(nav.Link, to, children, createElement(NavPendingSignal));
 }
 
 type Router = ReturnType<typeof nav.useRouter>;

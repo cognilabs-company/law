@@ -129,3 +129,11 @@ export function otherOrigin(href: string, host: string, hosts: SpaceHosts = SPAC
   const origin = hosts.at[space] ?? hosts.main;
   return hostOf(origin) === host ? "" : origin;
 }
+// The full address of another host's page, seen from the browser's own; ""
+// when it stays here (or there is no browser yet).
+export function toElsewhere(href: unknown, locale: string): string {
+  if (typeof window === "undefined" || typeof href !== "string" || !href.startsWith("/")) return "";
+  const address = toAddress(href);
+  const origin = otherOrigin(address, window.location.host);
+  return origin ? `${origin}/${locale}${address === "/" ? "" : address}` : "";
+}

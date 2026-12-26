@@ -152,6 +152,8 @@ test("a card opens its details with a link to its records; Back brings the same 
   await expect(page).toHaveURL(/region=tashkent/);
   await expect(drawer).toBeVisible({ timeout: 30_000 });
   expect(asked.at(-1)!.get("region")).toBe("tashkent");
+  // Back in place once it has taken the focus; only then does Escape reach it.
+  await expect(page.getByRole("dialog").filter({ has: drawer }).locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(page).not.toHaveURL(/card=/);
