@@ -310,9 +310,9 @@ function Conversation({ roomId, room, title, urgentId, service, workId, join, pi
   const uploadText = useSecureUploadText();
   const onError = (e: ChatError, detail?: string, upload?: SecureUploadProblem | null) =>
     say(
-      detail ||
+      (e === "sosLimit" ? "" : detail) ||
         (upload ? uploadText(upload) : "") ||
-        { send: t("wsSendFailed"), attach: t("attachFailed"), call: t("callFailed"), session: t("wsSessionExpired"), forbidden: t("wsForbidden"), settings: t("settingsFailed"), delete: t("deleteFailed"), complete: t("completeFailed"), mic: t("micDenied") }[e],
+        { send: t("wsSendFailed"), attach: t("attachFailed"), call: t("callFailed"), sosLimit: detail ? t("sosCallLimit", { date: dateOnly(detail, locale) }) : t("sosCallLimitNoDate"), session: t("wsSessionExpired"), forbidden: t("wsForbidden"), settings: t("settingsFailed"), delete: t("deleteFailed"), complete: t("completeFailed"), mic: t("micDenied") }[e],
       "err",
     );
   const inviteOnly = isExternalSeller(session) && room?.clientUserId ? [room.clientUserId] : undefined;

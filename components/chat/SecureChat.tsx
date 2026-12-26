@@ -90,7 +90,8 @@ import {
   IconPackage,
 } from "../icons";
 import { orderDetailHref, sellerListHref } from "@/lib/services/marketplace";
-import { timeOnly } from "@/lib/date";
+import { dateOnly, timeOnly } from "@/lib/date";
+import { sosCallLimitOf } from "@/lib/planGate";
 import { localizeApiDetail } from "@/lib/apiMessage";
 import { notify } from "@/lib/toast";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
@@ -993,7 +994,10 @@ export default function SecureChat({
       }
       setIncoming(null);
     } catch (e) {
-      if (isForbidden(e)) {
+      const limit = sosCallLimitOf(e);
+      if (limit) {
+        notify.error(limit.resetsAt ? t("sosCallLimit", { date: dateOnly(limit.resetsAt, locale) }) : t("sosCallLimitNoDate"), { id: `schat-call-${roomId}` });
+      } else if (isForbidden(e)) {
         refuse("call");
         // 2026-11-21 §6: an external seller calls only within a paid, active
         // order, and only its client — say which rule stopped the call.

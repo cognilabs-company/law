@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { getToken } from "@/lib/client";
 import { backoffMs, isConflict, isForbidden, refreshAccessToken } from "@/lib/http";
+import { sosCallLimitOf } from "@/lib/planGate";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
 import { emitVtEvent, parseVtEvent } from "@/lib/stt/voiceTranscript";
 import { playRingtone, primeCallAudio } from "@/lib/callSounds";
@@ -22,7 +23,7 @@ import { isPong, keepAlive } from "@/lib/socketKeepalive";
 export type ChatMsg = SecureMessage & { pending?: boolean; failed?: boolean };
 export type Conn = "connecting" | "online" | "offline";
 export type ActiveCall = { callId: string; callType: "audio" | "video"; isCaller: boolean; lk?: LiveKitJoin | null };
-export type ChatError = "send" | "attach" | "call" | "session" | "forbidden" | "settings" | "delete" | "complete" | "mic";
+export type ChatError = "send" | "attach" | "call" | "sosLimit" | "session" | "forbidden" | "settings" | "delete" | "complete" | "mic";
 
 const INCOMING_MAX_MS = 2 * 60 * 1000;
 const TERMINAL = new Set(["ended", "cancelled", "expired", "completed"]);
@@ -363,8 +364,10 @@ export function useChat(roomId: string, opts: { joinCallId?: string; onError: (e
         setActive({ callId: c.id, callType: kind, isCaller: true, lk: c.livekitToken ? { url: c.livekitUrl, room: c.livekitRoom, token: c.livekitToken, hints: c.hints, quality: c.quality } : null });
       }
       setIncoming(null);
-    } catch {
-      errRef.current("call");
+    } catch (e) {
+      const limit = sosCallLimitOf(e);
+      if (limit) errRef.current("sosLimit", limit.resetsAt);
+      else errRef.current("call");
     }
   }
   const join = () => {
