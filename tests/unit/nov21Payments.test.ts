@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { planCheckoutOf } from "@/lib/services/planCheckout";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { gateLinkReady } from "@/components/payments/useGatePay";
+import { CHECKOUT_TTL_MS } from "@/lib/services/clickCheckout";
+import { planCheckoutOf, purchasePlanVia } from "@/lib/services/planCheckout";
 import { normDocLawyerSubmit } from "@/lib/services/backend";
 
 // TEZKOR_HIMOYA_FRONTEND_UPDATE_2026_11_21.md §1: every payment is Click or
@@ -49,5 +51,36 @@ describe("document review fee: Click or ATMOS, no Telegram (§1.3)", () => {
     expect(r.gate?.paymentUrl).toBe("https://lexgo.api.cognilabs.org/payments/click/checkout/opaque");
     expect(r.gate?.extraPages).toBe(4);
     expect(r.gate && "telegramSent" in r.gate).toBe(false);
+  });
+});
+
+describe("a gate's Click link is renewed unless it was just issued here (§1.2)", () => {
+  const gate = { paymentId: "pay-1", amount: 50000, provider: "click", paymentUrl: "https://my.click.uz/services/pay?x=1" };
+  const now = 1_800_000_000_000;
+  it("read back later, its age is unknown: a new one is asked for", () => {
+    expect(gateLinkReady(gate, "", now)).toBe(false);
+  });
+  it("just issued on this screen, it opens as given, once and within its life", () => {
+    expect(gateLinkReady({ ...gate, issuedAt: now - 1000 }, "", now)).toBe(true);
+    expect(gateLinkReady({ ...gate, issuedAt: now - 1000 }, gate.paymentUrl, now)).toBe(false);
+    expect(gateLinkReady({ ...gate, issuedAt: now - CHECKOUT_TTL_MS - 1 }, "", now)).toBe(false);
+  });
+  it("no link → renewed; a link with no payment to renew opens as given", () => {
+    expect(gateLinkReady({ ...gate, paymentUrl: "" }, "", now)).toBe(false);
+    expect(gateLinkReady({ ...gate, paymentId: "" }, "", now)).toBe(true);
+  });
+});
+
+describe("the plan purchase always names its provider", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("Click when the provider list did not load (the backend alone would take ATMOS)", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", async (_u: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ status: "awaiting_payment", payment_id: "p" }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    await purchasePlanVia("plan-1", { billingPeriod: "monthly", provider: "", autoRenew: false });
+    await purchasePlanVia("plan-1", { billingPeriod: "monthly", provider: "atmos", autoRenew: true });
+    expect(bodies.map((b) => b.provider)).toEqual(["click", "atmos"]);
   });
 });

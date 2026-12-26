@@ -38,10 +38,11 @@ export function planCheckoutOf(raw: unknown): PlanCheckout {
   };
 }
 
-// provider "" → not sent: the backend picks Click, or ATMOS when Click is off.
+// The provider is always named: with none in the body the plan purchase falls
+// back to ATMOS on the server, not to Click. "" (the provider list did not
+// load) is sent as Click; a refusal then offers the other one as usual.
 export async function purchasePlanVia(planId: string, input: { billingPeriod: string; provider: string; autoRenew: boolean }): Promise<PlanCheckout> {
-  const body: Record<string, unknown> = { billing_period: input.billingPeriod, currency: "UZS", auto_renew: input.autoRenew, family_members: [], provider_payload: {} };
-  if (input.provider) body.provider = input.provider;
+  const body: Record<string, unknown> = { billing_period: input.billingPeriod, currency: "UZS", auto_renew: input.autoRenew, family_members: [], provider_payload: {}, provider: input.provider || "click" };
   return planCheckoutOf(await http(`/subscription-plans/${encodeURIComponent(planId)}/purchase`, { method: "POST", body: JSON.stringify(body) }));
 }
 
