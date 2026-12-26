@@ -52,6 +52,42 @@ async function callback(page: Page, query: string, routes: Routes) {
 }
 
 test.describe("MyID web start", () => {
+  test("another address of the site leads to the one MyID returns to; the mobile switch is not the web's", async ({ page }) => {
+    const seen: (string | undefined)[] = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("/identity/config")) seen.push(r.headers()["x-client-platform"]);
+    });
+    const mock = await profile(page, { "/identity/config": config({ enabled: false, web_enabled: true, redirect_uri: "https://www.tezkorhimoya.uz/uz/identity/myid" }) });
+    await openForm(page);
+    const go = page.getByRole("link", { name: "www.tezkorhimoya.uz saytiga o‘tish" });
+    await expect(go).toHaveAttribute("href", "https://www.tezkorhimoya.uz/uz/portal/client/profile#myid");
+    await expect(page.getByLabel(m.pinfl)).toHaveCount(0);
+    expect(seen).toContain("web");
+    expect(mock.count("POST", /^\/identity\/sessions$/)).toBe(0);
+  });
+
+  test("a consent text that changed is read again and agreed to again", async ({ page }) => {
+    let version = "2026-12-12";
+    const sent: string[] = [];
+    await profile(page, {
+      "/identity/config": () => config({ consent_version: version, environment: "dev", web_environment: "dev" }),
+      "POST /identity/sessions": (b: unknown) => {
+        sent.push((b as { consent_version: string }).consent_version);
+        version = "2026-12-26";
+        return { status: 422, json: { detail: { code: "myid_consent_required" } } };
+      },
+    });
+    await openForm(page);
+    await fill(page);
+    await page.locator('.myid-form button[type="submit"]').click();
+    await expect(page.locator(".myid-err")).toContainText("Rozilik matni yangilandi");
+    await expect(page.locator(".myid-consent input")).not.toBeChecked();
+    await expect(page.getByLabel(m.pinfl)).toHaveValue("12345678901234");
+    await page.locator(".myid-form .cbx__row").nth(1).click();
+    await page.locator('.myid-form button[type="submit"]').click();
+    await expect.poll(() => sent).toEqual(["2026-12-12", "2026-12-26"]);
+  });
+
   test("disabled config shows unavailable and never starts a session", async ({ page }) => {
     const mock = await profile(page, { "/identity/config": { enabled: false, environment: "dev", web_enabled: false, mobile_enabled: false, consent_version: "x", redirect_uri: "" } });
     await openForm(page);

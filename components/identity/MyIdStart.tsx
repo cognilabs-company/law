@@ -12,6 +12,9 @@ import {
   myIdCooldown,
   myIdErrorKey,
   myIdLaunchUrl,
+  myIdProfilePath,
+  myIdRedirect,
+  myIdWebEnvironment,
   readMyIdBinding,
   saveMyIdBinding,
   startMyIdSession,
@@ -119,7 +122,7 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
   }
 
   async function start() {
-    if (busy || waiting || !config?.enabled || !config.web_enabled || !owner) return;
+    if (busy || waiting || !config?.web_enabled || !owner) return;
     if (!idOk || !dateOk || !consent) {
       setTried(true);
       setError("");
@@ -129,19 +132,16 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
     }
     setBusy(true);
     setError("");
-    let redirect: URL;
-    try {
-      redirect = new URL(config.redirect_uri);
-      // The callback must come back to this very origin (apex vs www too).
-      if (redirect.origin !== window.location.origin || !/^\/(uz|ru|en)\/identity\/myid\/?$/.test(redirect.pathname) || redirect.search || redirect.hash) throw new Error("redirect_invalid");
-    } catch {
+    // The callback must come back to this very origin (apex vs www too).
+    const to = myIdRedirect(config.redirect_uri, window.location.origin);
+    if (!to || to.elsewhere) {
       setError("notConfigured");
       setBusy(false);
       return;
     }
     let created: MyIdSession | null = null;
     try {
-      created = await startMyIdSession({ consentVersion: config.consent_version, locale, pinfl: passportMode ? undefined : pinfl, passData: passportMode ? passData : undefined, isResident, birthDate, redirectUri: redirect.href });
+      created = await startMyIdSession({ consentVersion: config.consent_version, locale, pinfl: passportMode ? undefined : pinfl, passData: passportMode ? passData : undefined, isResident, birthDate, redirectUri: config.redirect_uri });
       const url = myIdLaunchUrl(created);
       saveMyIdBinding(created, owner, window.location.pathname);
       setPinfl("");
@@ -157,6 +157,11 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
       if (created?.id && created.state) void cancelMyIdSession(created.id, created.state).catch(() => undefined);
       if (created) forgetMyIdBinding();
       if (key === "rateLimited") wait.cooldown(myIdCooldown(e));
+      // Another consent text is in force: read again, and agreed to again.
+      if (key === "consent") {
+        setConsent(false);
+        setTick((n) => n + 1);
+      }
       if (key === "active") setActive(readMyIdBinding(owner));
       setError(key);
       setBusy(false);
@@ -200,6 +205,10 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
   const dateErr = tried && !dateOk ? t("need.birthDate") : "";
   const consentErr = tried && !consent ? t("need.consent") : "";
   const secret = { "data-ai-private": true, "data-myid-sensitive": "true", "data-ra-sensitivity": "secret" } as const;
+
+  // Opened on another address of the site: MyID returns only to its own.
+  const target = config?.web_enabled && typeof window !== "undefined" ? myIdRedirect(config.redirect_uri, window.location.origin) : null;
+  const site = target?.elsewhere ? target.url : null;
 
   let body;
   if (active && activeLeft > 0) {
@@ -255,7 +264,7 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
         </div>
       </>
     );
-  } else if (!config.enabled || !config.web_enabled) {
+  } else if (!config.web_enabled) {
     body = (
       <>
         <p className="myid-note" role="status">
@@ -266,6 +275,22 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
           <button type="button" className="btn btn--line" onClick={onCancel}>
             {t("close")}
           </button>
+        </div>
+      </>
+    );
+  } else if (site) {
+    body = (
+      <>
+        <p className="myid-note" role="status">
+          <IconInfo />
+          <span>{t("otherSite", { host: site.host })}</span>
+        </p>
+        <div className="myid-form__acts">
+          <a className="btn btn--pri" href={`${site.origin}${myIdProfilePath(locale, session?.role)}#myid`} data-ai-id="myid.other-site">
+            {t("goSite", { host: site.host })}
+            <IconArrowRight />
+          </a>
+          {close}
         </div>
       </>
     );
@@ -281,7 +306,7 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
         }}
       >
         <p className="myid-form__lead">{t("intro")}</p>
-        {isMyIdTest(config.environment) ? (
+        {isMyIdTest(myIdWebEnvironment(config)) ? (
           <p className="myid-note myid-note--test" role="note">
             <span className="myid-tag">{t("testTag")}</span>
             <span>{t("sandbox")}</span>

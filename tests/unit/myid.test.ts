@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MYID_BINDING_KEY, completeMyIdSession, getMyIdConfig, myIdLaunchUrl, myIdReturnPath, parseMyIdCallback, readMyIdBinding, saveMyIdBinding, startMyIdSession, type MyIdSession } from "@/lib/myid";
+import { MYID_BINDING_KEY, completeMyIdSession, getMyIdConfig, myIdErrorKey, myIdLaunchUrl, myIdRedirect, myIdReturnPath, myIdWebEnvironment, parseMyIdCallback, readMyIdBinding, saveMyIdBinding, startMyIdSession, type MyIdSession } from "@/lib/myid";
+import { ApiError } from "@/lib/http";
 import { getIdentity, isProductionIdentityVerified } from "@/lib/services/backend";
 
 const created: MyIdSession = { id: "local-session", provider_session_id: "provider-session", state: "server-nonce", provider: "myid", platform: "web", environment: "dev", status: "pending", expires_at: "2026-12-12T12:10:00Z", auth_url: "https://web.devmyid.uz/?session_id=provider-session" };
@@ -91,5 +92,26 @@ describe("MyID backend protocol", () => {
     expect(await getIdentity()).toMatchObject({ verified: true, environment: "dev", productionVerified: false });
     expect(isProductionIdentityVerified(await getIdentity())).toBe(false);
     expect(isProductionIdentityVerified({ verified: true, provider: "myid", status: "verified", environment: "production", productionVerified: true })).toBe(true);
+  });
+});
+
+describe("the web check's own settings (guide 2026-12-26 §2)", () => {
+  const HERE = "https://www.tezkorhimoya.uz";
+  it("starts only on the site MyID returns to", () => {
+    expect(myIdRedirect(`${HERE}/uz/identity/myid`, HERE)?.elsewhere).toBe(false);
+    expect(myIdRedirect(`${HERE}/uz/identity/myid`, "https://tezkorhimoya.uz")?.elsewhere).toBe(true);
+    for (const bad of ["", "http://www.tezkorhimoya.uz/uz/identity/myid", `${HERE}/uz/other`, `${HERE}/uz/identity/myid?x=1`]) expect(myIdRedirect(bad, "https://a.uz")).toBeNull();
+  });
+  it("reads the web environment before the shared one", () => {
+    const c = { enabled: false, environment: "dev", web_enabled: true, mobile_enabled: true, consent_version: "1", redirect_uri: "" } as const;
+    expect(myIdWebEnvironment({ ...c, web_environment: "production" })).toBe("production");
+    expect(myIdWebEnvironment(c)).toBe("dev");
+  });
+  it("tells a stale consent and a wrong return address from wrong fields", () => {
+    const at = (status: number, code: string) => myIdErrorKey(new ApiError(status, code, undefined, { code, data: { detail: { code } } } as never));
+    expect(at(422, "myid_consent_required")).toBe("consent");
+    expect(at(422, "myid_redirect_uri_not_allowed")).toBe("notConfigured");
+    expect(at(422, "myid_identity_fields_invalid")).toBe("invalid");
+    expect(at(409, "myid_environment_changed")).toBe("expired");
   });
 });
