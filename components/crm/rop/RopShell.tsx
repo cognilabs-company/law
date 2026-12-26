@@ -18,6 +18,7 @@ import { LiveDot } from "../bits";
 import PhoneDock from "../PhoneDock";
 import { ROP_NAV, ropActive, ropVisible, type RopItem } from "./ropNav";
 import { RopCtx } from "./ropCtx";
+import SpaceSwitcher from "@/components/workspace/SpaceSwitcher";
 import { useAuth } from "@/lib/auth";
 import { permissionsOf } from "@/lib/permissions";
 
@@ -106,6 +107,7 @@ export default function RopShell({
               <IconClose />
             </button>
           </div>
+          {collapsed ? null : <SpaceSwitcher />}
           <nav className="psb__nav lx-sb__nav" aria-label={t("menu")} aria-busy={!meta || undefined}>
             {!meta ? (
               error ? (

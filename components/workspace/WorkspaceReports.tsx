@@ -2,55 +2,84 @@
 
 import "@/components/sos/wsos.css";
 import "./workspace.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, ChartNoAxesColumn, CloudOff, Columns2, Eye, EyeOff, FileSpreadsheet, Info, MessageSquarePlus, RotateCcw, SlidersHorizontal, TrendingDown, TrendingUp } from "lucide-react";
+import { ChartNoAxesColumn, CloudOff, EyeOff, FileSpreadsheet, Info, LayoutGrid, MessageSquarePlus, RotateCcw, SlidersHorizontal, Table2 } from "lucide-react";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
 import DatePicker from "@/components/DatePicker";
-import CheckBox from "@/components/CheckBox";
+import Select from "@/components/Select";
 import Segmented from "@/components/ui/Segmented";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { WsxEmpty, WsxSkeleton } from "@/components/sos/WsxState";
 import { IconCalendar, IconClock, IconMapPin } from "@/components/icons";
-import { fmtDate, fmtDelta, fmtNum, timeOnly } from "@/lib/date";
+import { fmtDate, timeOnly } from "@/lib/date";
 import { saveBlob } from "@/lib/download";
 import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { REGION_KEYS } from "@/lib/lawyers";
 import { notify } from "@/lib/toast";
-import { wsText, wsUnit } from "@/lib/workspaceText";
+import { useUrlState } from "@/lib/useUrlState";
+import { unheeded } from "@/lib/workspaceMetrics";
+import { wsText } from "@/lib/workspaceText";
+import { getAllServices } from "@/lib/services/backend";
 import {
   arrange,
   arrangementOf,
   BACKDROPS,
-  PLAIN,
-  TONES,
-  type Backdrop,
-  type Tone,
   before,
-  changeOf,
+  BUILD_PARAMS,
+  buildOf,
+  buildParams,
   exportReport,
-  FUNNELS,
+  FILTER_KEYS,
+  fitsLayout,
   getOverview,
   getSpaces,
+  ORDER_STATES,
   PERIODS,
+  PHOTOS,
+  PLAIN,
   rangeOf,
   saveLayout,
   SPACE_FILTERS,
   todayTk,
-  toneOf,
   type Arrangement,
+  type Backdrop,
+  type Build,
+  type FilterKey,
   type Metric,
   type Overview,
   type Period,
+  type Preset,
   type ReportQuery,
   type ReportSpace,
+  type SavedPeriod,
 } from "@/lib/services/workspaceReports";
+import MetricCard, { Swatches, wideOf } from "./MetricCard";
+import MetricDrawer from "./MetricDrawer";
 import MetricRequests from "./MetricRequests";
+import ReportBuilder from "./ReportBuilder";
 
 const PLATFORMS = ["web", "android", "ios"];
 const ROLES = ["client", "advokat", "yurist", "advokat_tashkiloti"];
-const EMPTY = { region: "", platform: "", source: "", role: "" };
+const DAY = /^\d{4}-\d\d-\d\d$/;
+const CODE = /^[\w-]{1,80}$/;
+const DATES = { from: "from", to: "to", prevFrom: "pfrom", prevTo: "pto" } as const;
+const NO_FILTERS = Object.fromEntries(FILTER_KEYS.map((k) => [k, ""]));
 type Loaded = { key: string; data: Overview; at: string };
+type Look = Omit<Arrangement, "presets">;
+const lookOf = ({ presets: _presets, ...look }: Arrangement): Look => {
+  void _presets;
+  return look;
+};
+
+// A filter from the address counts only if it is one the page could have set.
+function filterOf(k: FilterKey, v: string): string {
+  if (k === "region") return REGION_KEYS.some((x) => x === v) ? v : "";
+  if (k === "platform") return PLATFORMS.includes(v) ? v : "";
+  if (k === "role") return ROLES.includes(v) ? v : "";
+  if (k === "status") return Object.hasOwn(ORDER_STATES, v) ? v : "";
+  return CODE.test(v) ? v : "";
+}
 
 // Reports by department: every figure of a space for a period against another
 // one, what is worth opening further, an Excel file of the same figures, and
@@ -61,25 +90,24 @@ export default function WorkspaceReports() {
   const te = useTranslations("enums.regions");
   const [spaces, setSpaces] = useState<ReportSpace[] | null>(null);
   const [failed, setFailed] = useState<"" | "load" | "denied">("");
-  const [space, setSpace] = useState<ReportSpace | "">("");
-  const [period, setPeriod] = useState<Period>("d30");
-  const [custom, setCustom] = useState(() => rangeOf("d30"));
-  const [filters, setFilters] = useState(EMPTY);
+  const [params, put] = useUrlState();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [tries, setTries] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
-  const [draft, setDraft] = useState<Arrangement | null>(null);
+  const [draft, setDraft] = useState<Look | null>(null);
+  const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [sources, setSources] = useState<string[]>([]);
+  const [services, setServices] = useState<{ value: string; label: string }[] | null>(null);
+  const page = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ctl = new AbortController();
     getSpaces(ctl.signal)
       .then((list) => {
         setSpaces(list);
-        setSpace((cur) => (cur && list.includes(cur) ? cur : (list[0] ?? "")));
         setFailed("");
       })
       .catch((e) => {
@@ -90,6 +118,35 @@ export default function WorkspaceReports() {
     return () => ctl.abort();
   }, [tries]);
 
+  // Department, period and filters live in the address: Back brings the
+  // same report again.
+  const space: ReportSpace | "" = spaces?.find((x) => x === params.get("space")) ?? spaces?.[0] ?? "";
+  const here = space && loaded?.key.startsWith(`["${space}",`) ? loaded : null;
+  const saved = useMemo(() => arrangementOf(here?.data.layout.config ?? {}), [here]);
+  const plan: Look = draft ?? saved;
+  const editing = !!draft && !preview;
+  const [was, setWas] = useState(space);
+  if (was !== space) {
+    // Another department: nothing chosen or half-arranged comes along.
+    setWas(space);
+    setLoaded(null);
+    setDraft(null);
+    setPreview(false);
+    setPicked([]);
+    setAsking(false);
+    setFailed("");
+  }
+
+  const period: Period = PERIODS.find((p) => p === params.get("period")) ?? (plan.period || "d30");
+  const custom = useMemo(() => {
+    const usual = rangeOf("d30");
+    const read = (k: keyof typeof DATES) => { const v = params.get(DATES[k]); return v === null ? usual[k] : DAY.test(v) ? v : ""; };
+    return { from: read("from"), to: read("to"), prevFrom: read("prevFrom"), prevTo: read("prevTo") };
+  }, [params]);
+  const can = useMemo<readonly FilterKey[]>(() => (space ? SPACE_FILTERS[space] : []), [space]);
+  const filters = useMemo(() => Object.fromEntries(FILTER_KEYS.map((k) => [k, can.includes(k) ? filterOf(k, params.get(k) ?? "") : ""])) as Record<FilterKey, string>, [params, can]);
+  const building = params.get("view") === "build";
+  const build = useMemo(() => buildOf(params), [params]);
   const query: ReportQuery = useMemo(() => ({ ...(period === "custom" ? custom : rangeOf(period)), ...filters }), [period, custom, filters]);
   const wrong = period === "custom" && (!custom.from || !custom.to || !custom.prevFrom || !custom.prevTo || custom.from > custom.to || custom.prevFrom > custom.prevTo);
   const key = JSON.stringify([space, query]);
@@ -117,12 +174,9 @@ export default function WorkspaceReports() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` holds the space and the query
   }, [key, wrong, tries]);
 
-  const here = loaded && loaded.key.startsWith(JSON.stringify([space]).slice(0, -1) + ",") ? loaded : null;
   const busy = !!space && !wrong && !failed && here?.key !== key;
-  const saved = useMemo(() => arrangementOf(here?.data.layout.config ?? {}), [here]);
-  const plan = draft ?? saved;
   const cards = useMemo(() => arrange(here?.data.metrics ?? [], plan), [here, plan]);
-  const shown = cards.filter((m) => draft || !plan.hidden.includes(m.key));
+  const shown = cards.filter((m) => editing || !plan.hidden.includes(m.key));
   const sections = useMemo(() => {
     const out: { name: string; items: Metric[] }[] = [];
     for (const m of shown) {
@@ -132,24 +186,35 @@ export default function WorkspaceReports() {
     }
     return out;
   }, [shown]);
-  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved);
+  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(lookOf(saved));
 
+  // The catalogue is long, so it is read once a department that can be
+  // narrowed by a service is on screen.
+  const wantsServices = can.includes("service") && !!here && !services;
+  useEffect(() => {
+    if (!wantsServices) return;
+    let live = true;
+    getAllServices(undefined, locale)
+      .then((rows) => { if (live) setServices(rows.filter((x) => x.id && x.name).map((x) => ({ value: x.id, label: x.name }))); })
+      .catch((e) => {
+        logApiError("workspace.services", e);
+        if (live) setServices([]);
+      });
+    return () => { live = false; };
+  }, [wantsServices, locale]);
+
+  const clear: Record<string, null> = Object.fromEntries([...BUILD_PARAMS, ...Object.values(DATES)].map((k) => [k, null]));
   async function openSpace(next: ReportSpace) {
     if (next === space) return;
     if (dirty && !(await confirmDialog({ title: t("leaveTitle"), text: t("leaveText"), confirmLabel: t("leaveOk"), cancelLabel: t("back"), tone: "danger" }))) return;
-    setDraft(null);
-    setPicked([]);
-    setAsking(false);
-    setFilters(EMPTY);
-    setFailed("");
-    setSpace(next);
+    put({ ...clear, ...NO_FILTERS, space: next, period: null, card: null, view: null });
   }
 
-  async function download() {
+  async function download(keys: string[]) {
     if (!space || exporting) return;
     setExporting(true);
     try {
-      const f = await exportReport(space, query, picked);
+      const f = await exportReport(space, query, keys);
       saveBlob(f.blob, f.name);
       notify.success(t("exported"));
     } catch (e) {
@@ -160,15 +225,23 @@ export default function WorkspaceReports() {
     }
   }
 
-  async function store() {
-    if (!space || !here || !draft || saving) return;
+  // One way for everything the person keeps: their cards and their reports.
+  // Whatever else the saved layout holds stays as it was.
+  async function store(make: (now: Arrangement) => Partial<Arrangement>, said: string): Promise<boolean> {
+    if (!space || !here || saving) return false;
+    const config = { ...here.data.layout.config, ...make(saved) };
+    if (!fitsLayout(config)) {
+      notify.error(t("layoutBig"));
+      return false;
+    }
     setSaving(true);
     try {
-      const layout = await saveLayout(space, { revision: here.data.layout.revision, config: { ...here.data.layout.config, ...draft } });
+      const layout = await saveLayout(space, { revision: here.data.layout.revision, config });
       setLoaded({ ...here, data: { ...here.data, layout } });
-      setDraft(null);
-      notify.success(t("layoutSaved"));
+      notify.success(said);
+      return true;
     } catch (e) {
+      logApiError("workspace.layout", e);
       if (e instanceof ApiError && e.status === 409) {
         // Changed in another window. The draft stays; the newer revision is
         // read, and pressing save again is then a decision made knowingly.
@@ -180,9 +253,34 @@ export default function WorkspaceReports() {
           logApiError("workspace.overview", err);
         }
       } else notify.error(t("layoutFailed"));
+      return false;
     } finally {
       setSaving(false);
     }
+  }
+  async function storeLook() {
+    if (!draft || !(await store(() => draft, t("layoutSaved")))) return;
+    setDraft(null);
+    setPreview(false);
+  }
+  const setBuild = (b: Build) => put(buildParams(b));
+  function applyPreset(p: Preset) {
+    const kept = Object.fromEntries(can.map((k) => [k, filterOf(k, p.filters[k] ?? "")]));
+    put({ ...clear, ...NO_FILTERS, ...buildParams(p), ...kept, period: p.period || null });
+  }
+  // A new name keeps what is on the page now: the figures, their look, the
+  // filters, and the period unless it is two hand-picked stretches.
+  const storePresets = (make: (now: Preset[]) => Preset[], name?: string) =>
+    store((now) => ({ presets: name ? [...make(now.presets), { ...build, name, period: period === "custom" ? "" : period, filters: Object.fromEntries(can.flatMap((k) => (filters[k] ? [[k, filters[k]]] : []))) }] : make(now.presets) }), t(name ? "build.kept" : "build.dropped"));
+
+  // A figure the developer delivered: put back if it is hidden, then shown.
+  async function reveal(k: string) {
+    if (saved.hidden.includes(k) && !(await store((now) => ({ hidden: now.hidden.filter((x) => x !== k) }), t("cardAdded")))) return;
+    window.requestAnimationFrame(() => {
+      const card = page.current?.querySelector<HTMLElement>(`[data-metric="${CSS.escape(k)}"]`);
+      card?.scrollIntoView({ block: "center" });
+      card?.querySelector<HTMLElement>(".ws-card__open")?.focus({ preventScroll: true });
+    });
   }
   const flip = (list: string[], k: string) => (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]);
   // Moves a card past its neighbour of the same section.
@@ -198,15 +296,14 @@ export default function WorkspaceReports() {
     setDraft({ ...draft, order });
   }
 
-  const can = space ? SPACE_FILTERS[space] : [];
   const day = (iso: string) => (iso ? fmtDate(iso, locale) : "—");
   const stretch = (a: string, b: string) => (a === b ? day(a) : `${day(a)} – ${day(b)}`);
-  const pickDate = (k: keyof typeof custom) => (v: string) =>
-    setCustom((c) => {
-      const n = { ...c, [k]: v };
-      // A new period moves its comparison along, until that is set by hand.
-      return (k === "from" || k === "to") && n.from && n.to && n.from <= n.to ? { ...n, ...before(n.from, n.to) } : n;
-    });
+  const putDates = (d: typeof custom) => put(Object.fromEntries((Object.keys(DATES) as (keyof typeof DATES)[]).map((k) => [DATES[k], d[k] || "-"])));
+  const pickDate = (k: keyof typeof custom) => (v: string) => {
+    const n = { ...custom, [k]: v };
+    // A new period moves its comparison along, until that is set by hand.
+    putDates((k === "from" || k === "to") && n.from && n.to && n.from <= n.to ? { ...n, ...before(n.from, n.to) } : n);
+  };
   const dates: { k: keyof typeof custom; label: string }[] = [
     { k: "from", label: t("from") },
     { k: "to", label: t("to") },
@@ -220,8 +317,8 @@ export default function WorkspaceReports() {
       icon: IconClock,
       value: period,
       onChange: (v) => {
-        if (v === "custom" && period !== "custom") setCustom(rangeOf(period));
-        setPeriod(v as Period);
+        if (v === "custom" && period !== "custom") putDates(rangeOf(period));
+        put({ period: v });
       },
       options: PERIODS.map((p) => ({ value: p, label: t(`periods.${p}`) })),
       chip: null,
@@ -234,11 +331,18 @@ export default function WorkspaceReports() {
       chip: null,
       node: <DatePicker value={custom[k]} onChange={pickDate(k)} placeholder={label} ariaLabel={label} max={todayTk()} />,
     })),
-    { key: "region", label: t("region"), icon: IconMapPin, hidden: !can.includes("region"), value: filters.region, onChange: (region) => setFilters({ ...filters, region }), options: [{ value: "", label: te("all") }, ...REGION_KEYS.map((k) => ({ value: k, label: te(k) }))] },
-    { key: "platform", label: t("platform"), hidden: !can.includes("platform"), value: filters.platform, onChange: (platform) => setFilters({ ...filters, platform }), options: [{ value: "", label: t("allPlatforms") }, ...PLATFORMS.map((k) => ({ value: k, label: wsText(k, locale) }))] },
-    { key: "role", label: t("role"), hidden: !can.includes("role"), more: true, value: filters.role, onChange: (role) => setFilters({ ...filters, role }), options: [{ value: "", label: t("allRoles") }, ...ROLES.map((k) => ({ value: k, label: t(`roles.${k}`) }))] },
-    { key: "source", label: t("source"), hidden: !can.includes("source") || !sources.length, more: true, value: filters.source, onChange: (source) => setFilters({ ...filters, source }), options: [{ value: "", label: t("allSources") }, ...sources.map((k) => ({ value: k, label: wsText(k, locale) }))] },
+    { key: "region", label: t("region"), icon: IconMapPin, hidden: !can.includes("region"), value: filters.region, onChange: (region) => put({ region }), options: [{ value: "", label: te("all") }, ...REGION_KEYS.map((k) => ({ value: k, label: te(k) }))] },
+    { key: "platform", label: t("platform"), hidden: !can.includes("platform"), value: filters.platform, onChange: (platform) => put({ platform }), options: [{ value: "", label: t("allPlatforms") }, ...PLATFORMS.map((k) => ({ value: k, label: wsText(k, locale) }))] },
+    { key: "role", label: t("role"), hidden: !can.includes("role"), more: true, value: filters.role, onChange: (role) => put({ role }), options: [{ value: "", label: t("allRoles") }, ...ROLES.map((k) => ({ value: k, label: t(`roles.${k}`) }))] },
+    { key: "source", label: t("source"), hidden: !can.includes("source") || (!sources.length && !filters.source), more: true, value: filters.source, onChange: (source) => put({ source }), options: [{ value: "", label: t("allSources") }, ...[...new Set([...sources, filters.source])].filter(Boolean).map((k) => ({ value: k, label: wsText(k, locale) }))] },
+    { key: "status", label: t("status"), hidden: !can.includes("status"), more: true, value: filters.status, onChange: (status) => put({ status }), options: [{ value: "", label: t("allStatuses") }, ...Object.entries(ORDER_STATES).map(([value, uz]) => ({ value, label: wsText(uz, locale) }))] },
+    { key: "service", label: t("service"), hidden: !can.includes("service") || (!services?.length && !filters.service), more: true, value: filters.service, onChange: (service) => put({ service }), options: [{ value: "", label: t("allServices") }, ...(services ?? []), ...(filters.service && !services?.some((x) => x.value === filters.service) ? [{ value: filters.service, label: t("chosenService") }] : [])] },
   ];
+  const chosen = FILTER_KEYS.filter((k) => filters[k]);
+  const said = (k: FilterKey) =>
+    k === "region" ? te(filters[k]) : k === "role" ? t(`roles.${filters[k]}`) : k === "status" ? wsText(ORDER_STATES[filters[k]], locale) : k === "service" ? (services?.find((x) => x.value === filters[k])?.label ?? t("chosenService")) : wsText(filters[k], locale);
+  const opened = here?.data.metrics.find((m) => m.key === params.get("card"));
+  const savedPeriods = PERIODS.filter((p): p is SavedPeriod => p !== "custom");
 
   const tabs =
     spaces && spaces.length > 1 ? (
@@ -250,14 +354,18 @@ export default function WorkspaceReports() {
       {tabs || <p className="wsx-lead">{t("lead")}</p>}
       {here ? (
         <div className="ws-head__acts">
-          <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft(draft ? null : saved)} aria-pressed={!!draft} data-ai-id="admin.reports.customize">
+          <button type="button" className="btn btn--line btn--sm" onClick={() => put({ view: building ? null : "build" })} disabled={!!draft} data-ai-id="admin.reports.build">
+            {building ? <LayoutGrid /> : <Table2 />}
+            {t(building ? "toCards" : "toBuild")}
+          </button>
+          {building ? null : <button type="button" className="btn btn--line btn--sm" onClick={() => { setDraft(draft ? null : lookOf(saved)); setPreview(false); }} aria-pressed={!!draft} data-ai-id="admin.reports.customize">
             <SlidersHorizontal />
             {t("customize")}
-          </button>
-          <button type="button" className="btn btn--pri btn--sm" onClick={() => void download()} disabled={exporting || busy || !here.data.metrics.length} aria-busy={exporting} data-ai-id="admin.reports.export">
+          </button>}
+          {building ? null : <button type="button" className="btn btn--pri btn--sm" onClick={() => void download(picked)} disabled={exporting || busy || !here.data.metrics.length} aria-busy={exporting} data-ai-id="admin.reports.export">
             <FileSpreadsheet />
             {exporting ? t("exporting") : picked.length ? t("exportPicked", { n: picked.length }) : t("export")}
-          </button>
+          </button>}
         </div>
       ) : null}
     </header>
@@ -287,14 +395,11 @@ export default function WorkspaceReports() {
   }
 
   return (
-    <div className="wsx-admin ws" data-ai-id="admin.reports" data-unsaved={dirty}>
+    <div className="wsx-admin ws" data-ai-id="admin.reports" data-unsaved={dirty} ref={page}>
       {head}
       <FilterBar
         fields={fields}
-        onReset={() => {
-          setPeriod("d30");
-          setFilters(EMPTY);
-        }}
+        onReset={() => put({ ...NO_FILTERS, period: null })}
         aiTarget="workspace-reports:filters"
         aiLabel={t("title")}
       />
@@ -306,15 +411,23 @@ export default function WorkspaceReports() {
       </p>
       {filters.platform ? <p className="wsx-info"><Info aria-hidden /><span>{t("platformNote")}</span></p> : null}
 
-      {draft ? (
+      {draft && !building ? (
         <div className="ws-edit" role="region" aria-label={t("customize")}>
-          <span>{t("customizeHint")}</span>
-          <Swatches kind="back" label={t("backdrop")} value={draft.backdrop} options={["", ...BACKDROPS]} name={(b) => t(`backdrops.${b || "none"}`)} onPick={(b) => setDraft({ ...draft, backdrop: b as Backdrop | "" })} />
+          <span>{t(preview ? "previewHint" : "customizeHint")}</span>
+          {preview ? null : (
+            <>
+              <Swatches kind="back" label={t("backdrop")} value={draft.backdrop} options={["", ...BACKDROPS, ...PHOTOS]} name={(b) => t(`backdrops.${b || "none"}`)} onPick={(b) => setDraft({ ...draft, backdrop: b as Backdrop | "" })} />
+              <div className="ws-edit__p">
+                <Select value={draft.period} onChange={(v) => { setDraft({ ...draft, period: v as SavedPeriod | "" }); put({ period: null }); }} ariaLabel={t("openWith")} options={[{ value: "", label: t("openUsual") }, ...savedPeriods.map((p) => ({ value: p, label: t("openWithPeriod", { period: t(`periods.${p}`) }) }))]} />
+              </div>
+            </>
+          )}
           <div className="ws-edit__acts">
-            <button type="button" className="btn btn--line btn--sm" onClick={() => setAsking(true)}><MessageSquarePlus />{t("ask")}</button>
-            <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft(PLAIN)} disabled={saving}>{t("reset")}</button>
+            {preview ? null : <button type="button" className="btn btn--line btn--sm" onClick={() => setAsking(true)}><MessageSquarePlus />{t("ask")}</button>}
+            <button type="button" className="btn btn--line btn--sm" onClick={() => setPreview(!preview)} aria-pressed={preview}>{t(preview ? "previewOff" : "preview")}</button>
+            {preview ? null : <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft(lookOf(PLAIN))} disabled={saving}>{t("reset")}</button>}
             <button type="button" className="btn btn--line btn--sm" onClick={() => setDraft(null)} disabled={saving}>{t("cancel")}</button>
-            <button type="button" className="btn btn--pri btn--sm" onClick={() => void store()} disabled={saving || !dirty}>{t("save")}</button>
+            <button type="button" className="btn btn--pri btn--sm" onClick={() => void storeLook()} disabled={saving || !dirty}>{t("save")}</button>
           </div>
         </div>
       ) : null}
@@ -328,9 +441,12 @@ export default function WorkspaceReports() {
       ) : null}
       {!here && !failed && !wrong ? <WsxSkeleton label={t("loading")} rows={4} /> : null}
       {here && !here.data.metrics.length ? <WsxEmpty icon={<ChartNoAxesColumn />} title={t("noMetrics")} text={t("noMetricsText")} /> : null}
-      {here && here.data.metrics.length && !shown.length ? <WsxEmpty icon={<EyeOff />} title={t("allHidden")} text={t("allHiddenText")} /> : null}
+      {here && here.data.metrics.length && !shown.length && !building ? <WsxEmpty icon={<EyeOff />} title={t("allHidden")} text={t("allHiddenText")} /> : null}
 
-      <div className="ws-sections" data-backdrop={plan.backdrop || undefined} aria-busy={busy}>
+      {here && building ? (
+        <ReportBuilder metrics={here.data.metrics} build={build} presets={saved.presets} busy={busy} exporting={exporting} saving={saving} onBuild={setBuild} onApply={applyPreset} onPresets={storePresets} onExport={() => void download(build.keys.filter((k) => here.data.metrics.some((m) => m.key === k)))} />
+      ) : null}
+      {building ? null : <div className="ws-sections" data-backdrop={plan.backdrop || undefined} aria-busy={busy}>
         {sections.map((s) => (
           <section key={s.name} className="wsx-asec ws-sec">
             <h2 className="cx-h3">{wsText(s.name, locale)}</h2>
@@ -339,13 +455,16 @@ export default function WorkspaceReports() {
                 <MetricCard
                   key={m.key}
                   m={m}
-                  wide={plan.wide.includes(m.key) || FUNNELS.has(m.key)}
+                  wide={wideOf(m.key, plan.wide)}
                   hidden={plan.hidden.includes(m.key)}
                   tone={plan.tones[m.key] ?? ""}
+                  chart={plan.charts[m.key] ?? "bars"}
+                  ignored={unheeded(m.key, chosen)}
+                  onOpen={() => put({ card: m.key })}
                   picked={picked.includes(m.key)}
                   onPick={() => setPicked(flip(picked, m.key))}
                   edit={
-                    draft
+                    draft && editing
                       ? {
                           first: i === 0,
                           last: i === s.items.length - 1,
@@ -356,7 +475,8 @@ export default function WorkspaceReports() {
                             void _was;
                             setDraft({ ...draft, tones: tone ? { ...rest, [m.key]: tone } : rest });
                           },
-                          widen: FUNNELS.has(m.key) ? undefined : () => setDraft({ ...draft, wide: flip(draft.wide, m.key) }),
+                          draw: (chart) => setDraft({ ...draft, charts: { ...draft.charts, [m.key]: chart } }),
+                          widen: wideOf(m.key, []) ? undefined : () => setDraft({ ...draft, wide: flip(draft.wide, m.key) }),
                         }
                       : undefined
                   }
@@ -365,121 +485,34 @@ export default function WorkspaceReports() {
             </div>
           </section>
         ))}
-      </div>
+      </div>}
 
-      {here && space ? (
+      {opened && !editing ? (
+        <MetricDrawer
+          m={opened}
+          now={stretch(query.from, query.to)}
+          before={stretch(query.prevFrom, query.prevTo)}
+          filters={chosen.map((k) => ({ key: k, label: t(k), value: said(k) }))}
+          ignored={unheeded(opened.key, chosen)}
+          onClose={() => put({ card: null })}
+        />
+      ) : null}
+
+      {here && space && !building ? (
         <MetricRequests
           key={space}
           space={space}
           items={here.data.requests}
           developer={here.data.developer}
+          spaces={spaces}
           metrics={here.data.metrics}
+          hidden={saved.hidden}
+          onReveal={reveal}
           asking={asking}
           onAsk={setAsking}
           onChanged={() => setTries((n) => n + 1)}
         />
       ) : null}
     </div>
-  );
-}
-
-type Edit = { first: boolean; last: boolean; move: (by: -1 | 1) => void; hide: () => void; paint: (tone: Tone | "") => void; widen?: () => void };
-const SHOWN = 5;
-
-// A row of samples to choose one from: a card's colour, the page's backdrop.
-function Swatches({ kind, label, value, options, name, onPick }: { kind: "tone" | "back"; label: string; value: string; options: string[]; name: (v: string) => string; onPick: (v: string) => void }) {
-  return (
-    <span className="ws-sw" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button key={o} type="button" className={`ws-sw__b is-${kind}`} data-tone={kind === "tone" ? o || "blue" : undefined} data-backdrop={kind === "back" ? o || "none" : undefined} aria-pressed={value === o} aria-label={name(o)} title={name(o)} onClick={() => onPick(o)}>
-          <i aria-hidden />
-        </button>
-      ))}
-    </span>
-  );
-}
-
-function MetricCard({ m, wide, hidden, tone: paint, picked, onPick, edit }: { m: Metric; wide: boolean; hidden: boolean; tone: Tone | ""; picked: boolean; onPick: () => void; edit?: Edit }) {
-  const t = useTranslations("ws.reports");
-  const te = useTranslations("enums.regions");
-  const locale = useLocale();
-  const [open, setOpen] = useState(false);
-  const unit = wsUnit(m.unit, locale);
-  const name = wsText(m.label, locale);
-  const say = (v: number | null) => (v === null ? "—" : m.unit === "%" ? `${fmtNum(v, locale, 2)}%` : fmtNum(v, locale, 1));
-  const change = changeOf(m);
-  const tone = change ? toneOf(m.key, change.diff) : "flat";
-  const label = (s: string) => (m.key === "geography" && te.has(s) ? te(s) : wsText(s, locale));
-  const funnel = FUNNELS.has(m.key);
-  // Stages keep their order; anything else goes largest first.
-  const rows = funnel || /^\d\. /.test(m.rows[0]?.label ?? "") ? m.rows : [...m.rows].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
-  const few = funnel || open ? rows : rows.slice(0, SHOWN);
-  const top = Math.max(1, ...rows.flatMap((r) => [r.value ?? 0, r.previous ?? 0]));
-  const first = rows[0]?.value ?? 0;
-
-  return (
-    <article className={`ws-card${wide ? " is-wide" : ""}${hidden ? " is-hidden" : ""}`} data-metric={m.key} data-tone={paint || undefined}>
-      <div className="ws-card__h">
-        <h3 className="ws-card__t">{name}</h3>
-        {edit ? null : (
-          <span className="ws-card__pick" title={t("pick")}>
-            <CheckBox checked={picked} onChange={onPick}><span className="sr-only">{t("pickOne", { name })}</span></CheckBox>
-          </span>
-        )}
-      </div>
-      <p className="ws-card__v">
-        <b>{say(m.value)}</b>
-        {m.value !== null && unit && m.unit !== "%" ? <span>{unit}</span> : null}
-      </p>
-      {m.value === null ? (
-        <p className="ws-card__c">{t("noData")}</p>
-      ) : change ? (
-        <p className={`ws-card__c is-${tone}`}>
-          {change.diff > 0 ? <TrendingUp aria-hidden /> : change.diff < 0 ? <TrendingDown aria-hidden /> : null}
-          <span>
-            {!change.diff ? t("same") : m.unit === "%" ? t("points", { n: fmtDelta(change.diff, locale, 2) }) : `${fmtDelta(change.diff, locale, 1)}${change.pct === null ? "" : ` (${fmtDelta(change.pct, locale, 1)}%)`}`}
-          </span>
-          <small>{t("was", { value: say(m.previous) })}</small>
-        </p>
-      ) : (
-        <p className="ws-card__c">{t("noBefore")}</p>
-      )}
-
-      {few.length ? (
-        <ul className={`ws-rows${funnel ? " ws-rows--funnel" : ""}`}>
-          {few.map((r, i) => {
-            const prior = funnel && i ? rows[i - 1].value : null;
-            const lost = prior !== null && r.value !== null ? prior - r.value : 0;
-            return (
-              <li key={r.label}>
-                <span className="ws-rows__l">{label(r.label)}</span>
-                <span className="ws-rows__n">
-                  <b>{say(r.value)}</b>
-                  <small>{funnel ? (first ? `${fmtNum(((r.value ?? 0) * 100) / first, locale, 1)}%` : "—") : t("wasShort", { value: say(r.previous) })}</small>
-                </span>
-                <span className="ws-bar" aria-hidden>
-                  <i style={{ width: `${((r.value ?? 0) * 100) / (funnel ? Math.max(1, first) : top)}%` }} />
-                  {funnel ? null : <u style={{ left: `${((r.previous ?? 0) * 100) / top}%` }} />}
-                </span>
-                {funnel && lost > 0 ? <small className="ws-rows__lost">{t("lost", { n: fmtNum(lost, locale), pct: fmtNum((lost * 100) / (prior || 1), locale, 1) })}</small> : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      {!funnel && rows.length > SHOWN ? (
-        <button type="button" className="cx-link ws-card__more" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? t("less") : t("more", { n: rows.length - SHOWN })}</button>
-      ) : null}
-
-      {edit ? (
-        <div className="ws-card__edit" role="group" aria-label={name}>
-          <button type="button" className="ws-ico" onClick={() => edit.move(-1)} disabled={edit.first} aria-label={t("up", { name })} title={t("upShort")}><ArrowUp /></button>
-          <button type="button" className="ws-ico" onClick={() => edit.move(1)} disabled={edit.last} aria-label={t("down", { name })} title={t("downShort")}><ArrowDown /></button>
-          {edit.widen ? <button type="button" className="ws-ico" onClick={edit.widen} aria-pressed={wide} aria-label={t("wide", { name })} title={t("wideShort")}><Columns2 /></button> : null}
-          <button type="button" className="ws-ico" onClick={edit.hide} aria-pressed={hidden} aria-label={t(hidden ? "show" : "hide", { name })} title={t(hidden ? "showShort" : "hideShort")}>{hidden ? <EyeOff /> : <Eye />}</button>
-          <Swatches kind="tone" label={t("toneOf", { name })} value={paint} options={["", ...TONES]} name={(x) => t(`tones.${x || "blue"}`)} onPick={(x) => edit.paint(x as Tone | "")} />
-        </div>
-      ) : null}
-    </article>
   );
 }

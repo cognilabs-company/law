@@ -1079,6 +1079,8 @@ html[data-opx-theme="light"] .opx-top__logo img {
   display: grid;
   gap: 2px;
   width: 262px;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
   padding: 8px;
   border-radius: 18px;
   border: 1px solid var(--opx-line-2);
@@ -1153,6 +1155,19 @@ html[data-opx-theme="light"] .opx-top__logo img {
 .opx-me__item:focus-visible {
   outline: none;
   box-shadow: var(--opx-ring);
+}
+
+.opx-me__dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 4px;
+  border-radius: 50%;
+  border: 2px solid var(--opx-ink-3);
+}
+
+.opx-me__dot[data-on] {
+  border-color: var(--opx-blue-hi);
+  background: var(--opx-blue-hi);
 }
 
 .opx-me__item--out:hover {

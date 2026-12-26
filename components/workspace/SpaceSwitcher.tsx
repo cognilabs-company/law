@@ -1,0 +1,71 @@
+"use client";
+
+import "./spaceSwitcher.css";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import Select from "@/components/Select";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import { useAdminPages } from "@/lib/adminPages";
+import { hasAdminAccess, useAuth } from "@/lib/auth";
+import { isAborted, logApiError } from "@/lib/http";
+import { spaceHomes, spaceOfPath } from "@/lib/workspaceMetrics";
+import { getAllSpaces } from "@/lib/services/workspaceReports";
+
+// The departments of an account that works in more than one (2026-12-21 web
+// guide §1): each opens the page its work is done on. The server names them
+// (GET /workspace/spaces); one department, or none, shows nothing. Moving on
+// unmounts the page left behind, so none of its data stays.
+export default function SpaceSwitcher({ look = "select", onGo }: { look?: "select" | "menu"; onGo?: () => void }) {
+  const t = useTranslations("ws.space");
+  const tr = useTranslations("ws.reports");
+  const { session } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const opens = useAdminPages();
+  const me = session?.id ?? "";
+  // Kept with the account it was asked for: another sign-in starts empty.
+  const [got, setGot] = useState<{ me: string; spaces: string[] }>({ me: "", spaces: [] });
+  useEffect(() => {
+    if (!me) return;
+    const ctl = new AbortController();
+    getAllSpaces(ctl.signal)
+      .then((spaces) => setGot({ me, spaces }))
+      .catch((e) => {
+        // No list, no switcher: every page is still in the menu.
+        if (!isAborted(e)) logApiError("workspace.spaces", e);
+      });
+    return () => ctl.abort();
+  }, [me]);
+  const cabinet = session && session.role !== "client" ? `/portal/${session.role}` : session && !hasAdminAccess(session) ? "/portal/client" : "";
+  const homes = useMemo(() => spaceHomes(got.me === me ? got.spaces : [], opens, cabinet), [got, me, opens, cabinet]);
+  if (homes.length < 2) return null;
+
+  const first = got.spaces.find((s) => homes.some((h) => h.space === s)) ?? "";
+  const at = spaceOfPath(pathname, params.get("space") ?? first);
+  const name = (space: string) => (t.has(space) ? t(space) : tr(`spaces.${space}`));
+  async function go(space: string) {
+    const href = homes.find((h) => h.space === space)?.href;
+    if (!href || space === at) return;
+    if (document.querySelector('[data-unsaved="true"]') && !(await confirmDialog({ title: tr("leaveTitle"), text: tr("leaveText"), confirmLabel: tr("leaveOk"), cancelLabel: tr("back"), tone: "danger" }))) return;
+    onGo?.();
+    router.push(href);
+  }
+
+  return look === "menu" ? (
+    <div role="group" aria-label={t("label")} data-space-switcher>
+      {homes.map((h) => (
+        <button key={h.space} type="button" role="menuitemradio" aria-checked={h.space === at} className="opx-me__item" onClick={() => void go(h.space)}>
+          <span className="opx-me__dot" data-on={h.space === at || undefined} aria-hidden />
+          {name(h.space)}
+        </button>
+      ))}
+    </div>
+  ) : (
+    <div className="ws-space" data-space-switcher>
+      <Select value={at} onChange={(v) => void go(v)} ariaLabel={t("label")} options={homes.map((h) => ({ value: h.space, label: name(h.space) }))} />
+    </div>
+  );
+}

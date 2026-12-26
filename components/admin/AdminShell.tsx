@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Compon
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, sessionRoles, canMakeCalls, isCallCenterUser, type AdminPermission } from "@/lib/auth";
-import { rememberHere } from "@/lib/returnTo";
 import { initials } from "@/lib/lawyers";
 import { useDemoTools } from "@/lib/demoTools";
 import LanguageSwitcher from "../LanguageSwitcher";
@@ -280,8 +279,6 @@ const BADGE_ORDER = ["superadmin", "admin", "ceo_viewer", "manager", "finance", 
 
 export default function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("admin");
-  const { session, ready, logout, authNotice } = useAuth();
-  const hadSession = useRef(false);
   const roleNav = useRoleNav();
   const pathname = usePathname();
   const router = useRouter();
@@ -413,12 +410,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!session && !isBootstrap) {
-      rememberHere(hadSession.current && authNotice !== "sessionExpired");
       router.replace("/login");
       return;
     }
     if (!session) return;
-    hadSession.current = true;
     if (isStudioPath && studioPending) return;
     if (!adminAccess && !studioUser && !isBootstrap) {
       router.replace(`/portal/${session.role}`);
