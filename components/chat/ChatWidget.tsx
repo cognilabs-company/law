@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
-import { useLexAi } from "./useLexAi";
+import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { getClientId } from "@/lib/client";
 import { aiQuotaOf, guestLimitOf } from "@/lib/http";
@@ -24,7 +23,7 @@ type Msg = {
   role: "a" | "u";
   content: string;
   meta?: string;
-  area?: string | null;
+  failed?: boolean; // the server gave no answer: a notice with a retry, never a made-up reply
   sources?: Source[];
   contracts?: Contract[];
   limit?: boolean;
@@ -40,9 +39,9 @@ export default function ChatWidget({
   onClose?: () => void;
 }) {
   const t = useTranslations("chat");
-  const { reply } = useLexAi();
+  const tc = useTranslations("common");
+  const tp = useTranslations("chatPage");
   const { session } = useAuth();
-  const router = useRouter();
   const cid = session?.id || getClientId();
 
   const quick = t.raw("quick") as string[];
@@ -59,9 +58,12 @@ export default function ChatWidget({
     if (el) el.scrollTop = el.scrollHeight;
   }, [msgs, typing]);
 
-  function goLawyers(area: string) {
-    onClose?.();
-    router.push(`/lawyers?area=${encodeURIComponent(area)}`);
+  // The unanswered question and its notice give way to the same question.
+  function askAgain(i: number) {
+    const q = msgs[i - 1]?.content;
+    if (!q) return;
+    setMsgs((m) => m.slice(0, i - 1));
+    void ask(q);
   }
 
   async function ask(raw: string) {
@@ -119,11 +121,7 @@ export default function ChatWidget({
       } else if (isLimitError(e) && !session) {
         setMsgs((m) => [...m, { role: "a", content: t("limitReached"), limit: true }]);
       } else {
-        const r = reply(content);
-        setMsgs((m) => [
-          ...m,
-          { role: "a", content: r.text, meta: r.meta, area: r.area },
-        ]);
+        setMsgs((m) => [...m, { role: "a", content: tp("offline"), failed: true }]);
       }
     }
   }
@@ -172,6 +170,8 @@ export default function ChatWidget({
           <div key={i} className={`msg msg--${m.role}${m.role === "a" ? " msg--md" : ""}`}>
             {m.role === "u" ? (
               m.content
+            ) : m.failed ? (
+              <div role="status">{m.content}</div>
             ) : (
               <AgentAnswer
                 compact
@@ -194,13 +194,9 @@ export default function ChatWidget({
                 ))}
               </div>
             ) : null}
-            {m.area ? (
-              <button
-                className="cact"
-                type="button"
-                onClick={() => goLawyers(m.area as string)}
-              >
-                {t("seeLawyer")}
+            {m.failed && i === msgs.length - 1 ? (
+              <button className="cact" type="button" onClick={() => askAgain(i)}>
+                {tc("retry")}
               </button>
             ) : null}
             {m.limit ? (

@@ -4,7 +4,7 @@ import "./lexai.css";
 import "./aiPage1920.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ArrowDown, ArrowRight, ArrowUpRight, BookOpenCheck, Check, Clock3, Copy, Lock, MessageSquare, MessageSquarePlus, PanelLeft, RefreshCw, Search, SearchX, ShieldCheck, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowRight, ArrowUpRight, BookOpenCheck, Check, Clock3, Copy, Lock, MessageSquare, MessageSquarePlus, PanelLeft, RefreshCw, RotateCcw, Search, SearchX, ShieldCheck, Sparkles, X } from "lucide-react";
 import { getClientId } from "@/lib/client";
 import { ApiError, aiQuotaOf, guestLimitOf } from "@/lib/http";
 import { takeAsk } from "@/lib/askHandoff";
@@ -18,7 +18,6 @@ import {
   type Source,
   type Contract,
 } from "@/lib/api";
-import { useLexAi } from "./useLexAi";
 import { useAuth } from "@/lib/auth";
 import { useAiReveal } from "@/lib/guide/targets";
 import { Link } from "@/i18n/navigation";
@@ -34,7 +33,7 @@ type Msg = {
   content: string;
   sources?: Source[];
   contracts?: Contract[];
-  offline?: boolean;
+  failed?: boolean; // the server gave no answer: a notice with a retry, never a made-up reply
   limit?: boolean;
   upgrade?: boolean; // signed-in user's AI quota is spent → subscription CTA
   lastFree?: boolean; // this answer used the last free question of the month (T1-02)
@@ -91,7 +90,7 @@ function Offer({ title, text, href, cta }: { title: string; text: string; href: 
 export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   const t = useTranslations("chatPage");
   const tx = useTranslations("lxAi");
-  const { reply } = useLexAi();
+  const tc = useTranslations("common");
   const { session } = useAuth();
   // Logged-in users get their own backend namespace; guests an id by IP.
   const cid = session?.id || getClientId();
@@ -271,6 +270,14 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
     requestAnimationFrame(() => taRef.current?.focus());
   }
 
+  // The unanswered question and its notice give way to the same question.
+  function sendAgain(i: number) {
+    const q = messages[i - 1]?.content;
+    if (!q) return;
+    setMessages((m) => m.slice(0, i - 1));
+    void send(q);
+  }
+
   async function send(raw: string) {
     const content = raw.trim();
     // While a conversation loads its messages would land on top of the question.
@@ -361,11 +368,7 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
           { role: "assistant", content: t("limitReached"), limit: true },
         ]);
       } else {
-        const r = reply(content);
-        setMessages((m) => [
-          ...m,
-          { role: "assistant", content: r.text, offline: true },
-        ]);
+        setMessages((m) => [...m, { role: "assistant", content: t("offline"), failed: true }]);
       }
     } finally {
       if (run.current === mine) {
@@ -606,6 +609,23 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
                     <div key={i} className="lxai__q">
                       <div>{m.content}</div>
                     </div>
+                  ) : m.failed ? (
+                    <article key={i} className="lxai__a" role="status">
+                      <span className="lxai__mark lxai__mark--sm" aria-hidden>
+                        <Sparkles />
+                      </span>
+                      <div className="lxai__ac lxai__ac--sys">
+                        <div className="lxai__offline">{m.content}</div>
+                        {i === messages.length - 1 && !sending ? (
+                          <div className="lxai__tools">
+                            <button type="button" onClick={() => sendAgain(i)}>
+                              <RotateCcw aria-hidden />
+                              <span>{tc("retry")}</span>
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </article>
                   ) : (m.upgrade && session) || m.limit ? (
                     // Not an answer but the limit notice: the banner alone, with
                     // no "AI-generated" mark and no copy button.
@@ -649,7 +669,6 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
                             ))}
                           </div>
                         ) : null}
-                        {m.offline ? <div className="lxai__offline">{t("offline")}</div> : null}
                         {m.lastFree && session ? (
                           <Offer
                             title={t("lastFreeTitle")}

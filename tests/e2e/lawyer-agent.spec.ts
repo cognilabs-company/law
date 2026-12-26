@@ -189,7 +189,7 @@ test("an agent call rings; decline tells the server, a cancel takes the ring awa
   const ring = { event: "agent.call", call_id: "call-9", kind: "order_accept", body: "Yangi buyurtma: Mehnat nizosi bo'yicha konsultatsiya" };
   await mock.push(ring);
   const card = page.locator('[data-ai-id="agent.ring"]');
-  await expect(card).toContainText("AI agent qo'ng'irog'i");
+  await expect(card).toContainText("TH AI Agent qo'ng'irog'i");
   await expect(card).toContainText("Mehnat nizosi");
   await page.locator('[data-ai-id="agent.ring.decline"]').click();
   await expect(card).toHaveCount(0);

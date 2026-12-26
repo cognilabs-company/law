@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { aiQuotaOf } from "@/lib/http";
 import { createChat, getChatMessages, listChats, postMessage, type ApiChat, type Contract, type Source } from "@/lib/api";
-import { useLexAi } from "@/components/chat/useLexAi";
 import AgentAnswer from "@/components/chat/AgentAnswer";
 import { useContractFile } from "@/components/ContractCard";
 import { IconDownload, IconExternal, IconFileText, IconPlus, IconSend, IconSparkle } from "@/components/icons";
@@ -20,14 +19,14 @@ import "./client.css";
 // at the bottom. A question handed over from another window (?q=) is
 // asked at once. The quota and the free-plan notes are the web chat's.
 
-type Msg = { role: "user" | "assistant"; content: string; sources?: Source[]; contracts?: Contract[]; offline?: boolean; upgrade?: boolean; lastFree?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; sources?: Source[]; contracts?: Contract[]; failed?: boolean; upgrade?: boolean; lastFree?: boolean };
 
 const FREE_LIMIT = 5;
 
 export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
   const t = useTranslations("chatPage");
   const os = useOs();
-  const { reply } = useLexAi();
+  const tc = useTranslations("common");
   const { session } = useAuth();
   const cid = session?.id || "";
   const [chats, setChats] = useState<ApiChat[]>([]);
@@ -97,6 +96,14 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
     requestAnimationFrame(() => field.current?.focus());
   }
 
+  // The unanswered question and its notice give way to the same question.
+  function sendAgain(i: number) {
+    const q = messages[i - 1]?.content;
+    if (!q) return;
+    setMessages((m) => m.slice(0, i - 1));
+    void send(q);
+  }
+
   // `chat` names the conversation to post to ("" for a new one) when the
   // caller has just switched it and state has not caught up.
   async function send(raw: string, chat: string = activeId) {
@@ -128,7 +135,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
       if (quota) {
         if (quota.monthlyLimit) writeUsed(Math.max(readUsed(), quota.used));
         setMessages((m) => [...m, { role: "assistant", content: quota.monthlyLimit ? t("aiQuotaReached", { used: quota.used, limit: quota.monthlyLimit }) : t("aiQuotaReachedShort"), upgrade: true }]);
-      } else setMessages((m) => [...m, { role: "assistant", content: reply(content).text, offline: true }]);
+      } else setMessages((m) => [...m, { role: "assistant", content: t("offline"), failed: true }]);
     } finally {
       setSending(false);
       requestAnimationFrame(() => field.current?.focus());
@@ -211,7 +218,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
                     <IconSparkle />
                   </span>
                   <div className="dxcq-a__c">
-                    <AgentAnswer
+                    {m.failed ? <p className="dxcq-note">{m.content}</p> : <AgentAnswer
                       content={m.content}
                       sources={m.sources}
                       interactive={i === messages.length - 1 && !sending}
@@ -221,7 +228,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
                         if (q) void send(q);
                       }}
                       documentHref={session?.role === "client" ? "/portal/client/services" : undefined}
-                    />
+                    />}
                     {m.contracts?.length ? (
                       <div className="dxcq-files">
                         {m.contracts.map((c, k) => (
@@ -229,7 +236,13 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
                         ))}
                       </div>
                     ) : null}
-                    {m.offline ? <p className="dxcq-note">{t("offline")}</p> : null}
+                    {m.failed && i === messages.length - 1 && !sending ? (
+                      <div className="dxcq-plan">
+                        <Btn small onClick={() => sendAgain(i)}>
+                          {tc("retry")}
+                        </Btn>
+                      </div>
+                    ) : null}
                     {(m.lastFree || m.upgrade) && plan ? (
                       <div className="dxcq-plan">
                         {m.lastFree ? (
