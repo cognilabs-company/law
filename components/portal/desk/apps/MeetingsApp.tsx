@@ -16,6 +16,7 @@ import { App, Avatar, Banner, Btn, Dialog, Empty, Field, Input, Loading, Sidebar
 import type { NativeProps } from "../native";
 import "./meetings.css";
 
+import { humanText } from "@/lib/humanText";
 // Meetings as a desktop program — FaceTime on the Mac, Teams' Meet on
 // Windows: what is live, what is coming and what is over on the side; the
 // meetings themselves with their host, time, length and a Join while one
@@ -134,7 +135,7 @@ export default function MeetingsApp({ tell, pip }: NativeProps) {
   const isToday = (iso: string) => !!today && localDay(iso) === today;
   const when = (iso: string) => (!iso ? "—" : isToday(iso) ? `${d("today")}, ${timeOnly(iso, locale)}` : shortDateTime(iso, locale));
   const host = (c: Item) => (c.callerUserId === me ? t("hostedByYou") : t("hostedBy", { name: c.callerName || "—" }));
-  const status = (s: string) => (t.has(`callStatus.${s}`) ? t(`callStatus.${s}`) : s);
+  const status = (s: string) => (t.has(`callStatus.${s}`) ? t(`callStatus.${s}`) : humanText(s, "status"));
   const startsIn = (iso: string) => {
     const v = parseServerTime(iso);
     if (!minute || !Number.isFinite(v) || Math.floor(v / 60000) <= minute) return "";

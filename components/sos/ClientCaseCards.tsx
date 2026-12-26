@@ -35,6 +35,7 @@ import { caseHead, docTitle, faultText, sum } from "./format";
 import { rememberCase } from "./pending";
 import { useNow } from "./useNow";
 
+import { freeText, humanText } from "@/lib/humanText";
 type Tone = "red" | "blue" | "warn" | "ok" | "gray";
 const pill = (tone: Tone) => `wsx-pill wsx-pill--${tone}`;
 export const caseHref = (id: string) => `/portal/client/sos/${encodeURIComponent(id)}`;
@@ -297,7 +298,7 @@ function DocCard({ it, now, checking, onChanged, own }: { it: UrgentDocItem; now
         {paying ? <span className="wsx-case__s">{t("doc.draftNote")}</span> : null}
         {searching ? <span className="wsx-case__s">{t("doc.searchNote")}</span> : null}
         {st === "review_required" ? <span className="wsx-case__s">{t("doc.reviewNote")}</span> : null}
-        {st === "expired" || st === "cancelled" ? <span className="wsx-case__s">{it.reason || t(st === "expired" ? "doc.expiredNote" : "doc.cancelledNote")}</span> : null}
+        {st === "expired" || st === "cancelled" ? <span className="wsx-case__s">{it.reason ? freeText(it.reason, "reason") : t(st === "expired" ? "doc.expiredNote" : "doc.cancelledNote")}</span> : null}
         {st === "completed" && it.result && open ? (
           <div className="wsx-result">
             <pre className="wsx-result__text">{it.result}</pre>
@@ -446,7 +447,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged, own }: { it: 
           <span className={pill(checking && (stage === "pay" || stage === "visitPay") ? "warn" : tone)}>{checking && (stage === "pay" || stage === "visitPay") ? t("doc.checking") : title}</span>
         </div>
         <span className="wsx-case__meta">
-          {it.direction ? <span>{t.has(`dir.${it.direction}`) ? t(`dir.${it.direction}`) : it.direction}</span> : null}
+          {it.direction ? <span>{t.has(`dir.${it.direction}`) ? t(`dir.${it.direction}`) : humanText(it.direction)}</span> : null}
           {it.advocate ? <span><UserRound aria-hidden />{it.advocate}</span> : null}
           {it.createdAt ? <span>{shortDateTime(it.createdAt, locale)}</span> : null}
         </span>

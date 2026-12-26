@@ -35,6 +35,7 @@ import {
   type DocSettingsVersion,
 } from "@/lib/services/documentSettings";
 
+import { humanText } from "@/lib/humanText";
 // Document services' global settings (TSK-136097): what the services use
 // now, the version history, and a draft editor. Publishing makes a draft
 // the active version; rollback brings a published one back. Both ask first.
@@ -87,7 +88,7 @@ function Summary({ s, compact = false }: { s: DocSettings; compact?: boolean }):
   const plan = planRuleOf(s.planRequirements);
   const review = reviewRuleOf(s.reviewPolicy);
   const dl = downloadRuleOf(s.downloadPolicy);
-  const modeLabel = (m: string) => (t.has(`mode.${m}`) ? t(`mode.${m}`) : m);
+  const modeLabel = (m: string) => (t.has(`mode.${m}`) ? t(`mode.${m}`) : humanText(m));
   const extraModes = s.modes.filter((m) => !(DOC_MODES as readonly string[]).includes(m));
   return (
     <div className={`dss-grid${compact ? " dss-grid--compact" : ""}`}>
@@ -505,7 +506,7 @@ export default function DocumentSettingsPage(): ReactElement {
 
   const activeId = data?.admin.active?.id ?? data?.runtime.settingsId ?? "";
   const versions = data ? [...data.admin.versions].sort((a, b) => (b.version ?? 0) - (a.version ?? 0)) : [];
-  const status = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s);
+  const status = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : humanText(s, "status"));
   const active = data?.admin.active ?? null;
   const drafts = versions.filter((v) => v.status === "draft").length;
 

@@ -41,6 +41,7 @@ import { profileTabHref } from "@/lib/profileTabs";
 import { aiId, aiSeg } from "@/lib/ai/ids";
 import { useAiField, useAiSelection } from "@/lib/ai/registry";
 
+import { humanText } from "@/lib/humanText";
 // LEXGO_FRONTEND_CLIENT_WORKS_QUALITY_EDITOR_2026-09-29.md §1 and §9.
 //
 // "Mening hujjatlarim" is the document archive and nothing else; this is
@@ -571,7 +572,7 @@ function WorkDetail({ row, typeName }: { row: ClientWork; typeName: (k: string) 
                 <IconScale />
                 {t("bReview")}
                 {review.action ? (
-                  <em className={`cx-pill cx-pill--${verdictTone}`}>{t.has(`qcAction.${review.action}`) ? t(`qcAction.${review.action}`) : review.action}</em>
+                  <em className={`cx-pill cx-pill--${verdictTone}`}>{t.has(`qcAction.${review.action}`) ? t(`qcAction.${review.action}`) : humanText(review.action)}</em>
                 ) : null}
               </b>
               {review.note ? <p>{review.note}</p> : null}

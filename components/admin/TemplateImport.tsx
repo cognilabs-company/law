@@ -11,6 +11,7 @@ import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import { IconUpload, IconCheck } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 const CATS = ["contract", "claim", "application", "power_of_attorney", "corporate", "other"];
 const LANGS = ["uz-latn", "uz-cyrl", "ru"];
 const VIS = ["staff", "clients", "public"];
@@ -81,7 +82,7 @@ export default function TemplateImport({ open, onClose, onDone, onForbidden }: {
     }
   }
 
-  const opt = (xs: string[], ns: string) => xs.map((x) => ({ value: x, label: t.has(`${ns}.${x}`) ? t(`${ns}.${x}`) : x }));
+  const opt = (xs: string[], ns: string) => xs.map((x) => ({ value: x, label: t.has(`${ns}.${x}`) ? t(`${ns}.${x}`) : humanText(x) }));
 
   return (
     <Modal open={open} onClose={onClose} title={t("title")}>
@@ -139,7 +140,7 @@ export default function TemplateImport({ open, onClose, onDone, onForbidden }: {
             <b>{t("fieldsFound", { n: fields.length })}</b>
             {fields.length ? (
               <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: ".82rem" }}>
-                {fields.map((f) => <li key={f.key}><code>{`{{${f.key}}}`}</code> — {f.label} · {t.has(`types.${f.type}`) ? t(`types.${f.type}`) : f.type}{f.required ? " *" : ""}</li>)}
+                {fields.map((f) => <li key={f.key}><code>{`{{${f.key}}}`}</code> — {f.label} · {t.has(`types.${f.type}`) ? t(`types.${f.type}`) : humanText(f.type, "type")}{f.required ? " *" : ""}</li>)}
               </ul>
             ) : <p>{t("noFields")}</p>}
             {preview ? <pre className="legaldoc__body" style={{ marginTop: 8, maxHeight: 220 }}>{preview}</pre> : null}

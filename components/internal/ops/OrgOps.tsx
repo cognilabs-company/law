@@ -9,6 +9,7 @@ import { useHrmDirectory } from "@/components/internal/useHrmDirectory";
 import { IconBuilding, IconChevronRight, IconLayers, IconUser, IconUsers } from "@/components/icons";
 import { todayIso, useOps } from "./useOps";
 
+import { humanText } from "@/lib/humanText";
 // The organization as a tree on a chosen day (GET /internal/org/tree):
 // units in their order with the people filling them, and the headcount —
 // planned, occupied and vacant FTE — of the whole company or of the unit
@@ -66,7 +67,7 @@ function TreeNode({ node, depth, picked, onPick }: { node: OrgTreeNode; depth: n
         ) : <span className="ops-tree__tg" aria-hidden />}
         <button type="button" className="ops-tree__name" onClick={() => onPick({ id: node.id, name: node.name })}>
           <b>{node.name}</b>
-          <small>{[node.code, tu.has(`unitType.${node.type}`) ? tu(`unitType.${node.type}`) : node.type, head ? t("head", { name: head }) : ""].filter(Boolean).join(" · ")}</small>
+          <small>{[node.code, tu.has(`unitType.${node.type}`) ? tu(`unitType.${node.type}`) : humanText(node.type, "type"), head ? t("head", { name: head }) : ""].filter(Boolean).join(" · ")}</small>
         </button>
         <span className="ops-tree__n" title={t("occupiedHint")}>
           <b>{node.occupied}</b>

@@ -16,6 +16,7 @@ import { useHrmDirectory } from "@/components/internal/useHrmDirectory";
 import { ObjectLink, apiMessage } from "@/components/internal/live/bits";
 import FeedbackDialog from "./FeedbackDialog";
 
+import { humanText } from "@/lib/humanText";
 type View = "mine" | "all";
 
 // "Tizim bo'yicha murojaatlar" (guide §15): each employee's own bugs and
@@ -141,7 +142,7 @@ export default function FeedbackPage() {
 function FeedbackStatus({ value }: { value: string }) {
   const t = useTranslations("internal.feedback");
   const tone = value === "resolved" || value === "closed" ? "ok" : value === "rejected" ? "err" : value === "in_progress" || value === "triaged" ? "info" : "warn";
-  return <span className={`hrm-st hrm-st--${tone}`}>{t.has(`statuses.${value}`) ? t(`statuses.${value}`) : value}</span>;
+  return <span className={`hrm-st hrm-st--${tone}`}>{t.has(`statuses.${value}`) ? t(`statuses.${value}`) : humanText(value, "status")}</span>;
 }
 
 function FeedbackDrawer({ item, admin, onForbidden, onClose, onSaved }: { item: Feedback; admin: boolean; onForbidden: () => void; onClose: () => void; onSaved: () => void }) {

@@ -38,6 +38,7 @@ import {
 } from "@/components/icons";
 import { isPathHidden } from "@/lib/roleNav";
 
+import { humanText } from "@/lib/humanText";
 type SvgC = (p: { className?: string }) => ReactNode;
 type Tile = { key: string; from: "workload" | "finance"; label: string; Icon: SvgC; money?: boolean };
 
@@ -220,13 +221,13 @@ function CabinetStatus({ cabinet: c, role }: { cabinet: SellerCabinet; role: Rol
     <div className="ppanel" data-ai-target="seller-dashboard:status" data-ai-id="advocate.dashboard" data-ai-type="section" data-ai-label={t("title")}>
       <div className="ppanel__h">
         <b>{t("title")}</b>
-        <span className="creq__badge">{t.has(`status.${statusKey}`) ? t(`status.${statusKey}`) : statusKey}</span>
+        <span className="creq__badge">{t.has(`status.${statusKey}`) ? t(`status.${statusKey}`) : humanText(statusKey, "status")}</span>
       </div>
       <div className="pkv" data-ai-private>
         <div className="pkv__i"><label>{t("name")}</label><b>{c.profile.name || session?.name || "—"}</b></div>
         <div className="pkv__i"><label>{t("type")}</label><b>{tc(role === "advocate" ? "roleAdvocate" : "roleLawyer")}</b></div>
         {region ? (
-          <div className="pkv__i"><label>{t("region")}</label><b>{te.has(`regions.${region}`) ? te(`regions.${region}`) : region}</b></div>
+          <div className="pkv__i"><label>{t("region")}</label><b>{te.has(`regions.${region}`) ? te(`regions.${region}`) : humanText(region)}</b></div>
         ) : null}
         {c.profile.licenseNumber ? (
           <div className="pkv__i"><label>{t("license")}</label><b>{c.profile.licenseNumber}</b></div>

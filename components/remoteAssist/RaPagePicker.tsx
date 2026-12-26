@@ -7,6 +7,7 @@ import { matchesSearch } from "@/lib/searchText";
 import { raKey } from "@/lib/services/remoteAssist";
 import { RA_GROUPS, RA_NAV_TARGETS } from "@/lib/remoteAssist/registry";
 
+import { humanText } from "@/lib/humanText";
 // Every page the operator can open for the client, grouped by section with
 // its real title, searchable, and where the client is right now on top.
 // Opening still goes through route.navigate and the client's registry.
@@ -16,7 +17,7 @@ import { RA_GROUPS, RA_NAV_TARGETS } from "@/lib/remoteAssist/registry";
 export function RaPagePicker({ currentPageId, currentRoute, canOpen = true, disabled, busyRoute, onOpen }: { currentPageId: string; currentRoute: string; canOpen?: boolean; disabled: boolean; busyRoute: string; onOpen: (route: string) => void }): ReactElement {
   const t = useTranslations("remoteAssist");
   const [q, setQ] = useState("");
-  const title = (pageId: string) => (t.has(`pages.${raKey(pageId)}`) ? t(`pages.${raKey(pageId)}`) : pageId);
+  const title = (pageId: string) => (t.has(`pages.${raKey(pageId)}`) ? t(`pages.${raKey(pageId)}`) : humanText(pageId));
 
   const groups = useMemo(() => {
     const needle = q.trim();

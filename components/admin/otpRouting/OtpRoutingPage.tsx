@@ -30,6 +30,7 @@ import FieldError from "@/components/ui/FieldError";
 import { Skeleton, EmptyState } from "@/components/portal/DataState";
 import OtpMethodPicker, { useOtpMethodName } from "@/components/auth/OtpMethodPicker";
 
+import { humanText } from "@/lib/humanText";
 // Superadmin › Tizim › "OTP yetkazish"
 // (LEXGO_FRONTEND_CENTRAL_OTP_DELIVERY_MANAGEMENT_2026_11_09.md §UI):
 //   1. provider status cards,
@@ -125,7 +126,7 @@ export default function OtpRoutingPage() {
   const [openId, setOpenId] = useState("");
   const openRow = rows.find((r) => r.userId === openId);
 
-  const langLabel = (l: string) => (l ? (t.has(`lang.${l}`) ? t(`lang.${l}`) : l) : "—");
+  const langLabel = (l: string) => (l ? (t.has(`lang.${l}`) ? t(`lang.${l}`) : humanText(l)) : "—");
   const sourceLabel = (s: string) => (s ? (t.has(`source.${s}`) ? t(`source.${s}`) : s.replace(/_/g, " ")) : "—");
   const changeLabel = (s: string) => (s ? (t.has(`changeSource.${s}`) ? t(`changeSource.${s}`) : s.replace(/_/g, " ")) : "—");
   const when = (iso: string) => (iso ? shortDateTime(iso, locale) : "—");
@@ -609,7 +610,7 @@ function ChangeDialog({ account, catalog, onClose, onDone }: { account: OtpAccou
             value={language}
             onChange={setLanguage}
             ariaLabel={t("dialog.language")}
-            options={catalog.languages.map((l) => ({ value: l, label: t.has(`lang.${l}`) ? t(`lang.${l}`) : l }))}
+            options={catalog.languages.map((l) => ({ value: l, label: t.has(`lang.${l}`) ? t(`lang.${l}`) : humanText(l) }))}
           />
         </div>
         <div className="otpr__field">

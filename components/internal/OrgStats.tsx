@@ -12,6 +12,7 @@ import Select from "@/components/Select";
 import { UNIT_TYPES } from "./OrgUnitCreate";
 import { flatten, positionIdOf, subtreeOf, type Tree } from "./orgTree";
 
+import { humanText } from "@/lib/humanText";
 // MedControl HR's org statistics, from what the board already holds: the
 // key numbers, three charts, and the same numbers as tables — structure,
 // positions, heads, people and what needs fixing — under one set of filters.
@@ -56,9 +57,9 @@ export default function OrgStats({ trees, onOpenEmployee, onEditUnit }: { trees:
   // null: the first group that has anything in it.
   const [openIssue, setOpenIssue] = useState<Issue | "" | null>(null);
 
-  const typeName = (x: string) => (tu.has(`unitType.${x}`) ? tu(`unitType.${x}`) : x || "—");
-  const catName = (x: string) => (x ? (tp.has(`categories.${x}`) ? tp(`categories.${x}`) : x) : "—");
-  const empName = (x: string) => (x ? (tp.has(`types.${x}`) ? tp(`types.${x}`) : x) : "—");
+  const typeName = (x: string) => (tu.has(`unitType.${x}`) ? tu(`unitType.${x}`) : humanText(x || "—", "type"));
+  const catName = (x: string) => (x ? (tp.has(`categories.${x}`) ? tp(`categories.${x}`) : humanText(x)) : "—");
+  const empName = (x: string) => (x ? (tp.has(`types.${x}`) ? tp(`types.${x}`) : humanText(x, "type")) : "—");
 
   const all = useMemo(() => flatten(trees), [trees]);
   const depthMax = all.reduce((n, u) => Math.max(n, u.depth), 0);

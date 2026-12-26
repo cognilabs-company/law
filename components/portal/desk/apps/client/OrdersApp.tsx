@@ -19,6 +19,7 @@ import { StarPicker, StarsView } from "./bits";
 import "./client.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 
+import { humanText } from "@/lib/humanText";
 // The client's marketplace orders as a desktop program — Apple's order
 // status page on the Mac, a Windows "Orders" list: the orders by stage on
 // the side, the list in the middle, the chosen one's sheet on the right
@@ -174,7 +175,7 @@ function Sheet({ o, money, openLink, onChanged, onError }: { o: MarketOrder; mon
   const step = stepOf(o);
   const canCall = o.canCreateCall && o.callsAllowed && stage !== "cancelled" && stage !== "completed" && !!o.roomId;
   const canRate = stage === "completed" && o.rating.canRate && !o.rating.value;
-  const channel = o.preferredChannel ? (tp.has(`channels.${o.preferredChannel}`) ? tp(`channels.${o.preferredChannel}`) : o.preferredChannel) : "";
+  const channel = o.preferredChannel ? (tp.has(`channels.${o.preferredChannel}`) ? tp(`channels.${o.preferredChannel}`) : humanText(o.preferredChannel)) : "";
   async function call(kind: "audio" | "video") {
     if (calling) return;
     setCalling(kind);
@@ -228,7 +229,7 @@ function Sheet({ o, money, openLink, onChanged, onError }: { o: MarketOrder; mon
       {stage === "pending" ? <Banner tone="info" title={t("waitNote")} /> : null}
       {o.supplemental ? (
         <Banner tone={o.supplemental.status === "approved" ? "ok" : o.supplemental.status === "pending" ? "warn" : "info"} title={t("supplemental")}>
-          {`${fmtUzs(o.supplemental.amount)} ${d("som")} · ${tx.has(`sup.${o.supplemental.status}`) ? tx(`sup.${o.supplemental.status}`) : o.supplemental.status}`}
+          {`${fmtUzs(o.supplemental.amount)} ${d("som")} · ${tx.has(`sup.${o.supplemental.status}`) ? tx(`sup.${o.supplemental.status}`) : humanText(o.supplemental.status, "status")}`}
         </Banner>
       ) : null}
       <dl>

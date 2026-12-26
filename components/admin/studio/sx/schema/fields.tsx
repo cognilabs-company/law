@@ -64,6 +64,7 @@ import {
   type SchemaTr,
 } from "./model";
 
+import { humanText } from "@/lib/humanText";
 type Dict = Record<string, unknown>;
 
 const FACTOR_SOURCE = "/studio/reference/price-factors";
@@ -493,8 +494,8 @@ function SchemaFieldImpl({ node, path, scope, inBoard = false }: { node: SchemaF
   const isNumber = control === "number" || control === "money" || control === "percent";
   let placeholder: string | undefined;
   if (!isNumber && ownPh !== false) {
-    if (typeof ownPh === "string") placeholder = t.has(ownPh) ? t(ownPh) : undefined;
-    else if (virtual?.placeholderKey) placeholder = t.has(virtual.placeholderKey) ? t(virtual.placeholderKey) : undefined;
+    if (typeof ownPh === "string") placeholder = t.has(ownPh) ? t(ownPh) : humanText(undefined);
+    else if (virtual?.placeholderKey) placeholder = t.has(virtual.placeholderKey) ? t(virtual.placeholderKey) : humanText(undefined);
     else placeholder = labels.placeholder(node.key, { ctor: model.code, path, type: f?.type }) || undefined;
   }
   // Who reads a text field and what it is for. The backend's generic help

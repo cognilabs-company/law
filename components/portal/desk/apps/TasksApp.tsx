@@ -11,6 +11,7 @@ import { DateField } from "../kit/pickers";
 import type { NativeProps } from "../native";
 import "./tasks.css";
 
+import { humanText } from "@/lib/humanText";
 // Tasks as a desktop program: Microsoft To Do on Windows, Reminders on the
 // Mac. Smart lists (today, planned, important, overdue, everything) and the
 // four stages on the side; the list, or the stages as a board, in the
@@ -435,7 +436,7 @@ function Board({ tasks, selected, onSelect, onMove, onMenu, overdue, onAdd }: { 
                   <b>{x.title || "—"}</b>
                   {x.caseTitle ? <small>{x.caseTitle}</small> : null}
                   <footer>
-                    <span className={`dxt-pr dxt-pr--${x.priority}`}>{t.has(`priority.${x.priority}`) ? t(`priority.${x.priority}`) : x.priority}</span>
+                    <span className={`dxt-pr dxt-pr--${x.priority}`}>{t.has(`priority.${x.priority}`) ? t(`priority.${x.priority}`) : humanText(x.priority)}</span>
                     {x.dueDate ? (
                       <span className={overdue(x) ? "dxt-late" : ""}>
                         <IconCalendar aria-hidden />

@@ -17,6 +17,7 @@ import { useAiField, useAiSelection } from "@/lib/ai/registry";
 import { useAiReveal } from "@/lib/guide/targets";
 import { generalCategoryImage, subcategoryImage } from "./images";
 
+import { humanText } from "@/lib/humanText";
 // The ready-document catalog, built on the templates themselves
 // (FRONTEND_MOBILE_LEGAL_DOCUMENT_TEMPLATES_FULL_FLOW_2026_10_22.md §1, §3.1):
 // categories from GET /document-template-categories, templates from
@@ -133,8 +134,8 @@ export default function TemplateCatalog({ actions, initialCategory = "", initial
   const { loaded, more } = useTemplates(known, lang, term, cats.status !== "loading", attempt);
   const status = loaded ? loaded.status : "loading";
 
-  const catLabel = (key: string, fallback = "") => (t.has(`cat.${key}`) ? t(`cat.${key}`) : fallback || key);
-  const langLabel = (key: string) => (t.has(`lang.${key}`) ? t(`lang.${key}`) : key);
+  const catLabel = (key: string, fallback = "") => (t.has(`cat.${key}`) ? t(`cat.${key}`) : humanText(fallback || key));
+  const langLabel = (key: string) => (t.has(`lang.${key}`) ? t(`lang.${key}`) : humanText(key));
   const languages = useMemo(() => [...new Set(cats.list.flatMap((c) => c.languages))].sort(), [cats.list]);
   const total = useMemo(() => cats.list.reduce((n, c) => n + c.templatesCount, 0), [cats.list]);
 

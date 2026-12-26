@@ -6,6 +6,7 @@ import { fmtNum, shortDateTime } from "@/lib/date";
 import type { DetailItem, DetailSection } from "@/lib/services/crm";
 import { useRegionName, useStatusName } from "../leads/util";
 
+import { humanText } from "@/lib/humanText";
 const UUIDISH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const HIDDEN_KEY = /(^|_)(id|ids|uuid|user_id|token|idempotency_key|lock_version)$|^(kanban|raw|debug|meta|internal)$/;
@@ -64,7 +65,7 @@ function useValue() {
 function useLabel() {
   const t = useTranslations("crm.detail.f");
   const tx = useTranslations("admin.ccx.crmDetail.f");
-  return (key: string, given: string) => (t.has(key) ? t(key) : tx.has(key) ? tx(key) : given || "");
+  return (key: string, given: string) => (t.has(key) ? t(key) : tx.has(key) ? tx(key) : humanText(given || ""));
 }
 
 type Row = { it: DetailItem; node: ReactNode; group: boolean };
@@ -124,7 +125,7 @@ export function DetailBlocks({ sections, only, bare }: { sections: DetailSection
   return (
     <div className="opx-cd-dsec">
       {shown.map((s) => {
-        const title = t.has(`sec.${s.key}`) ? t(`sec.${s.key}`) : s.title;
+        const title = t.has(`sec.${s.key}`) ? t(`sec.${s.key}`) : humanText(s.title);
         return (
           <section key={s.key} className="opx-cd-dsec__blk" aria-label={title}>
             {bare ? null : <h4>{title}</h4>}

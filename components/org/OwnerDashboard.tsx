@@ -15,6 +15,7 @@ import { useAiField, useAiSelection } from "@/lib/ai/registry";
 import { useAiReveal } from "@/lib/guide/targets";
 import { OrgBlocked, WorkDetail, WorkRow } from "./bits";
 
+import { humanText } from "@/lib/humanText";
 type WorkTab = "orders" | "cases" | "urgent";
 const WORK_TABS: WorkTab[] = ["orders", "cases", "urgent"];
 const isWorkTab = (v: string): v is WorkTab => (WORK_TABS as string[]).includes(v);
@@ -85,7 +86,7 @@ export default function OwnerDashboard({ orgId }: { orgId: string }) {
   const worksOf = (k: WorkTab) => (data ? (k === "orders" ? data.activeOrders : k === "cases" ? data.activeCases : data.urgentRequests) : []);
   const works = worksOf(tab);
   const base = `/portal/advocate/organization/${encodeURIComponent(orgId)}`;
-  const region = (r: string) => (te.has(`regions.${r}`) ? te(`regions.${r}`) : r);
+  const region = (r: string) => (te.has(`regions.${r}`) ? te(`regions.${r}`) : humanText(r));
 
   return (
     <div className="oown">
@@ -146,7 +147,7 @@ export default function OwnerDashboard({ orgId }: { orgId: string }) {
                 data-ai-type="list_item"
                 data-ai-entity-type="seller"
                 data-ai-entity-id={m.userId || undefined}
-                data-ai-label={[m.title || m.role, t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : m.sellerType].filter(Boolean).join(" · ") || t("col.name")}
+                data-ai-label={[m.title || m.role, t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : humanText(m.sellerType, "type")].filter(Boolean).join(" · ") || t("col.name")}
                 data-ai-private
                 onClick={() => router.push((m.userId ? `${base}/members/${encodeURIComponent(m.userId)}` : `${base}/workload`) as Parameters<typeof router.push>[0])}
               >
@@ -155,10 +156,10 @@ export default function OwnerDashboard({ orgId }: { orgId: string }) {
                   {m.phone ? <small>{m.phone}</small> : null}
                 </span>
                 <span role="cell" data-l={t("col.role")}>{m.title || m.role || "—"}</span>
-                <span role="cell" data-l={t("col.sellerType")}>{t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : m.sellerType || "—"}</span>
+                <span role="cell" data-l={t("col.sellerType")}>{t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : humanText(m.sellerType || "—", "type")}</span>
                 <span role="cell" data-l={t("col.region")}>{m.region ? region(m.region) : "—"}</span>
                 <span role="cell" data-l={t("col.verification")}>
-                  <span className={`ostatus ostatus--${m.verificationStatus}`}>{t.has(`verification.${m.verificationStatus}`) ? t(`verification.${m.verificationStatus}`) : m.verificationStatus || "—"}</span>
+                  <span className={`ostatus ostatus--${m.verificationStatus}`}>{t.has(`verification.${m.verificationStatus}`) ? t(`verification.${m.verificationStatus}`) : humanText(m.verificationStatus || "—", "status")}</span>
                 </span>
                 <span role="cell" data-l={t("col.rating")}>{m.reviewsCount > 0 && m.rating > 0 ? `★ ${fmtRating(m.rating, locale)} · ${m.reviewsCount}` : t("unrated")}</span>
                 <span role="cell" data-l={t("col.orders")} className="otable__n">{m.workload.activeOrders}</span>

@@ -10,6 +10,7 @@ import CharacterArt, { backdropOf, type ArtView } from "./CharacterArt";
 import { GROUPS, OPTION_COUNT, PARTS, PRESETS, SWATCH, hidden, randomLook, storedLook, type Look, type Part } from "./character";
 import { apiMessage, useLiveText } from "./bits";
 
+import { humanText } from "@/lib/humanText";
 // Which part of the figure each choice is shown on; the rest on the head
 // and shoulders.
 const VIEW_OF: Partial<Record<Part, ArtView>> = { body: "full", extra: "full", top: "torso", bottom: "legs", shoes: "feet" };
@@ -43,7 +44,7 @@ export default function CharacterStudio({ person, look: start, preset: startPres
   const [denied, setDenied] = useState(false);
   const dirty = JSON.stringify(look) !== JSON.stringify(start);
   const set = <K extends Part>(k: K, v: Look[K]) => setLook((l) => ({ ...l, [k]: v }));
-  const opt = (part: Part, v: string) => (t.has(`avatar.opt.${part}.${v}`) ? t(`avatar.opt.${part}.${v}`) : v);
+  const opt = (part: Part, v: string) => (t.has(`avatar.opt.${part}.${v}`) ? t(`avatar.opt.${part}.${v}`) : humanText(v));
 
   async function save() {
     if (busy || denied) return;

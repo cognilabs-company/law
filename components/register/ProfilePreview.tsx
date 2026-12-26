@@ -12,6 +12,7 @@ import {
   IconLanguage,
 } from "../icons";
 
+import { humanText } from "@/lib/humanText";
 export default function ProfilePreview({ p }: { p: ProfessionalProfile }) {
   const t = useTranslations("register.advocate.review");
   const te = useTranslations("enums");
@@ -46,7 +47,7 @@ export default function ProfilePreview({ p }: { p: ProfessionalProfile }) {
             </span>
           </div>
           <div className="ppv__spec">
-        {p.specialization ? (ta.has(`specOptions.${p.specialization}`) ? ta(`specOptions.${p.specialization}`) : p.specialization) : "—"}
+        {p.specialization ? (ta.has(`specOptions.${p.specialization}`) ? ta(`specOptions.${p.specialization}`) : humanText(p.specialization)) : "—"}
       </div>
           <div className="ppv__meta">
             {p.region ? (

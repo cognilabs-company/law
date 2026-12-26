@@ -11,6 +11,7 @@ import { App, Avatar, Banner, Btn, Dialog, Empty, Field, Input, Loading, Search,
 import type { NativeProps } from "../native";
 import "./clients.css";
 
+import { humanText } from "@/lib/humanText";
 // Clients as a desktop program: Contacts on the Mac (groups, the list by
 // letter, the card), People on Windows (the list and a page of tabs). Each
 // client's card holds what this seller shares with them — history, cases,
@@ -290,7 +291,7 @@ function Card({ c, onChat, onOrder, onCopy }: { c: LawyerClient; onChat: (roomId
             />
           </div>
           {tab === "timeline"
-            ? rows(det.timeline.map((x) => ({ key: `${x.type}-${x.id}`, title: `${t.has(`types.${x.type}`) ? t(`types.${x.type}`) : x.type}: ${x.title || "—"}`, sub: [x.status ? statusLabel(tc, x.status) : "", fmt(x.updatedAt || x.createdAt)].filter(Boolean).join(" · "), icon: <IconClock /> })))
+            ? rows(det.timeline.map((x) => ({ key: `${x.type}-${x.id}`, title: `${t.has(`types.${x.type}`) ? t(`types.${x.type}`) : humanText(x.type, "type")}: ${x.title || "—"}`, sub: [x.status ? statusLabel(tc, x.status) : "", fmt(x.updatedAt || x.createdAt)].filter(Boolean).join(" · "), icon: <IconClock /> })))
             : tab === "cases"
               ? rows(det.cases.map((x) => ({ key: x.id, title: x.title || x.caseNumber, sub: [x.caseNumber, statusLabel(tc, x.stage), statusLabel(tc, x.status), x.deadlineAt ? `${t("deadline")}: ${fmt(x.deadlineAt)}` : ""].filter(Boolean).join(" · "), icon: <IconBriefcase /> })))
               : tab === "orders"
@@ -448,7 +449,7 @@ function ConflictView({ r }: { r: ConflictResult }) {
       <ul className="dxk-conf">
         {r.matches.map((m, i) => (
           <li key={i}>
-            <b>{m.title || m.caseNumber || "—"}</b> — {tc.has(`reasons.${m.reason}`) ? tc(`reasons.${m.reason}`) : m.reason}
+            <b>{m.title || m.caseNumber || "—"}</b> — {tc.has(`reasons.${m.reason}`) ? tc(`reasons.${m.reason}`) : humanText(m.reason, "reason")}
           </li>
         ))}
       </ul>

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { humanize } from "@/lib/labels";
 import type { HrmField, HrmModule, HrmType } from "@/lib/services/hrm";
 
+import { humanText } from "@/lib/humanText";
 // Names for what the catalog defines. The backend writes them in Uzbek;
 // Russian and English read our dictionary where it has the key and the
 // backend's words otherwise, so a record type added tomorrow still shows.
@@ -14,7 +15,7 @@ export function useHrmText() {
   const t = useTranslations("internal.hrmc");
   const locale = useLocale();
   const auto = (backend: string, raw: string) => !backend || backend.toLowerCase() === humanize(raw).toLowerCase() || backend === raw;
-  const pick = (key: string, backend: string, fallback = "", raw = "") => ((locale !== "uz" || (raw && auto(backend, raw))) && t.has(key) ? t(key) : backend || (t.has(key) ? t(key) : fallback));
+  const pick = (key: string, backend: string, fallback = "", raw = "") => ((locale !== "uz" || (raw && auto(backend, raw))) && t.has(key) ? t(key) : backend || (t.has(key) ? t(key) : humanText(fallback)));
   return {
     t,
     locale,

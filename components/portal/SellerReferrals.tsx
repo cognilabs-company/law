@@ -10,6 +10,7 @@ import { dateOnly } from "@/lib/date";
 import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import { IconCheck, IconCopy, IconSend, IconUsers } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // The referral page of the advocate's and the lawyer's cabinet: the code and
 // the link, four numbers, then who came. The client's page keeps its banner
 // and pictures (app/[locale]/portal/client/referrals).
@@ -122,7 +123,7 @@ export default function SellerReferrals() {
                   <span className="pl-s">{[it.name ? it.phone : "", day(it.joinedAt)].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span className="pl-end">
-                  <span className="pl-st" data-tone={it.status === "rewarded" ? "ok" : it.status === "joined" ? "go" : undefined}>{t.has(`status.${it.status}`) ? t(`status.${it.status}`) : it.status}</span>
+                  <span className="pl-st" data-tone={it.status === "rewarded" ? "ok" : it.status === "joined" ? "go" : undefined}>{t.has(`status.${it.status}`) ? t(`status.${it.status}`) : humanText(it.status, "status")}</span>
                   {it.reward ? <b className="pl-sum">+{fmtUzs(it.reward)}</b> : null}
                 </span>
               </li>

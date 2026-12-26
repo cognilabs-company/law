@@ -16,6 +16,7 @@ import { StarPicker, StarsView, toneOf } from "./bits";
 import "./client.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 
+import { humanText } from "@/lib/humanText";
 // The client's works as a desktop program — every legal process they have
 // going (advocate document work, urgent help, orders, cases, complaints) in
 // one list, by the kinds the backend names; the chosen one's details on the
@@ -119,7 +120,7 @@ export default function WorksApp({ openLink }: NativeProps) {
     }
   };
 
-  const typeName = useCallback((k: string) => (k === "all" ? t("tabAll") : tabs.find((x) => x.key === k)?.title || (t.has(`type.${k}`) ? t(`type.${k}`) : k)), [t, tabs]);
+  const typeName = useCallback((k: string) => (k === "all" ? t("tabAll") : tabs.find((x) => x.key === k)?.title || (t.has(`type.${k}`) ? t(`type.${k}`) : humanText(k, "type"))), [t, tabs]);
   const statusText = (w: Pick<ClientWork, "status" | "type" | "statusLabel">) => {
     if (!w.status) return w.statusLabel;
     const complaint = w.type === "complaint" || w.type === "quality_complaint";

@@ -3,7 +3,9 @@
 import "./builder1920.css";
 import { useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { getSubscriptionPlans, refusedBillingPeriods, type BackendPlan, type ManualDocBillingPeriod, isGiftOnlyPlan } from "@/lib/services/backend";
+import { getSubscriptionPlans, planForRole, refusedBillingPeriods, type BackendPlan, type ManualDocBillingPeriod, isGiftOnlyPlan } from "@/lib/services/backend";
+import { useAuth } from "@/lib/auth";
+import { offeredPeriods } from "@/lib/planPrice";
 import { purchasePlanVia } from "@/lib/services/planCheckout";
 import { PAYMENT_PROVIDER_ERRORS, PROVIDER_LIST_ERRORS, marketErrorCode } from "@/lib/services/marketplace";
 import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckoutProviders";
@@ -17,11 +19,8 @@ import Modal from "@/components/admin/Modal";
 import { Skeleton } from "./DataState";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
+import PlanPicker, { PlanSummaryBar } from "./PlanPicker";
 import InlineAlert from "@/components/ui/InlineAlert";
-import ScrollCue from "@/components/ui/ScrollCue";
-import { fmtUzs } from "@/lib/money";
-import { IconCheck } from "@/components/icons";
-import PlanCard from "./PlanCard";
 
 // LEXGO_MANUAL_DOCUMENT_PLAN_FRONTEND.md: template download and self/AI-fill
 // now require a plan with `entitlements.manual_document_fill=true` — this is
@@ -31,16 +30,6 @@ import PlanCard from "./PlanCard";
 // Telegram approval chat, not a payment-provider checkout redirect — the
 // plan activates once someone there approves it, so there is no "pay now"
 // step, only a pending receipt.
-const PERIODS: ManualDocBillingPeriod[] = ["monthly", "six_month", "yearly", "prepaid_yearly"];
-// A plan only accepts the periods the backend listed in allowed_billing_periods;
-// offering the other three produced a request the backend could only reject.
-function periodsFor(plan: BackendPlan | undefined): ManualDocBillingPeriod[] {
-  const allowed = plan?.allowedBillingPeriods ?? [];
-  if (!allowed.length) return PERIODS;
-  const only = PERIODS.filter((p) => allowed.includes(p));
-  return only.length ? only : PERIODS;
-}
-
 // The dashboard's line drawing for "locked until something is bought": a
 // padlock in front of a document with a price tag (public/img/xizmatlar).
 const PLAN_ART = { "--art": "url(/img/xizmatlar/Oldindan_xarid.webp)" } as CSSProperties;
@@ -65,13 +54,6 @@ export function ManualDocPlanNotice({ message }: { message: string }) {
       <ManualDocPlanGate open={open} onClose={() => setOpen(false)} message={message} />
     </section>
   );
-}
-
-function priceFor(plan: BackendPlan, period: ManualDocBillingPeriod): number {
-  if (period === "six_month") return plan.sixMonthPrice || plan.monthlyPrice * 6;
-  if (period === "yearly") return plan.yearlyPrice || plan.monthlyPrice * 12;
-  if (period === "prepaid_yearly") return plan.prepaidYearlyPrice || plan.yearlyPrice || plan.monthlyPrice * 12;
-  return plan.monthlyPrice;
 }
 
 export default function ManualDocPlanGate({
@@ -103,9 +85,16 @@ export default function ManualDocPlanGate({
   // with manual_document_fill, which is why this modal offered a gift SKU as
   // the thing to buy. Filtered out here; if that leaves nothing, the modal
   // says so and sends the client to the subscriptions page instead.
-  const qualifying = plans.data.filter((p) => p.isActive && !isGiftOnlyPlan(p) && p.entitlements?.manual_document_fill === true);
+  // Only the tariffs sold to this person's role: the lawyers' AI plan also
+  // carries manual_document_fill, and used to be offered to clients here.
+  const role = useAuth().session?.role ?? "client";
+  const qualifying = plans.data.filter((p) => p.isActive && !isGiftOnlyPlan(p) && p.entitlements?.manual_document_fill === true && planForRole(p, role));
   const selected = qualifying.find((p) => p.id === planId);
-  const periods = only ?? periodsFor(selected);
+  // Only terms the backend prices (and the chosen plan allows); a 422 that
+  // named the plan's real terms narrows them further.
+  const periods = offeredPeriods(selected ? [selected] : qualifying, only);
+  // The second tariff is the one the Tariflar page recommends (PlansPanel).
+  const featuredId = qualifying.length > 1 ? qualifying[1].id : undefined;
 
   // Click or ATMOS, as the backend has them on (2026-11-21 contract §1): the
   // plan is paid through the provider and opens when it confirms.
@@ -131,7 +120,7 @@ export default function ManualDocPlanGate({
   // Switching to a plan that does not allow the currently chosen period would
   // otherwise submit a period the backend rejects.
   const periodOk = periods.includes(period);
-  const effPeriod = periodOk ? period : periods[0];
+  const effPeriod = periodOk ? period : (periods[0] ?? "monthly");
 
   async function submit() {
     if (!planId || busy) return;
@@ -166,14 +155,21 @@ export default function ManualDocPlanGate({
     }
   }
 
-  return (
-    <Modal open={open} onClose={onClose} title={t("planGateTitle")}>
-      <div className="cform mdpg" style={{ maxWidth: "none" }}>
-        <div className="mdpg__intro">
-          <span className="bld-art mdpg__art" style={PLAN_ART} aria-hidden />
-          <p className="advmuted" style={{ margin: 0 }}>{message || t("planGateLead")}</p>
-        </div>
+  const picking = !sent && !clickPay && plans.status !== "loading" && qualifying.length > 0;
 
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("planGateTitle")}
+      icon={<span className="mdpg__ico" style={PLAN_ART} />}
+      description={message || t("planGateLead")}
+      size="lg"
+      initialFocus="title"
+      busy={busy}
+      footer={picking ? <PlanSummaryBar plan={selected} period={effPeriod} busy={busy} label={t("planRequestSubmit")} busyLabel={t("processingShort")} onSubmit={() => void submit()} /> : undefined}
+    >
+      <div className="mdpg" data-ai-id="mdpg">
         {sent ? (
           <InlineAlert tone="success" role="status">{t("planRequestSent")}</InlineAlert>
         ) : clickPay ? (
@@ -189,57 +185,23 @@ export default function ManualDocPlanGate({
           </>
         ) : (
           <>
-            {/* The tariff cards themselves, not a list of names.
-                A client who is being asked to buy a plan in order to carry on
-                should be shown the same thing the Tariflar page shows them —
-                what the plan includes, at what price — rather than a radio row
-                that names it and nothing more. PlanCard is that card, already
-                shared with the page and with the AI upgrade dialog, so the two
-                cannot drift apart. The period chips below still drive the
-                price: priceFor(p, effPeriod) is what the card is handed, so it
-                re-prices with the chips. */}
-            <div>
-              <label>{t("choosePlan")}</label>
-              <div className="plans__grid pgate__grid">
-                {qualifying.map((p) => (
-                  <PlanCard
-                    key={p.id}
-                    slug={p.slug || p.id}
-                    name={p.name}
-                    features={p.features ?? []}
-                    price={{ amount: fmtUzs(priceFor(p, effPeriod)), unit: t("som") }}
-                    state={planId === p.id ? "featured" : "plain"}
-                    selected={planId === p.id}
-                    onSelect={() => setPlanId(p.id)}
-                    cta={{
-                      label: planId === p.id ? t("planPicked") : t("planPick"),
-                      onClick: () => setPlanId(p.id),
-                      variant: planId === p.id ? "soft" : "line",
-                      pressed: planId === p.id,
-                      icon: planId === p.id ? <IconCheck /> : undefined,
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label>{t("choosePeriod")}</label>
-              <ScrollCue arrows className="chiprow" style={{ margin: "4px 0 0" }} role="group" aria-label={t("choosePeriod")} aria-describedby={periodErr ? "mdpg-period-err" : undefined}>
-                {periods.map((pr) => (
-                  <button key={pr} type="button" className="fchip" aria-pressed={effPeriod === pr} onClick={() => setPeriod(pr)}>
-                    {t(`period_${pr}`)}
-                  </button>
-                ))}
-              </ScrollCue>
-              <FieldError id="mdpg-period-err" msg={periodErr} />
-            </div>
-
-            <PayProviderPicker options={payOptions} value={payVia} onChange={setPayPick} disabled={busy} aiId="mdpg.provider" />
-
-            <button className="btn btn--grad btn--full btn--lg" type="button" onClick={submit} disabled={!planId || busy}>
-              {busy ? t("processingShort") : t("planRequestSubmit")}
-            </button>
+            {/* The same tariffs the Tariflar page sells, as radio cards: the
+                term first (it decides every price), the backend's own price
+                for it, three features and the rest on demand. */}
+            <PlanPicker
+              plans={qualifying}
+              period={effPeriod}
+              periods={periods}
+              onPeriod={setPeriod}
+              value={planId}
+              onChange={setPlanId}
+              featuredId={featuredId}
+              disabled={busy}
+              aiId="mdpg.plans"
+              errorId={periodErr ? "mdpg-period-err" : undefined}
+            />
+            <FieldError id="mdpg-period-err" msg={periodErr} />
+            {selected ? <PayProviderPicker options={payOptions} value={payVia} onChange={setPayPick} disabled={busy} aiId="mdpg.provider" /> : null}
           </>
         )}
       </div>

@@ -16,6 +16,7 @@ import { IconShieldCheck, IconLock, IconCheck, IconClipboardCheck, IconDownload,
 import { dateTimeFull, shortDate } from "@/lib/date";
 import { humanize } from "@/lib/labels";
 
+import { humanText } from "@/lib/humanText";
 type TextFilters = Required<Pick<AuditFilters, "userId" | "action" | "targetType" | "targetId">>;
 const NO_TEXT: TextFilters = { userId: "", action: "", targetType: "", targetId: "" };
 // userId is picked via SearchSelect (search by name/phone, not typed as a raw
@@ -94,7 +95,7 @@ function Anomalies({ onReady }: { onReady?: () => void }) {
   }, [res.status, onReady]);
   const opts = ["all", "new", "reviewed", "resolved"].map((s) => ({ value: s, label: t(`status.${s}`) }));
   const rows: ModuleRecord[] = res.data;
-  const label = (r: ModuleRecord) => (t.has(`types.${r.recordType}`) ? t(`types.${r.recordType}`) : r.title || r.recordType);
+  const label = (r: ModuleRecord) => (t.has(`types.${r.recordType}`) ? t(`types.${r.recordType}`) : humanText(r.title || r.recordType, "type"));
   return (
     <div className="ppanel" data-ai-target="audit:anomalies">
       <div className="ppanel__h">
@@ -126,7 +127,7 @@ function Anomalies({ onReady }: { onReady?: () => void }) {
                     {meta}
                   </span>
                 </div>
-                <div className="aitem__r"><em className={`atag${r.status === "new" ? "" : " atag--muted"}`}>{t.has(`status.${r.status}`) ? t(`status.${r.status}`) : r.status}</em></div>
+                <div className="aitem__r"><em className={`atag${r.status === "new" ? "" : " atag--muted"}`}>{t.has(`status.${r.status}`) ? t(`status.${r.status}`) : humanText(r.status, "status")}</em></div>
               </div>
             );
           })}

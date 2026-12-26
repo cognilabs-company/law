@@ -50,6 +50,7 @@ import OrgInvitations from "../OrgInvitations";
 import AgentApprovals from "../AgentApprovals";
 import { useLxHeader } from "../shell/lxHeader";
 
+import { humanText } from "@/lib/humanText";
 // The advocate's and the lawyer's dashboard (reference/design-lexgo-1920/
 // 2a_advokat_boshqaruv.png, 2b_yurist_boshqaruv.png): the same layout for
 // both roles, only the route prefix and one shortcut differ. Every figure
@@ -450,7 +451,7 @@ function PayoutsCard() {
   const isPaid = (s: string) => PAYOUT_PAID.has(s.toLowerCase());
   const pending = rows.filter((p) => !isPaid(p.status)).reduce((s, p) => s + p.amount, 0);
   const paid = rows.filter((p) => isPaid(p.status)).reduce((s, p) => s + p.amount, 0);
-  const label = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : s);
+  const label = (s: string) => (t.has(`status.${s}`) ? t(`status.${s}`) : humanText(s, "status"));
   const shown = all ? rows : rows.slice(0, 5);
   return (
     <section className="lx-card lxs-money lxs-payouts" aria-labelledby="lxs-p-h" data-ai-target="seller-dashboard:payouts">

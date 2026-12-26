@@ -17,6 +17,7 @@ import { Check, DateTimeInput, SelectInput, SheetHead, Shim, TextArea, TextInput
 import type { LeadWrite } from "./types";
 import { useCategoryName, useCrmErr, useStatusName } from "../leads/util";
 
+import { humanText } from "@/lib/humanText";
 const POLL = [1200, 2000, 3000, 4000, 6000];
 const URGENCIES = ["low", "normal", "high", "urgent"];
 
@@ -172,7 +173,7 @@ export function AiSheet({ meta, lead, write, refreshKey, onSmsDraft, onClose }: 
                 const after = c ? (c.kind === "next" ? (edits[p] ?? isoToLocal(String(c.value))) : valueOf(c)) : "";
                 return (
                   <li key={p}>
-                    <small>{t.has(pathKey(p)) ? t(pathKey(p)) : p}</small>
+                    <small>{t.has(pathKey(p)) ? t(pathKey(p)) : humanText(p)}</small>
                     <del>{before(p) || "—"}</del>
                     <IcArrowRight size={16} />
                     <ins>{after || "—"}</ins>
@@ -300,7 +301,7 @@ export function AiSheet({ meta, lead, write, refreshKey, onSmsDraft, onClose }: 
                             ) : c.path === "detected_language" || c.path === "suggested_status" ? (
                               <p className="opx-cd-sug__val">{c.path === "suggested_status" ? statusName(String(c.value)) : tlang.has(String(c.value)) ? tlang(String(c.value)) : String(c.value)}</p>
                             ) : c.path === "urgency" ? (
-                              <SelectInput label={pathLabel("urgency")} value={valueOf(c)} onChange={(v) => setEdit(c.path, v)} options={(URGENCIES.includes(valueOf(c)) ? URGENCIES : [valueOf(c), ...URGENCIES]).map((u) => ({ value: u, label: tu.has(`urg.${u}`) ? tu(`urg.${u}`) : u }))} />
+                              <SelectInput label={pathLabel("urgency")} value={valueOf(c)} onChange={(v) => setEdit(c.path, v)} options={(URGENCIES.includes(valueOf(c)) ? URGENCIES : [valueOf(c), ...URGENCIES]).map((u) => ({ value: u, label: tu.has(`urg.${u}`) ? tu(`urg.${u}`) : humanText(u) }))} />
                             ) : c.path === "category" || c.path === "subcategory" ? (
                               <TextInput label={pathLabel(c.path)} value={valueOf(c)} onChange={(v) => setEdit(c.path, v)} max={120} hint={c.path === "category" && categoryName(valueOf(c)) !== valueOf(c) ? categoryName(valueOf(c)) : undefined} />
                             ) : c.kind === "next" ? (

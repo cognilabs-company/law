@@ -59,6 +59,8 @@ import {
   IconMic,
 } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
+import { useCancelReason } from "@/components/portal/useCancelReason";
 const px = (n: number) => ({ width: n, height: n, style: { width: n, height: n } });
 
 // "Mening Tezkor ishlarim" — the advocate's and lawyer's side of Tezkor
@@ -343,7 +345,7 @@ export default function UrgentAssignedPanel({ page = false }: { page?: boolean }
             icon: IconBriefcase,
             value: f.kind,
             onChange: (v) => setF({ kind: v }),
-            options: [{ value: "", label: t("allKinds") }, ...KINDS.map((k) => ({ value: k, label: tk.has(`kinds.${k}`) ? tk(`kinds.${k}`) : k }))],
+            options: [{ value: "", label: t("allKinds") }, ...KINDS.map((k) => ({ value: k, label: tk.has(`kinds.${k}`) ? tk(`kinds.${k}`) : humanText(k, "type") }))],
           },
         ]}
         period={f.period as Period}
@@ -388,13 +390,13 @@ export default function UrgentAssignedPanel({ page = false }: { page?: boolean }
                 data-ai-type="list_item"
                 data-ai-entity-type="urgent_advokat_request"
                 data-ai-entity-id={r.id || undefined}
-                data-ai-label={[tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind, r.workId, stLabel(r.status)].filter(Boolean).join(" · ")}
+                data-ai-label={[tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type"), r.workId, stLabel(r.status)].filter(Boolean).join(" · ")}
                 data-ai-private
               >
                 <span className={`uaq__i uaq__i--${r.channel || "video"}`}><Icon /></span>
                 <div className="uasg__m">
                   <b>
-                    {tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind}
+                    {tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type")}
                     {r.channel ? (
                       <em className="uaq__ch">{r.channel === "chat" ? <IconChat /> : <IconVideo />}{r.channel === "chat" ? tk("chChat") : tk("chVideo")}</em>
                     ) : null}
@@ -481,7 +483,7 @@ export default function UrgentAssignedPanel({ page = false }: { page?: boolean }
                             // the record says so in payload.call_channel.
                             callType: r.callChannel === "audio" ? "audio" : "video",
                             title: [
-                              tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : r.serviceTitle || r.serviceKind,
+                              tk.has(`kinds.${r.serviceKind}`) ? tk(`kinds.${r.serviceKind}`) : humanText(r.serviceTitle || r.serviceKind, "type"),
                               r.workId,
                             ].filter(Boolean).join(" · "),
                           })
@@ -548,6 +550,7 @@ export default function UrgentAssignedPanel({ page = false }: { page?: boolean }
 const TONE: Record<StatusTone, DkTone> = { neutral: "mute", info: "info", ok: "ok", warn: "warn", err: "hot" };
 
 function AssignedDetail({ recordId, fallback, me }: { recordId: string; fallback: UrgentRequest; me: string }) {
+  const cancelReason = useCancelReason();
   const t = useTranslations("portal.seller.urgent");
   const tk = useTranslations("portal.client.urgent");
   const tcm = useTranslations("portal.common");
@@ -588,7 +591,7 @@ function AssignedDetail({ recordId, fallback, me }: { recordId: string; fallback
   const lockAi = recordId ? `${aiId("advocate.urgent.item", recordId)}.phone-locked` : undefined;
   const clientLock = !req.clientPhone && req.clientPhoneVisible === false ? <PhoneLock reason={req.clientPhoneHiddenReason} aiId={lockAi} /> : undefined;
   const dirs = req.directions.map((d) => directionLabel(te, d)).filter((d, i, all) => d && all.indexOf(d) === i);
-  const kind = tk.has(`kinds.${req.serviceKind}`) ? tk(`kinds.${req.serviceKind}`) : req.serviceTitle;
+  const kind = tk.has(`kinds.${req.serviceKind}`) ? tk(`kinds.${req.serviceKind}`) : humanText(req.serviceTitle, "type");
 
   // The panel and the duty advocate, as people. The viewer is marked, not hidden.
   const panel: Person[] = req.groupLawyers
@@ -720,7 +723,7 @@ function AssignedDetail({ recordId, fallback, me }: { recordId: string; fallback
         ) : null}
         {req.cancelReason ? (
           <Group icon={<IconClose {...px(16)} aria-hidden="true" />} title={t("cancelled")} tone="hot" wide>
-            <p className="opx-dk-text">{req.cancelReason}</p>
+            <p className="opx-dk-text">{cancelReason(req.cancelReason)}</p>
           </Group>
         ) : null}
 

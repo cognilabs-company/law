@@ -13,6 +13,7 @@ import { getMyFeatures, getSubscriptionContract, giveRenewalConsent, type Featur
 import { updateSubscriptionAutoRenew } from "@/lib/services/backend";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
+import { humanText } from "@/lib/humanText";
 // The subscriber's own plan: the terms fixed for this period (a later
 // tariff edit does not touch them), each feature's limit as the backend
 // counts it (a limited one resets every 30 days, answers 2026-10-31 §2.1),
@@ -68,7 +69,7 @@ export default function MyPlanCard({
   if (state.status !== "ready") return null;
   const { features, contract } = state;
   const name = contract ? contract.names[locale] || contract.names.uz || contract.title : "";
-  const featureName = (key: string, title = "") => (ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : title || t("featureOther"));
+  const featureName = (key: string, title = "") => (ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : humanText(title || t("featureOther")));
   // The new version's terms (TSK-206603), shown before the renewal asks for
   // consent: every feature whose access changes, before → after.
   const term = (e: { mode: string; limit: number | null; resetPeriod: string } | undefined) =>

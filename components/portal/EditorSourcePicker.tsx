@@ -19,6 +19,7 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import { ErrorState, Skeleton } from "./DataState";
 import { IconFileText, IconEdit, IconSparkle, IconPaperclip, IconCheck, IconUpload } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // LEXGO_FRONTEND_CLIENT_WORKS_QUALITY_EDITOR_2026-09-29.md §7-8.
 //
 // What the editor opens on, chosen before it opens. Four kinds:
@@ -164,7 +165,7 @@ export default function EditorSourcePicker({
                 >
                   <span className="esrc__i" aria-hidden><Icon /></span>
                   <span className="esrc__m">
-                    <b>{o.title || (t.has(`kind.${o.sourceType}`) ? t(`kind.${o.sourceType}`) : o.sourceType)}</b>
+                    <b>{o.title || (t.has(`kind.${o.sourceType}`) ? t(`kind.${o.sourceType}`) : humanText(o.sourceType, "type"))}</b>
                     {o.note ? <small>{o.note}</small> : null}
                   </span>
                   {on ? <span className="esrc__on" aria-hidden><IconCheck /></span> : null}

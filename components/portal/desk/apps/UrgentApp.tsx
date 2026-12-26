@@ -19,6 +19,8 @@ import { App, Banner, Btn, Empty, Loading, Search, Sidebar, Tag, Tool, Toolbar, 
 import type { NativeProps } from "../native";
 import "./urgent.css";
 
+import { humanText } from "@/lib/humanText";
+import { useCancelReason } from "@/components/portal/useCancelReason";
 // Tezkor Advokat cases as a desktop program: the ones that need attention
 // first (a meeting running, one scheduled, one taken), then the rest; the
 // chosen case in full — the client, what they need, files and voice notes,
@@ -188,6 +190,7 @@ export default function UrgentApp({ openApp, openLink, route, base }: NativeProp
 }
 
 function Detail({ fallback, kind, label, onJoin, onChat }: { fallback: UrgentRequest; kind: string; label: (s: string) => string; onJoin: () => void; onChat: () => void }) {
+  const cancelReason = useCancelReason();
   const t = useTranslations("portal.seller.urgent");
   const te = useTranslations("enums");
   const locale = useLocale();
@@ -275,7 +278,7 @@ function Detail({ fallback, kind, label, onJoin, onChat }: { fallback: UrgentReq
           {r.directions.length ? (
             <span className="dxu-tags">
               {r.directions.map((x) => (
-                <Tag key={x}>{te.has(`areas.${x}`) ? te(`areas.${x}`) : humanize(x)}</Tag>
+                <Tag key={x}>{te.has(`areas.${x}`) ? te(`areas.${x}`) : humanText(x)}</Tag>
               ))}
             </span>
           ) : null}
@@ -315,7 +318,7 @@ function Detail({ fallback, kind, label, onJoin, onChat }: { fallback: UrgentReq
       {r.operator ? block(<IconUser aria-hidden />, t("operator"), <p className="dxu-text">{[r.operator.name, r.operator.phone].filter(Boolean).join(" · ")}</p>) : null}
       {r.meetingMinutes || r.amount ? block(<IconClock aria-hidden />, t("terms"), <p className="dxu-text">{[r.meetingMinutes ? t("minutesN", { n: r.meetingMinutes }) : "", r.amount ? `${fmtUzs(r.amount)} ${te("currency")}` : ""].filter(Boolean).join(" · ")}</p>) : null}
       {r.resultSummary ? block(<IconCheck aria-hidden />, t("result"), <><p className="dxu-text">{r.resultSummary}</p>{r.nextAction ? <p className="dxu-muted">{t("nextAction")}: {r.nextAction}</p> : null}</>, "ok") : null}
-      {r.cancelReason ? block(<IconClose aria-hidden />, t("cancelled"), <p className="dxu-text">{r.cancelReason}</p>, "warn") : null}
+      {r.cancelReason ? block(<IconClose aria-hidden />, t("cancelled"), <p className="dxu-text">{cancelReason(r.cancelReason)}</p>, "warn") : null}
       {r.statusHistory.length
         ? block(
             <IconClock aria-hidden />,

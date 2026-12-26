@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { IconCard, IconCheck, IconClock } from "@/components/icons";
 import { ClickMark } from "./ClickPay";
 
+import { humanText } from "@/lib/humanText";
 // Click or ATMOS — the only two ways to pay since the 2026-11-21 contract
 // (§1.1). Shows only what GET /payments/providers has switched on, under the
 // backend's own labels, in the purchase dialog's cards. One provider on: it
@@ -27,7 +28,7 @@ export default function PayProviderPicker({
 }) {
   const t = useTranslations("marketplace.purchase");
   if (!options.length) return null;
-  const name = (o: PickOption) => o.label || (t.has(`providers.${o.provider}.name`) ? t(`providers.${o.provider}.name`) : o.provider);
+  const name = (o: PickOption) => o.label || (t.has(`providers.${o.provider}.name`) ? t(`providers.${o.provider}.name`) : humanText(o.provider));
   return (
     <fieldset className="mk-pay mk-pay--pick" data-ai-id={aiId} data-ai-type="select" data-ai-label={t("providerTitle")}>
       <legend>{t("providerTitle")}</legend>

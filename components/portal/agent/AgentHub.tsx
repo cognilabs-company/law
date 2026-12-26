@@ -35,6 +35,7 @@ import {
 } from "@/lib/services/lawyerAgent";
 import "./agentHub.css";
 
+import { freeText } from "@/lib/humanText";
 // One card's data: undefined while it loads, null when the server keeps that
 // part switched off. A failed read is told apart, so the card can offer a retry.
 function useCard<T>(load: (signal: AbortSignal) => Promise<T | null>, scope: string) {
@@ -229,7 +230,7 @@ function AdviceCard({ advice }: { advice: RatingAdvice }) {
                 </span>
               ) : null}
             </div>
-            {tip.reason ? <p className="agh__why">{tip.reason}</p> : null}
+            {tip.reason ? <p className="agh__why">{freeText(tip.reason, "reason")}</p> : null}
             {tip.action && tip.title ? (
               <p>
                 <span className="agh__lbl">{t("advice.do")}</span> {tip.action}

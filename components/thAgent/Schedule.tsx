@@ -13,6 +13,7 @@ import { errKey, errText, outreach, useHold, write, type Schedule } from "./mode
 import { Head, Wait } from "./bits";
 import { HORIZON, addDays, nextDelivery, offeredChannels, oneOffs, pausedUntil, slotOn, tkToday, tkWhen, useDesk, type SlotName } from "./plan";
 
+import { humanText } from "@/lib/humanText";
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 const SLOTS = ["briefing", "evening"] as const;
 
@@ -147,7 +148,7 @@ function Hours({ value, calls, reload }: { value: Schedule; calls: boolean; relo
 // "HH:mm" channels in words; none means that day's report is skipped.
 function useDeliveryText() {
   const t = useTranslations("thAgent.schedule");
-  return (channels: string[]) => (channels.length ? channels.map((c) => (t.has(`ch.${c}`) ? t(`ch.${c}`) : c)).join(", ") : t("skipped"));
+  return (channels: string[]) => (channels.length ? channels.map((c) => (t.has(`ch.${c}`) ? t(`ch.${c}`) : humanText(c))).join(", ") : t("skipped"));
 }
 const slotKey = (s: SlotName) => (s === "evening" ? "slot.evening" : "slot.briefing") as "slot.evening" | "slot.briefing";
 

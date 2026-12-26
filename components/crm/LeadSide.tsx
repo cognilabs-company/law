@@ -13,6 +13,7 @@ import type { LeadWrite } from "./CrmLeadPage";
 import { AssignSheet, ConversionSheet, DuplicateSheet, EditSheet, NextActionSheet, WatcherSheet } from "./LeadSheets";
 import { DetailSections } from "./DetailSections";
 
+import { humanText } from "@/lib/humanText";
 type Sheet = "" | "edit" | "next" | "assign" | "transfer" | "watchers" | "dup" | "conv";
 
 export function copyText(text: string, done: string): void {
@@ -141,7 +142,7 @@ export function LeadSide({ meta, lead, write }: { meta: CrmMeta; lead: CrmLead; 
         ) : (
           <p className="crm-sub">{t("noContacts")}</p>
         )}
-        {c?.language ? <p className="crm-sub">{t("speaks", { lang: tl.has(c.language) ? tl(c.language) : c.language })}</p> : null}
+        {c?.language ? <p className="crm-sub">{t("speaks", { lang: tl.has(c.language) ? tl(c.language) : humanText(c.language) })}</p> : null}
       </section>
 
       <section className="crm-card" aria-labelledby="crm-facts-t">

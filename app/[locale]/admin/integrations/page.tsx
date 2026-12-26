@@ -11,6 +11,7 @@ import { IconBolt, IconLock } from "@/components/icons";
 import "./integrations.css";
 import { dateTimeFull } from "@/lib/date";
 
+import { humanText } from "@/lib/humanText";
 function fmt(s: string, locale: string) {
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? s : dateTimeFull(s, locale);
@@ -103,7 +104,7 @@ export default function AdminIntegrations() {
                 return (
                   <div className={`intg__c intg__c--${tone}`} key={i.key}>
                     <span className="intg__dot" />
-                    <b>{t.has(`keys.${i.key}`) ? t(`keys.${i.key}`) : i.label || i.key}</b>
+                    <b>{t.has(`keys.${i.key}`) ? t(`keys.${i.key}`) : humanText(i.label || i.key)}</b>
                     {i.requiresSuperadmin ? (
                       <span className="intg__lock" title={t("superadminOnly")} aria-label={t("superadminOnly")}>
                         <IconLock />

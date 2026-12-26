@@ -32,6 +32,7 @@ import {
   type ValidationIssue,
 } from "@/lib/services/tariffs";
 
+import { humanText } from "@/lib/humanText";
 // A tariff's versions (contract §5): published ones are read-only, a change
 // is a new draft, the backend validates it, and Publish stays off until the
 // last check passed. The current published version cannot be archived.
@@ -83,7 +84,7 @@ function Grants({ payload, registry }: { payload: Dict; registry: FeatureRegistr
   if (!rows.length) return null;
   const name = (key: string) => {
     const f = registry?.items.find((x) => x.key === key);
-    return ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : f?.title || t("featureOther");
+    return ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : humanText(f?.title || t("featureOther"));
   };
   return (
     <ul className="trf-grants" aria-label={t("entitlements")}>
@@ -148,7 +149,7 @@ export function DevTask({ task, approval }: { task: PlanVersion["devTask"]; appr
 function DraftEditor({ version, registry, onSaved, onCancel }: { version: PlanVersion; registry: FeatureRegistry | null; onSaved: (v: PlanVersion) => void; onCancel: () => void }): ReactElement {
   const t = useTranslations("admin.tariffs");
   const ts = useTranslations("studio");
-  const featureName = (key: string, title: string) => (ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : title || t("featureUnnamed"));
+  const featureName = (key: string, title: string) => (ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : humanText(title || t("featureUnnamed")));
   const lab = useVersionLabels();
   const uid = useId();
   const base = version.payload;

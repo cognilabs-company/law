@@ -28,9 +28,10 @@ import { IcEdit, IcLink, IcPlus } from "./glyphs";
 import { Avatar, Check, DateTimeInput, Seg, SelectInput, SheetHead, TextArea, TextInput, type Opt } from "./kit";
 import { useCrmErr, useRegionName } from "../leads/util";
 
+import { humanText } from "@/lib/humanText";
 function useLangOpts(meta: CrmMeta, cur: string): Opt[] {
   const tl = useTranslations("admin.ccx.crm.lang");
-  return [...(cur && !meta.languages.includes(cur) ? [cur] : []), ...meta.languages].map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }));
+  return [...(cur && !meta.languages.includes(cur) ? [cur] : []), ...meta.languages].map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }));
 }
 
 export function EditCustomerSheet({ c, meta, onClose, onSaved }: { c: CrmCustomerDetail; meta: CrmMeta; onClose: () => void; onSaved: () => void }) {
@@ -101,7 +102,7 @@ export function AddContactSheet({ c, meta, onClose, onSaved }: { c: CrmCustomerD
   return (
     <Sheet label={tx("addContactTitle")} head={<SheetHead icon={<IcPlus size={20} />} title={tx("addContactTitle")} sub={c.name || c.publicId} />} onClose={onClose} dirty={!!value || !!label}>
       <div className="opx-pscroll">
-        <Seg label={tc("type")} value={type} onChange={setType} options={types.map((k) => ({ value: k, label: tc.has(`t.${k}`) ? tc(`t.${k}`) : k }))} />
+        <Seg label={tc("type")} value={type} onChange={setType} options={types.map((k) => ({ value: k, label: tc.has(`t.${k}`) ? tc(`t.${k}`) : humanText(k) }))} />
         <div className="opx-pgrid2">
           <TextInput label={tc("value")} value={value} onChange={setValue} autoFocus required inputMode={type === "phone" ? "tel" : type === "email" ? "email" : "text"} placeholder={type === "phone" ? "+998" : type === "telegram" ? "@" : undefined} />
           <TextInput label={tc("label")} value={label} onChange={setLabel} />

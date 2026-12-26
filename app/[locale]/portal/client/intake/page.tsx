@@ -41,6 +41,7 @@ import { PassportView } from "@/components/portal/ServicePassport";
 import LawyerProfileModal from "@/components/portal/LawyerProfileModal";
 import { fmtRating } from "@/lib/date";
 
+import { humanText } from "@/lib/humanText";
 const URGENT = new Set(["urgent", "high", "critical"]);
 // The dashboard's black line drawings (public/img/xizmatlar), in white circles.
 const ASK_ART = "/img/xizmatlar/Muammo_tahlili.webp";
@@ -303,7 +304,7 @@ function OfferCard({ offer: o, onOrder }: { offer: AiOffer; onOrder: () => void 
   const price = o.basePrice || p.standardPrice;
   return (
     <div className={`aioff__c aioff__c--${o.level} sosi-off sosi-off--${o.level}`}>
-      <span className="aioff__lv sosi-off__lv">{t.has(`levels.${o.level}`) ? t(`levels.${o.level}`) : o.level}</span>
+      <span className="aioff__lv sosi-off__lv">{t.has(`levels.${o.level}`) ? t(`levels.${o.level}`) : humanText(o.level)}</span>
       <b className="aioff__t sosi-off__t">{o.title}</b>
       <span className="aioff__price sosi-off__price">{price ? `${fmtUzs(price)} ${t("som")}` : t("byRequest")}</span>
       <span className="aioff__meta sosi-off__meta">

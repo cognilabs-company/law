@@ -57,6 +57,7 @@ import { inRange, orderParams, presetRange, tashkentRange, type DateFilter } fro
 import { dropAgentQuery, useAgentQuery } from "@/lib/agent/useAgentQuery";
 import { useAgentFilters } from "@/lib/agent/selection";
 
+import { humanText } from "@/lib/humanText";
 type View = "client" | "seller";
 type Tab = "all" | MarketStage;
 
@@ -293,7 +294,7 @@ export default function MarketOrders({ view }: { view: View }) {
         {agentPay ? (
           <span className="agt-chip">
             <IconCoins aria-hidden="true" />
-            <span>{ta("filter.payment", { status: tas.has(agentPay) ? tas(agentPay) : agentPay })}</span>
+            <span>{ta("filter.payment", { status: tas.has(agentPay) ? tas(agentPay) : humanText(agentPay) })}</span>
             <button type="button" onClick={clearPay} aria-label={ta("filter.clear")} title={ta("filter.clear")}>
               <IconClose aria-hidden="true" />
             </button>
@@ -631,7 +632,7 @@ function ClientOrderCard({
   const title = o.serviceTitle || o.packageTitle || "—";
   const facts = [
     o.lawyerPhone && lawyerPhoneShow(o) === "show" ? { k: "tel", icon: <IconPhone aria-hidden="true" />, text: <a href={telHref(o.lawyerPhone)}>{o.lawyerPhone}</a> } : null,
-    o.preferredChannel ? { k: "ch", icon: <IconChat aria-hidden="true" />, text: tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel } : null,
+    o.preferredChannel ? { k: "ch", icon: <IconChat aria-hidden="true" />, text: tch.has(o.preferredChannel) ? tch(o.preferredChannel) : humanText(o.preferredChannel) } : null,
     speed || o.preferredTime ? { k: "speed", icon: <IconClock aria-hidden="true" />, text: speed || o.preferredTime } : null,
   ].filter(Boolean) as { k: string; icon: React.ReactNode; text: React.ReactNode }[];
   const chips = [
@@ -823,7 +824,7 @@ function SellerOrderRow({
   const meta = [
     o.clientName ? { k: "who", text: <b>{o.clientName}</b> } : null,
     clientPhoneShow(o) === "show" ? { k: "tel", text: <a href={telHref(o.clientPhone)}>{o.clientPhone}</a> } : null,
-    live && o.preferredChannel ? { k: "ch", text: tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel } : null,
+    live && o.preferredChannel ? { k: "ch", text: tch.has(o.preferredChannel) ? tch(o.preferredChannel) : humanText(o.preferredChannel) } : null,
     live && (speed || o.preferredTime) ? { k: "speed", text: speed || o.preferredTime } : null,
     o.createdAt ? { k: "at", text: shortDateTime(o.createdAt, locale) } : null,
     o.workId ? { k: "wid", text: o.workId } : null,
@@ -950,7 +951,7 @@ function NewRequest({ o, listHref, onDone }: { o: MarketOrder; listHref: string;
         {o.serviceTitle || o.packageTitle || "—"}
       </Link>
       <p className="mko-req__meta so-meta">
-        {[o.clientName, o.preferredChannel ? (tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel) : "", speed, o.workId].filter(Boolean).map((x) => (
+        {[o.clientName, o.preferredChannel ? (tch.has(o.preferredChannel) ? tch(o.preferredChannel) : humanText(o.preferredChannel)) : "", speed, o.workId].filter(Boolean).map((x) => (
           <span key={x}>{x}</span>
         ))}
       </p>

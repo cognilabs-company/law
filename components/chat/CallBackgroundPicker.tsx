@@ -19,6 +19,7 @@ import {
 } from "@/lib/callBackground";
 import { IconClose, IconPlus, IconTrash } from "../icons";
 
+import { humanText } from "@/lib/humanText";
 const BLUR_PREVIEW = "/meeting-bg/thumbs/modern-office.webp";
 
 function Opt({ label, selected, busy, onClick, children, className = "" }: { label: string; selected: boolean; busy: boolean; onClick: () => void; children: ReactNode; className?: string }) {
@@ -163,7 +164,7 @@ export default function CallBackgroundPicker({ camOn, onClose, onPick }: { camOn
               </div>
             ) : null}
             {BG_IMAGES.map((b) => (
-              <Opt key={b.id} label={t.has(`images.${b.id}`) ? t(`images.${b.id}`) : b.id} selected={isImage(b.id)} busy={status.pending} onClick={() => pick({ kind: "image", id: b.id })}>
+              <Opt key={b.id} label={t.has(`images.${b.id}`) ? t(`images.${b.id}`) : humanText(b.id)} selected={isImage(b.id)} busy={status.pending} onClick={() => pick({ kind: "image", id: b.id })}>
                 <Image src={b.thumb} alt="" width={320} height={180} unoptimized loading="lazy" />
               </Opt>
             ))}

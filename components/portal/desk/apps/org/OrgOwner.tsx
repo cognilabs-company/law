@@ -14,6 +14,7 @@ import type { NativeProps } from "../../native";
 import { ServicesBoard } from "../ServicesApp";
 import "./owner.css";
 
+import { humanText } from "@/lib/humanText";
 // The organization owner's side of the Organization program: the dashboard
 // (the numbers, the members and their load, the work going on), the whole
 // workload with its filters, and one member — their services, managed as
@@ -165,7 +166,7 @@ function Members({ rows, onOpen }: { rows: OrgMemberRow[]; onOpen: (userId: stri
   const te = useTranslations("enums");
   const locale = useLocale();
   const [sel, setSel] = useState("");
-  const typeOf = (m: OrgMemberRow) => (t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : m.sellerType || "—");
+  const typeOf = (m: OrgMemberRow) => (t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : humanText(m.sellerType || "—", "type"));
   const cols: Col<OrgMemberRow>[] = [
     {
       id: "name",
@@ -182,11 +183,11 @@ function Members({ rows, onOpen }: { rows: OrgMemberRow[]; onOpen: (userId: stri
         </span>
       ),
     },
-    { id: "region", label: t("col.region"), cell: (m) => (m.region ? (te.has(`regions.${m.region}`) ? te(`regions.${m.region}`) : m.region) : "—") },
+    { id: "region", label: t("col.region"), cell: (m) => (m.region ? (te.has(`regions.${m.region}`) ? te(`regions.${m.region}`) : humanText(m.region)) : "—") },
     {
       id: "ver",
       label: t("col.verification"),
-      cell: (m) => <Tag tone={/verified|approved/.test(m.verificationStatus) ? "ok" : m.verificationStatus === "rejected" ? "err" : "warn"}>{t.has(`verification.${m.verificationStatus}`) ? t(`verification.${m.verificationStatus}`) : m.verificationStatus || "—"}</Tag>,
+      cell: (m) => <Tag tone={/verified|approved/.test(m.verificationStatus) ? "ok" : m.verificationStatus === "rejected" ? "err" : "warn"}>{t.has(`verification.${m.verificationStatus}`) ? t(`verification.${m.verificationStatus}`) : humanText(m.verificationStatus || "—", "status")}</Tag>,
     },
     {
       id: "rating",
@@ -223,7 +224,7 @@ function Members({ rows, onOpen }: { rows: OrgMemberRow[]; onOpen: (userId: stri
 function Works({ rows, selected, onSelect }: { rows: OrgWorkItem[]; selected: OrgWorkItem | null; onSelect: (w: OrgWorkItem) => void }) {
   const t = useTranslations("orgOwner");
   const locale = useLocale();
-  const status = (s: string) => (t.has(`statuses.${s}`) ? t(`statuses.${s}`) : s || "—");
+  const status = (s: string) => (t.has(`statuses.${s}`) ? t(`statuses.${s}`) : humanText(s || "—", "status"));
   const cols: Col<OrgWorkItem>[] = [
     {
       id: "title",
@@ -234,7 +235,7 @@ function Works({ rows, selected, onSelect }: { rows: OrgWorkItem[]; selected: Or
           <b>{w.title || t("untitled")}</b>
           <small>
             <code>{w.workId || w.id.slice(0, 8)}</code>
-            {t.has(`kinds.${w.kind}`) ? t(`kinds.${w.kind}`) : w.kind}
+            {t.has(`kinds.${w.kind}`) ? t(`kinds.${w.kind}`) : humanText(w.kind, "type")}
           </small>
         </span>
       ),
@@ -264,7 +265,7 @@ function WorkInfo({ item, onClose, openApp }: { item: OrgWorkItem; onClose: () =
   const locale = useLocale();
   const rows: [string, string][] = [
     [t("col.workId"), item.workId || item.id],
-    [t("col.kind"), t.has(`kinds.${item.kind}`) ? t(`kinds.${item.kind}`) : item.kind || "—"],
+    [t("col.kind"), t.has(`kinds.${item.kind}`) ? t(`kinds.${item.kind}`) : humanText(item.kind || "—", "type")],
     [t("col.member"), item.memberName || "—"],
     [t("col.client"), item.clientName || "—"],
     [t("col.amount"), item.amount ? fmtUzs(item.amount) : "—"],
@@ -274,7 +275,7 @@ function WorkInfo({ item, onClose, openApp }: { item: OrgWorkItem; onClose: () =
   return (
     <aside className="dxo-insp" aria-label={item.title || t("untitled")}>
       <header>
-        <Tag tone={statusTone(item.status)}>{t.has(`statuses.${item.status}`) ? t(`statuses.${item.status}`) : item.status || "—"}</Tag>
+        <Tag tone={statusTone(item.status)}>{t.has(`statuses.${item.status}`) ? t(`statuses.${item.status}`) : humanText(item.status || "—", "status")}</Tag>
         <h2>{item.title || t("untitled")}</h2>
       </header>
       <dl>
@@ -310,7 +311,7 @@ function Workload({ orgId, memberId = "", members, back, title, selected, onSele
     <>
       <Toolbar title={t("workloadTitle")} subtitle={list.status === "ready" ? `${title} · ${t("total", { n: list.total })}` : title} back={back}>
         {locked ? null : <Select value={member} onChange={setMember} options={memberOpts} ariaLabel={t("filterMember")} />}
-        <Select value={status} onChange={setStatus} options={STATUSES.map((s) => ({ value: s, label: s ? (t.has(`statuses.${s}`) ? t(`statuses.${s}`) : s) : t("allStatuses") }))} ariaLabel={t("filterStatus")} />
+        <Select value={status} onChange={setStatus} options={STATUSES.map((s) => ({ value: s, label: s ? (t.has(`statuses.${s}`) ? t(`statuses.${s}`) : humanText(s, "status")) : t("allStatuses") }))} ariaLabel={t("filterStatus")} />
         <Tool icon={<IconRefresh />} label={d("refresh")} onClick={list.reload} />
       </Toolbar>
       <div className="dxo-table">
@@ -360,8 +361,8 @@ export function OrgMember({ orgId, memberId, start, base, openApp }: { orgId: st
       <small>{t("member.kicker")}</small>
       {m ? (
         <span className="dxo-member__tags">
-          {m.sellerType ? <Tag>{t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : m.sellerType}</Tag> : null}
-          {m.verificationStatus ? <Tag tone={verified ? "ok" : "warn"}>{t.has(`verification.${m.verificationStatus}`) ? t(`verification.${m.verificationStatus}`) : m.verificationStatus}</Tag> : null}
+          {m.sellerType ? <Tag>{t.has(`sellerTypes.${m.sellerType}`) ? t(`sellerTypes.${m.sellerType}`) : humanText(m.sellerType, "type")}</Tag> : null}
+          {m.verificationStatus ? <Tag tone={verified ? "ok" : "warn"}>{t.has(`verification.${m.verificationStatus}`) ? t(`verification.${m.verificationStatus}`) : humanText(m.verificationStatus, "status")}</Tag> : null}
           {m.reviewsCount > 0 && m.rating > 0 ? (
             <Tag tone="accent">
               ★ {fmtRating(m.rating, locale)} · {m.reviewsCount}

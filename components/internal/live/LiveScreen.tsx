@@ -31,6 +31,7 @@ import type { Look } from "./character";
 import { screenOf } from "./monitor";
 import { LiveStatus, hms, shownStatus, useLiveText } from "./bits";
 
+import { humanText } from "@/lib/humanText";
 type Ico = ComponentType<SVGProps<SVGSVGElement>>;
 // The backend's Lucide codes (§19), drawn with the icons the site has.
 const ICON: Record<string, Ico> = {
@@ -209,7 +210,7 @@ export default function LiveScreen({
                 <div className="lvs__addr">
                   <IconLock aria-hidden />
                   <span>tezkorhimoya.uz{screen?.route || "/"}</span>
-                  {screen?.viewMode ? <em>{t.has(`screen.mode.${screen.viewMode}`) ? t(`screen.mode.${screen.viewMode}`) : screen.viewMode}</em> : null}
+                  {screen?.viewMode ? <em>{t.has(`screen.mode.${screen.viewMode}`) ? t(`screen.mode.${screen.viewMode}`) : humanText(screen.viewMode)}</em> : null}
                 </div>
                 <div className="lvs__app">
                   <nav className="lvs__nav" aria-hidden>

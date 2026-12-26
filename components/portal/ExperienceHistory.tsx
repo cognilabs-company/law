@@ -9,6 +9,7 @@ import { dateOnly } from "@/lib/date";
 import { logApiError } from "@/lib/http";
 import { experienceHistory, type ExperienceItem, type ExperienceReviewEntry } from "@/lib/services/experience";
 
+import { freeText } from "@/lib/humanText";
 // The advocate's own history of one experience record (TSK-874927): every
 // revision with its status, and every operator decision with its comment —
 // read only, from GET /marketplace/me/experience/{id}/history.
@@ -88,7 +89,7 @@ export default function ExperienceHistory({ experienceId, title, onClose }: { ex
                       <span>
                         <b>{r.decision ? t(`decision.${r.decision}`) : t("decision.other")}</b>
                         <small>{[r.reviewedAt ? dateOnly(r.reviewedAt, locale) : "", r.reviewer].filter(Boolean).join(" · ")}</small>
-                        {r.reason ? <p>{r.reason}</p> : null}
+                        {r.reason ? <p>{freeText(r.reason, "reason")}</p> : null}
                       </span>
                     </li>
                   );

@@ -11,6 +11,7 @@ import { DateField, TimeField } from "../kit/pickers";
 import type { NativeProps } from "../native";
 import "./calendar.css";
 
+import { humanText } from "@/lib/humanText";
 // The calendar as a desktop program: Calendar on the Mac, the Outlook-style
 // calendar on Windows. Day, week and month grids and an agenda; the event
 // kinds are calendars of their own, each with its colour and a box to hide
@@ -105,7 +106,7 @@ export default function CalendarApp(_props: NativeProps) {
     return m;
   }, [shown]);
   const current = (events ?? []).find((e) => e.id === sel) ?? null;
-  const typeName = (type: string) => (t.has(type) ? t(type) : type);
+  const typeName = (type: string) => (t.has(type) ? t(type) : humanText(type, "type"));
   const cur = cursor ? at(cursor) : new Date(2026, 0, 1);
 
   const step = (dir: number) => {

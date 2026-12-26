@@ -45,6 +45,7 @@ import {
 } from "@/components/icons";
 import { AssistNote, ConfirmModal, InfoList, PayState, ResultCard, StatusChip, assistErrorText, clientLine, sumText, useAssistLive, type AssistSectionProps, type InfoRow } from "./bits";
 
+import { humanText } from "@/lib/humanText";
 export type AssistUrgentState = "open" | "soon" | "checking";
 
 type Bad = Partial<Record<AssistUrgentField, string>>;
@@ -117,9 +118,9 @@ export default function AssistUrgent({ ticketId, client, clientName, onDone, onB
   const price = svc && catalog.priced ? urgentPrice(svc, channel, group ? lawyers : 1) : 0;
   const minutes = svc ? urgentMinutes(svc, channel) : 0;
   const ai = (...parts: string[]) => aiId("call_center.support.ticket", ticketId, "assist", "urgent-advokat", ...parts);
-  const kindLabel = (k: string) => (tu.has(`kinds.${k}`) ? tu(`kinds.${k}`) : k);
+  const kindLabel = (k: string) => (tu.has(`kinds.${k}`) ? tu(`kinds.${k}`) : humanText(k, "type"));
   const chLabel = (c: string) => (c === "video" ? tu("chVideo") : c === "chat" ? tu("chChat") : c);
-  const dirLabel = (d: { slug: string; area: string }) => (te.has(`areas.${d.area}`) ? te(`areas.${d.area}`) : d.slug);
+  const dirLabel = (d: { slug: string; area: string }) => (te.has(`areas.${d.area}`) ? te(`areas.${d.area}`) : humanText(d.slug));
   const ChosenIcon = KIND_ICON[kind || "video_consultation"];
 
   const kindMeta = (k: AssistUrgentKind) => {

@@ -9,6 +9,7 @@ import type { OrgWorkItem } from "@/lib/services/orgOwner";
 import { IconArrowRight, IconBuilding, IconLock } from "@/components/icons";
 import { aiId } from "@/lib/ai/ids";
 
+import { humanText } from "@/lib/humanText";
 export function statusLabel(t: (k: string) => string, has: (k: string) => boolean, s: string) {
   return has(`statuses.${s}`) ? t(`statuses.${s}`) : s || "—";
 }
@@ -25,7 +26,7 @@ export function WorkRow({ item, onOpen }: { item: OrgWorkItem; onOpen: () => voi
   const t = useTranslations("orgOwner");
   const locale = useLocale();
   const wid = item.workId || item.id;
-  const kind = t.has(`kinds.${item.kind}`) ? t(`kinds.${item.kind}`) : item.kind;
+  const kind = t.has(`kinds.${item.kind}`) ? t(`kinds.${item.kind}`) : humanText(item.kind, "type");
   return (
     <button
       type="button"
@@ -55,7 +56,7 @@ export function WorkDetail({ item, onClose }: { item: OrgWorkItem | null; onClos
   const rows: [string, string][] = item
     ? [
         [t("col.workId"), item.workId || item.id],
-        [t("col.kind"), t.has(`kinds.${item.kind}`) ? t(`kinds.${item.kind}`) : item.kind || "—"],
+        [t("col.kind"), t.has(`kinds.${item.kind}`) ? t(`kinds.${item.kind}`) : humanText(item.kind || "—", "type")],
         [t("col.status"), statusLabel(t, t.has, item.status)],
         [t("col.member"), item.memberName || "—"],
         [t("col.client"), item.clientName || "—"],

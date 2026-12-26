@@ -50,6 +50,7 @@ import { createRaRunner, type RaRunner } from "@/lib/remoteAssist/runner";
 import { openRaSocket, type RaSocket, type RaSocketEvent } from "@/lib/remoteAssist/socket";
 import { IconCheck, IconClock, IconClose, IconEdit, IconEye, IconEyeOff, IconLock, IconMonitor, IconPause, IconPlay, IconPower } from "@/components/icons";
 
+import { humanText } from "@/lib/humanText";
 // The client's side of remote assistance, mounted for every signed-in tab:
 //  • finds a pending request (on load, on the remote_assist.requested event,
 //    and while a call is open) and shows the consent sheet above any page;
@@ -683,7 +684,7 @@ export default function RaClient({ selfId }: { selfId: string }) {
     return () => clearInterval(iv);
   }, [pending]);
 
-  const actionLabel = (a: string) => (t.has(`actions.${raKey(a)}`) ? t(`actions.${raKey(a)}`) : a);
+  const actionLabel = (a: string) => (t.has(`actions.${raKey(a)}`) ? t(`actions.${raKey(a)}`) : humanText(a));
   const caps = active?.caps;
   // The session's own capabilities (can_pause/can_resume/can_end): a control
   // the backend does not grant is not shown at all.

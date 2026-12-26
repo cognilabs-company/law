@@ -7,6 +7,7 @@ import { IcBolt, IcClock, IcDoc, IcLayers, IcPhone, IcStore, IcSupport, IcUser }
 import { IcAlert, IcDots, IcDown, IcGlobe, IcSend, IcUp } from "./icons";
 import { stageStyle, useDayTime, useWhen } from "./util";
 
+import { humanText } from "@/lib/humanText";
 export function SourceIcon({ source }: { source: string }) {
   if (source === "phone") return <IcPhone size={13} />;
   if (source === "telegram") return <IcSend size={13} />;
@@ -35,7 +36,7 @@ export function ScoreBadge({ score }: { score: string }) {
   if (!score) return null;
   return (
     <span className="opx-ld-score" data-s={score}>
-      {t.has(score) ? t(score) : score}
+      {t.has(score) ? t(score) : humanText(score)}
     </span>
   );
 }
@@ -78,7 +79,7 @@ export const LeadCard = memo(function LeadCard({ lead: l, meta, now, stageLabel,
   const flag = urgent ? (
     <span className="opx-ld-card__flag">
       <IcAlert size={13} />
-      {tu.has(`urg.${l.urgency}`) ? tu(`urg.${l.urgency}`) : l.urgency}
+      {tu.has(`urg.${l.urgency}`) ? tu(`urg.${l.urgency}`) : humanText(l.urgency)}
     </span>
   ) : l.score === "hot" ? (
     <ScoreBadge score={l.score} />

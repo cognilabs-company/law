@@ -10,6 +10,7 @@ import { useCrmError } from "./bits";
 import { CrmSelect } from "./fields";
 import { LookupPicker } from "./LookupPicker";
 
+import { humanText } from "@/lib/humanText";
 // Contract 2026-10-27 (CRM customer/lead) §5–6: the lead form's one
 // customer source — GET /crm/customers/select through the shared lookup;
 // "new customer" opens a form above the lead form and the created customer
@@ -123,7 +124,7 @@ export function NewCustomerModal({ meta, onClose, onCreated, nested }: { meta: C
         </div>
         <div className="crm-field">
           <span>{t("language")}</span>
-          <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : l }))} />
+          <CrmSelect value={language} onChange={setLanguage} label={t("language")} options={meta.languages.map((l) => ({ value: l, label: tl.has(l) ? tl(l) : humanText(l) }))} />
         </div>
         <label className="crm-field">
           <span>{t("notes")}</span>

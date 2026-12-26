@@ -14,6 +14,7 @@ import { IconBriefcase, IconEye, IconImage, IconInfo, IconLayers, IconMegaphone,
 import { useStudioCatalog } from "@/lib/studio/catalogLink";
 import { useStudioAccess } from "@/lib/services/studio";
 
+import { humanText } from "@/lib/humanText";
 // Read-only overview of the advertising packages (K12-PROMO). Creating and
 // editing them lives in Studio; this page shows every package in full.
 
@@ -100,7 +101,7 @@ export default function AdminAds() {
   const placements = new Set(packs.map((p) => p.placement).filter(Boolean)).size;
   const som = (n: number) => `${fmtUzs(n)} ${t("ads.som")}`;
   const range = !priced.length ? "—" : lo === hi ? som(lo) : `${fmtUzs(lo)} – ${som(hi)}`;
-  const label = (group: string, key: string) => (key ? (t.has(`ads.${group}.${key}`) ? t(`ads.${group}.${key}`) : key) : "");
+  const label = (group: string, key: string) => (key ? (t.has(`ads.${group}.${key}`) ? t(`ads.${group}.${key}`) : humanText(key)) : "");
   const ready = ads.status !== "loading" && ads.status !== "error";
 
   return (

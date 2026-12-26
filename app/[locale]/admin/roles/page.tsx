@@ -19,6 +19,7 @@ import { useStudioText } from "@/components/admin/studio/bits";
 import { useCan } from "@/lib/useCan";
 import { isForbidden } from "@/lib/http";
 
+import { humanText } from "@/lib/humanText";
 export default function AdminRoles() {
   const t = useTranslations("admin");
   const tc = useTranslations("common");
@@ -256,7 +257,7 @@ export default function AdminRoles() {
             </ScrollCue>
             {matrix.data.sellerRules.map((sr) => (
               <p className="advmuted pmx__rule" key={sr.sellerType}>
-                <b>{t.has(`roles.sellerType.${sr.sellerType}`) ? t(`roles.sellerType.${sr.sellerType}`) : sr.sellerType}:</b> {sr.rule}
+                <b>{t.has(`roles.sellerType.${sr.sellerType}`) ? t(`roles.sellerType.${sr.sellerType}`) : humanText(sr.sellerType, "type")}:</b> {sr.rule}
               </p>
             ))}
           </>

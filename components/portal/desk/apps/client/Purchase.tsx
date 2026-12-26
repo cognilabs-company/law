@@ -56,6 +56,7 @@ import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckou
 import { AtmosPayPanel } from "@/components/payments/AtmosPay";
 import { ATMOS_ERROR_CODES, ATMOS_LIST_STALE, ATMOS_MAYBE_CREATED, atmosErrorOf, recentPendingOrder } from "@/lib/services/atmosCheckout";
 
+import { humanText } from "@/lib/humanText";
 // Ordering a service as a desktop sheet — the Mac's sheet that drops from
 // the toolbar, Windows' content dialog: the three steps on top, the
 // service and its total, then the extra options with the price as they
@@ -118,7 +119,7 @@ function Sheet({ sellerUserId, sellerName, service, pkg, openLink, onClose, onSt
   const bothOn = offered.length > 1;
   const [provErr, setProvErr] = useState("");
   const altPay = provErr ? altOf(provErr) : "";
-  const providerName = (pv: string) => pays.labelOf(pv) || (t.has(`providers.${pv}.name`) ? t(`providers.${pv}.name`) : pv);
+  const providerName = (pv: string) => pays.labelOf(pv) || (t.has(`providers.${pv}.name`) ? t(`providers.${pv}.name`) : humanText(pv));
   const [files, setFiles] = useState<PurchaseAttachment[]>([]);
   const [voices, setVoices] = useState<Voice[]>([]);
   const [attaching, setAttaching] = useState(false);

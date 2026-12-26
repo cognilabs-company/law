@@ -86,6 +86,10 @@ function aiRatingStep(raw: string): string | null {
   return v >= 4.5 ? "4.5" : v >= 4 ? "4" : "";
 }
 
+// About the widths of the three example chips (labels of 25–30 letters, see
+// `examples`; measured 192 / 235 / 196 px on desktop), held while they load.
+const EXAMPLE_HOLD_CH = [17, 22, 18];
+
 function chipIcon(label: string) {
   const l = label.toLowerCase();
   if (/aliment|nikoh|ajrash|oila|farzand|meros/.test(l)) return IconUsers;
@@ -786,6 +790,20 @@ export default function MarketDirectory({
                   </button>
                 );
               })}
+            </div>
+          ) : status === "loading" ? (
+            // The chips come from the sellers' services, which arrive seconds
+            // after the hero. Their row is held, unseen, at about their size
+            // while the list loads, so the hero does not grow by a row under
+            // a reader who has already started scrolling (measured: +90 px).
+            <div className="mk-hero__ex" style={{ visibility: "hidden" }} aria-hidden="true">
+              <span>{t("examplesLabel")}</span>
+              {EXAMPLE_HOLD_CH.map((n, i) => (
+                <button key={i} type="button" tabIndex={-1} disabled>
+                  <IconScale />
+                  <span style={{ display: "inline-block", width: `${n}ch` }}>{"\u00a0"}</span>
+                </button>
+              ))}
             </div>
           ) : null}
           <div className="mk-hero__stats">

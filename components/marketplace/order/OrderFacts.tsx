@@ -14,6 +14,7 @@ import ContactSla from "./ContactSla";
 import { clientPhoneShow, lawyerPhoneShow, telHref } from "./phone";
 import type { OrderView } from "./types";
 
+import { humanText } from "@/lib/humanText";
 export function useDurationText(): (d: RuntimeDuration | null) => string {
   const t = useTranslations("marketplace.orderDetail.duration");
   return (d) => {
@@ -82,7 +83,7 @@ export default function OrderFacts({ o, view, aiBase, runtime, onRefresh }: { o:
           </span>
         </Row>
         {pkgLine ? <Row label={t("facts.package")}>{pkgLine}</Row> : null}
-        {o.preferredChannel ? <Row label={to("channel")}>{tch.has(o.preferredChannel) ? tch(o.preferredChannel) : o.preferredChannel}</Row> : null}
+        {o.preferredChannel ? <Row label={to("channel")}>{tch.has(o.preferredChannel) ? tch(o.preferredChannel) : humanText(o.preferredChannel)}</Row> : null}
         <ContactSla o={o} live={phase !== "completed" && phase !== "rated" && phase !== "cancelled"} Row={Row} onDeadline={onRefresh} />
         {o.preferredTime && !speed ? <Row label={to("time")}>{o.preferredTime}</Row> : null}
         {o.createdAt ? <Row label={t("facts.created")}>{when(o.createdAt)}</Row> : null}

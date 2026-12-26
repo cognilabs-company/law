@@ -23,6 +23,7 @@ import { ApiError, errDetail, logApiError } from "@/lib/http";
 import { IconFileText, IconCheck, IconSparkle, IconShieldCheck, IconArrowRight } from "@/components/icons";
 import CheckBox from "@/components/CheckBox";
 
+import { humanText } from "@/lib/humanText";
 const MAX_PAGES = 500;
 // The backend counts one page per 2 500 characters of text.
 const pagesFor = (text: string) => Math.min(MAX_PAGES, Math.max(1, Math.ceil(text.trim().length / 2500)));
@@ -314,7 +315,7 @@ export default function ClientDocAnalysis() {
                   <div className={`doca__risk doca__risk--${r.level}`} key={i}>
                     <span className="doca__rl">
                       {r.level === "high" || r.level === "medium" ? <AlertTriangle aria-hidden /> : <Info aria-hidden />}
-                      {t.has(`level.${r.level}`) ? t(`level.${r.level}`) : r.level}
+                      {t.has(`level.${r.level}`) ? t(`level.${r.level}`) : humanText(r.level)}
                     </span>
                     <span>{r.text}</span>
                   </div>

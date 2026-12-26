@@ -59,9 +59,9 @@ import {
   IconUsers,
 } from "@/components/icons";
 import { fmtRating } from "@/lib/date";
-import { humanize } from "@/lib/labels";
 import { can as canDo } from "@/lib/permissions";
 
+import { humanize } from "@/lib/labels";
 // Grouped by lib/date.ts#fmtInt, which uses a space in uz/ru and a comma
 // in en; the old toLocaleString("ru-RU") gave English a space too.
 const fmt = (n: number, locale = "uz") => (Math.abs(n) >= 1000 ? fmtInt(n, locale) : String(Math.round(n)));

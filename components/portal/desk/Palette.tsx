@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { IconSearch } from "@/components/icons";
 import { getCommands, searchDesk, type Command, type DeskItem, type DeskLink, type SearchHit } from "@/lib/services/lawyerDesktop";
 
+import { humanText } from "@/lib/humanText";
 export type PaletteApp = { id: string; label: string; icon: ReactNode; folder?: boolean };
 type Row = { id: string; label: string; sub: string; icon?: ReactNode; disabled?: boolean; go: () => void; menu?: (e: MouseEvent) => void };
 
@@ -65,12 +66,12 @@ export default function Palette({
   if (!low && recent.length) sections.push({ id: "recent", title: t("recent"), rows: recent.slice(0, 5).map((p) => ({ id: `r-${p.id}`, label: p.title, sub: p.subtitle || p.badge, go: () => onLink({ appId: p.appId, route: p.route }, p.title) })) });
   // A command the backend marks disabled for this account is not listed.
   const live = commands.filter((c) => c.enabled);
-  if (live.length) sections.push({ id: "cmd", title: t("commands"), rows: live.slice(0, 8).map((c) => ({ id: `c-${c.id}`, label: t.has(`cmd.${c.id}`) ? t(`cmd.${c.id}`) : c.label, sub: c.group || c.hint, go: () => onLink(c.link, c.label) })) });
+  if (live.length) sections.push({ id: "cmd", title: t("commands"), rows: live.slice(0, 8).map((c) => ({ id: `c-${c.id}`, label: t.has(`cmd.${c.id}`) ? t(`cmd.${c.id}`) : humanText(c.label), sub: c.group || c.hint, go: () => onLink(c.link, c.label) })) });
   if (needle.length >= 2 && hits?.q === needle)
     sections.push({
       id: "hits",
       title: t("results"),
-      rows: hits.list.map((h) => ({ id: `h-${h.type}-${h.id}`, label: h.title, sub: [t.has(`type.${h.type}`) ? t(`type.${h.type}`) : h.type, h.subtitle].filter(Boolean).join(" · "), go: () => onHit(h), menu: (e: MouseEvent) => onHitMenu(e, h) })),
+      rows: hits.list.map((h) => ({ id: `h-${h.type}-${h.id}`, label: h.title, sub: [t.has(`type.${h.type}`) ? t(`type.${h.type}`) : humanText(h.type, "type"), h.subtitle].filter(Boolean).join(" · "), go: () => onHit(h), menu: (e: MouseEvent) => onHitMenu(e, h) })),
     });
   const flat = sections.flatMap((s) => s.rows);
   const cur = Math.min(at, Math.max(0, flat.length - 1));
