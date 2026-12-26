@@ -2059,7 +2059,7 @@ body:has(.rf) .fab{display:none}
 .ppv__chips{display:flex;flex-wrap:wrap;gap:7px}
 .ppv .pill--glass{background:var(--b100);color:var(--dk-acc-strong, var(--b700));border:0}
 .ppv__bio{margin:16px 0 0;font-size:.9rem;color:var(--gray);line-height:1.6}
-@media (max-width:520px){.ppv__stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.ppv__stats{grid-template-columns:repeat(2,1fr)}.ppv__badge{position:static;margin-bottom:12px}}
 
 /* ── Plans / subscription ── */
 .plans__head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}

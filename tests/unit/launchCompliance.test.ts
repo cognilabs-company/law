@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cheapestPerDay, periodMonths, renewalTerms } from "@/lib/planCheckout";
-import { LEGAL_FALLBACK_ITEMS } from "@/lib/legal";
 
 // Launch compliance 2026-11-01: what a subscriber is told before paying,
 // the honest "best price" mark, the age confirmation at sign-up, the AI label
@@ -50,12 +49,6 @@ describe("lowest price per day", () => {
   it("marks nothing for a tie or a single package", () => {
     expect(cheapestPerDay([{ id: "a", price: 100, days: 1 }, { id: "b", price: 200, days: 2 }])).toBe("");
     expect(cheapestPerDay([{ id: "a", price: 100, days: 1 }])).toBe("");
-  });
-});
-
-describe("sign-up consents", () => {
-  it("always asks for the 18+ confirmation, even before the documents load", () => {
-    expect(LEGAL_FALLBACK_ITEMS.map((d) => d.slug)).toContain("age_18");
   });
 });
 

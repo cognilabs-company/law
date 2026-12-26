@@ -101,8 +101,11 @@ export default function Footer() {
         <div className="ftr__b">
           <span>{t("rights")}</span>
           <nav>
-            <Link href="/legal/terms">{t("terms")}</Link>
-            <Link href="/legal/privacy">{t("privacy")}</Link>
+            {/* What a client and an advocate accept at sign-up, in the current text. */}
+            <Link href="/legal/registration-client-offer">{t("clientOffer")}</Link>
+            <Link href="/legal/registration-advocate-agreement">{t("advocateAgreement")}</Link>
+            <Link href="/legal/registration-advocate-standards">{t("standards")}</Link>
+            <Link href="/legal/registration-privacy">{t("privacy")}</Link>
             <Link href="/legal/disclaimer">{t("disclaimer")}</Link>
             <Link href="/legal/account-deletion">{t("accountDeletion")}</Link>
             {/* The backend's refund rules (slug payment_refund_warranty) and Cookie policy. */}

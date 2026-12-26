@@ -7379,7 +7379,9 @@
       "support": "Support center"
     },
     "rights": "© 2026 Tezkor Himoya — all rights reserved",
-    "terms": "Terms of use",
+    "clientOffer": "User agreement (offer)",
+    "advocateAgreement": "Advocate cooperation agreement",
+    "standards": "Standards of legal services and assistance",
     "privacy": "Privacy policy",
     "disclaimer": "Legal disclaimer",
     "accountDeletion": "Delete account",
@@ -13619,7 +13621,7 @@
     }
   },
   "register": {
-    "docs": {"changedTitle": "The documents have been updated.", "changedText": "To continue, review them again and confirm your agreement.", "changed": "The documents have been updated. To continue, review them again and confirm your agreement.", "errorTitle": "Couldn't load the documents.", "errorText": "Please try again.", "error": "Couldn't load the documents. Please try again.", "loading": "Loading the documents…", "read": "Read in full", "textIn": {"uz": "Text in Uzbek", "ru": "Text in Russian", "en": "Text in English"}},
+    "docs": {"changedTitle": "The documents have been updated.", "changedText": "To continue, review them again and confirm your agreement.", "errorTitle": "Couldn't load the documents.", "errorText": "Please try again.", "loading": "Loading the documents…", "read": "Read in full", "textIn": {"uz": "Text in Uzbek", "ru": "Text in Russian", "en": "Text in English"}},
     "metaTitle": "Create your Tezkor Himoya account",
     "progress": "Step {n} of {total}",
     "back": "Back",

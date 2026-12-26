@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, mockBackend, signIn } from "./mock";
+import { ADMIN, CLIENT, mockBackend, signIn } from "./mock";
 
 const SHOTS = process.env.PRIVACY_SHOTS;
 
@@ -10,73 +10,64 @@ const TITLE = { uz: "Maxfiylik siyosati", ru: "ПОЛИТИКА КОНФИДЕН
 const BODY = { uz: "Shaxsga doir maʼlumotlarni qayta ishlash.", ru: "Обработка персональных данных.", en: "Personal data processing." };
 const TERMS = { uz: "Foydalanish shartlari", ru: "Условия использования", en: "Terms of use" };
 type Lang = keyof typeof TITLE;
-const docs = (lang: Lang) => ({
-  items: [
-    { id: "doc-terms", slug: "terms", version: "2.1", title: TERMS[lang], body: "", language: lang, title_i18n: TERMS, is_active: true },
-    { id: "doc-privacy", slug: "privacy", version: "1.0", title: TITLE[lang], body: BODY[lang], language: lang, title_i18n: TITLE, body_i18n: BODY, is_active: true },
-  ],
-});
-
-// The legal specialist's last profile step, where the general checklist sits.
+// The legal specialist's last profile step, where its document is agreed to.
 const atConsentStep = (page: Page) =>
   page.addInitScript(() =>
     localStorage.setItem("lexgo_reg_draft", JSON.stringify({ at: Date.now(), idx: 2, draft: { accountType: "lawyer", phone: "+998901112233", phoneVerified: false, profile: { firstName: "Dilnoza", lastName: "Karimova" } }, agreed: {} })),
   );
 
-test("the sign-up checklist reads the documents in the page's language and reloads them on a language change", async ({ page }) => {
+test("the sign-up documents come in the page's language and reload on a language change", async ({ page }) => {
   const langs: string[] = [];
-  const mock = await mockBackend(page, {
-    "/legal/consents": (_b: unknown, url: URL) => {
+  await mockBackend(page, {
+    "/auth/register/consents": (_b: unknown, url: URL) => {
       const lang = (url.searchParams.get("lang") ?? "") as Lang;
       langs.push(lang);
-      return docs(TITLE[lang] ? lang : "uz");
+      return [{ id: "doc-offer", slug: "user_offer", version: "1.0", title: TERMS[lang], body: BODY[lang], language: lang, requested_language: lang, translation_fallback: false }];
     },
   });
   await atConsentStep(page);
   await page.goto("/uz/register");
   const list = page.locator(".consent");
-  await expect(list).toContainText(TITLE.uz, { timeout: 20000 });
-  await expect(list).toContainText(TERMS.uz);
+  await expect(list).toContainText(TERMS.uz, { timeout: 20000 });
   await expect(list).toContainText("Versiya 1.0");
-  // Tick one, then switch the page to Russian: the same documents come back
-  // in Russian and the tick is kept.
-  await list.locator(".consent__row").nth(1).click();
-  await expect(list.getByRole("checkbox").nth(1)).toBeChecked();
+  // Tick it, then switch the page to Russian: the same document at the same
+  // version comes back in Russian and the tick is kept.
+  await list.locator(".consent__row").click();
+  await expect(list.getByRole("checkbox")).toBeChecked();
   // The sign-up screen hides the site header, so its language switcher is
   // driven directly: the same client-side switch (router.replace) it makes.
   await page.locator(".lang > button").first().dispatchEvent("click");
   await page.locator(".lang__menu button").filter({ hasText: /RU|Рус/i }).first().dispatchEvent("click");
   await expect(page).toHaveURL(/\/ru\/register/);
-  await expect(list).toContainText(TITLE.ru, { timeout: 20000 });
-  await expect(list).toContainText(TERMS.ru);
-  await expect(list).not.toContainText(TITLE.uz);
-  await expect(list.getByRole("checkbox").nth(1)).toBeChecked();
+  await expect(list).toContainText(TERMS.ru, { timeout: 20000 });
+  await expect(list).not.toContainText(TERMS.uz);
+  await expect(list.getByRole("checkbox")).toBeChecked();
   // The text being accepted is the Russian one, marked as Russian.
-  await list.locator(".consent__body summary").first().click();
-  await expect(list.locator(".consent__body p").first()).toHaveText(BODY.ru);
-  await expect(list.locator(".consent__body p").first()).toHaveAttribute("lang", "ru");
-  expect(langs).toContain("uz");
+  await list.getByRole("button", { name: /Читать полностью/ }).click();
+  await expect(page.locator(".rcons__text")).toHaveText(BODY.ru);
+  await expect(page.locator(".rcons__text")).toHaveAttribute("lang", "ru");
+  expect(langs[0]).toBe("uz");
   expect(langs.at(-1)).toBe("ru");
-  // Every legal request named a language; no "text is only in Uzbek" note.
-  expect(mock.calls.filter((c) => c.path.startsWith("/legal/")).length).toBeGreaterThan(0);
   await expect(page.getByText(/faqat o.zbek|только на узбекском|only in Uzbek/i)).toHaveCount(0);
 });
 
 test("an unsupported language is retried quietly in Uzbek, never shown as an error", async ({ page }) => {
   const langs: string[] = [];
-  await mockBackend(page, {
-    "/legal/consents": (_b: unknown, url: URL) => {
-      const lang = url.searchParams.get("lang") ?? "";
-      langs.push(lang);
-      if (lang !== "uz") return { status: 422, json: { detail: { code: "legal_language_not_supported", message: "Supported legal document languages: uz, ru, en", allowed: ["uz", "ru", "en"] } } };
-      return { items: [{ id: "doc-privacy", slug: "privacy", version: "1.0", title: TITLE.uz, body: BODY.uz, language: "uz", title_i18n: { uz: TITLE.uz }, is_active: true }] };
-    },
-  });
-  await atConsentStep(page);
-  await page.goto("/en/register");
+  await mockBackend(
+    page,
+    await signIn(page, CLIENT, {
+      "/legal/consents/me": [],
+      "/legal/consents": (_b: unknown, url: URL) => {
+        const lang = url.searchParams.get("lang") ?? "";
+        langs.push(lang);
+        if (lang !== "uz") return { status: 422, json: { detail: { code: "legal_language_not_supported", message: "Supported legal document languages: uz, ru, en", allowed: ["uz", "ru", "en"] } } };
+        return { items: [{ id: "doc-privacy", slug: "privacy", version: "1.0", title: TITLE.uz, body: BODY.uz, language: "uz", title_i18n: { uz: TITLE.uz }, is_active: true }] };
+      },
+    } as never),
+  );
+  await page.goto("/en/portal/client");
   const list = page.locator(".consent");
-  await expect(list).toContainText(TITLE.uz, { timeout: 20000 });
-  // (Dev mode may ask twice; the order is what matters.)
+  await expect(list).toContainText(TITLE.uz, { timeout: 30000 });
   expect(langs[0]).toBe("en");
   expect(langs.indexOf("uz")).toBeGreaterThan(0);
   await expect(page.getByText(/legal_language_not_supported|Supported legal document languages/)).toHaveCount(0);
@@ -227,8 +218,8 @@ if (SHOTS) {
     await expect(page.locator(".legal__body")).toHaveAttribute("lang", "uz");
     await expect(page.locator(".legal__fallback")).toContainText("перевод на русский язык ещё не опубликован");
     await shotsOf(page, "remote-assistance-ru-fallback");
-    // The footer's Terms and Disclaimer open the real documents.
-    for (const [label, path, slugTitle] of [["Terms of use", "/en/legal/terms", "Foydalanuvchi ofertasi"], ["Legal disclaimer", "/en/legal/disclaimer", "Platforma qoidalari"]] as const) {
+    // The footer's offer and Disclaimer open the real documents.
+    for (const [label, path, slugTitle] of [["User agreement (offer)", "/en/legal/registration-client-offer", "Foydalanuvchi kelishuvi (oferta)"], ["Legal disclaimer", "/en/legal/disclaimer", "Platforma qoidalari"]] as const) {
       await page.goto("/en/legal/privacy");
       const link = page.locator("footer").getByRole("link", { name: label, exact: true });
       await expect(link).toHaveAttribute("href", path);

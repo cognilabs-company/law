@@ -164,33 +164,10 @@ export function recordAccepted(id: string, phone: string, docs: DocRef[], opts?:
   writeStore(store);
 }
 
-// Registration: the user accepted before any account/token exists. Saved once
-// the phone is verified, kept until the first tokened session for that phone
-// claims it.
-export function savePendingRegistration(phone: string, docs: ConsentDoc[]): void {
-  const pk = phoneKey(phone);
-  if (!pk || !docs.length) return;
-  const now = new Date().toISOString();
-  const pending: Pending = {
-    phone: pk,
-    savedAt: now,
-    items: docs.map((d) => ({
-      id: d.id,
-      slug: d.slug,
-      version: d.version,
-      acceptedAt: now,
-      synced: false,
-      attempts: 0,
-      lastTry: 0,
-      gaveUp: false,
-      refused: false,
-    })),
-  };
-  writeRaw(PENDING_KEY, JSON.stringify(pending));
-}
-
-// Drop an unclaimed registration acceptance for this phone (a document was
-// unticked again); another phone's record is left alone.
+// Before 26 December 2026 a sign-up kept its acceptance here until the first
+// tokened session for that phone (now the server stores it with the code):
+// what is left of one is claimed below, or dropped by a newer sign-up. Another
+// phone's record is left alone.
 export function clearPendingRegistration(phone: string): void {
   const p = readJson<Pending>(PENDING_KEY);
   const pk = phoneKey(phone);
