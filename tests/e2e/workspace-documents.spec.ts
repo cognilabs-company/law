@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { ADMIN, mockBackend, signIn } from "./mock";
 
 // Internal legal documents (§12) and document routing (§6) of the 2026-12-21
@@ -117,4 +118,36 @@ test("a request with no practice area is routed; criminal work goes to advocates
   await page.getByRole("option", { name: "Fuqarolik ishlari" }).click();
   await two.getByRole("button", { name: "Yo‘naltirish" }).click();
   await expect(two.getByRole("alert")).toContainText("boshqa xodim");
+});
+
+test("a text is copied, downloaded, printed and taken from a file; nothing is saved by itself", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Every frame counts its own print calls here: a real dialog would stop the page.
+  await page.addInitScript(() => { window.print = () => { (window.top as unknown as { printed?: string }).printed = document.body.innerText; }; });
+  const mock = await open(page);
+  await page.locator('[data-doc="d-1"]').click();
+  const desk = page.locator(".ws-desk__doc");
+  await desk.getByRole("button", { name: "Nusxalash" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(V2.body);
+  const saving = page.waitForEvent("download");
+  await desk.getByRole("button", { name: "Yuklab olish" }).click();
+  const file = await saving;
+  expect(file.suggestedFilename()).toBe("hamkorlik-shartnomasi.txt");
+  expect(await readFile(await file.path(), "utf8")).toBe(`Hamkorlik shartnomasi\n\n${V2.body}\n`);
+  await desk.getByRole("button", { name: "Chop etish" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { printed?: string }).printed ?? "")).toContain("6-band. To‘lov 10 kunda");
+  const field = page.getByRole("textbox", { name: "Matn", exact: true });
+  const pick = desk.locator('input[type="file"]');
+  await pick.setInputFiles({ name: "rasm.png", mimeType: "image/png", buffer: Buffer.from("x") });
+  await expect(page.locator(".ntf__t", { hasText: "Faqat .txt yoki .md fayl tanlang." })).toBeVisible();
+  await pick.setInputFiles({ name: "yangi.txt", mimeType: "text/plain", buffer: Buffer.from("\uFEFFBirinchi qator\r\nIkkinchi qator\r\n") });
+  await page.locator(".amodal__c, [role=alertdialog]").getByRole("button", { name: "Almashtirish" }).click();
+  await expect(field).toHaveValue("Birinchi qator\nIkkinchi qator");
+  if (process.env.LAW_SHOTS) await page.screenshot({ path: `${process.env.LAW_SHOTS}/hujjat-asboblari.png` });
+  expect(puts(mock)).toEqual([]);
+  // A published text can be taken away but not replaced.
+  await page.locator('[data-doc="d-2"]').click();
+  await page.getByRole("button", { name: "Saqlamay chiqish" }).click();
+  await expect(desk.getByRole("button", { name: "Nusxalash" })).toBeVisible();
+  await expect(desk.getByRole("button", { name: "Fayldan olish" })).toHaveCount(0);
 });

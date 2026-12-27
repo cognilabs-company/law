@@ -9,6 +9,7 @@ import { useLeaveGuard } from "@/components/admin/studio/sx/editor/useLeaveGuard
 import { fmtDateTime } from "@/lib/date";
 import { ApiError, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
+import DocumentTools, { LoadText } from "./DocumentTools";
 import { BODY_MAX, getDocs, MOVE_TO, movesOf, saveDoc, sideBySide, TITLE_MAX, type DocMove, type DocState, type DocVersion, type InternalDoc } from "@/lib/services/workspaceDocuments";
 
 export const STATE_TONE = { draft: "gray", review: "warn", published: "ok", archived: "gray" } as const;
@@ -120,6 +121,12 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
       </div>
       <Segmented value={view} onChange={setView} label={t("views")} options={[{ value: "text", label: t("text") }, ...(editable ? [{ value: "preview" as const, label: t("preview") }] : []), ...(older.length ? [{ value: "compare" as const, label: t("compare") }] : []), { value: "history", label: t("history", { n: doc.versions.length }) }]} />
 
+      {view === "text" || view === "preview" ? (
+        <div className="ws-doc__tools" role="group" aria-label={t("text")}>
+          <DocumentTools title={title.trim() || doc.title} note={[t(`kinds.${doc.kind}`), t(`states.${doc.status}`), t("version", { n: doc.revision })].join(" · ")} body={editable ? body.trim() : doc.body} />
+          {editable && view === "text" ? <LoadText filled={!!body.trim()} disabled={!!busy} onText={setBody} /> : null}
+        </div>
+      ) : null}
       {view === "text" ? (
         editable ? (
           <div className="ws-form">
