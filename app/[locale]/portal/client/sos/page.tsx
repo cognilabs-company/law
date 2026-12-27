@@ -9,7 +9,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { createSosRequest, getClientProfile, type SosRequest, type SosUsage } from "@/lib/services/backend";
 import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { fmtDate } from "@/lib/date";
-import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { initials } from "@/lib/lawyers";
 import { useUrlTab } from "@/lib/useUrlTab";
 import { getCheckoutProviders } from "@/lib/services/paymentProviders";
@@ -53,6 +53,7 @@ const PAYING = ["payment_pending", "attendance_payment"];
 const artStyle = (src: string) => ({ "--art": `url(${src})` }) as CSSProperties;
 
 export default function ClientSos() {
+  const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("portal.client.sos");
   const tx = useTranslations("lxSos");
   const router = useRouter();
@@ -299,11 +300,11 @@ export default function ClientSos() {
         <div className="sos2__panel lx-card sosi-state" role="alert" data-ai-id="sos.limit">
           <b className="sosi-state__t">{t("limitTitle")}</b>
           <span className="sos2__psub sosi-state__s">{resetAt ? t("limitText", { date: fmtDate(resetAt, locale) }) : t("limitTextNoDate")}</span>
-          <a className="sos2__call sosi-hot" href={HOTLINE_TEL}>
+          <a className="sos2__call sosi-hot" href={hotlineTel}>
             <span className="sosi-hot__i"><Phone /></span>
             <span className="sosi-hot__t">
               <span>{t("callNow")}</span>
-              <b>{HOTLINE}</b>
+              <b>{hotline}</b>
             </span>
           </a>
         </div>
@@ -319,11 +320,11 @@ export default function ClientSos() {
           <b className="sosi-state__t">{stage === "sent" ? tw("op.sentTitle") : tw("op.failTitle")}</b>
           <span className="sos2__psub sosi-state__s">{stage === "sent" ? tw("op.sentSub") : tw("op.failSub")}</span>
           {stage === "sent" ? <span className="sosi-state__s wsx-note">{tw("op.notCall")}</span> : null}
-          <a className="sos2__call sosi-hot" href={HOTLINE_TEL}>
+          <a className="sos2__call sosi-hot" href={hotlineTel}>
             <span className="sosi-hot__i"><Phone /></span>
             <span className="sosi-hot__t">
               <span>{t("callNow")}</span>
-              <b>{HOTLINE}</b>
+              <b>{hotline}</b>
             </span>
           </a>
           {stage === "failed" ? (
@@ -350,11 +351,11 @@ export default function ClientSos() {
           <p className="sos2__sub sosi-hero__lead">{t("subtitle")}</p>
           <p className="sosi-hero__note">{tx("sos.heroNote")}</p>
         </div>
-        <a className="sos2__herocall sosi-call" href={HOTLINE_TEL} data-ai-target="sos:call">
+        <a className="sos2__herocall sosi-call" href={hotlineTel} data-ai-target="sos:call">
           <span className="sos2__calli sosi-call__i"><Phone /></span>
           <span className="sos2__callt sosi-call__t">
             <span className="sos2__calll">{t("callNow")}</span>
-            <b>{HOTLINE}</b>
+            <b>{hotline}</b>
           </span>
         </a>
       </section>

@@ -16,7 +16,7 @@ import {
 } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
-import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import BusinessHoursBadge from "@/components/portal/BusinessHoursBadge";
 import { PassportView } from "@/components/portal/ServicePassport";
 
@@ -30,6 +30,7 @@ const artStyle = (src: string) => ({ "--art": `url(${src})` }) as CSSProperties;
 const urgTone = (u: string, urgent: boolean) => (urgent ? "err" : u === "low" ? "gray" : "blue");
 
 export default function ClientIntake() {
+  const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("portal.client.intake");
   const router = useRouter();
   const [text, setText] = useState("");
@@ -111,9 +112,9 @@ export default function ClientIntake() {
                   <Siren />
                   {t("urgentCta")}
                 </button>
-                <a className="urgblk__call sosi-urg__call" href={HOTLINE_TEL}>
+                <a className="urgblk__call sosi-urg__call" href={hotlineTel}>
                   <Phone />
-                  {HOTLINE}
+                  {hotline}
                 </a>
               </div>
             </section>

@@ -7,7 +7,7 @@ import { ArrowRight, Check, Clock, Copy, Download, FileText, Gavel, Headset, Lif
 import { Link } from "@/i18n/navigation";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
-import { HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { shortDateTime } from "@/lib/date";
 import { notify } from "@/lib/toast";
 import {
@@ -142,6 +142,7 @@ function useCasePayment(it: SosRecord): PaymentInfo | null {
 // operator taking it is not an advocate being assigned, and "no call is
 // connected yet" is said only while no operator has taken it.
 function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: boolean; onChanged: () => Promise<void>; own?: boolean }) {
+  const { hotlineTel } = useHotline();
   const t = useTranslations("wsos");
   const locale = useLocale();
   const refresh = useRefresh(onChanged);
@@ -219,7 +220,7 @@ function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: bo
           </Link>
         ) : null}
         {needsOperator(stage) && call !== "live" ? (
-          <a className={`btn btn--sm ${it.roomId ? "btn--line" : "btn--pri"}`} href={HOTLINE_TEL}>
+          <a className={`btn btn--sm ${it.roomId ? "btn--line" : "btn--pri"}`} href={hotlineTel}>
             <Phone />
             {t("common.callOperator")}
           </a>
@@ -256,6 +257,7 @@ function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: bo
 }
 
 function DocCard({ it, now, checking, onChanged, own }: { it: UrgentDocItem; now: number; checking: boolean; onChanged: () => Promise<void>; own?: boolean }) {
+  const { hotlineTel } = useHotline();
   const t = useTranslations("wsos");
   const locale = useLocale();
   const refresh = useRefresh(onChanged);
@@ -337,7 +339,7 @@ function DocCard({ it, now, checking, onChanged, own }: { it: UrgentDocItem; now
           </a>
         ) : null}
         {searching || st === "review_required" ? (
-          <a className="btn btn--line btn--sm" href={HOTLINE_TEL} data-ai-id="sos.doc.call">
+          <a className="btn btn--line btn--sm" href={hotlineTel} data-ai-id="sos.doc.call">
             <Phone />
             {t("common.callOperator")}
           </a>
@@ -353,6 +355,7 @@ function DocCard({ it, now, checking, onChanged, own }: { it: UrgentDocItem; now
 }
 
 function AttendanceCard({ it, now, providers, checking, onChanged, own }: { it: AttendanceItem; now: number; providers: PickOption[] | null; checking: boolean; onChanged: () => Promise<void>; own?: boolean }) {
+  const { hotlineTel } = useHotline();
   const t = useTranslations("wsos");
   const locale = useLocale();
   const refresh = useRefresh(onChanged);
@@ -519,7 +522,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged, own }: { it: 
           </Link>
         ) : null}
         {stage === "search" || stage === "waiting" ? (
-          <a className="btn btn--line btn--sm" href={HOTLINE_TEL}>
+          <a className="btn btn--line btn--sm" href={hotlineTel}>
             <Phone />
             {t("common.callOperator")}
           </a>

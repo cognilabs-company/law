@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Clock, CloudOff, FileText, FileX, Phone, RotateCcw } from "lucide-react";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
-import { HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { fmtUzs } from "@/lib/money";
 import { DOC_DESC_MAX, faultOf, orderUrgentDoc, type DocOffer, type Provider } from "@/lib/services/workspaceSos";
 import { docTitle, faultText, minutesText, sum } from "./format";
@@ -27,6 +27,7 @@ export default function UrgentDocOrder({
   onReload: () => Promise<DocOffer[]>;
   unavailable: boolean;
 }) {
+  const { hotlineTel } = useHotline();
   const t = useTranslations("wsos");
   const [code, setCode] = useState("");
   const [desc, setDesc] = useState("");
@@ -54,7 +55,7 @@ export default function UrgentDocOrder({
     }
   }
   const call = (
-    <a className="btn btn--line btn--sm" href={HOTLINE_TEL}>
+    <a className="btn btn--line btn--sm" href={hotlineTel}>
       <Phone />
       {t("common.callOperator")}
     </a>
