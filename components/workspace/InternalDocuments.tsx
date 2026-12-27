@@ -18,6 +18,7 @@ import { notify } from "@/lib/toast";
 import { useCan } from "@/lib/useCan";
 import { BODY_MAX, createDoc, DOC_KINDS, DOC_STATES, getDocs, TITLE_MAX, type DocKind, type InternalDoc } from "@/lib/services/workspaceDocuments";
 import DocumentDesk, { STATE_TONE } from "./DocumentDesk";
+import { LoadText } from "./DocumentTools";
 
 const EMPTY = { kind: "", status: "" };
 
@@ -192,6 +193,7 @@ function NewDocument({ onClose, onSaved }: { onClose: () => void; onSaved: (d: I
           <span className="wsx-field__l">{t("text")}</span>
           <textarea className="wsx-input wsx-input--area ws-text" rows={12} value={body} maxLength={BODY_MAX} onChange={(e) => setBody(e.target.value)} />
         </label>
+        <div className="ws-doc__tools"><LoadText filled={!!body.trim()} disabled={busy} onText={setBody} /></div>
         {err ? <p className="wsx-err" role="alert">{err}</p> : null}
       </div>
     </Modal>

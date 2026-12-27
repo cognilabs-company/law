@@ -9,7 +9,7 @@ import { ArrowLeft, Check, CloudOff, FolderX, Hourglass, MessageSquareText, Phon
 import { Link } from "@/i18n/navigation";
 import type { PickOption } from "@/components/payments/PayProviderPicker";
 import { useLxHeader } from "@/components/portal/shell/lxHeader";
-import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { shortDateTime } from "@/lib/date";
 import { isAborted, logApiError } from "@/lib/http";
 import { usePoll } from "@/lib/useSupportEvents";
@@ -35,6 +35,7 @@ const PAYING = ["payment_pending", "attendance_payment"];
 // come from their own lists. An operator's permission request shows over this
 // page as over any other (ConsentWatcher in the shell).
 export default function ClientCasePage({ id }: { id: string }) {
+  const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("wsos");
   const locale = useLocale();
   const [data, setData] = useState<Case | null>(null);
@@ -148,7 +149,7 @@ export default function ClientCasePage({ id }: { id: string }) {
                   {t("common.retry")}
                 </button>
               ) : null}
-              <a className="btn btn--line btn--sm" href={HOTLINE_TEL}>
+              <a className="btn btn--line btn--sm" href={hotlineTel}>
                 <Phone />
                 {t("common.callOperator")}
               </a>
@@ -294,9 +295,9 @@ export default function ClientCasePage({ id }: { id: string }) {
                 {t("att.openRoom")}
               </Link>
             ) : null}
-            <a className="btn btn--line" href={HOTLINE_TEL} data-ai-id="sos.case.call">
+            <a className="btn btn--line" href={hotlineTel} data-ai-id="sos.case.call">
               <Phone />
-              {t("common.callOperator")} · {HOTLINE}
+              {t("common.callOperator")} · {hotline}
             </a>
           </section>
         </aside>

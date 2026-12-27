@@ -238,6 +238,7 @@
 .ws-doc__t .cx-h3{overflow-wrap:anywhere}
 .ws-doc__acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
 .ws-doc__acts > .wsx-note{margin-right:auto}
+.ws-doc__tools{display:flex;flex-wrap:wrap;gap:8px}
 .wsx-asec .ws-note{color:var(--lx-ink)}
 .ws-vers{list-style:none;display:grid;gap:10px;margin:0;padding:0}
 .ws-vers li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 14px;border-radius:14px;background:var(--lx-chip);color:var(--lx-ink)}

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ApiError } from "@/lib/http";
+import { ApiError, logApiError } from "@/lib/http";
 import { fmtDate } from "@/lib/date";
 import { createSosRequest, type SosRequest } from "@/lib/services/backend";
-import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { IconAlert, IconChat, IconClock, IconFileText, IconPhone, IconScale, IconSearch, IconShield, IconShieldCheck } from "@/components/icons";
 import { App, Avatar, Btn, Spinner, TextArea } from "../../kit/kit";
 import type { NativeProps } from "../../native";
@@ -28,10 +28,12 @@ const CATS = [
   { key: "other", Icon: IconChat },
 ] as const;
 
-type Stage = "idle" | "connecting" | "connected" | "sent" | "limit";
+type Stage = "idle" | "connecting" | "connected" | "sent" | "limit" | "failed";
 
 export default function SosApp({ openLink }: NativeProps) {
+  const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("portal.client.sos");
+  const tw = useTranslations("wsos");
   const [cat, setCat] = useState("");
   const [desc, setDesc] = useState("");
   const [stage, setStage] = useState<Stage>("idle");
@@ -54,19 +56,20 @@ export default function SosApp({ openLink }: NativeProps) {
         setStage("limit");
         return;
       }
-      // Fail-soft, as on the web: the emergency is logged and an operator calls back.
-      setStage("sent");
+      // Nobody received it: said so, with the hotline and a retry, as on the web.
+      logApiError("sos.request", e);
+      setStage("failed");
     }
   }
 
   const call = (
-    <a className="dxcz-call" href={HOTLINE_TEL}>
+    <a className="dxcz-call" href={hotlineTel}>
       <span aria-hidden>
         <IconPhone />
       </span>
       <span>
         <small>{t("callNow")}</small>
-        <b>{HOTLINE}</b>
+        <b>{hotline}</b>
       </span>
     </a>
   );
@@ -141,7 +144,7 @@ export default function SosApp({ openLink }: NativeProps) {
             </aside>
           </div>
         ) : (
-          <section className="dxcz-box dxcz-state" role="status">
+          <section className="dxcz-box dxcz-state" role={stage === "failed" ? "alert" : "status"}>
             {stage === "connecting" ? (
               <>
                 <Spinner />
@@ -170,6 +173,17 @@ export default function SosApp({ openLink }: NativeProps) {
                 <b>{t("limitTitle")}</b>
                 <p>{resetAt ? t("limitText", { date: fmtDate(resetAt, locale) }) : t("limitTextNoDate")}</p>
                 {call}
+              </>
+            ) : stage === "failed" ? (
+              <>
+                <span className="dxcz-ok is-err" aria-hidden>
+                  <IconAlert />
+                </span>
+                <b>{tw("op.failTitle")}</b>
+                <p>{tw("op.failSub")}</p>
+                {call}
+                <Btn kind="primary" onClick={() => void trigger()}>{tw("common.retry")}</Btn>
+                <Btn onClick={() => setStage("idle")}>{tw("op.edit")}</Btn>
               </>
             ) : (
               <>

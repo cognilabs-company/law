@@ -223,6 +223,25 @@ test("client: a failed operator request is never shown as sent", async ({ page }
   await expect(page.locator('[data-ai-id="sos.operator.retry"]')).toBeVisible();
 });
 
+test("client: every SOS call link has the number the administrator set, or the centre's own when it cannot be read", async ({ page }) => {
+  await noTour(page, CLIENT.id);
+  let options: unknown = { phone: "+998712000001", hours: "24/7" };
+  await mockBackend(page, await signIn(page, CLIENT, { ...clientWorkspaceRoutes({}), "/service-options": () => options, "POST /sos": { status: 503, json: { detail: "down" } } }));
+  await page.goto("/uz/portal/client/sos");
+  await hideDev(page);
+  const hub = page.locator(".wsx-hub");
+  const tels = () => hub.locator('a[href^="tel:"]').evaluateAll((l) => [...new Set(l.map((x) => x.getAttribute("href")))]);
+  await expect.poll(tels).toEqual(["tel:+998712000001"]);
+  await expect(hub.locator('[data-ai-target="sos:call"]')).toContainText("+998 71 200 00 01");
+  options = { status: 503, json: { detail: "down" } };
+  await page.reload();
+  await expect(hub.locator('[data-ai-target="sos:call"]')).toContainText("+998 55 504 01 11");
+  expect(await tels()).toEqual(["tel:+998555040111"]);
+  if (process.env.LAW_SHOTS) await page.screenshot({ path: `${process.env.LAW_SHOTS}/sos-raqam.png` });
+  await page.locator('[data-ai-target="button:sos-connect"]').click();
+  await expect(page.locator('[data-ai-id="sos.operator.failed"] a')).toHaveAttribute("href", "tel:+998555040111");
+});
+
 test("client: attendance starts with plan minutes and no GPS; the destination is optional text", async ({ page }) => {
   await noTour(page, CLIENT.id);
   const mock = await mockBackend(page, await signIn(page, CLIENT, { ...clientWorkspaceRoutes({ docs: [], attendance: [] }), "POST /workspace/attendance": { item: { uid: "att-9", status: "ready_for_assignment" } } }));

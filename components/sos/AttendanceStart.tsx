@@ -7,7 +7,7 @@ import { notify } from "@/lib/toast";
 import { CloudOff, Gavel, Phone, RotateCcw } from "lucide-react";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
-import { HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { fmtUzs } from "@/lib/money";
 import {
   ATT_DESC_MAX,
@@ -42,6 +42,7 @@ export default function AttendanceStart({
   onReload: () => Promise<AttendanceOffer[]>;
   unavailable: boolean;
 }) {
+  const { hotlineTel } = useHotline();
   const t = useTranslations("wsos");
   const [dir, setDir] = useState<Direction | "">("");
   const [desc, setDesc] = useState("");
@@ -71,7 +72,7 @@ export default function AttendanceStart({
     }
   }
   const call = (
-    <a className="btn btn--line btn--sm" href={HOTLINE_TEL}>
+    <a className="btn btn--line btn--sm" href={hotlineTel}>
       <Phone />
       {t("common.callOperator")}
     </a>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, ChevronRight, FileText, Gavel, Headset, Phone, RotateCcw, Siren } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { isAborted, logApiError } from "@/lib/http";
 import { isLiveCase, isSosEvent, listMySos, type SosRecord } from "@/lib/services/clientSos";
 import { getRoleNavState, isPathHidden, subscribeRoleNav } from "@/lib/roleNav";
@@ -22,6 +22,7 @@ const SHOWN = 2;
 // cases with their state in words, each opening its own page. With none open
 // it is one line: how to ask for help and the hotline.
 export default function HomeSos() {
+  const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("wsos");
   useSyncExternalStore(subscribeRoleNav, getRoleNavState, getRoleNavState);
   const [items, setItems] = useState<SosRecord[] | null>(null);
@@ -72,7 +73,7 @@ export default function HomeSos() {
           {unknown ? (
             <button type="button" className="btn btn--line btn--sm" onClick={() => void load()}><RotateCcw aria-hidden />{t("common.retry")}</button>
           ) : null}
-          <a className="btn btn--line btn--sm" href={HOTLINE_TEL} aria-label={`${t("common.callOperator")} · ${HOTLINE}`} data-ai-id="home.sos.call"><Phone aria-hidden />{HOTLINE}</a>
+          <a className="btn btn--line btn--sm" href={hotlineTel} aria-label={`${t("common.callOperator")} · ${hotline}`} data-ai-id="home.sos.call"><Phone aria-hidden />{hotline}</a>
           <Link className="btn btn--pri btn--sm" href={SOS} data-ai-id="home.sos.open">{t("home.open")}</Link>
         </div>
       </section>

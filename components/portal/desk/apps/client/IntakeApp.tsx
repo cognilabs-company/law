@@ -6,7 +6,7 @@ import AiLabel from "@/components/ui/AiLabel";
 import { classifyProblem, getLegalCorpus, sendAiFeedback, type AiClassification, type AiOffer, type LegalSource } from "@/lib/services/backend";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
-import { HOTLINE, HOTLINE_TEL } from "@/lib/contact";
+import { useHotline } from "@/lib/contact";
 import { IconAlert, IconArrowRight, IconClock, IconDocLines, IconExternal, IconInfo, IconPhone, IconShieldCheck, IconSparkle } from "@/components/icons";
 import { App, Banner, Btn, Empty, Tag, Toolbar, useOs, type Tone } from "../../kit/kit";
 import type { NativeProps } from "../../native";
@@ -24,6 +24,7 @@ import { humanText } from "@/lib/humanText";
 const URGENT = new Set(["urgent", "high", "critical"]);
 
 export default function IntakeApp({ openLink }: NativeProps) {
+  const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("portal.client.intake");
   const os = useOs();
   const [text, setText] = useState("");
@@ -92,8 +93,8 @@ export default function IntakeApp({ openLink }: NativeProps) {
                       <Btn kind="danger" onClick={() => go("/portal/client/sos")}>
                         {t("urgentCta")}
                       </Btn>
-                      <a className="dx-btn dx-btn--default" href={HOTLINE_TEL}>
-                        <IconPhone /> <span>{HOTLINE}</span>
+                      <a className="dx-btn dx-btn--default" href={hotlineTel}>
+                        <IconPhone /> <span>{hotline}</span>
                       </a>
                     </span>
                   }
