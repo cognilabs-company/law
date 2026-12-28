@@ -58,6 +58,7 @@ import { RateStar } from "./DocRatingBox";
 // document forms; imported here rather than re-declared so the mark a client
 // sees while an urgent request is out is the same mark they saw while a
 // document request was out.
+import { useRegularConsultation } from "./useRegularConsultation";
 import NewDocumentOrder, { WaitClock } from "./NewDocumentOrder";
 import CancelReasonDialog from "@/components/sos/CancelReasonDialog";
 import {
@@ -399,7 +400,8 @@ export default function UrgentAdvocatePanel() {
   // under the YTX node. Read while the form is open.
   const dirScope = useDirectionScope(sel?.key, step === "form" && !!sel);
   const asksDirections = dirScope.asks;
-  const price = urgentPrice(sel, channel, isGroup ? lawyers : 1);
+  const consult = useRegularConsultation(sel?.key ?? "", channel);
+  const price = consult.active ? 0 : urgentPrice(sel, channel, isGroup ? lawyers : 1);
   const minutes = urgentMinutes(sel, channel);
 
   // Picking no longer toggles. While the configurator was an in-page panel a
@@ -465,7 +467,9 @@ export default function UrgentAdvocatePanel() {
         // `directions` list is gone: the server derives it from the path.
         directionPath: asksDirections ? [...dirScope.prefix, ...dirs] : undefined,
         lawyerCount: isGroup ? lawyers : undefined,
+        subscription: consult.request(),
       });
+      consult.placed();
       // The whole form resets, not just the text: leaving the practice areas
       // ticked meant the next order silently inherited the last one's.
       setNeed("");
@@ -510,6 +514,7 @@ export default function UrgentAdvocatePanel() {
       // queued order has a better Uzbek line of its own here.
       notify.success(t("sent"), { id: "urgent-order", body: t("sentNext") });
     } catch (e) {
+      if (consult.refusal(e)) return;
       if (directionErrorOf(e)) {
         // The tree changed under the form (an admin edited it): read it
         // again and ask for the direction afresh rather than resend a path
@@ -1145,6 +1150,7 @@ export default function UrgentAdvocatePanel() {
               {/* Everything about the order that is read once and then
                   remembered. The one number that must survive every scroll —
                   the total — is not here; it is in the pinned footer. */}
+              {consult.node()}
               <div className="ua__sum">
                 {minutes ? (
                   <div className="ua__sumrow ua__sumrow--sub">

@@ -1,9 +1,10 @@
 // Legal-consent acceptance record (client-only, no React).
-// The backend stores acceptances (user_consents) but has no endpoint to read a
-// user's own acceptances back, so the browser remembers which consent id and
-// version each user accepted, and whether the accept POST went through.
+// What an account has accepted is the server's to say (GET /legal/consents/me,
+// lib/useOutstandingDocs.ts). The browser's own record tells other tabs, says
+// whether an older version was accepted here before, and holds acceptances an
+// earlier release kept while their POST was still to go through.
 // Only call the writers from handlers or effects, never during render.
-import { acceptLegalConsent, cmpVersion, type ConsentAcceptOutcome, type ConsentDoc } from "@/lib/services/backend";
+import { acceptLegalConsent, cmpVersion, type ConsentAcceptOutcome } from "@/lib/services/backend";
 
 export type AcceptedConsent = {
   id: string;
@@ -188,30 +189,6 @@ export function claimPendingRegistration(id: string, phone: string): void {
   writeRaw(PENDING_KEY, null);
 }
 
-// Which current documents still need acceptance. A document counts as accepted
-// when a record has its id and the same version (either version unknown also
-// matches), or its slug and the same non-empty version ("new row per
-// version"); versions compare with sameVersion. A version bumped in place on
-// the same id is therefore missing.
-// updated = an older version of a missing document was accepted before.
-export function consentStatus(
-  current: ConsentDoc[],
-  id: string,
-  phone: string,
-): { missing: ConsentDoc[]; updated: boolean } {
-  const recs = readAccepted(id, phone);
-  const missing = current.filter(
-    (d) =>
-      !recs.some(
-        (r) =>
-          (r.id === d.id && (!r.version || !d.version || sameVersion(r.version, d.version))) ||
-          (!!r.slug && r.slug === d.slug && !!r.version && !!d.version && sameVersion(r.version, d.version)),
-      ),
-  );
-  const updated = missing.some((d) => recs.some((r) => r.slug === d.slug || r.id === d.id));
-  return { missing, updated };
-}
-
 // Patch the record for docId at `version` (a record re-accepted at another
 // version meanwhile is left alone).
 function patchRecord(id: string, phone: string, docId: string, version: string, patch: Partial<AcceptedConsent>): void {
@@ -267,6 +244,23 @@ async function acceptWithTimeout(docId: string, version: string): Promise<Consen
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Accept the documents a person has just ticked, one at a time, and say which
+// of them the server has. "changed" = a document was withdrawn or replaced
+// while it was being read: the texts must be loaded and agreed to anew.
+export type AcceptResult<T> = { saved: T[]; fault: "" | "changed" | "failed" };
+export async function acceptDocuments<T extends DocRef>(id: string, phone: string, docs: readonly T[]): Promise<AcceptResult<T>> {
+  const saved: T[] = [];
+  for (const d of docs) {
+    // Signed out or another account meanwhile: the token is no longer theirs.
+    if (!sessionIsUser(id, phone)) return { saved, fault: "failed" };
+    const res = await acceptWithTimeout(d.id, d.version);
+    if (res.outcome !== "synced") return { saved, fault: res.status === 404 ? "changed" : "failed" };
+    recordAccepted(id, phone, [{ id: d.id, slug: d.slug, version: d.version }], { synced: true });
+    saved.push(d);
+  }
+  return { saved, fault: "" };
 }
 
 async function flushPass(id: string, phone: string): Promise<void> {

@@ -21,6 +21,8 @@ import { applyCategoryOverrides, categoryOverridesFrom, sellablePlans } from "@/
 import { stripContacts } from "@/lib/contactGuard";
 import { clickPaymentOf, type ClickPayment } from "./clickCheckout";
 import { deviceIdentity } from "@/lib/device";
+import { BILLING_PERIODS, type BillingPeriod } from "@/lib/planPrice";
+import { planUsageChanged } from "@/lib/planUsage";
 import { normDirectionPath, type DirectionStep } from "./urgentDirections";
 
 // ── Auth ──────────────────────────────────────────────────────────
@@ -272,7 +274,7 @@ function tgLink(d: Dict): string {
 // 26 December 2026): GET /auth/register/consents, for the chosen
 // role. A list of its own, apart from the public legal catalogue
 // (GET /legal/consents), which still serves the other features.
-export type RegistrationRole = "client" | "advokat" | "yurist";
+export type RegistrationRole = "client" | "advokat" | "yurist" | "advokat_tashkiloti";
 export type RegistrationDoc = {
   id: string;
   slug: string;
@@ -289,6 +291,7 @@ const REGISTRATION_SLUGS: Record<RegistrationRole, readonly string[]> = {
   client: ["registration_client_offer", "registration_privacy"],
   advokat: ["registration_advocate_agreement", "registration_advocate_standards", "registration_privacy"],
   yurist: ["user_offer"],
+  advokat_tashkiloti: ["user_offer"],
 };
 // The server's order is kept. The role's own set must be there in full, each
 // with an id, a version, a title and a text; anything less is an error, never
@@ -320,6 +323,17 @@ export async function listRegistrationDocs(role: RegistrationRole, lang: LegalLa
   // server still answers an older app with two documents.
   const q = new URLSearchParams({ role, ...(role === "advokat" ? { include_standards: "true" } : {}), include_body: "true", lang });
   return normRegistrationDocs(await http(`/auth/register/consents?${q}`, { signal, cache: "no-store" }), role, lang);
+}
+// The same list without its texts: what a signed-in account has to have
+// accepted. The texts are asked for only when something is outstanding.
+export async function listRequiredConsents(role: RegistrationRole): Promise<AcceptedConsentRef[]> {
+  const q = new URLSearchParams({ role, ...(role === "advokat" ? { include_standards: "true" } : {}), include_body: "false" });
+  const docs = asArr(await http(`/auth/register/consents?${q}`, { cache: "no-store" })).map((x) => {
+    const d = asDict(x);
+    return { id: asStr(d.id), slug: asStr(d.slug), version: asStr(d.version) };
+  });
+  if (docs.some((d) => !d.id || !d.version) || !REGISTRATION_SLUGS[role].every((s) => docs.some((d) => d.slug === s))) throw new ApiError(502, "registration_documents_incomplete");
+  return docs;
 }
 
 // Two-step OTP registration. The code arrives by SMS or Telegram and is never
@@ -1199,6 +1213,7 @@ export type BackendPlan = {
   slug: string;
   price: number; // monthly (back-compat alias)
   monthlyPrice: number;
+  threeMonthPrice: number;
   sixMonthPrice: number;
   yearlyPrice: number;
   prepaidYearlyPrice: number;
@@ -1214,7 +1229,7 @@ export type BackendPlan = {
   sortOrder: number;
   allowedGiftDurations: number[];
   // Which billing periods this plan may actually be bought for; empty when the
-  // backend didn't say, and the caller then falls back to offering all four.
+  // backend didn't say, and the caller then falls back to offering all five.
   allowedBillingPeriods: string[];
   description: string;
   features: string[];
@@ -1225,7 +1240,11 @@ export type BackendPlan = {
   // what the UI shows; these are what POST/PATCH /admin/subscription-plans take).
   title: string;
   benefits: string[];
+  // Each feature's access and limit as the backend enforces it
+  // (entitlement_contract); absent on an older backend.
+  contract?: PlanEntitlement[];
 };
+export type PlanEntitlement = { key: string; mode: string; limit: number | null; resetPeriod: string; unit: string };
 
 // Who a tariff is sold to (GM: Paket tariflar are per role). The backend keeps
 // a single `audience` string and normalizes it in plan_public_meta /
@@ -1254,12 +1273,11 @@ export function planAudience(plan: Pick<BackendPlan, "audience" | "slug">): Plan
 // (client/yurist/advokat only, no "business") wins when the plan carries it —
 // it's the precise, admin-set list; the audience string is the older, fuzzier
 // signal kept for plans created before targetRoles existed.
-// Gift on every tariff (TSK-342697, 2026-10-27): any active paid plan can be
-// bought as a gift, so is_giftable no longer marks a gift-only plan. Only the
-// older billing_type "gift" is a gift and nothing else.
+// A plan is a gift only where the backend says so (is_giftable, spec
+// 2026-12-28: the YuridikAI plans are not). The older billing_type "gift" is a
+// gift and nothing else.
 export const isGiftOnlyPlan = (p: Pick<BackendPlan, "billingType">): boolean => p.billingType === "gift";
-export const canGiftPlan = (p: Pick<BackendPlan, "isActive" | "billingType" | "monthlyPrice" | "sixMonthPrice" | "yearlyPrice">): boolean =>
-  p.isActive !== false && (isGiftOnlyPlan(p) || p.monthlyPrice > 0 || p.sixMonthPrice > 0 || p.yearlyPrice > 0);
+export const canGiftPlan = (p: Pick<BackendPlan, "isActive" | "billingType" | "isGiftable">): boolean => p.isActive !== false && (isGiftOnlyPlan(p) || p.isGiftable);
 
 export function planForRole(plan: Pick<BackendPlan, "audience" | "slug" | "targetRoles">, role: string): boolean {
   const r = role === "lawyer" ? "yurist" : role === "advocate" ? "advokat" : role;
@@ -1295,11 +1313,12 @@ function normPlan(v: unknown, locale: string): BackendPlan {
     entitlements: asDict(d.entitlements ?? d.limits),
     price: monthly,
     monthlyPrice: monthly,
+    threeMonthPrice: uzs(d, "three_month_price"),
     sixMonthPrice: uzs(d, "six_month_price"),
     yearlyPrice: uzs(d, "yearly_price"),
     prepaidYearlyPrice: uzs(d, "prepaid_yearly_price"),
     audience: asStr(d.audience),
-    targetRoles: asArr(d.target_roles).map((x) => asStr(x)),
+    targetRoles: asArr(d.target_roles ?? d.audiences).map((x) => asStr(x)),
     autoChargeProvider: asStr(d.auto_charge_provider),
     billingType: asStr(d.billing_type),
     sortOrder: asNum(d.sort_order),
@@ -1311,6 +1330,12 @@ function normPlan(v: unknown, locale: string): BackendPlan {
     isActive: d.is_active !== false,
     title: asStr(d.title) || pickLoc(d.name, "uz", ""),
     benefits: Array.isArray(d.benefits) ? d.benefits.map((x) => asStr(x)) : pickLocArr(d.features, "uz", []),
+    contract: asArr(d.entitlement_contract)
+      .map((x) => {
+        const e = asDict(x);
+        return { key: asStr(e.feature_key), mode: asStr(e.mode), limit: e.limit == null ? null : asNum(e.limit), resetPeriod: asStr(e.reset_period), unit: asStr(e.unit) };
+      })
+      .filter((e) => e.key),
   };
 }
 
@@ -1668,7 +1693,10 @@ export type ManualDocEntitlements = {
   manualFill: boolean;
   source: string;
 };
+export type ActiveSubscription = { id: string; planId: string; startsAt: string; endsAt: string };
 export type ClientEntitlements = {
+  // The subscriptions running now: what proves a purchase took effect.
+  subscriptions: ActiveSubscription[];
   manualDocuments: ManualDocEntitlements;
   pendingManualDocPlanRequests: string[];
 };
@@ -1676,6 +1704,10 @@ export async function getClientEntitlements(): Promise<ClientEntitlements> {
   const d = asDict(await http("/clients/me/entitlements"));
   const md = asDict(d.manual_documents);
   return {
+    subscriptions: asArr(d.active_subscriptions).map((x) => {
+      const s = asDict(x);
+      return { id: asStr(s.id), planId: asStr(s.plan_id), startsAt: asStr(s.starts_at), endsAt: asStr(s.ends_at) };
+    }),
     manualDocuments: {
       templates: Boolean(md.manual_document_templates),
       templateDownload: Boolean(md.template_download),
@@ -1686,8 +1718,8 @@ export async function getClientEntitlements(): Promise<ClientEntitlements> {
   };
 }
 
-export type ManualDocBillingPeriod = "monthly" | "six_month" | "yearly" | "prepaid_yearly";
-export const BILLING_PERIODS: ManualDocBillingPeriod[] = ["monthly", "six_month", "yearly", "prepaid_yearly"];
+export type ManualDocBillingPeriod = BillingPeriod;
+export { BILLING_PERIODS };
 // The Telegram-approved plan request (POST /subscription-plans/{id}/
 // telegram-purchase-request) is gone: since the 2026-11-21 contract every
 // plan is bought through Click or ATMOS — lib/services/planCheckout.ts.
@@ -3045,7 +3077,7 @@ export async function getDocumentUnlockPolicy(requestId: string): Promise<DocUnl
 }
 // Fill the template with the saved answers and build the file (402 = not paid yet).
 export async function generateDocumentRequest(requestId: string): Promise<DocumentRequest> {
-  return normDocRequest(await http(`/document-requests/${requestId}/generate`, { method: "POST" }));
+  return normDocRequest(await http(`/document-requests/${requestId}/generate`, { method: "POST" }).finally(planUsageChanged));
 }
 // The generated file itself (an attachment, not a link) — PDF or DOCX depending
 // on the template; don't restrict Accept to one format. 402 = not paid, 409 = not generated yet.
@@ -5047,6 +5079,8 @@ export type MySubscription = {
   planId: string;
   status: string;
   renewsAt?: string;
+  // The paid period's end, as the backend counts it (never now + months).
+  endsAt?: string;
   // undefined = /clients/me reported no auto-renew flag for this subscription.
   autoRenew?: boolean;
   provider: string; // "" when the backend does not say
@@ -5081,6 +5115,7 @@ function normMySubscription(v: unknown): MySubscription | null {
     planId,
     status: asStr(d.status, "active"),
     renewsAt: asStr(d.renews_at ?? d.ends_at ?? d.next_charge_at) || undefined,
+    endsAt: asStr(d.ends_at) || undefined,
     autoRenew: typeof ar === "boolean" ? ar : undefined,
     provider: asStr(d.provider ?? d.payment_provider),
     sosUsage: sosUsageOf(d.sos_usage),
@@ -5837,13 +5872,13 @@ function normDocAnalysis(v: unknown): DocAnalysis {
   };
 }
 export async function analyzeDocument(text: string): Promise<DocAnalysis> {
-  return normDocAnalysis(await http("/ai/document-analysis", { method: "POST", body: JSON.stringify({ text }) }));
+  return normDocAnalysis(await http("/ai/document-analysis", { method: "POST", body: JSON.stringify({ text }) }).finally(planUsageChanged));
 }
 // PDF, DOCX or TXT up to 20 MB (POST /ai/document-analysis/file, multipart).
 export async function analyzeDocumentFile(file: File): Promise<DocAnalysis> {
   const form = new FormData();
   form.append("file", file);
-  return normDocAnalysis(await http("/ai/document-analysis/file", { method: "POST", body: form }));
+  return normDocAnalysis(await http("/ai/document-analysis/file", { method: "POST", body: form }).finally(planUsageChanged));
 }
 // "Useful / not useful" on an AI answer; not useful goes to the lawyer-moderator queue (T1-04).
 export async function sendAiFeedback(useful: boolean, comment = "", requestId = ""): Promise<void> {
@@ -8105,30 +8140,6 @@ export function currentConsents(docs: ConsentDoc[]): ConsentDoc[] {
   };
   return [...best.values()].sort((a, b) => rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug));
 }
-// Who a consent document is for. The backend sends `audience` and
-// `acceptance_required` but leaves them empty for every document (checked
-// 2026-11-15), so role-specific documents are recognised by slug; any other
-// slug applies to everyone. The canonical slugs (backend eecebb9) are listed
-// with the older names an older backend still sends — the map knew only the
-// old ones, so a client was asked to sign the lawyer partnership offer and the
-// per-order contract template. The client–advocate contract is signed per
-// order (T1A-04), never at sign-up or re-consent.
-export type ConsentAudience = "client" | "lawyer" | "advocate" | "staff";
-const CONSENT_AUDIENCE: Record<string, ConsentAudience[]> = {
-  lawyer_partnership_offer: ["lawyer", "advocate"],
-  advocate_partnership: ["lawyer", "advocate"],
-  organization_agreement: ["advocate"],
-  client_advocate_contract_template: [],
-  client_provider_contract: [],
-  payment_refund_warranty: ["client", "lawyer", "advocate"],
-  age_18: ["client", "lawyer", "advocate"],
-};
-export function consentsFor(docs: ConsentDoc[], audience: ConsentAudience): ConsentDoc[] {
-  return docs.filter((d) => {
-    const who = CONSENT_AUDIENCE[d.slug];
-    return !who || who.includes(audience);
-  });
-}
 // LEXGO_REALTIME_AND_LIGHT_API_FRONTEND.md: /legal/consents/me no longer
 // carries the legal body (it was ~1.45MB); each row is a summary whose fields
 // sit under `consent`, plus accepted / requires_reaccept / accepted_at /
@@ -8705,6 +8716,9 @@ export type UrgentRequestInput = {
   lawyerCount?: number;
   files?: UrgentAttachmentInput[];
   voiceMessages?: UrgentAttachmentInput[];
+  // Spend one of the plan's own consultations (video_consultation by video
+  // only); requestId is unique per request and repeated on a retry.
+  subscription?: { requestId: string };
 };
 // What comes back from POST /urgent-advokat/requests. For the ordinary
 // kinds this is just the record; for express and YTX the backend has already
@@ -8740,6 +8754,10 @@ export async function createUrgentRequest(input: UrgentRequestInput): Promise<Ur
   if (input.directions?.length) body.directions = input.directions;
   if (input.directionPath?.length) body.direction_path = input.directionPath;
   if (input.lawyerCount) body.lawyer_count = input.lawyerCount;
+  if (input.subscription) {
+    body.use_subscription = true;
+    body.request_id = input.subscription.requestId;
+  }
   const d = asDict(await http("/urgent-advokat/requests", { method: "POST", body: JSON.stringify(body) }));
   // The response carries the record at the top level AND repeats it under
   // `urgent_request`; either root normalizes, so the top level is used and

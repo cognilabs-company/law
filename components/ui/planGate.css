@@ -25,6 +25,7 @@ html[data-theme="dark"] .pgate.lxpg { background: #0B1830; box-shadow: inset 0 0
 .pgate.lxpg .pgate__bar > i { display: block; height: 100%; border-radius: inherit; background: #6EA8FF; }
 .pgate.lxpg .pgate__bar--spent > i { background: #FBC15E; }
 .pgate.lxpg .pgate__meter small { font-size: .8rem; font-weight: 600; color: #fff; }
+.pgate.lxpg .lxpg__renews { font-size: .92rem; font-weight: 600; color: #FBC15E; }
 .pgate.lxpg .pgate__acts { grid-area: acts; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .pgate.lxpg .pgate__acts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 12px; font-size: .92rem; font-weight: 600; white-space: nowrap; box-shadow: none; filter: none; }
 .pgate.lxpg .pgate__acts .btn svg { width: 16px; height: 16px; }

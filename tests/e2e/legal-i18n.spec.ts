@@ -1,15 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ADMIN, CLIENT, mockBackend, signIn } from "./mock";
+import { OFFER, registrationDocs } from "./registration-docs";
 
 const SHOTS = process.env.PRIVACY_SHOTS;
 
 // LEXGO_PRIVACY_POLICY_I18N_FRONTEND_2026_11_01: legal documents come in
 // uz, ru and en. Every request names the page's language (?lang=), the text
 // is shown as the backend wrote it, and a language change reloads it.
-const TITLE = { uz: "Maxfiylik siyosati", ru: "ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ", en: "Privacy Policy" };
 const BODY = { uz: "Shaxsga doir maʼlumotlarni qayta ishlash.", ru: "Обработка персональных данных.", en: "Personal data processing." };
 const TERMS = { uz: "Foydalanish shartlari", ru: "Условия использования", en: "Terms of use" };
-type Lang = keyof typeof TITLE;
+type Lang = keyof typeof BODY;
 // The legal specialist's last profile step, where its document is agreed to.
 const atConsentStep = (page: Page) =>
   page.addInitScript(() =>
@@ -50,26 +50,20 @@ test("the sign-up documents come in the page's language and reload on a language
   await expect(page.getByText(/faqat o.zbek|только на узбекском|only in Uzbek/i)).toHaveCount(0);
 });
 
-test("an unsupported language is retried quietly in Uzbek, never shown as an error", async ({ page }) => {
+test("the offer after signing in comes in the page's language, marked when its text is Uzbek", async ({ page }) => {
   const langs: string[] = [];
   await mockBackend(
     page,
     await signIn(page, CLIENT, {
       "/legal/consents/me": [],
-      "/legal/consents": (_b: unknown, url: URL) => {
-        const lang = url.searchParams.get("lang") ?? "";
-        langs.push(lang);
-        if (lang !== "uz") return { status: 422, json: { detail: { code: "legal_language_not_supported", message: "Supported legal document languages: uz, ru, en", allowed: ["uz", "ru", "en"] } } };
-        return { items: [{ id: "doc-privacy", slug: "privacy", version: "1.0", title: TITLE.uz, body: BODY.uz, language: "uz", title_i18n: { uz: TITLE.uz }, is_active: true }] };
-      },
+      "/auth/register/consents": (b: unknown, url: URL) => (url.searchParams.get("include_body") === "true" && langs.push(url.searchParams.get("lang") ?? ""), registrationDocs(b, url)),
     } as never),
   );
   await page.goto("/en/portal/client");
-  const list = page.locator(".consent");
-  await expect(list).toContainText(TITLE.uz, { timeout: 30000 });
+  const list = page.locator(".cgate .rcons");
+  await expect(list).toContainText(OFFER.title, { timeout: 30000 });
+  await expect(list).toContainText("Text in Uzbek");
   expect(langs[0]).toBe("en");
-  expect(langs.indexOf("uz")).toBeGreaterThan(0);
-  await expect(page.getByText(/legal_language_not_supported|Supported legal document languages/)).toHaveCount(0);
 });
 
 // The admin editor (final contract, eecebb9): Uzbek / Russian / English

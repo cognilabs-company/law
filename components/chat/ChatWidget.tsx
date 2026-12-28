@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { getClientId } from "@/lib/client";
+import { dateOnly } from "@/lib/date";
 import { aiQuotaOf, guestLimitOf } from "@/lib/http";
 import {
   createChat,
@@ -40,6 +41,8 @@ export default function ChatWidget({
 }) {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
+  const tg = useTranslations("common.planGate");
+  const locale = useLocale();
   const tp = useTranslations("chatPage");
   const { session } = useAuth();
   const cid = session?.id || getClientId();
@@ -104,7 +107,8 @@ export default function ChatWidget({
         const text = quota.monthlyLimit
           ? t("aiQuotaReached", { used: quota.used, limit: quota.monthlyLimit })
           : t("aiQuotaReachedShort");
-        setMsgs((m) => [...m, { role: "a", content: text, upgrade: true }]);
+        const renews = quota.resetsAt ? ` ${tg("renews", { date: dateOnly(quota.resetsAt, locale) })}.` : "";
+        setMsgs((m) => [...m, { role: "a", content: text + renews, upgrade: true }]);
       } else if (guestLimit) {
         // guest_daily_limit_exceeded (usable again in 24h) and
         // guest_total_limit_exceeded (spent until registering) are a closed

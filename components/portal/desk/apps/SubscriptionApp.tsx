@@ -1,46 +1,52 @@
 "use client";
 
-import { isAiPlanSlug, isPremiumAiSlug, isSoldAiPlanSlug } from "@/lib/aiPlans";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { fmtUzs } from "@/lib/money";
 import { dateOnly } from "@/lib/date";
 import { humanizeSlug } from "@/lib/lawyers";
+import { humanText } from "@/lib/humanText";
+import { offeredPeriods, periodPrice, sellsPeriod, type BillingPeriod } from "@/lib/planPrice";
+import { isTopPlanSlug, plansForRole } from "@/lib/planOffers";
+import { planFaultKey, planFaultOf, planTookEffect } from "@/lib/planPurchase";
+import { planUsageChanged } from "@/lib/planUsage";
+import { useMyFeatures } from "@/lib/useMyFeatures";
+import { isSpent } from "@/lib/services/subscriptionContract";
 import { isProviderUnavailable } from "@/lib/http";
-import { addPaymentMethod, BILLING_PERIODS, demoPlanPurchase, getPlanQuote, getSubscriptionPlans, isProviderUnsupported, listPaymentMethods, listPayments, planForRole, type BackendPlan, type ManualDocBillingPeriod, type PlanQuote, isGiftOnlyPlan } from "@/lib/services/backend";
-import { loadAutopay, planPrice, readAutopay, saveAutopay, type AutopayState } from "@/lib/services/plans";
+import { addPaymentMethod, demoPlanPurchase, getPlanQuote, getSubscriptionPlans, isProviderUnsupported, listPaymentMethods, listPayments, type BackendPlan, type PlanQuote } from "@/lib/services/backend";
+import { loadAutopay, readAutopay, saveAutopay, type AutopayState } from "@/lib/services/plans";
 import { isDemoCheckout, type PaymentIntent } from "@/lib/services/checkout";
 import { purchasePlanVia, renewCheckout } from "@/lib/services/planCheckout";
 import { PAYMENT_PROVIDER_ERRORS, PROVIDER_LIST_ERRORS, marketErrorCode } from "@/lib/services/marketplace";
 import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckoutProviders";
 import { openCheckoutTab, sendCheckoutTab } from "@/lib/services/clickCheckout";
-import { rememberPendingPayment } from "@/lib/services/paymentProviders";
-import { IconCard, IconCheck, IconCrown, IconGift, IconHistory, IconRefresh, IconSparkle } from "@/components/icons";
+import { PAYMENT_CONFIRMED_EVENT, rememberPendingPayment } from "@/lib/services/paymentProviders";
+import { IconCard, IconCheck, IconCrown, IconHistory, IconRefresh } from "@/components/icons";
 import { App, Banner, Btn, Check, Dialog, Empty, Field, Input, Loading, Seg, Sidebar, Tag, Toggle, Tool, Toolbar, useOs, useToast, type NavSection } from "../kit/kit";
 import type { NativeProps } from "../native";
 import "./subscription.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import PlanPurchaseTerms from "../../PlanPurchaseTerms";
+import { isCounted, usePlanText } from "../../usePlanText";
 
 // Subscription as a desktop program: the current tariff and auto-pay up
-// top; the Tezkor Himoya AI plans with their terms; the other tariffs; the gift;
-// the bills. Choosing a plan follows the cabinet's payment route (ATMOS,
+// top with what is left of its limits; the tariffs of this role with the
+// backend's terms; the bills. Choosing a plan follows the cabinet's payment route (ATMOS,
 // a checkout, or a request to the administrators in Telegram when no
 // payment provider is on), shown in this window's own sheets. Every price
 // is the backend's: its quote for the period, else the plan's own price for
 // it — nothing here works a discount out (answers 2026-10-31 §2.5).
 
-type Term = 1 | 6 | 12;
-type Section = "ai" | "other" | "billing";
+type Section = "plans" | "billing";
 const som = (n: number) => fmtUzs(n);
-const periodOf = (term: Term, upfront: boolean) => (term === 6 ? "six_month" : term === 12 ? (upfront ? "prepaid_yearly" : "yearly") : "monthly");
-const asPeriod = (v: string): ManualDocBillingPeriod => (BILLING_PERIODS.includes(v as ManualDocBillingPeriod) ? (v as ManualDocBillingPeriod) : "monthly");
 
 export default function SubscriptionApp(_props: NativeProps) {
   void _props;
   const t = useTranslations("plans");
-  const ts = useTranslations("subscription");
+  const tmp = useTranslations("portal.myPlan");
+  const words = usePlanText();
+  const { features } = useMyFeatures();
   const ta = useTranslations("plans.autopay");
   const d = useTranslations("portal.desk.subs");
   const tc = useTranslations("checkoutTerms");
@@ -55,9 +61,8 @@ export default function SubscriptionApp(_props: NativeProps) {
   const [cards, setCards] = useState<Awaited<ReturnType<typeof listPaymentMethods>>>([]);
   const [quotes, setQuotes] = useState<ReadonlyMap<string, PlanQuote>>(new Map());
   const [autopay, setAutopay] = useState<AutopayState | null>(null);
-  const [section, setSection] = useState<Section>("ai");
-  const [term, setTerm] = useState<Term>(1);
-  const [upfront, setUpfront] = useState(false);
+  const [section, setSection] = useState<Section>("plans");
+  const [periodPick, setPeriodPick] = useState<BillingPeriod>("monthly");
   const [busy, setBusy] = useState("");
   const once = useSameTickGuard();
   const [intent, setIntent] = useState<PayIntent | null>(null);
@@ -69,7 +74,7 @@ export default function SubscriptionApp(_props: NativeProps) {
   const [bind, setBind] = useState(false);
   // "Choose" opens the terms first (amount now, renewal and its price, the
   // refund rules); only "Pay" there starts the purchase.
-  const [review, setReview] = useState<{ plan: BackendPlan; total: number; listed: number; period: string } | null>(null);
+  const [review, setReview] = useState<{ plan: BackendPlan; total: number; listed: number; period: BillingPeriod } | null>(null);
   const [renew, setRenew] = useState(false);
   const [tick, setTick] = useState(0);
   const [toast, say] = useToast();
@@ -94,25 +99,37 @@ export default function SubscriptionApp(_props: NativeProps) {
     };
   }, [locale, uid, role, tick]);
 
-  const roleKey = role === "lawyer" ? "yurist" : role === "advocate" ? "advokat" : role;
-  const all = useMemo(() => (plans ?? []).filter((p) => p.isActive !== false), [plans]);
-  // Only a gift-only plan stays off the self-purchase list (TSK-342697).
-  const isGift = isGiftOnlyPlan;
-  const mine = (p: BackendPlan) => ((p.targetRoles?.length ? p.targetRoles.includes(roleKey) : planForRole(p, role)) ? 0 : 1);
-  const sellable = all.filter((p) => !isGift(p)).sort((a, b) => mine(a) - mine(b) || a.sortOrder - b.sortOrder || a.monthlyPrice - b.monthlyPrice);
-  const ai = sellable.filter((p) => isSoldAiPlanSlug(p.slug));
-  const other = sellable.filter((p) => !isAiPlanSlug(p.slug));
-  const gift = all.find(isGift);
-  const current = autopay?.subscription?.planName || "";
+  // The plan is on only when the backend names a subscription that was not
+  // there before; coming back from the provider's page is not proof.
+  const ownSubscription = autopay?.subscription?.id || "";
+  const reread = useCallback(async () => {
+    const read = () => {
+      setTick((n) => n + 1);
+      planUsageChanged();
+    };
+    read();
+    if (await planTookEffect(role, ownSubscription ? [ownSubscription] : [])) read();
+  }, [role, ownSubscription, setTick]);
+  useEffect(() => {
+    const on = () => void reread();
+    window.addEventListener(PAYMENT_CONFIRMED_EVENT, on);
+    return () => window.removeEventListener(PAYMENT_CONFIRMED_EVENT, on);
+  }, [reread]);
+
+  const offers = useMemo(() => plansForRole(plans ?? [], role), [plans, role]);
+  const periods = offeredPeriods(offers);
+  const period = periods.includes(periodPick) ? periodPick : (periods[0] ?? "monthly");
+  const currentId = autopay?.subscription?.planId || "";
+  const endsAt = autopay?.subscription?.endsAt || "";
   const card = cards.find((c) => c.isDefault) ?? cards[0];
+  const limits = (features?.items ?? []).filter((f) => f.mode === "limited" && isCounted(f.key));
   const subBills = (bills ?? []).filter((p) => !p.kind || p.kind === "subscription" || p.kind === "subscription_plan");
-  // The backend's quote for each paid Tezkor Himoya AI plan in the chosen period.
-  const aiPeriod = asPeriod(periodOf(term, upfront));
-  const quoteIds = ai.filter((p) => p.monthlyPrice > 0).map((p) => p.id).join(",");
+  // The backend's quote for each tariff in the chosen term.
+  const quoteIds = offers.filter((p) => sellsPeriod(p, period)).map((p) => p.id).join(",");
   useEffect(() => {
     if (!quoteIds) return;
     let alive = true;
-    void Promise.all(quoteIds.split(",").map((id) => getPlanQuote(id, aiPeriod).then((q) => [`${id}|${aiPeriod}`, q] as const, () => null))).then((rows) => {
+    void Promise.all(quoteIds.split(",").map((id) => getPlanQuote(id, period).then((q) => [`${id}|${period}`, q] as const, () => null))).then((rows) => {
       if (!alive) return;
       setQuotes((cur) => {
         const next = new Map(cur);
@@ -123,23 +140,33 @@ export default function SubscriptionApp(_props: NativeProps) {
     return () => {
       alive = false;
     };
-  }, [quoteIds, aiPeriod]);
-  const aiPrice = (p: BackendPlan) => {
-    const q = quotes.get(`${p.id}|${aiPeriod}`);
-    const months = q?.months || term;
-    const total = q ? q.amount : planPrice(p, aiPeriod);
-    const before = q ? q.baseAmount : total;
-    const base = p.monthlyPrice * months;
-    return { per: months ? Math.round(total / months) : total, total, save: months > 1 && base && before && before < base ? Math.round(((base - before) / base) * 100) : 0, months, promo: q && q.discountAmount > 0 ? q.discountAmount : 0, listed: before };
-  };
-
-  function openReview(plan: BackendPlan, total: number, period: string, listed = total) {
-    if (busy) return;
-    setRenew(autopay?.enabled ?? false);
-    setReview({ plan, total, listed, period });
+  }, [quoteIds, period]);
+  async function openReview(plan: BackendPlan) {
+    if (busy || !once()) return;
+    setBusy(plan.id);
+    try {
+      const q = quotes.get(`${plan.id}|${period}`) ?? (await getPlanQuote(plan.id, period));
+      setRenew(autopay?.enabled ?? false);
+      setReview({ plan, total: q.amount, listed: q.baseAmount || q.amount, period });
+    } catch (e) {
+      if (!(await showFault(e))) say(t("purchaseError"), "err");
+    } finally {
+      setBusy("");
+    }
   }
 
-  async function choose(plan: BackendPlan, total: number, period: string, autoRenew: boolean) {
+  // Another role's tariff, a term it does not sell, no price; or an answer
+  // that never came back: the payments are read, nothing is bought again.
+  async function showFault(e: unknown): Promise<boolean> {
+    const fault = await planFaultOf(e, (bills ?? []).map((p) => p.id));
+    if (!fault) return false;
+    if (fault.kind === "period") setPeriodPick(fault.allowed[0]);
+    setTick((n) => n + 1);
+    say(t(planFaultKey(fault)), fault.kind === "lost" ? undefined : "err");
+    return true;
+  }
+
+  async function choose(plan: BackendPlan, total: number, period: BillingPeriod, autoRenew: boolean) {
     if (busy || !once()) return;
     setBusy(plan.id);
     try {
@@ -154,11 +181,12 @@ export default function SubscriptionApp(_props: NativeProps) {
       const r = await purchasePlanVia(plan.id, { billingPeriod: period, provider: payVia, autoRenew });
       if (r.approved) {
         say(t("activated", { plan: plan.name }));
-        setTick((n) => n + 1);
+        void reread();
         return;
       }
       setIntent({ id: r.paymentId, status: r.payment?.status || "pending", amount: r.amount || total, currency: "UZS", paymentUrl: r.paymentUrl || undefined, provider: r.provider || payVia });
     } catch (e) {
+      if (await showFault(e)) return;
       const code = marketErrorCode(e);
       if (PROVIDER_LIST_ERRORS.includes(code)) refreshCheckoutProviders();
       const alt = payOptions.find((o) => o.id !== payVia);
@@ -184,39 +212,32 @@ export default function SubscriptionApp(_props: NativeProps) {
     }
   }
 
+  const title = role === "client" ? t("titleClient") : t("titleSeller");
   const sections: NavSection[] = [
     {
       id: "s",
       title: os === "mac" ? d("sections") : undefined,
       items: [
-        { id: "ai", label: t("ai.title"), icon: <IconSparkle /> },
-        { id: "other", label: t("otherTitle"), icon: <IconCrown /> },
+        { id: "plans", label: title, icon: <IconCrown /> },
         { id: "billing", label: t("billing.title"), icon: <IconHistory />, count: subBills.length || undefined },
       ],
     },
   ];
-  const planCard = (plan: BackendPlan, price: { per: number; total: number; save: number; months: number; promo?: number; listed?: number }, featured: boolean) => {
-    const isCur = !!current && plan.name === current;
-    const free = plan.monthlyPrice === 0;
-    const limit = Number(plan.entitlements?.ai_requests ?? 0) || 0;
+  const planCard = (plan: BackendPlan) => {
+    const isCur = !!currentId && plan.id === currentId;
+    const featured = offers.length > 1 && isTopPlanSlug(plan.slug);
+    const q = quotes.get(`${plan.id}|${period}`);
+    const price = sellsPeriod(plan, period) ? (q ? q.amount : periodPrice(plan, period)) : null;
     return (
       <article key={plan.id} className={`dxs2-plan${featured ? " is-feat" : ""}${isCur ? " is-cur" : ""}`}>
         {isCur ? <Tag tone="ok">{t("current")}</Tag> : featured ? <Tag tone="accent">{t("recommended")}</Tag> : <span />}
         <h3>{plan.name}</h3>
         <div className="dxs2-price">
-          {free ? (
-            <b>{t("freeLabel")}</b>
-          ) : (
-            <>
-              <b>{som(price.per)}</b>
-              <span>{t("perMonth")}</span>
-            </>
-          )}
+          <b>{price === null ? "—" : som(price)}</b>
+          {price === null ? null : <span>{t(`per.${period}`)}</span>}
         </div>
-        {!free && price.months > 1 ? <small className="dxs2-total">{t("totalNote", { term: price.months, total: som(price.total) })}</small> : null}
-        {price.save > 0 && !free ? <Tag tone="ok">−{price.save}%</Tag> : null}
-        {price.promo && !free ? <Tag tone="accent">{t("promo.chip", { amount: som(price.promo) })}</Tag> : null}
-        {limit ? <small className="dxs2-total">{d("requests", { n: limit })}</small> : null}
+        {price === null ? <small className="dxs2-total">{t("priceUnavailable")}</small> : null}
+        {q && q.discountAmount > 0 ? <Tag tone="accent">{t("promo.chip", { amount: som(q.discountAmount) })}</Tag> : null}
         <ul>
           {(plan.features ?? []).map((f, k) => (
             <li key={k}>
@@ -229,10 +250,8 @@ export default function SubscriptionApp(_props: NativeProps) {
           <Btn disabled icon={<IconCheck />}>
             {t("current")}
           </Btn>
-        ) : free ? (
-          <Btn disabled>{t("ai.included")}</Btn>
         ) : (
-          <Btn kind={featured ? "primary" : "default"} icon={featured ? <IconCrown /> : undefined} busy={busy === plan.id} onClick={() => openReview(plan, price.total, isAiPlanSlug(plan.slug) ? periodOf(term, upfront) : periodOf(term === 12 ? 12 : 6, upfront), price.listed ?? price.total)}>
+          <Btn kind={featured ? "primary" : "default"} icon={featured ? <IconCrown /> : undefined} busy={busy === plan.id} disabled={price === null} onClick={() => void openReview(plan)}>
             {t("choose")}
           </Btn>
         )}
@@ -241,8 +260,8 @@ export default function SubscriptionApp(_props: NativeProps) {
   };
 
   return (
-    <App name="subs" sidebar={<Sidebar label={t("ai.title")} sections={sections} value={section} onChange={(s) => setSection(s as Section)} />}>
-      <Toolbar title={section === "ai" ? t("ai.title") : section === "other" ? t("otherTitle") : t("billing.title")} subtitle={section === "ai" ? t("ai.subtitle") : section === "other" ? t("otherSubtitle") : undefined}>
+    <App name="subs" sidebar={<Sidebar label={title} sections={sections} value={section} onChange={(s) => setSection(s as Section)} />}>
+      <Toolbar title={section === "plans" ? title : t("billing.title")}>
         <Tool icon={<IconRefresh />} label={d("refresh")} onClick={() => setTick((n) => n + 1)} />
       </Toolbar>
       <div className="dxs2 dx-scroll">
@@ -250,6 +269,7 @@ export default function SubscriptionApp(_props: NativeProps) {
           <div>
             <small>{ta("currentTariff")}</small>
             <b>{autopay?.subscription?.planName || ta("none")}</b>
+            {endsAt ? <small>{tmp("endsOn", { date: dateOnly(endsAt, locale) })}</small> : null}
           </div>
           <div>
             <small>{ta("nextCharge")}</small>
@@ -270,65 +290,31 @@ export default function SubscriptionApp(_props: NativeProps) {
             {ta("bindCard")}
           </Btn>
         </section>
+        {limits.length && section === "plans" ? (
+          <ul className="dxs2-limits" aria-label={tmp("title")}>
+            {limits.map((f) => (
+              <li key={f.key} data-spent={isSpent(f) || undefined}>
+                <b>{words.name(f.key, f.titles[locale] || f.titles.any || f.titles.uz)}</b>
+                <span>{words.usage(f)}</span>
+                <small>{words.renews(f)}</small>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {plans === null ? (
           <Loading label={d("loading")} />
-        ) : section === "ai" ? (
-          <>
-            <div className="dxs2-terms">
-              <Seg label={d("term")} value={String(term) as "1"} onChange={(v) => setTerm(Number(v) as Term)} items={(["1", "6", "12"] as const).map((m) => ({ id: m, label: d("months", { n: Number(m) }) }))} />
-              {term === 12 ? (
-                <Check checked={upfront} onChange={setUpfront} label={t("ai.upfrontPlain")}>
-                  {t("ai.upfrontPlain")}
-                </Check>
-              ) : null}
-            </div>
-            {ai.length ? (
-              <div className="dxs2-plans">
-                {ai.map((p, i) => {
-                  const feat = ai.some((x) => isPremiumAiSlug(x.slug)) ? isPremiumAiSlug(p.slug) : i === ai.length - 1;
-                  return planCard(p, aiPrice(p), feat);
-                })}
+        ) : section === "plans" ? (
+          offers.length ? (
+            <>
+              <div className="dxs2-terms">
+                <Seg label={d("term")} value={period} onChange={setPeriodPick} items={periods.map((p) => ({ id: p, label: t(`periods.${p}`) }))} />
               </div>
-            ) : (
-              <Empty icon={<IconSparkle />} title={t("empty")} text={t("emptyText")} />
-            )}
-            <p className="dxs2-note">{t("ai.rules")}</p>
-          </>
-        ) : section === "other" ? (
-          <>
-            <div className="dxs2-terms">
-              <Seg label={d("term")} value={String(term === 12 ? 12 : 6) as "6"} onChange={(v) => setTerm(Number(v) as Term)} items={[{ id: "6", label: d("months", { n: 6 }) }, { id: "12", label: d("months", { n: 12 }) }]} />
-              {term === 12 ? (
-                <Check checked={upfront} onChange={setUpfront} label={t("upfront")}>
-                  {t("upfront")}
-                </Check>
-              ) : null}
-            </div>
-            <div className="dxs2-plans">
-              {other.map((p, i) => {
-                const months = term === 12 ? 12 : 6;
-                const total = months === 12 ? (upfront ? p.prepaidYearlyPrice : p.yearlyPrice) || p.monthlyPrice * 12 : p.sixMonthPrice || p.monthlyPrice * 6;
-                const base = p.monthlyPrice * months;
-                return planCard(p, { per: Math.round(total / months), total, save: base && total ? Math.round(((base - total) / base) * 100) : 0, months }, i === 1);
-              })}
-              <article className="dxs2-plan is-gift">
-                <Tag tone="accent">
-                  <IconGift aria-hidden />
-                </Tag>
-                <h3>{gift?.name || ts("plans.gift.name")}</h3>
-                <small className="dxs2-total">{ts("plans.gift.payNote")}</small>
-                <ul>
-                  {(gift?.features?.length ? gift.features : (ts.raw("plans.gift.features") as string[])).map((f, k) => (
-                    <li key={k}>
-                      <IconCheck aria-hidden />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            </div>
-            <p className="dxs2-note">{ts("ratingInfo")}</p>
-          </>
+              <div className="dxs2-plans">{offers.map(planCard)}</div>
+              <p className="dxs2-note">{t("ai.rules")}</p>
+            </>
+          ) : (
+            <Empty icon={<IconCrown />} title={t("empty")} text={t("emptyText")} />
+          )
         ) : !subBills.length ? (
           <Empty icon={<IconHistory />} title={t("billing.empty")} text={t("billing.emptyText")} />
         ) : (
@@ -336,7 +322,7 @@ export default function SubscriptionApp(_props: NativeProps) {
             {subBills.map((p) => (
               <div key={p.id}>
                 <span>
-                  <b>{p.description || humanizeSlug(p.kind) || "—"}</b>
+                  <b>{humanText(p.description) || t("billing.invoice")}</b>
                   <small>{dateOnly(p.createdAt, locale)}</small>
                 </span>
                 <Tag tone={p.status === "paid" ? "ok" : "neutral"}>

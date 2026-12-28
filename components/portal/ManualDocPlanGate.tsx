@@ -3,9 +3,12 @@
 import "./builder1920.css";
 import { useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { getSubscriptionPlans, planForRole, refusedBillingPeriods, type BackendPlan, type ManualDocBillingPeriod, isGiftOnlyPlan } from "@/lib/services/backend";
+import { getSubscriptionPlans, refusedBillingPeriods, type BackendPlan, type ManualDocBillingPeriod } from "@/lib/services/backend";
 import { useAuth } from "@/lib/auth";
 import { offeredPeriods } from "@/lib/planPrice";
+import { isTopPlanSlug, plansForRole } from "@/lib/planOffers";
+import { planFaultKey, planFaultOf } from "@/lib/planPurchase";
+import { planUsageChanged } from "@/lib/planUsage";
 import { purchasePlanVia } from "@/lib/services/planCheckout";
 import { PAYMENT_PROVIDER_ERRORS, PROVIDER_LIST_ERRORS, marketErrorCode } from "@/lib/services/marketplace";
 import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckoutProviders";
@@ -69,6 +72,7 @@ export default function ManualDocPlanGate({
   message?: string;
 }) {
   const t = useTranslations("portal.client.documents");
+  const tp = useTranslations("plans");
   const locale = useLocale();
   const plans = useResource<BackendPlan>(() => getSubscriptionPlans(locale), [locale]);
   const [planId, setPlanId] = useState("");
@@ -88,13 +92,13 @@ export default function ManualDocPlanGate({
   // Only the tariffs sold to this person's role: the lawyers' AI plan also
   // carries manual_document_fill, and used to be offered to clients here.
   const role = useAuth().session?.role ?? "client";
-  const qualifying = plans.data.filter((p) => p.isActive && !isGiftOnlyPlan(p) && p.entitlements?.manual_document_fill === true && planForRole(p, role));
+  const qualifying = plansForRole(plans.data, role).filter((p) => p.entitlements?.manual_document_fill === true);
   const selected = qualifying.find((p) => p.id === planId);
   // Only terms the backend prices (and the chosen plan allows); a 422 that
   // named the plan's real terms narrows them further.
   const periods = offeredPeriods(selected ? [selected] : qualifying, only);
-  // The second tariff is the one the Tariflar page recommends (PlansPanel).
-  const featuredId = qualifying.length > 1 ? qualifying[1].id : undefined;
+  // The one the Tariflar page recommends, by its slug.
+  const featuredId = qualifying.length > 1 ? qualifying.find((p) => isTopPlanSlug(p.slug))?.id : undefined;
 
   // Click or ATMOS, as the backend has them on (2026-11-21 contract §1): the
   // plan is paid through the provider and opens when it confirms.
@@ -148,7 +152,9 @@ export default function ManualDocPlanGate({
         setPeriodErr(t("planPeriodRefused"));
         notify.dismiss("mdpg-request");
       } else {
-        notify.error(t("planRequestError"), { id: "mdpg-request", error: e });
+        const fault = await planFaultOf(e, []);
+        if (fault) notify[fault.kind === "lost" ? "info" : "error"](tp(planFaultKey(fault)), { id: "mdpg-request" });
+        else notify.error(t("planRequestError"), { id: "mdpg-request", error: e });
       }
     } finally {
       setBusy(false);
@@ -173,7 +179,7 @@ export default function ManualDocPlanGate({
         {sent ? (
           <InlineAlert tone="success" role="status">{t("planRequestSent")}</InlineAlert>
         ) : clickPay ? (
-          <ClickPayPanel key={clickPay.id} payment={clickPay} title={selected?.name} onPaid={() => setSent(true)} aiId="mdpg.click" />
+          <ClickPayPanel key={clickPay.id} payment={clickPay} title={selected?.name} onPaid={() => (setSent(true), planUsageChanged())} aiId="mdpg.click" />
         ) : plans.status === "loading" ? (
           <Skeleton rows={3} />
         ) : !qualifying.length ? (

@@ -138,12 +138,16 @@ export function selectionBody(i: SelectionInput): Dict {
   return body;
 }
 
-export type SelectionQuote = PriceQuote & { tierFee: number | null; seniorFee: number | null };
+// planDiscount: the client's plan already lowered total_price by this much; it
+// is shown, never subtracted again.
+export type SelectionQuote = PriceQuote & { tierFee: number | null; seniorFee: number | null; planDiscount: { percent: number; amount: number } | null };
 
 export function normSelectionQuote(raw: unknown): SelectionQuote {
   const q = asDict(asDict(raw).quote);
   const fee = (v: unknown) => (typeof v === "number" ? v : null);
-  return { ...normQuote({ quote: q }, []), tierFee: fee(q.tier_fee), seniorFee: fee(q.senior_fee) };
+  const d = asDict(q.plan_discount);
+  const amount = fee(d.discount_amount) ?? 0;
+  return { ...normQuote({ quote: q }, []), tierFee: fee(q.tier_fee), seniorFee: fee(q.senior_fee), planDiscount: amount > 0 ? { percent: fee(d.discount_percent) ?? 0, amount } : null };
 }
 
 export async function quoteSelection(body: Dict, signal?: AbortSignal): Promise<SelectionQuote> {

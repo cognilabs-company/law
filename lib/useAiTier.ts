@@ -1,27 +1,24 @@
 "use client";
 
-import { isAiPlanSlug, isFreeAiSlug } from "@/lib/aiPlans";
-import { useMemo } from "react";
 import { useLocale } from "next-intl";
+import { isFreeAiSlug } from "@/lib/aiPlans";
 import { getMySubscription, getSubscriptionPlans } from "@/lib/services/backend";
+import { useMyFeatures } from "@/lib/useMyFeatures";
 import { useResource, useResourceOne } from "@/lib/useResource";
 
-
-// Whether the client is on the free Tezkor Himoya AI tier (Lite/Pro get raw-template
-// downloads for free; Free is shown the document but must upgrade) — GM's
-// rule. No dedicated "my AI plan" endpoint exists, so this matches the
-// client's subscription against the three lexgo-ai-* plans by id/name, the
-// same resolution PlansPanel.tsx and the services catalog both already use —
-// pulled out here so every surface that needs the same check (the catalog's
-// download button, DocPaper's toolbar) shares one implementation.
+// Whether a raw template download is still closed to this user: the plan's own
+// template_download feature decides (both "Shaxsiy advokat" plans have it,
+// YuridikAI does not); with no feature list from the backend, any running
+// subscription other than the retired free AI tier counts as paid. Shared by
+// the catalog's download button and DocPaper's toolbar.
 export function useIsFreeAiTier(): boolean {
   const locale = useLocale();
+  const { features, feature } = useMyFeatures();
   const sub = useResourceOne(getMySubscription, []);
-  const aiPlans = useResource(() => getSubscriptionPlans(locale), [locale]);
-  const myAiPlan = useMemo(() => {
-    const s = sub.data;
-    if (!s) return null;
-    return aiPlans.data.filter((p) => isAiPlanSlug(p.slug)).find((p) => (s.planId && p.id === s.planId) || (s.planName && p.name === s.planName)) ?? null;
-  }, [sub.data, aiPlans.data]);
-  return !myAiPlan || isFreeAiSlug(myAiPlan.slug);
+  const plans = useResource(() => getSubscriptionPlans(locale), [locale]);
+  const download = features?.subscriptionId ? feature("template_download") : null;
+  if (download) return !download.allowed;
+  if (!sub.data) return true;
+  const planId = sub.data.planId;
+  return isFreeAiSlug(plans.data.find((p) => p.id === planId)?.slug);
 }

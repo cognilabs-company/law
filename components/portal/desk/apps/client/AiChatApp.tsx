@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { aiQuotaOf } from "@/lib/http";
+import { dateOnly } from "@/lib/date";
+import { planUsageChanged } from "@/lib/planUsage";
+import { useMyFeatures } from "@/lib/useMyFeatures";
 import { createChat, getChatMessages, listChats, postMessage, type ApiChat, type Contract, type Source } from "@/lib/api";
 import AgentAnswer from "@/components/chat/AgentAnswer";
 import { useContractFile } from "@/components/ContractCard";
@@ -27,6 +30,8 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
   const t = useTranslations("chatPage");
   const os = useOs();
   const tc = useTranslations("common");
+  const tg = useTranslations("common.planGate");
+  const locale = useLocale();
   const { session } = useAuth();
   const cid = session?.id || "";
   const [chats, setChats] = useState<ApiChat[]>([]);
@@ -38,6 +43,7 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
   const field = useRef<HTMLTextAreaElement>(null);
   const seeded = useRef("");
   const suggestions = t.raw("suggestions") as string[];
+  const { features } = useMyFeatures();
   const usageKey = () => {
     const d = new Date();
     return `lexgo_ai_used_${session?.id || "anon"}_${d.getFullYear()}-${d.getMonth() + 1}`;
@@ -121,9 +127,10 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
         setChats((cs) => [{ ...chat, title: chat.title || content.slice(0, 48), lastMessage: content }, ...cs]);
       }
       const { assistant, contracts } = await postMessage(cid, id, content);
-      // Free plan: the fifth answer of the month says it was the last free one.
+      // No plan: the fifth answer of the month says it was the last free one.
       let lastFree = false;
-      if (session && !session.permissions?.length) {
+      planUsageChanged();
+      if (session && !session.permissions?.length && features && !features.subscriptionId) {
         const used = readUsed() + 1;
         writeUsed(used);
         lastFree = used === FREE_LIMIT;
@@ -134,7 +141,8 @@ export default function AiChatApp({ route, onRoute, openLink }: NativeProps) {
       const quota = aiQuotaOf(e);
       if (quota) {
         if (quota.monthlyLimit) writeUsed(Math.max(readUsed(), quota.used));
-        setMessages((m) => [...m, { role: "assistant", content: quota.monthlyLimit ? t("aiQuotaReached", { used: quota.used, limit: quota.monthlyLimit }) : t("aiQuotaReachedShort"), upgrade: true }]);
+        const renews = quota.resetsAt ? ` ${tg("renews", { date: dateOnly(quota.resetsAt, locale) })}.` : "";
+        setMessages((m) => [...m, { role: "assistant", content: (quota.monthlyLimit ? t("aiQuotaReached", { used: quota.used, limit: quota.monthlyLimit }) : t("aiQuotaReachedShort")) + renews, upgrade: true }]);
       } else setMessages((m) => [...m, { role: "assistant", content: t("offline"), failed: true }]);
     } finally {
       setSending(false);

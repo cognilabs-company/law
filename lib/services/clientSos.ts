@@ -5,7 +5,7 @@
 // urgent_document or urgent_attendance for the two that also have an item of
 // their own in /workspace, and the situation's code for a call for help.
 import { asArr, asDict, asStr, http, parseServerTime, type Dict } from "@/lib/http";
-import { attendanceStage, isLiveAttendance, isLiveDoc, type AttendanceItem, type UrgentDocItem } from "./workspaceSos";
+import { attendanceStage, bareTitle, isLiveAttendance, isLiveDoc, type AttendanceItem, type UrgentDocItem } from "./workspaceSos";
 
 const time = (v: unknown): string => {
   const s = asStr(v);
@@ -26,6 +26,7 @@ export type SosRecord = {
   kind: SosKind;
   ref: string;
   status: string;
+  trial: boolean;
   category: string;
   title: string;
   description: string;
@@ -51,8 +52,9 @@ export function sosRecordOf(raw: unknown): SosRecord {
     kind: kindOf(category),
     ref: first(d, "work_id"),
     status: asStr(d.status, "operator_ringing").toLowerCase(),
+    trial: d.trial === true,
     category,
-    title: asStr(d.title),
+    title: bareTitle(asStr(d.title)),
     description: asStr(d.description).trim(),
     destination: asStr(d.destination).trim(),
     direction: asStr(d.direction),
@@ -121,7 +123,7 @@ export function operatorCallOf(status: string, client = ""): OperatorCall {
 
 const STEPS = new Set([
   "operator_ringing", "operator_pending", "operator_connected", "operator_assisting", "classified", "payment_pending", "ready_for_assignment", "lawyer_offered",
-  "consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived", "completed", "cancelled", "false_alarm", "expired", "review_required",
+  "calling", "consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived", "completed", "cancelled", "false_alarm", "expired", "review_required",
 ]);
 // "opened" first, then every known step; a step repeated in a row (the case
 // offered to the next advocate) is told once, with its latest time.
@@ -140,7 +142,7 @@ export function caseSteps(r: Pick<SosRecord, "timeline" | "createdAt" | "status"
 
 // ── Receipts: the consultation and the visit apart (§2) ──────────────────
 
-export type ReceiptState = "plan" | "paid" | "due" | "refunded" | "none";
+export type ReceiptState = "trial" | "plan" | "paid" | "due" | "refunded" | "none";
 export type Receipt = { kind: "consultation" | "visit" | "document" | "service"; amount: number | null; state: ReceiptState; label: string };
 function stateOf(paymentStatus: string, open: boolean): ReceiptState {
   if (paymentStatus === "paid") return "paid";
@@ -149,11 +151,12 @@ function stateOf(paymentStatus: string, open: boolean): ReceiptState {
 }
 // Paid with plan minutes: the record says "subscription" until a visit is
 // invoiced; after that its first step still is not a payment.
-export const isByPlan = (r: SosRecord) => r.kind === "attendance" && (r.paymentStatus === "subscription" || (r.timeline.length > 0 && !r.timeline.some((s) => s.status === "payment_pending")));
+export const isByPlan = (r: SosRecord) => r.kind === "attendance" && !r.trial && (r.paymentStatus === "subscription" || (r.timeline.length > 0 && !r.timeline.some((s) => s.status === "payment_pending")));
 
 export function attendanceReceipts(it: AttendanceItem, r: SosRecord | null): Receipt[] {
   const byPlan = r ? isByPlan(r) : it.byPlan;
   const visit = it.selected !== null ? it.options[it.selected] : undefined;
+  if (it.trial) return [{ kind: "consultation", amount: null, state: "trial", label: "" }, ...(visit ? [{ kind: "visit" as const, amount: null, state: "trial" as const, label: visit.label }] : [])];
   const paying = attendanceStage(it.status) === "pay";
   const consultation: Receipt = {
     kind: "consultation",
@@ -167,6 +170,7 @@ export function attendanceReceipts(it: AttendanceItem, r: SosRecord | null): Rec
   return [consultation, { kind: "visit", amount: visit.price, state: stateOf(r?.paymentStatus ?? "", it.status === "attendance_payment"), label: visit.label }];
 }
 export function documentReceipt(it: UrgentDocItem, r: SosRecord | null): Receipt {
+  if (it.trial) return { kind: "document", amount: null, state: "trial", label: "" };
   const due = it.status === "payment_pending";
   return { kind: "document", amount: it.price, state: r ? stateOf(r.paymentStatus, due) : due ? "due" : "paid", label: "" };
 }

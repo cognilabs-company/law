@@ -1,10 +1,12 @@
 "use client";
 
-import { isPremiumAiSlug, isSoldAiPlanSlug } from "@/lib/aiPlans";
+import { isTopPlanSlug, plansForRole } from "@/lib/planOffers";
+import { planFaultKey, planFaultOf } from "@/lib/planPurchase";
+import { useAuth } from "@/lib/auth";
 import "./plans1920.css";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { getSubscriptionPlans, demoPlanPurchase, isGiftOnlyPlan, isProviderUnsupported, type BackendPlan } from "@/lib/services/backend";
+import { getSubscriptionPlans, demoPlanPurchase, isProviderUnsupported, type BackendPlan } from "@/lib/services/backend";
 import { purchasePlanVia } from "@/lib/services/planCheckout";
 import { PAYMENT_PROVIDER_ERRORS, PROVIDER_LIST_ERRORS, marketErrorCode } from "@/lib/services/marketplace";
 import PayProviderPicker from "@/components/payments/PayProviderPicker";
@@ -50,8 +52,9 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
   // The house "pick this one" label, already used by the lawyer cards.
   const locale = useLocale();
   const plans = useResource<BackendPlan>(() => getSubscriptionPlans(locale), [locale]);
-  // Gift-only plans (billing_type "gift", 2026-11-21 §9) are bought in the gift flow only.
-  const qualifying = plans.data.filter((p) => p.isActive !== false && !isGiftOnlyPlan(p) && isSoldAiPlanSlug(p.slug));
+  // The tariffs of this role only; gift-only ones are bought in the gift flow.
+  const role = useAuth().session?.role ?? "client";
+  const qualifying = plansForRole(plans.data, role);
   const [planId, setPlanId] = useState("");
   const [period, setPeriod] = useState<Period>("monthly");
   const [busy, setBusy] = useState(false);
@@ -131,6 +134,12 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
       }
     } catch (e) {
       setClickBuy(null);
+      const fault = await planFaultOf(e, []);
+      if (fault) {
+        if (fault.kind === "period") setPeriod(fault.allowed[0]);
+        notify[fault.kind === "lost" ? "info" : "error"](t(planFaultKey(fault)), { id: "ai-plan-gate" });
+        return;
+      }
       const ce = clickErrorOf(e);
       if (PROVIDER_LIST_STALE.includes(ce.key) || PROVIDER_LIST_ERRORS.includes(marketErrorCode(e))) refreshCheckoutProviders();
       const unavailable = isProviderUnavailable(e) || isProviderUnsupported(e) || isDemoUnavailable(e) || PROVIDER_LIST_STALE.includes(ce.key) || ce.key === "unavailable" || PAYMENT_PROVIDER_ERRORS.includes(marketErrorCode(e));
@@ -181,7 +190,7 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
               onPeriod={setPeriod}
               value={planId}
               onChange={setPlanId}
-              featuredId={qualifying.find((p) => isPremiumAiSlug(p.slug))?.id}
+              featuredId={qualifying.find((p) => isTopPlanSlug(p.slug))?.id}
               disabled={busy}
               aiId="ai-plan-gate.plans"
             />

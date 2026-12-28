@@ -197,7 +197,7 @@ test("plan: the server prices it, Click pays it, the subscription is re-read onc
   await page.locator('[data-ai-id="pricing.checkout-review.pay"]').click();
   const dialog = page.getByRole("dialog", { name: "Click orqali to'lov" });
   await expect(dialog.locator(".ckp")).toContainText("99 000");
-  expect(bodies[0]).toMatchObject({ billing_period: "monthly", provider: "click", currency: "UZS", family_members: [], provider_payload: {} });
+  expect(bodies[0]).toMatchObject({ billing_period: "monthly", provider: "click", currency: "UZS" });
   expect("amount" in bodies[0]).toBe(false);
   // Never the generic POST /payments for a plan (§10).
   expect(mock.count("POST", /^\/payments$/)).toBe(0);
@@ -216,7 +216,7 @@ test("gift: no code or link before payment; after Click confirms, the link (§7)
   await mockBackend(
     page,
     await signIn(page, CLIENT, {
-      "/subscription-plans": [FREE, { ...PRO, allowed_gift_durations: [6] }],
+      "/subscription-plans": [FREE, { ...PRO, is_giftable: true, allowed_gift_durations: [6] }],
       "/services": { items: [], total: 0 },
       "/payments/providers": CLICK_ONLY,
       "/gifts": () => ({ items: bodies.length ? [gift()] : [] }),

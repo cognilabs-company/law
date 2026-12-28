@@ -15,10 +15,10 @@ function titled(code: string, fields: readonly SxLayoutField[] = [], ownLabel = 
 }
 
 // K17 v3 (2026-10-27, TSK-342697): one tariff for one or more audiences;
-// three prices (1 / 6 / 12 months) unless it is free; the numbered lines the
+// five prices (1 / 3 / 6 / 12 months, 12 prepaid) unless it is free; the numbered lines the
 // client reads, in order; a note and deadline for the developers that never
 // reach the client. The old types, per-feature toggles and trial are gone.
-const K17_PRICES = ["monthly_price", "six_month_price", "yearly_price"] as const;
+const K17_PRICES = ["monthly_price", "three_month_price", "six_month_price", "yearly_price", "prepaid_yearly_price"] as const;
 function k17Validate(payload: SxValues): SxErrors {
   const out: Record<string, string> = {};
   const free = payload.is_free === true;

@@ -4,7 +4,7 @@ import "./wsos.css";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { notify } from "@/lib/toast";
-import { CloudOff, Gavel, Phone, RotateCcw } from "lucide-react";
+import { CloudOff, Gavel, Phone, PhoneCall, PhoneOff, RotateCcw } from "lucide-react";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
 import { useHotline } from "@/lib/contact";
@@ -14,13 +14,16 @@ import {
   DEST_MAX,
   faultOf,
   startAttendance,
+  type AttendanceItem,
   type AttendanceOffer,
   type AttendanceProvider,
   type Direction,
   type Usage,
 } from "@/lib/services/workspaceSos";
 import { faultText, minutesText, sum } from "./format";
+import { followCase, readyMicrophone } from "@/lib/sosCall";
 import { rememberCase } from "./pending";
+import TrialPill from "./TrialPill";
 import { WsxEmpty } from "./WsxState";
 
 // §4 C, start: practice area, what happened (1–5,000), where the advocate
@@ -34,6 +37,7 @@ export default function AttendanceStart({
   onStarted,
   onReload,
   unavailable,
+  missed,
 }: {
   catalog: AttendanceOffer[];
   usage: Usage;
@@ -41,6 +45,8 @@ export default function AttendanceStart({
   onStarted: () => Promise<void>;
   onReload: () => Promise<AttendanceOffer[]>;
   unavailable: boolean;
+  /** The last call nobody could take: the same one may be made again. */
+  missed: AttendanceItem | null;
 }) {
   const { hotlineTel } = useHotline();
   const t = useTranslations("wsos");
@@ -54,6 +60,8 @@ export default function AttendanceStart({
   const [changed, setChanged] = useState(false);
   const lock = useRef(false);
   const offer = catalog.find((c) => c.direction === dir) ?? null;
+  // Nothing picked yet: the list itself says whether this is a trial.
+  const trial = offer ? offer.trial : catalog.length > 0 && catalog.every((c) => c.trial);
   const minsLeft = usage.remainingSeconds !== null ? Math.floor(usage.remainingSeconds / 60) : null;
   const canSub = usage.active && minsLeft !== null && minsLeft > 0;
   const payOpts: PickOption[] = [...(canSub ? [{ provider: "subscription", label: t("att.subscription") }] : []), ...(providers ?? [])];
@@ -78,15 +86,22 @@ export default function AttendanceStart({
     </a>
   );
 
+  // The server rings the advocate the moment the case is made, so the
+  // microphone is settled first: a refusal then costs nobody a ring.
   async function start() {
     setTried(true);
-    if (!offer || !offer.enabled || descIssue || lock.current || dest.length > DEST_MAX) return;
+    if (!offer || !offer.enabled || descIssue || dest.length > DEST_MAX) return;
+    await send(offer, desc.trim(), dest);
+  }
+  async function send(offer: AttendanceOffer, description: string, destination: string) {
+    if (lock.current) return;
     lock.current = true;
     setBusy(true);
     setErr("");
     try {
-      const r = await startAttendance({ direction: offer.direction, revision: offer.revision, description: desc.trim(), destination: dest, provider: chosen });
-      if (r.paymentUrl && chosen !== "subscription") {
+      if (offer.trial && !(await readyMicrophone())) return setErr(t("att.micDenied"));
+      const r = await startAttendance({ direction: offer.direction, revision: offer.revision, description, destination, provider: offer.trial ? "subscription" : chosen });
+      if (r.paymentUrl && !offer.trial && chosen !== "subscription") {
         rememberCase("att", r.item.uid);
         goToPaymentPage(r.paymentUrl);
         return;
@@ -96,7 +111,8 @@ export default function AttendanceStart({
       setDir("");
       setTried(false);
       // Paid from the subscription: no payment page opens, so say it went.
-      notify.success(t("att.started"));
+      if (r.item.status === "calling") followCase(r.item);
+      else notify.success(t("att.started"));
       await onStarted();
     } catch (e) {
       if (faultOf(e) === "conflict") {
@@ -137,10 +153,25 @@ export default function AttendanceStart({
     );
   }
 
+  const again = missed ? (catalog.find((c) => c.direction === missed.direction && c.enabled) ?? null) : null;
   return (
     <section className="wsx-flow lx-card" data-ai-id="sos.att">
+      {missed ? (
+        <div className="sc-miss" role="status" data-ai-id="sos.att.missed">
+          <i aria-hidden><PhoneOff /></i>
+          <b>{t("att.nobody")}</b>
+          <span>
+            {again ? (
+              <button type="button" className="btn btn--pri btn--sm" onClick={() => void send(again, missed.description, missed.destination)} disabled={busy} data-ai-id="sos.att.again">
+                <PhoneCall />
+                {t("common.retry")}
+              </button>
+            ) : null}
+            {call}
+          </span>
+        </div>
+      ) : null}
       <h2 className="cx-h3">{t("att.title")}</h2>
-      <p className="wsx-lead">{t("att.lead")}</p>
       <p className="wsx-field__l" id="wsx-att-dir">{t("att.dirLabel")}</p>
       <div className="wsx-dirs" role="radiogroup" aria-labelledby="wsx-att-dir">
         {catalog.map((c) => (
@@ -160,7 +191,7 @@ export default function AttendanceStart({
           >
             <span className="wsx-doc__m">
               <span className="wsx-doc__t">{t(`dir.${c.direction}`)}</span>
-              <span className="wsx-doc__s">{c.enabled ? t("att.fee", { price: sum(t, c.fee), min: minutesText(t, c.minutes) }) : t("att.off")}</span>
+              <span className="wsx-doc__s">{c.enabled && c.trial ? minutesText(t, c.minutes) : c.enabled ? t("att.fee", { price: sum(t, c.fee), min: minutesText(t, c.minutes) }) : t("att.off")}</span>
             </span>
           </button>
         ))}
@@ -183,7 +214,8 @@ export default function AttendanceStart({
         <span className="wsx-field__hint">{t("att.destHint")}</span>
       </label>
 
-      {offer && payOpts.length ? (
+      {trial ? <span className="wsx-self"><TrialPill /></span> : null}
+      {offer && !trial && payOpts.length ? (
         <div className="wsx-paywith">
           <PayProviderPicker options={payOpts} value={chosen} onChange={setPay} disabled={busy} aiId="sos.att.pay-with" />
           {chosen === "subscription" ? (
@@ -193,17 +225,18 @@ export default function AttendanceStart({
           ) : null}
         </div>
       ) : null}
-      {offer && !payOpts.length && providers ? (
+      {offer && !trial && !payOpts.length && providers ? (
         <div className="wsx-warn wsx-warn--row" role="status">
           <span>{t("doc.noProvider")}</span>
           {call}
         </div>
       ) : null}
       {err ? <p className="wsx-err" role="alert">{err}</p> : null}
-      <button type="button" className="btn btn--pri wsx-go" onClick={start} disabled={busy || (!!offer && !payOpts.length && !!providers)} data-ai-id="sos.att.start">
+      <button type="button" className="btn btn--pri wsx-go" onClick={start} disabled={busy || (!!offer && !offer.trial && !payOpts.length && !!providers)} data-ai-id="sos.att.start">
+        {trial ? <PhoneCall aria-hidden /> : null}
         <span>
-          {busy ? t("att.starting") : t("att.start")}
-          {!busy && offer && chosen !== "subscription" ? <span className="wsx-go__sum"> · {sum(t, offer.fee)}</span> : null}
+          {trial ? t(busy ? "att.calling" : "att.call") : busy ? t("att.starting") : t("att.start")}
+          {!busy && offer && !offer.trial && chosen !== "subscription" ? <span className="wsx-go__sum"> · {sum(t, offer.fee)}</span> : null}
         </span>
       </button>
     </section>

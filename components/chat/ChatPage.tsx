@@ -3,7 +3,7 @@
 import "./lexai.css";
 import "./aiPage1920.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, ArrowDown, ArrowRight, ArrowUpRight, BookOpenCheck, Check, Clock3, Copy, Lock, MessageSquare, MessageSquarePlus, PanelLeft, RefreshCw, RotateCcw, Search, SearchX, ShieldCheck, Sparkles, X } from "lucide-react";
 import { getClientId } from "@/lib/client";
 import { ApiError, aiQuotaOf, guestLimitOf } from "@/lib/http";
@@ -21,7 +21,9 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useAiReveal } from "@/lib/guide/targets";
 import { Link } from "@/i18n/navigation";
-import { localDay } from "@/lib/date";
+import { dateOnly, localDay } from "@/lib/date";
+import { planUsageChanged } from "@/lib/planUsage";
+import { useMyFeatures } from "@/lib/useMyFeatures";
 import ContractCard from "../ContractCard";
 import AgentAnswer from "./AgentAnswer";
 import AgentThinking from "./AgentThinking";
@@ -91,6 +93,8 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   const t = useTranslations("chatPage");
   const tx = useTranslations("lxAi");
   const tc = useTranslations("common");
+  const tg = useTranslations("common.planGate");
+  const locale = useLocale();
   const { session } = useAuth();
   // Logged-in users get their own backend namespace; guests an id by IP.
   const cid = session?.id || getClientId();
@@ -128,6 +132,7 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
   useAiReveal("ai-chat:history", () => setSideOpen(true));
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { features } = useMyFeatures();
   const FREE_LIMIT = 5; // S-6: registered users get 5 free questions a month
   const usageKey = () => { const d = new Date(); return `lexgo_ai_used_${session?.id || "anon"}_${d.getFullYear()}-${d.getMonth() + 1}`; };
   const readUsed = () => { try { return Number(localStorage.getItem(usageKey()) || 0) || 0; } catch { return 0; } };
@@ -310,10 +315,11 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
         ]);
       }
       const { assistant, contracts, limitStatus } = await postMessage(cid, id, content);
-      // Free-plan users: mark the 5th answer of the month as the last free one
+      // Users with no plan (a plan's own limit is the backend's to say): mark the 5th answer of the month as the last free one
       // (the offer comes after the answer, never instead of it — S-6).
       let lastFree = false;
-      if (session && !session.permissions?.length) {
+      planUsageChanged();
+      if (session && !session.permissions?.length && features && !features.subscriptionId) {
         const used = readUsed() + 1;
         writeUsed(used);
         lastFree = used === FREE_LIMIT;
@@ -348,7 +354,8 @@ export default function ChatPage({ embedded = false }: { embedded?: boolean }) {
         const text = quota.monthlyLimit
           ? t("aiQuotaReached", { used: quota.used, limit: quota.monthlyLimit })
           : t("aiQuotaReachedShort");
-        setMessages((m) => [...m, { role: "assistant", content: text, upgrade: true }]);
+        const renews = quota.resetsAt ? ` ${tg("renews", { date: dateOnly(quota.resetsAt, locale) })}.` : "";
+        setMessages((m) => [...m, { role: "assistant", content: text + renews, upgrade: true }]);
       } else if (guestLimit) {
         // guest_daily_limit_exceeded (usable again in 24h) and
         // guest_total_limit_exceeded (spent until registering) are a closed

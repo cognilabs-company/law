@@ -7,15 +7,19 @@ import { useRouter, usePathname } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { listInvitedCalls, listLawyers, getCall, updateCallParticipant } from "@/lib/services/backend";
 import { connectUserSocket, disconnectUserSocket, subscribeUserEvents, subscribeUserSocketState, type UserEvent } from "@/lib/userSocket";
-import { CALLROOM_EVENT, CALLROOM_OPEN_EVENT, isCallRoomMounted, subscribeRoomCallEvents, type CallRoomOpen } from "@/lib/callEvents";
-import { primeCallAudio, stopAllCallTones } from "@/lib/callSounds";
+import { CALLROOM_EVENT, CALLROOM_OPEN_EVENT, isCallRoomMounted, subscribeRoomCallEvents, type CallRoomOpen, type SosCallInfo } from "@/lib/callEvents";
+import { callAudioBlocked, primeCallAudio, stopAllCallTones } from "@/lib/callSounds";
 import { announceSettled, onSettled, ringOnce } from "@/lib/ringTab";
 import { openRoomId } from "@/components/chat/messenger/rooms";
+import { SOS_CHANGED } from "@/components/sos/OfferActions";
+import { notify } from "@/lib/toast";
 import { IconPhone, IconVideo, IconClose } from "@/components/icons";
 
 const CallRoom = dynamic(() => import("@/components/chat/CallRoom"), { ssr: false });
 
-type Incoming = { kind: "chat" | "meet"; roomId: string; callId: string; callType: "audio" | "video"; callerName: string; resume?: boolean };
+type Incoming = { kind: "chat" | "meet"; roomId: string; callId: string; callType: "audio" | "video"; callerName: string; resume?: boolean; caller?: boolean; sos?: SosCallInfo };
+// The title the backend gives an SOS consultation, and this site an SOS call.
+const SOS_TITLE = /\bSOS\b/;
 
 const SETTLE_EVENTS = new Set(["call.ended", "call.updated", "call.participant_joined", "call.participant_left", "call.participant_removed", "call.participant_updated"]);
 const CALL_OVER = new Set(["ended", "cancelled", "expired", "completed", "missed"]);
@@ -115,13 +119,14 @@ export default function IncomingCallWatcher() {
       const d = (e as CustomEvent<CallRoomOpen>).detail;
       if (!d?.roomId || !d.callId) return;
       const cur = meetRef.current;
-      if (cur && cur.callId !== d.callId) return; // another call is on: leave it to the caller
+      // Another call is on: leave it to the caller, unless this one follows it.
+      if (cur && cur.callId !== d.callId && !(d.replace && cur.sos)) return;
       d.taken = true;
-      if (cur) return;
+      if (cur?.callId === d.callId) return;
       stopAllCallTones();
       dismissed.current.add(d.callId);
       setInc(null);
-      setMeet({ kind: "meet", roomId: d.roomId, callId: d.callId, callType: d.callType, callerName: "" });
+      setMeet({ kind: "meet", roomId: d.roomId, callId: d.callId, callType: d.callType, callerName: "", caller: d.caller, sos: d.sos });
     };
     window.addEventListener(CALLROOM_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(CALLROOM_OPEN_EVENT, onOpen);
@@ -190,13 +195,23 @@ export default function IncomingCallWatcher() {
     let alive = true;
     const me = sid;
     async function onEvent(e: UserEvent) {
-      if (!RING_EVENTS.has(e.event) || inMeetRef.current) return;
+      if (!RING_EVENTS.has(e.event)) return;
       const call = (e.call && typeof e.call === "object" ? e.call : {}) as Record<string, unknown>;
       const roomId = String(e.room_id ?? call.room_id ?? "");
       const callId = String(e.call_id ?? call.id ?? "");
       const caller = String(e.caller_user_id ?? "");
       if (!roomId || !callId || caller === me || dismissed.current.has(callId)) return;
       if (String(call.status || "active") !== "active") return;
+      const isSos = String(e.source ?? call.source ?? "") === "sos" || SOS_TITLE.test(String(call.title ?? ""));
+      if (inMeetRef.current) {
+        // In a call already: an SOS case is told so at once, and goes on to
+        // the next advocate instead of ringing here for a minute.
+        if (e.source === "sos" && callId !== meetRef.current?.callId) {
+          dismissed.current.add(callId);
+          updateCallParticipant(roomId, callId, me, { status: "busy" }).catch(() => {});
+        }
+        return;
+      }
       // A meeting (an invited participant) opens inline; a room call opens the chat.
       const parts = Array.isArray(call.participants) ? (call.participants as Record<string, unknown>[]) : [];
       // My own call (host / already joined) must never ring me, even if the event has no caller id.
@@ -204,10 +219,11 @@ export default function IncomingCallWatcher() {
       const isMeet = parts.some((p) => String(p.user_id ?? p.id) === me && String(p.status) === "invited");
       // Inside that very chat the chat's own card handles it — the full-screen
       // room route, or the room open in a cabinet's messenger (?room=).
-      if (!isMeet && (onChatPageRef.current || openRoomId() === roomId)) return;
-      const name = String(e.caller_name ?? call.caller_name ?? "").trim() || (await callerNameOf(parts, caller, roomId, callId)) || t("someone");
+      // An SOS call rings everywhere but in its own room, and opens in place.
+      if (!isMeet && (openRoomId() === roomId || (isSos ? window.location.pathname.includes(roomId) : onChatPageRef.current))) return;
+      const name = String(e.caller_name ?? call.caller_name ?? "").trim() || (await callerNameOf(parts, caller, roomId, callId)) || t(isSos ? "sosClient" : "someone");
       if (!alive) return;
-      setInc({ kind: isMeet ? "meet" : "chat", roomId, callId, callType: String(call.call_type) === "audio" ? "audio" : "video", callerName: name });
+      setInc({ kind: isMeet || isSos ? "meet" : "chat", roomId, callId, callType: String(call.call_type) === "audio" ? "audio" : "video", callerName: name, sos: isSos ? {} : undefined });
     }
     const unsub = subscribeUserEvents((e) => {
       // LEXGO_FRONTEND_DOCUMENT_CALLCENTER_EDITOR_FLOW.md §"Advokat: meeting
@@ -252,14 +268,14 @@ export default function IncomingCallWatcher() {
         const inv = invited.find((c) => c.callStatus === "active" && c.status === "invited" && !dismissed.current.has(c.callId));
         if (!alive || !inv) return;
         if (incRef.current && incRef.current.callId === inv.callId) return;
-        const kind = await inviteKind(inv.roomId, inv.callId);
+        const kind = SOS_TITLE.test(inv.title) ? "meet" : await inviteKind(inv.roomId, inv.callId);
         if (!alive) return;
         // Same object while it is the same call, so the ringtone effect does
         // not restart on every tick.
         setInc((cur) =>
           cur && cur.callId === inv.callId
             ? cur
-            : { kind, roomId: inv.roomId, callId: inv.callId, callType: inv.callType, callerName: inv.callerName || t("someone") },
+            : { kind, roomId: inv.roomId, callId: inv.callId, callType: inv.callType, callerName: inv.callerName || t(SOS_TITLE.test(inv.title) ? "sosClient" : "someone"), sos: SOS_TITLE.test(inv.title) ? {} : undefined },
         );
       } catch { /* ignore */ }
     }
@@ -315,7 +331,7 @@ export default function IncomingCallWatcher() {
           // launcher (admin/seller meetings page) that already resumed it as
           // host has a CallRoom on screen: nothing to offer then.
           if (!alive || isCallRoomMounted()) return;
-          setInc({ kind: "meet", roomId: stored!.roomId!, callId: stored!.callId!, callType: stored!.callType === "audio" ? "audio" : "video", callerName: c.callerName || t("someone"), resume: true });
+          setInc({ kind: "meet", roomId: stored!.roomId!, callId: stored!.callId!, callType: stored!.callType === "audio" ? "audio" : "video", callerName: c.callerName || t("someone"), resume: true, sos: SOS_TITLE.test(c.title) ? {} : undefined });
         } else {
           try { sessionStorage.removeItem("lexgo_active_call"); } catch { /* ignore */ }
         }
@@ -348,19 +364,30 @@ export default function IncomingCallWatcher() {
   if (meet) {
     return (
       <CallRoom
+        key={meet.callId}
         roomId={meet.roomId}
         callId={meet.callId}
         callType={meet.callType}
-        isCaller={false}
+        isCaller={!!meet.caller}
+        title={meet.sos ? t("sosTitle") : undefined}
+        sos={meet.sos}
         onEnd={() => {
           dismissed.current.add(meet.callId);
-          setMeet(null);
+          setMeet((cur) => (cur?.callId === meet.callId ? null : cur));
+          if (!meet.sos) return;
+          // The case stands elsewhere now: its page reads it again, and an
+          // advocate on another page is taken to the decision that is due.
+          window.dispatchEvent(new CustomEvent(SOS_CHANGED));
+          if (session?.role === "advocate" && !meet.caller && !pathname.includes("/advocate/urgent")) {
+            notify.info(t("sosAfter"), { id: "call-sos-after", action: { label: t("sosOpen"), onClick: () => router.push("/portal/advocate/urgent?part=sos") } });
+          }
         }}
       />
     );
   }
 
   if (!inc) return null;
+  const isSos = !!inc.sos && !inc.resume;
 
   function accept() {
     if (!inc) return;
@@ -398,7 +425,7 @@ export default function IncomingCallWatcher() {
   }
 
   return (
-    <div className="incall">
+    <div className={`incall${isSos ? " incall--sos" : ""}`} role="alertdialog" aria-label={inc.callerName} data-ai-id="call.incoming">
       <div className="incall__card">
         <span className="incall__av">
           {inc.callType === "video" ? <IconVideo /> : <IconPhone />}
@@ -417,20 +444,41 @@ export default function IncomingCallWatcher() {
           <span>
             {inc.resume
               ? t("resumeMeet")
+              : isSos
+                ? t("incomingSos")
               : inc.callType === "audio"
                 ? inc.kind === "meet" ? t("incomingMeetAudio") : t("incomingAudio")
                 : inc.kind === "meet" ? t("incomingMeet") : t("incomingVideo")}
           </span>
         </div>
         <div className="incall__act">
-          <button className="incall__btn incall__btn--decline" type="button" onClick={decline} aria-label={t("decline")}>
+          <button className="incall__btn incall__btn--decline" type="button" onClick={decline} aria-label={t("decline")} data-ai-id="call.decline">
             <IconClose />
+            {isSos ? <span>{t("decline")}</span> : null}
           </button>
-          <button className="incall__btn incall__btn--accept" type="button" onClick={accept} aria-label={t("accept")}>
+          <button className="incall__btn incall__btn--accept" type="button" onClick={accept} aria-label={t(isSos ? "sosAnswer" : "accept")} data-ai-id="call.accept">
             <IconPhone />
+            {isSos ? <span>{t("sosAnswer")}</span> : null}
           </button>
         </div>
       </div>
+      <SoundGate key={inc.callId} />
     </div>
   );
+}
+
+// A page nobody has touched yet may not make a sound: the ring is silent, and
+// this says so with the one press that lets it out.
+function SoundGate() {
+  const t = useTranslations("call");
+  const [mute, setMute] = useState(false);
+  useEffect(() => {
+    const iv = window.setInterval(() => setMute(callAudioBlocked()), 600);
+    return () => window.clearInterval(iv);
+  }, []);
+  return mute ? (
+    <button type="button" className="incall__sound" onClick={() => (primeCallAudio(), setMute(false))} data-ai-id="call.sound">
+      {t("enableSound")}
+    </button>
+  ) : null;
 }

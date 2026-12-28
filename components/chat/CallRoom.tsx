@@ -27,6 +27,7 @@ import {
 } from "livekit-client";
 import {
   getCallJoinToken,
+  joinCall,
   getCall,
   endCall,
   endMeeting,
@@ -52,7 +53,7 @@ import {
   type CallQualityPolicy,
   type CallVideoProfile,
 } from "@/lib/services/backend";
-import { ApiError, isForbidden } from "@/lib/http";
+import { ApiError, isConflict, isForbidden, parseServerTime } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { getToken } from "@/lib/client";
 import { emitRoomCallEvent, isCallEvent, subscribeRoomCallEvents } from "@/lib/callEvents";
@@ -75,7 +76,7 @@ import { IconPhone, IconClose, IconMic, IconMicOff, IconVideo, IconUsers, IconUs
 import { regionLabel } from "@/lib/labels";
 import { openCheckoutTab, sendCheckoutTab } from "@/lib/services/clickCheckout";
 import { rememberPendingPayment } from "@/lib/services/paymentProviders";
-import { CALLROOM_EVENT, CALLROOM_FLOAT_EVENT, isCallRoomMounted, trackCallRoomMount } from "@/lib/callEvents";
+import { CALLROOM_EVENT, CALLROOM_FLOAT_EVENT, isCallRoomMounted, trackCallRoomMount, type SosCallInfo } from "@/lib/callEvents";
 import { callPipSupported, onAutoCallPip, openCallPip } from "@/lib/callPip";
 import { createPortal } from "react-dom";
 import { clearRaCallRoom, setRaCallRoom } from "@/lib/remoteAssist/callLinkLiveKit";
@@ -111,6 +112,9 @@ type Props = {
   // and macOS call windows. The room, its media and every rule stay here;
   // the skin only draws what it is handed and calls the actions back.
   skin?: ComponentType<{ v: CallView; refs: CallRefs }>;
+  // An SOS consultation (2026-12-28 guide): sound only, nobody else, no
+  // extension or pause; `until` is how long the advocate is being rung.
+  sos?: SosCallInfo;
   onEnd: () => void;
 };
 
@@ -376,7 +380,19 @@ const refusedByUser = (e: unknown) => e instanceof Error && (e.name === "NotAllo
 // backend). Everything stays inside Tezkor Himoya: a tile per participant with name,
 // mic state and speaking ring, screen share on a stage, in-call chat over the
 // LiveKit data channel, and host controls from the backend roster.
-export default function CallRoom({ roomId, callId, callType, isCaller, title, lk, float, keepAlone: keepAloneProp, aiScope, skin, onEnd }: Props) {
+// How long the advocate is still being rung, as the server counts it.
+function SosRing({ until }: { until: string }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const read = () => setLeft(Math.max(0, Math.ceil((parseServerTime(until) - Date.now()) / 1000)));
+    const first = window.setTimeout(read, 0);
+    const iv = window.setInterval(read, 1000);
+    return () => { window.clearTimeout(first); window.clearInterval(iv); };
+  }, [until]);
+  return left === null || !Number.isFinite(left) || left > 600 ? null : <span className="mtg__ringleft" role="timer">0:{String(Math.min(left, 59)).padStart(2, "0")}</span>;
+}
+
+export default function CallRoom({ roomId, callId, callType, isCaller, title, lk, float, keepAlone: keepAloneProp, aiScope, skin, sos, onEnd }: Props) {
   const t = useTranslations("call");
   const tx = useTranslations("exec");
   const te = useTranslations("enums");
@@ -385,6 +401,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const locale = useLocale();
   const helpHref = session && ["client", "advocate", "lawyer"].includes(session.role) && !hasAdminAccess(session) ? `/${locale}/portal/${session.role}/support` : "";
   const roomRef = useRef<Room | null>(null);
+  const sosRef = useRef(sos);
   // The Room object is also kept in state so participants can be read during
   // render; a new one is created per call (see the connect effect).
   const [room, setRoom] = useState<Room | null>(null);
@@ -1027,7 +1044,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
         // (older backend, or a failed read) keeps every value this room used
         // before the policy existed.
         const [creds, call] = await Promise.all([
-          lk && lk.token ? Promise.resolve(lk) : getCallJoinToken(roomId, callId),
+          lk && lk.token ? Promise.resolve(lk) : sosRef.current ? joinCall(roomId, callId) : getCallJoinToken(roomId, callId),
           Promise.race([
             getCall(roomId, callId).then((c) => c, () => null),
             new Promise<null>((res) => setTimeout(() => res(null), POLICY_WAIT_MS)),
@@ -1133,8 +1150,17 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
           playJoinTone(true);
           firstJoinRef.current = false;
         }
-      } catch {
-        if (alive) setStatus("error");
+      } catch (e) {
+        if (!alive) return;
+        // The minute ran out or the other side hung up first: there is no
+        // room to sit in, and the case itself says what comes next.
+        if (sosRef.current && isConflict(e)) {
+          say("info", t("sosClosed"), { id: "call-sos" });
+          clearActive();
+          onEnd();
+          return;
+        }
+        setStatus("error");
       }
     })();
 
@@ -1338,7 +1364,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
           setRoster(c.participants);
           // §6: an external seller invites nobody but the order's client,
           // who is already in the call — no people search for them.
-          setPerms(c.permissions && externalSellerRef.current ? { ...c.permissions, canInvite: false } : c.permissions);
+          setPerms(c.permissions && (externalSellerRef.current || sosRef.current) ? { ...c.permissions, canInvite: false } : c.permissions);
           setLimits(callLimitsOf(c));
           // The quality policy and the transport hints are fixed for the life
           // of a call ("once per call"), so they are taken the first time they
@@ -2138,7 +2164,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
     setView("speaker");
   };
   const statusLabel = emptyLeft != null ? t("endingIn", { s: emptyLeft }) : status === "live" ? t("live") : status === "ringing" ? t("ringing") : status === "error" ? t("error") : t("connecting");
-  const canShare = typeof navigator !== "undefined" && !!navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices && !MOBILE();
+  const canShare = !sos && typeof navigator !== "undefined" && !!navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices && !MOBILE();
   // Whether this call may carry a picture at all. The policy decides, because
   // an express request opens an audio session for a service named "video" and
   // the callType prop then lies.
@@ -2171,8 +2197,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   // PATCH answer is what flips this room over to the video policy. A call
   // that is over, or one the connection has dropped to audio_only, is not
   // offered the upgrade.
-  const canUpgradeToVideo = !videoAllowed && status === "live" && !linkAudioOnly;
-  const camControl = videoAllowed || canUpgradeToVideo;
+  const canUpgradeToVideo = !sos && !videoAllowed && status === "live" && !linkAudioOnly;
+  const camControl = !sos && (videoAllowed || canUpgradeToVideo);
   const activeRoster = roster.filter((p) => p.status !== "removed" && p.status !== "left" && p.status !== "declined");
   const gridN = strip.length;
   const flipKey = `${strip.map((p) => p.identity).join("|")}:${view}:${stageIsShare ? 1 : 0}:${panel}`;
@@ -2220,7 +2246,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   const recConsentNames = (recConsent?.ids ?? []).map((id) => roster.find((p) => p.userId === id)?.name).filter(Boolean).join(", ") || t("recConsentClient");
   const isRecording = (p: Participant) => (p.isLocal ? recOn : recBy.has(p.identity));
   // Only the host of a time-limited meeting can extend it.
-  const canExtend = !!perms?.canEnd && !!limits && limits.maxDurationMinutes > 0;
+  const canExtend = !sos && !!perms?.canEnd && !!limits && limits.maxDurationMinutes > 0;
   // Who may hold the meeting. Pause/resume are host actions on the backend —
   // the same family as the extensions — so the gate is the backend's own host
   // flag, exactly what canExtend uses, and NOT `iApprove`: that predicate
@@ -2251,7 +2277,7 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
   // Once the client has said no in-app, though, there is nothing left to wait
   // for and the host gets the resume back: that is the whole point of carrying
   // the answer over the data channel.
-  const showPause = canPause && !(paused && !!pendExt && extFor.peer !== "no");
+  const showPause = !sos && canPause && !(paused && !!pendExt && extFor.peer !== "no");
   const aiAt = (part?: string) => (aiScope ? (part ? `${aiScope}.${part}` : aiScope) : undefined);
 
   // Google Meet's small window: while the call is live, switching to another
@@ -2577,7 +2603,8 @@ export default function CallRoom({ roomId, callId, callType, isCaller, title, lk
               {count <= 1 ? (
                 <div className="mtg__waiting">
                   <span className="mtg__ripple" />
-                  <p>{status === "error" ? t("error") : status === "connecting" ? t("connecting") : t("waitingOthers")}</p>
+                  <p>{status === "error" ? t("error") : status === "connecting" ? t("connecting") : sos ? t(!isCaller ? "sosJoining" : sos.until ? "sosConnecting" : "sosRinging") : t("waitingOthers")}</p>
+                  {sos?.until && isCaller && status !== "error" ? <SosRing until={sos.until} /> : null}
                 </div>
               ) : null}
             </div>

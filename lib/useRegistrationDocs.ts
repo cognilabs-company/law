@@ -13,10 +13,10 @@ export type RegistrationDocs = { status: "loading" | "ready" | "error"; docs: re
 // The chosen role's sign-up documents, in the page's language. Kept by role
 // and language: another choice aborts the request under way, and an answer
 // that arrives late belongs to a key nobody reads any more. No role (or one
-// with a flow of its own) asks for nothing.
-export function useRegistrationDocs(role: RegistrationRole | null, lang: LegalLang): RegistrationDocs {
+// with a flow of its own) asks for nothing. Another `rev` loads them anew.
+export function useRegistrationDocs(role: RegistrationRole | null, lang: LegalLang, rev = ""): RegistrationDocs {
   const [round, setRound] = useState(0);
-  const key = role ? `${role}:${lang}:${round}` : "";
+  const key = role ? `${role}:${lang}:${rev}:${round}` : "";
   const [got, setGot] = useState<{ key: string; docs: readonly RegistrationDoc[] | null }>({ key: "", docs: null });
   useEffect(() => {
     if (!role) return;

@@ -9,6 +9,11 @@ import { asArr, asDict, asStr, http, type Dict } from "@/lib/http";
 // on multi-month subscriptions (answers 2026-10-31 §2.1); resets_at is the
 // backend's next reset.
 export type FeatureAccess = { key: string; titles: Record<string, string>; mode: string; allowed: boolean; limit: number | null; used: number | null; remaining: number | null; resetsAt: string };
+// A limited feature with nothing left. The backend then answers allowed:
+// false although the plan still has it: it comes back at resets_at. An
+// unlimited one (remaining null) is never spent.
+export const isSpent = (f: Pick<FeatureAccess, "mode" | "limit" | "used" | "remaining">): boolean =>
+  f.mode === "limited" && (f.remaining !== null ? f.remaining <= 0 : f.limit !== null && f.used !== null && f.used >= f.limit);
 export type MyFeatures = { subscriptionId: string; planId: string; planVersion: number | null; items: FeatureAccess[] };
 
 // The backend's own feature name when it sends one: a string (any locale)

@@ -22,6 +22,7 @@ export function faultText(t: T, e: unknown): string {
   if (f === "offline") return t("common.offline");
   if (f === "denied") return t("common.denied");
   if (f === "gone") return t("common.gone");
+  if (f === "busy") return t("common.busy");
   if (f === "payment") return t("common.payment");
   if (f === "invalid") return t("common.invalid");
   return t("common.error");

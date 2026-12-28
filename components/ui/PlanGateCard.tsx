@@ -19,6 +19,7 @@ export default function PlanGateCard({ gate, onClose }: { gate: PlanGate; onClos
   const href = role === "client" ? "/portal/client/subscription" : `/portal/${role}/subscription`;
   const feature = gate.featureKey && t.has(`feature.${gate.featureKey}`) ? t(`feature.${gate.featureKey}`) : "";
   const unit = gate.unit && t.has(`unit.${gate.unit}`) ? t(`unit.${gate.unit}`, { n: gate.limit ?? 0 }) : String(gate.limit ?? "");
+  const docsSpent = gate.code === "feature_limit_exhausted" && gate.featureKey === "ai_documents";
   const full = gate.limit !== null && gate.used !== null && gate.limit > 0;
   const pct = full ? Math.min(100, Math.round(((gate.used ?? 0) / (gate.limit ?? 1)) * 100)) : 0;
   // The dashboard's navy banner: the "needs a plan" drawing (a padlock on a
@@ -29,7 +30,7 @@ export default function PlanGateCard({ gate, onClose }: { gate: PlanGate; onClos
         <span className="pgate__ic lxpg__art" style={{ "--art": "url(/img/xizmatlar/Oldindan_xarid.webp)" } as CSSProperties} aria-hidden="true" />
         <div className="pgate__body">
           <b>{t(`title.${gate.code}`)}</b>
-          <p>{feature ? t(`text.${gate.code}`, { feature }) : t(`textAny.${gate.code}`)}</p>
+          <p>{docsSpent ? t("docsSpent") : feature ? t(`text.${gate.code}`, { feature }) : t(`textAny.${gate.code}`)}</p>
           {full ? (
             <div className="pgate__meter">
               <span className={`pgate__bar${pct >= 100 ? " pgate__bar--spent" : ""}`} aria-hidden="true">
@@ -37,14 +38,15 @@ export default function PlanGateCard({ gate, onClose }: { gate: PlanGate; onClos
               </span>
               <small>
                 {t("used", { used: gate.used ?? 0, limit: unit })}
-                {gate.resetsAt ? ` · ${t("resets", { date: dateOnly(gate.resetsAt, locale) })}` : ""}
               </small>
             </div>
           ) : null}
+          {gate.resetsAt ? <b className="lxpg__renews">{t("renews", { date: dateOnly(gate.resetsAt, locale) })}</b> : null}
         </div>
         <div className="pgate__acts">
-          <Link href={href} className="btn btn--grad btn--sm lxpg__cta">
-            {t("choose")}
+          {/* The document requests are spent, the chat is not: it is offered, not a purchase. */}
+          <Link href={docsSpent ? "/portal/client/ai" : href} className="btn btn--grad btn--sm lxpg__cta">
+            {docsSpent ? t("openChat") : t("choose")}
             <IconArrowRight aria-hidden="true" />
           </Link>
           {onClose ? (

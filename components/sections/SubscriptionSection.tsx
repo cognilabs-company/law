@@ -1,81 +1,65 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { fmtNumber } from "@/lib/lexai";
 import { useAuth } from "@/lib/auth";
-import { getSubscriptionPlans, type BackendPlan } from "@/lib/services/backend";
+import { canGiftPlan, getSubscriptionPlans, type BackendPlan } from "@/lib/services/backend";
+import { giftPrice, giftTerms, offeredPeriods, periodPrice, sellsPeriod, type BillingPeriod } from "@/lib/planPrice";
+import { isTopPlanSlug, plansForRole } from "@/lib/planOffers";
 import { useResource } from "@/lib/useResource";
+import { ErrorState, Skeleton } from "@/components/portal/DataState";
 import { IconInfo } from "../icons";
-import CheckBox from "../CheckBox";
 
-// Personal-lawyer subscription tariffs (TZ: "Шахсий адвокат ёллаш обуна модули").
-// Prices come from the backend (admin-managed, TZ-aligned); these are only the
-// offline fallback so the marketing page still renders without the API.
-const FALLBACK: Record<"standard" | "premium", number> = { standard: 149000, premium: 349000 };
-const SLUG: Record<"standard" | "premium", string> = {
-  standard: "shaxsiy-advokat-standard",
-  premium: "shaxsiy-advokat-premium",
-};
-
-type Term = 1 | 6 | 12;
-
-// Build a TZ pricing table from a plan (or a synthesised fallback).
-function pricing(plan: BackendPlan | undefined, fallbackMonthly: number, term: Term, upfront: boolean) {
-  const monthly = plan?.monthlyPrice || fallbackMonthly;
-  const six = plan?.sixMonthPrice || Math.round((monthly * 6 * 0.95) / 1000) * 1000;
-  const year = plan?.yearlyPrice || Math.round((monthly * 12 * 0.9) / 1000) * 1000;
-  const prepaid = plan?.prepaidYearlyPrice || Math.round((year * 0.9) / 1000) * 1000;
-  const total = term === 1 ? monthly : term === 6 ? six : upfront ? prepaid : year;
-  const perMonth = Math.round(total / term);
-  const baseline = monthly * term;
-  const save = Math.max(0, baseline - total);
-  return { monthly, total, perMonth, save, savePct: baseline ? Math.round((save / baseline) * 100) : 0 };
-}
-
+// The client's tariffs on the public pages. Names, features, terms and prices
+// are the backend's (GET /subscription-plans answers without signing in); with
+// no answer the section says so instead of showing a price of its own.
 export default function SubscriptionSection({ heading = "h2" }: { heading?: "h1" | "h2" } = {}) {
   const Heading = heading;
   const t = useTranslations("subscription");
+  const tp = useTranslations("plans");
+  const locale = useLocale();
   const { session } = useAuth();
-  const plansRes = useResource<BackendPlan>(getSubscriptionPlans, []);
-  const [term, setTerm] = useState<Term>(6);
-  const [upfront, setUpfront] = useState(false);
+  const res = useResource<BackendPlan>(() => getSubscriptionPlans(locale), [locale]);
+  const [pick, setPick] = useState<BillingPeriod>("monthly");
 
-  const bySlug = new Map(plansRes.data.map((p) => [p.slug, p]));
+  const plans = plansForRole(res.data, "client");
+  const periods = offeredPeriods(plans);
+  const period = periods.includes(pick) ? pick : (periods[0] ?? "monthly");
   const buyHref = session ? `/portal/${session.role}/subscription` : "/register";
+  const giftHref = session?.role === "client" ? "/portal/client/subscription?tab=gifts" : buyHref;
 
   // Render helper (not a component), so the cards aren't remounted on every render.
-  function renderPlan(id: "standard" | "premium", hot?: boolean) {
-    const plan = bySlug.get(SLUG[id]);
-    const pr = pricing(plan, FALLBACK[id], term, upfront);
-    const features = t.raw(`plans.${id}.features`) as string[];
+  function renderPlan(plan: BackendPlan) {
+    const hot = plans.length > 1 && isTopPlanSlug(plan.slug);
+    const price = sellsPeriod(plan, period) ? periodPrice(plan, period) : null;
     return (
-      <article className={`plan${hot ? " plan--hot" : ""}`} data-badge={hot ? t("mostChosen") : undefined}>
-        <h3 className="plan__h">{t(`plans.${id}.name`)}</h3>
-        <p className="plan__for">{t(`plans.${id}.for`)}</p>
+      <article key={plan.id} className={`plan${hot ? " plan--hot" : ""}`} data-badge={hot ? t("mostChosen") : undefined}>
+        <h3 className="plan__h">{plan.name}</h3>
         <div className="plan__p">
-          <b>{fmtNumber(pr.perMonth)}</b>
-          <em>{t("perMonth")}</em>
-          {pr.save > 0 ? <span className="old">{fmtNumber(pr.monthly)}</span> : null}
-          {pr.savePct > 0 ? <span className="save">−{pr.savePct}%</span> : null}
+          <b>{price === null ? "—" : fmtNumber(price)}</b>
+          {price === null ? null : <em>{tp(`per.${period}`)}</em>}
         </div>
-        <p className="plan__t">
-          {t("totalFor", { term, total: fmtNumber(pr.total) })}
-          {pr.save > 0 ? t("youSave", { amount: fmtNumber(pr.save) }) : ""}
-        </p>
+        {price === null ? <p className="plan__t">{tp("priceUnavailable")}</p> : null}
         <ul>
-          {features.map((f, i) => (
+          {plan.features.map((f, i) => (
             <li key={i}>{f}</li>
           ))}
         </ul>
-        <Link href={buyHref} className={`btn ${id === "premium" ? "btn--grad" : "btn--line"} btn--full`}>
-          {t(`plans.${id}.cta`)}
+        <Link href={buyHref} className={`btn ${hot ? "btn--grad" : "btn--line"} btn--full`}>
+          {tp("choose")}
         </Link>
       </article>
     );
   }
 
+  // The cheapest gift on sale: a giftable plan's own price for one of its terms.
+  const giftable = plans.filter(canGiftPlan);
+  const terms = Array.from(new Set(giftable.flatMap(giftTerms))).sort((a, b) => a - b);
+  const cheapest = giftable
+    .flatMap((p) => giftTerms(p).map((months) => ({ months, price: giftPrice(p, months) ?? 0 })))
+    .sort((a, b) => a.price - b.price)[0];
   const gift = t.raw("plans.gift.features") as string[];
 
   return (
@@ -87,39 +71,37 @@ export default function SubscriptionSection({ heading = "h2" }: { heading?: "h1"
           <p className="lead">{t("lead")}</p>
         </div>
 
-        {/* Module 6: personal-advocate subscription is 6 or 12 months only. */}
-        <div className="switch" role="group">
-          <button type="button" aria-pressed={term === 6} onClick={() => setTerm(6)}>{t("term6")}</button>
-          <button type="button" aria-pressed={term === 12} onClick={() => setTerm(12)}>{t("term12")}</button>
-        </div>
-        {term === 12 ? (
-          <div className="chkline" style={{ ["--cbx-bg" as string]: "var(--b50)" }}>
-            <CheckBox checked={upfront} onChange={setUpfront}>
-              {t("upfront")}
-            </CheckBox>
+        {periods.length > 1 ? (
+          <div className="switch switch--terms" role="group" aria-label={tp("ai.term")}>
+            {periods.map((p) => (
+              <button key={p} type="button" aria-pressed={period === p} onClick={() => setPick(p)}>{tp(`periods.${p}`)}</button>
+            ))}
           </div>
         ) : null}
 
-        {/* rvseq: the three plans reveal in child order, and the gift card gets
+        {res.status === "loading" ? <Skeleton rows={3} /> : res.status === "error" ? <ErrorState error={res.error} onRetry={res.refresh} /> : null}
+
+        {/* rvseq: the plans reveal in child order, and the gift card gets
             its own transform transition back afterwards, so the hover lift
             stays at .45s — see the wp-landingb block in globals.css. */}
+        {plans.length ? (
         <div className="plans rvseq">
-          {renderPlan("standard")}
-          {renderPlan("premium", true)}
+          {plans.map(renderPlan)}
 
+          {cheapest ? (
           <article className="plan plan--card">
             <div className="mcard">
               <span className="mcard__chip" />
               <span>
                 <b>{t("plans.gift.badge")}</b>
-                <span>{t("plans.gift.badgeSub")}</span>
+                <span>{t("plans.gift.badgeTerms", { terms: terms.join(" / ") })}</span>
               </span>
             </div>
             <h3 className="plan__h" style={{ color: "#fff" }}>{t("plans.gift.name")}</h3>
             <p className="plan__for">{t("plans.gift.for")}</p>
             <div className="plan__p">
-              <b style={{ color: "#fff" }}>{t("plans.gift.price")}</b>
-              <em style={{ color: "#A8C3E8" }}>{t("plans.gift.priceUnit")}</em>
+              <b style={{ color: "#fff" }}>{fmtNumber(cheapest.price)}</b>
+              <em style={{ color: "#A8C3E8" }}>{t("plans.gift.priceFrom", { n: cheapest.months })}</em>
             </div>
             <p className="plan__t">{t("plans.gift.payNote")}</p>
             <ul style={{ color: "#DCE8FA" }}>
@@ -127,12 +109,14 @@ export default function SubscriptionSection({ heading = "h2" }: { heading?: "h1"
                 <li key={i}>{f}</li>
               ))}
             </ul>
-            <Link href={buyHref} className="btn btn--grad btn--full">
+            <Link href={giftHref} className="btn btn--grad btn--full">
               {t("plans.gift.cta")}
             </Link>
             <p className="quote">{t("plans.gift.quote")}</p>
           </article>
+          ) : null}
         </div>
+        ) : null}
 
         <div className="info">
           <IconInfo />

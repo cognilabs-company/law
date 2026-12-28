@@ -9,11 +9,12 @@ import { Notice } from "@/components/admin/AdminBits";
 import { dateOnly } from "@/lib/date";
 import { errDetail, isAborted, isRouteMissing, logApiError } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
-import { getMyFeatures, getSubscriptionContract, giveRenewalConsent, type FeatureAccess, type MyFeatures, type SubscriptionContract } from "@/lib/services/subscriptionContract";
+import { getMyFeatures, getSubscriptionContract, giveRenewalConsent, isSpent, type MyFeatures, type SubscriptionContract } from "@/lib/services/subscriptionContract";
 import { updateSubscriptionAutoRenew } from "@/lib/services/backend";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
-import { humanText } from "@/lib/humanText";
+import { BILLING_PERIODS } from "@/lib/planPrice";
+import { isCounted, usePlanText } from "./usePlanText";
 // The subscriber's own plan: the terms fixed for this period (a later
 // tariff edit does not touch them), each feature's limit as the backend
 // counts it (a limited one resets every 30 days, answers 2026-10-31 §2.1),
@@ -25,7 +26,7 @@ type State = { status: "loading" } | { status: "none" } | { status: "ready"; fea
 
 // The renewal as the page knows it (/clients/me): autoRenew undefined = the
 // backend did not say. Cancelling is one button here, as easy as buying.
-export type PlanRenewal = { autoRenew?: boolean; renewsAt?: string };
+export type PlanRenewal = { autoRenew?: boolean; renewsAt?: string; endsAt?: string };
 
 export default function MyPlanCard({
   renewal = null,
@@ -38,7 +39,7 @@ export default function MyPlanCard({
   slugFor?: (planId: string) => string;
 } = {}): ReactElement | null {
   const t = useTranslations("portal.myPlan");
-  const ts = useTranslations("studio");
+  const words = usePlanText();
   const locale = useLocale();
   const [state, setState] = useState<State>({ status: "loading" });
   const [busy, setBusy] = useState(false);
@@ -69,17 +70,10 @@ export default function MyPlanCard({
   if (state.status !== "ready") return null;
   const { features, contract } = state;
   const name = contract ? contract.names[locale] || contract.names.uz || contract.title : "";
-  const featureName = (key: string, title = "") => (ts.has(`sx.feature.${key}`) ? ts(`sx.feature.${key}`) : humanText(title || t("featureOther")));
+  const featureName = words.name;
   // The new version's terms (TSK-206603), shown before the renewal asks for
   // consent: every feature whose access changes, before → after.
-  const term = (e: { mode: string; limit: number | null; resetPeriod: string } | undefined) =>
-    !e || e.mode === "unavailable"
-      ? t("term.unavailable")
-      : e.mode === "unlimited"
-        ? t("term.unlimited")
-        : e.limit !== null
-          ? t("term.limited", { n: e.limit, period: t.has(`per.${e.resetPeriod}`) ? t(`per.${e.resetPeriod}`) : t("per.other") })
-          : t("term.limitedNoNumber");
+  const term = words.terms;
   const changes = contract?.next
     ? Array.from(new Set([...contract.entitlements.map((e) => e.key), ...contract.next.entitlements.map((e) => e.key)]))
         .map((key) => ({ key, before: contract.entitlements.find((e) => e.key === key), after: contract.next!.entitlements.find((e) => e.key === key) }))
@@ -165,13 +159,6 @@ export default function MyPlanCard({
     }
   }
 
-  const usage = (f: FeatureAccess): string => {
-    if (!f.allowed || f.mode === "unavailable") return t("unavailable");
-    if (f.mode === "unlimited") return t("unlimited");
-    if (f.limit !== null) return t("used", { used: f.used ?? 0, limit: f.limit });
-    return f.remaining !== null ? t("remaining", { n: f.remaining }) : t("limited");
-  };
-
   const slug = slugFor && features.planId ? slugFor(features.planId) : "";
 
   return (
@@ -181,6 +168,7 @@ export default function MyPlanCard({
         <div>
           <small>{t("title")}</small>
           <b>{name || t("unnamed")}</b>
+          {renewal?.endsAt ? <small>{t("endsOn", { date: dateOnly(renewal.endsAt, locale) })}</small> : null}
         </div>
         {features.planVersion !== null ? <span className="myplan__v cx-tag">{t("version", { n: features.planVersion })}</span> : null}
       </header>
@@ -245,17 +233,20 @@ export default function MyPlanCard({
       {features.items.length ? (
         <ul className="myplan__list">
           {features.items.map((f) => {
-            const pct = f.mode === "limited" && f.limit ? Math.max(0, Math.min(100, ((f.used ?? 0) / f.limit) * 100)) : null;
+            const counted = f.mode === "limited" && isCounted(f.key);
+            const spent = counted && isSpent(f);
+            const has = f.allowed || spent;
+            const pct = counted && f.limit ? Math.max(0, Math.min(100, ((f.used ?? 0) / f.limit) * 100)) : null;
             return (
-              <li key={f.key} data-mode={f.allowed ? f.mode : "unavailable"}>
+              <li key={f.key} data-mode={has ? f.mode : "unavailable"} data-spent={spent || undefined}>
                 <span className="myplan__f">{featureName(f.key, f.titles[locale] || f.titles.any || f.titles.uz)}</span>
-                <span className="myplan__u">{usage(f)}</span>
+                <span className="myplan__u">{words.usage(f)}</span>
                 {pct !== null ? (
                   <span className="myplan__bar" role="progressbar" aria-label={featureName(f.key, f.titles[locale] || f.titles.any || f.titles.uz)} aria-valuemin={0} aria-valuemax={f.limit ?? 0} aria-valuenow={f.used ?? 0}>
                     <i style={{ width: `${pct}%` }} />
                   </span>
                 ) : null}
-                {f.allowed && f.mode === "limited" ? <small>{f.resetsAt ? t("resetsNext", { date: dateOnly(f.resetsAt, locale) }) : t("resetsEvery30")}</small> : null}
+                {has && counted ? <small>{words.renews(f)}</small> : null}
               </li>
             );
           })}
@@ -264,6 +255,7 @@ export default function MyPlanCard({
       {contract && Object.keys(contract.prices).length ? (
         <p className="myplan__prices">
           {Object.entries(contract.prices)
+            .sort(([a], [b]) => (BILLING_PERIODS as string[]).indexOf(a) - (BILLING_PERIODS as string[]).indexOf(b))
             .map(([k, v]) => `${t.has(`period.${k}`) ? t(`period.${k}`) : t("price")}: ${fmtUzs(v)}`)
             .join(" · ")}
         </p>

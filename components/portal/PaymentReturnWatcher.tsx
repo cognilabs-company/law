@@ -7,7 +7,7 @@ import { IconCheck, IconClose, IconAlert, IconClock } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { track } from "@/lib/productAnalytics";
 import { fmtUzs } from "@/lib/money";
-import { forgetPendingPayment, getPaymentState, readPendingPayment, type PendingPayment } from "@/lib/services/paymentProviders";
+import { PAYMENT_CONFIRMED_EVENT, forgetPendingPayment, getPaymentState, readPendingPayment, type PendingPayment } from "@/lib/services/paymentProviders";
 import { eventPaymentId, isPaymentOnScreen, pollDelayMs } from "@/lib/services/clickCheckout";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import "./payment-return.css";
@@ -15,9 +15,6 @@ import "./payment-return.css";
 // Polling after a return from the provider page (Click integration §11):
 // every 3 s for the first minute, then every 10 s, for at most 20 minutes,
 // and never while the page is hidden.
-// Pages that show payment state listen for this to refresh themselves.
-export const PAYMENT_CONFIRMED_EVENT = "lexgo:payment-confirmed";
-
 type View = { state: "waiting" | "paid" | "failed" | "late"; p: PendingPayment };
 
 // TSK-664399: a payment is paid only once the provider's verified callback

@@ -82,13 +82,15 @@ export function isLimitError(e: unknown): boolean {
 }
 
 // A signed-in user's monthly AI quota is spent: 402 with
-// detail {code:"ai_subscription_required", plan, monthly_limit, used}. Any 402
-// from the AI endpoints is treated the same (numbers are 0 when absent).
-export function aiQuotaOf(e: unknown): { plan: string; monthlyLimit: number; used: number } | null {
+// detail {code:"ai_subscription_required", plan, monthly_limit, used}, or, on a
+// plan with its own limit, {code:"feature_limit_exhausted", limit, used,
+// resets_at}. Any 402 from the AI endpoints is treated the same (numbers are 0
+// and resetsAt "" when absent).
+export function aiQuotaOf(e: unknown): { plan: string; monthlyLimit: number; used: number; resetsAt: string } | null {
   if (!(e instanceof ApiError) || e.status !== 402) return null;
   const d = e.data.detail && typeof e.data.detail === "object" && !Array.isArray(e.data.detail) ? (e.data.detail as Dict) : {};
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-  return { plan: typeof d.plan === "string" ? d.plan : "", monthlyLimit: n(d.monthly_limit), used: n(d.used) };
+  return { plan: typeof d.plan === "string" ? d.plan : "", monthlyLimit: n(d.monthly_limit) || n(d.limit), used: n(d.used), resetsAt: typeof d.resets_at === "string" ? d.resets_at : "" };
 }
 
 // True when an auth endpoint hit its IP rate limit (HTTP 429). Auth flows show

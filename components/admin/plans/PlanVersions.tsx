@@ -37,7 +37,7 @@ import { humanText } from "@/lib/humanText";
 // is a new draft, the backend validates it, and Publish stays off until the
 // last check passed. The current published version cannot be archived.
 
-const PRICE_KEYS = ["monthly", "six_month", "yearly", "prepaid_yearly"] as const;
+const PRICE_KEYS = ["monthly", "three_month", "six_month", "yearly", "prepaid_yearly"] as const;
 const SALES = ["active", "hidden", "archived"] as const;
 
 type Busy = "" | "load" | "draft" | "save" | "validate" | "publish" | "archive";

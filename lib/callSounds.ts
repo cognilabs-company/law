@@ -53,6 +53,10 @@ function tone(c: AudioContext, freq: number, start: number, dur: number, vol = 0
 // Every repeating tone currently scheduled (see stopAllCallTones).
 const ACTIVE = new Set<Live>();
 
+// The browser refuses sound until the page has been touched: the ring card
+// then offers a button, and pressing it is that touch.
+export const callAudioBlocked = (): boolean => ac()?.state === "suspended";
+
 export function primeCallAudio(): void {
   const c = ac();
   if (c && c.state === "suspended") c.resume().catch(() => {});

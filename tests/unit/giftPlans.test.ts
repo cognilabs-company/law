@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { canGiftPlan, isGiftOnlyPlan } from "@/lib/services/backend";
 
-// TSK-342697: gift on every tariff — any active paid plan can be gifted;
-// is_giftable no longer marks a gift-only plan.
-const plan = (x: Partial<{ isActive: boolean; billingType: string; monthlyPrice: number; sixMonthPrice: number; yearlyPrice: number }>) => ({ isActive: true, billingType: "", monthlyPrice: 0, sixMonthPrice: 0, yearlyPrice: 0, ...x });
+// Spec 2026-12-28: a plan is given as a gift only where the backend marks it
+// is_giftable (the two "Shaxsiy advokat" plans; YuridikAI is not).
+const plan = (x: Partial<{ isActive: boolean; billingType: string; isGiftable: boolean }>) => ({ isActive: true, billingType: "subscription", isGiftable: false, ...x });
 
-describe("gift on every tariff (TSK-342697)", () => {
-  it("offers every active paid plan as a gift, never a free or inactive one", () => {
-    expect(canGiftPlan(plan({ monthlyPrice: 99000 }))).toBe(true);
-    expect(canGiftPlan(plan({ yearlyPrice: 900000 }))).toBe(true);
+describe("gift plans", () => {
+  it("offers only active giftable plans", () => {
+    expect(canGiftPlan(plan({ isGiftable: true }))).toBe(true);
     expect(canGiftPlan(plan({}))).toBe(false);
-    expect(canGiftPlan(plan({ monthlyPrice: 99000, isActive: false }))).toBe(false);
+    expect(canGiftPlan(plan({ isGiftable: true, isActive: false }))).toBe(false);
     expect(canGiftPlan(plan({ billingType: "gift" }))).toBe(true);
   });
   it("keeps only the gift-only billing type off self-purchase", () => {
     expect(isGiftOnlyPlan(plan({ billingType: "gift" }))).toBe(true);
-    expect(isGiftOnlyPlan(plan({ billingType: "subscription" }))).toBe(false);
+    expect(isGiftOnlyPlan(plan({ isGiftable: true }))).toBe(false);
   });
 });

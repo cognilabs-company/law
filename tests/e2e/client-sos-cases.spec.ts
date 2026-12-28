@@ -46,25 +46,34 @@ async function open(page: Page, url: string, routes: Routes) {
 test("an operator on the case is not an advocate, and only a waiting case says no call is connected", async ({ page }) => {
   await open(page, "/uz/portal/client/sos", {
     ...clientWorkspaceRoutes({ attendance: [], docs: [{ id: "doc-1", code: "prosecutor", title: "Prokuror nomiga shikoyat", status: "ready_for_assignment", description: "Shikoyat", created_at: agoMin(5), deadline_at: null, result: "", payment_url: null, amount: 300000, revision: 0 }], sos: [sos(), sos({ id: "sos-2", category: "search", title: "SOS search", status: "operator_ringing", operator_name: "", chat_room_id: null, operator_call_id: null, timeline: [] })] }),
+    "/sos/sos-1": sos(),
+    "/sos/sos-2": sos({ id: "sos-2", category: "search", title: "SOS search", status: "operator_ringing", operator_name: "", chat_room_id: null, operator_call_id: null, timeline: [] }),
     "/secure-chats/room-1/calls/call-1": call("ended", "left"),
   });
+  // Beside the page: one line each, a document opens in place.
+  const rows = page.locator('[data-ai-id="sos.active"]');
+  await expect(rows.locator("li")).toHaveCount(3);
+  await expect(rows).not.toContainText("traffic_accident");
+  await rows.locator('[data-row="doc-1"]').click();
+  // While a document waits for its advocate, the operator is one tap away.
+  await expect(page.locator('[data-case="doc-1"] [data-ai-id="sos.doc.call"]')).toHaveAttribute("href", /^tel:/);
+  await rows.locator('[data-row="sos-1"]').click();
+  await page.waitForURL(/\/sos\/sos-1$/);
   const taken = page.locator('[data-case="sos-1"]');
   await expect(taken).toContainText("Yo‘l-transport hodisasi");
   await expect(taken).toContainText("Operator siz bilan ishlamoqda");
   await expect(taken).toContainText("Operator bilan suhbat tugadi");
   await expect(taken).not.toContainText("Advokat biriktirildi");
   await expect(taken).not.toContainText("ulanmagan");
+  await page.goto("/uz/portal/client/sos/sos-2");
   await expect(page.locator('[data-case="sos-2"]')).toContainText("qo‘ng‘iroq hali ulanmagan");
-  // While a document waits for its advocate, the operator is one tap away.
-  await expect(page.locator('[data-case="doc-1"] [data-ai-id="sos.doc.call"]')).toHaveAttribute("href", /^tel:/);
-  await expect(page.locator(".wsx-main")).not.toContainText("traffic_accident");
 });
 
 test("the operator's payment shows its sum and opens a fresh payment page", async ({ page }) => {
   let status = "operator_connected";
-  const mock = await open(page, "/uz/portal/client/sos", {
+  const mock = await open(page, "/uz/portal/client/sos/sos-1", {
     ...clientWorkspaceRoutes({ attendance: [], docs: [] }),
-    "/sos/me": () => ({ items: [sos(status === "payment_pending" ? { status, payment_id: "pay-1", payment_status: "pending" } : { status })], total: 1 }),
+    "/sos/sos-1": () => sos(status === "payment_pending" ? { status, payment_id: "pay-1", payment_status: "pending" } : { status }),
     "/payments/pay-1": { id: "pay-1", amount: 700000, currency: "UZS", status: "pending", method: "atmos", kind: "sos", description: "sos", created_at: agoMin(1) },
     "POST /payments/pay-1/atmos/checkout": { payment_id: "pay-1", status: "pending", payment_url: PAY_URL },
   });
@@ -83,15 +92,15 @@ test("the operator's payment shows its sum and opens a fresh payment page", asyn
 
 test("a call for help is cancelled with a reason, as a note the route keeps", async ({ page }) => {
   let status = "operator_ringing";
-  const mock = await open(page, "/uz/portal/client/sos", {
+  const mock = await open(page, "/uz/portal/client/sos/sos-1", {
     ...clientWorkspaceRoutes({ attendance: [], docs: [] }),
-    "/sos/me": () => ({ items: [sos({ status, timeline: [] })] }),
+    "/sos/sos-1": () => sos({ status, timeline: [] }),
     "PATCH /sos/sos-1": () => ((status = "cancelled"), { id: "sos-1", status }),
   });
   await page.locator('[data-case="sos-1"] [data-ai-id="sos.op.cancel"]').click();
   await page.locator('[data-ai-id="sos.cancel.changed_mind"]').click();
   await page.locator('[data-ai-id="sos.cancel.submit"]').click();
-  await expect(page.locator('[data-ai-id="sos.history"] [data-case="sos-1"]')).toContainText("Bekor qilindi");
+  await expect(page.locator('[data-case="sos-1"]')).toContainText("Bekor qilindi");
   expect(mock.calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "cancelled", note: "Fikrimdan qaytdim" });
 });
 
