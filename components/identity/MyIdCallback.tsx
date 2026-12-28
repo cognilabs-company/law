@@ -24,6 +24,7 @@ import {
   type MyIdErrorKey,
   type MyIdSession,
 } from "@/lib/myid";
+import { getIdentityProfile } from "@/lib/identity";
 import "./myid-form.css";
 
 type Err = MyIdErrorKey | "invalidReturn" | "cancelledByUser" | "loadFailed" | "";
@@ -47,7 +48,7 @@ export default function MyIdCallback() {
   const t = useTranslations("myid");
   const locale = useLocale();
   const router = useRouter();
-  const { session, ready, refreshPermissions } = useAuth();
+  const { session, ready, refreshIdentity } = useAuth();
   const capture = useRef<MyIdCallbackData | null>(null);
   const [binding, setBinding] = useState<MyIdBinding | null>(null);
   const [current, setCurrent] = useState<MyIdSession | null>(null);
@@ -65,6 +66,9 @@ export default function MyIdCallback() {
   const [hasCode, setHasCode] = useState(false);
   const [canComplete, setCanComplete] = useState(false);
   const [rejected, setRejected] = useState(false);
+  // A real check counts only once the account itself says so: /auth/me and
+  // the private profile are read again before "verified" is shown.
+  const [synced, setSynced] = useState<"" | "busy" | "ok" | "failed">("");
   const wait = useOtpTimer();
   const waiting = wait.resendIn > 0;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -87,7 +91,16 @@ export default function MyIdCallback() {
     dropCode();
     setCanComplete(false);
     forgetMyIdBinding();
-    if (value.status === "verified") void refreshPermissions();
+    if (value.status !== "verified") return;
+    if (isMyIdTest(value.environment)) void refreshIdentity();
+    else void sync();
+  }
+
+  async function sync() {
+    setSynced("busy");
+    const [me, profile] = await Promise.all([refreshIdentity(), getIdentityProfile().catch(() => null)]);
+    if (activeOwner.current !== owner) return;
+    setSynced(me?.verified && profile?.identity.verified !== false ? "ok" : "failed");
   }
 
   // This result cannot be used: nothing here may ask for it again.
@@ -126,6 +139,7 @@ export default function MyIdCallback() {
     setBinding(null);
     setCanComplete(false);
     setRejected(false);
+    setSynced("");
     setBusy("");
     setError("");
     if (!owner) {
@@ -292,7 +306,11 @@ export default function MyIdCallback() {
 
   const status = current?.status ?? "";
   const test = isMyIdTest(current?.environment);
-  const verified = status === "verified";
+  const done = status === "verified";
+  const verified = done && (test || (current?.production_verified === true && synced === "ok"));
+  // The check passed, the account does not say so yet.
+  const settling = done && !verified;
+  const syncing = settling && synced === "busy";
   const dead = DEAD.has(error) || error === "cancelledByUser";
   // Taken by another account: asking again would only repeat the answer.
   const conflict = error === "identityConflict";
@@ -309,6 +327,9 @@ export default function MyIdCallback() {
     tone = test ? " myid-page__ic--test" : " myid-page__ic--ok";
     title = t(test ? "sandboxVerified" : "verifiedTitle");
     lead = t(test ? "status.verifiedTest" : "status.verified");
+  } else if (settling) {
+    title = t("titles.processing");
+    lead = t(syncing ? "status.processing" : "syncFailed");
   } else if (dead) {
     icon = <IconAlert />;
     tone = " myid-page__ic--bad";
@@ -426,6 +447,11 @@ export default function MyIdCallback() {
                 {t("again")}
               </button>
             ) : null}
+            {settling ? (
+              <button type="button" className="btn btn--pri" disabled={syncing} aria-busy={syncing} onClick={() => void sync()}>
+                {t(syncing ? "refreshing" : "refresh")}
+              </button>
+            ) : null}
             {binding && !final && !canComplete && !rejected && !conflict ? (
               <button type="button" className={`btn ${current ? "btn--line" : "btn--pri"}`} disabled={!!busy} aria-busy={busy === "refresh"} onClick={() => void refresh()}>
                 {t(busy === "refresh" ? "refreshing" : "refresh")}
@@ -437,7 +463,7 @@ export default function MyIdCallback() {
               </button>
             ) : null}
             <a className={`btn ${verified || status === "review_required" || conflict ? "btn--pri" : "btn--line"}`} href={back}>
-              {t("back")}
+              {t(/\/profile(\?|$)/.test(back) ? "back" : "continue")}
             </a>
           </div>
         </>

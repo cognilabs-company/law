@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isMyIdRequired } from "@/lib/identity";
 import { useTranslations, useLocale } from "next-intl";
 import {
   getSellerRequests,
@@ -90,7 +91,8 @@ function Actions({ id, onDone, onForbidden }: { id: string; onDone: () => void; 
       if (isForbidden(e)) {
         notify.error(tc("forbidden"), { id: "register-request-decision" });
         onForbidden();
-      }
+      } else if (isMyIdRequired(e)) notify.warning(t("myidNeeded"), { id: "register-request-decision" });
+      else notify.error(tc("conflict"), { id: "register-request-decision", error: e });
     }
   }
   if (done) {

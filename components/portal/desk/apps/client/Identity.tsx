@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { getIdentity, identityStart, identityVerifyDemo, isIdentityPending, type IdentityProvider, type IdentityStatus } from "@/lib/services/backend";
+import { getIdentity, identityStart, identityVerifyDemo, isIdentityPending, isProductionIdentityVerified, type IdentityProvider, type IdentityStatus } from "@/lib/services/backend";
 import { ApiError, errDetail, isDemoUnavailable, isProviderUnavailable, isRateLimited, retryAfterSec } from "@/lib/http";
 import { fmtClock, useOtpTimer } from "@/lib/useOtpTimer";
 import { IconExternal, IconRefresh, IconShieldCheck } from "@/components/icons";
@@ -11,6 +11,7 @@ import { Banner, Btn, Field, Group, Input, SettingRow, Spinner, Tag } from "../.
 import MyIdStart from "@/components/identity/MyIdStart";
 import { isMyIdTest, readMyIdBinding } from "@/lib/myid";
 import { useAuth } from "@/lib/auth";
+import VerifiedBadge from "@/components/identity/VerifiedBadge";
 
 // Proving who the client is with MyID or OneID, as a settings group: the
 // two providers to choose from, the code step when the provider answers
@@ -25,9 +26,12 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
   const tc = useTranslations("common");
   const tm = useTranslations("myid");
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, identity } = useAuth();
+  // The account's own word (/auth/me) decides; an old session row does not.
+  const me = identity.status === "ready" ? identity.data : null;
   const owner = session?.id ?? "";
-  const [cur, setCur] = useState<IdentityStatus | null | undefined>(undefined);
+  const [last, setCur] = useState<IdentityStatus | null | undefined>(undefined);
+  const cur = me?.action && !me.verified && last?.provider === "myid" && isProductionIdentityVerified(last) ? null : last;
   const [failed, setFailed] = useState(false);
   // A MyID check this tab started and has not finished: it can be resumed.
   const [resumable, setResumable] = useState(false);
@@ -102,8 +106,12 @@ export default function Identity({ say }: { say: (m: string, tone?: "err") => vo
   const recheck = () => (setAway(false), setProv(null), setCur(undefined), setTick((n) => n + 1));
 
   return (
-    <Group title={t("title")} footer={cur?.verified ? undefined : t("noBiometrics")}>
-      {myIdForm ? (
+    <Group title={t("title")} footer={cur?.verified || me?.verified ? undefined : t("noBiometrics")}>
+      {me?.verified ? (
+        <SettingRow icon={<IconShieldCheck />} title={t("verified")}>
+          <VerifiedBadge />
+        </SettingRow>
+      ) : myIdForm ? (
         <div className="dxcz-myid">
           <MyIdStart onCancel={() => (setMyIdForm(false), recheck())} />
         </div>

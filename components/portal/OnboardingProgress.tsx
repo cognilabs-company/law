@@ -7,7 +7,8 @@ import { getSellerOnboardingProgress, submitOnboarding, uploadOnboardingDocument
 import { ApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import { useResourceOne } from "@/lib/useResource";
-import type { Role } from "@/lib/auth";
+import { useAuth, type Role } from "@/lib/auth";
+import { mustVerify } from "@/lib/identity";
 import IdentityVerify from "./IdentityVerify";
 import { IconCheck, IconArrowRight } from "@/components/icons";
 
@@ -31,6 +32,8 @@ export default function OnboardingProgress({ role, limited }: { role: Role; limi
   const tn = useTranslations("common.notify");
   const [reloadKey, setReloadKey] = useState(0);
   const res = useResourceOne<Progress>(getSellerOnboardingProgress, [reloadKey]);
+  const { identity } = useAuth();
+  const locked = identity.status === "ready" && mustVerify(identity.data);
   const [idOpen, setIdOpen] = useState(false);
   const [busy, setBusy] = useState<"" | "upload" | "submit">("");
   const uploadRef = useRef<(file: File | null) => Promise<void>>(async () => {});
@@ -76,6 +79,8 @@ export default function OnboardingProgress({ role, limited }: { role: Role; limi
 
   const done = p.totalCount > 0 && p.completedCount >= p.totalCount;
   if (done && !limited) return null;
+  // MyID comes first; the server takes no other step before it.
+  const steps = locked ? [...p.steps].sort((a, b) => Number(b.key === "identity") - Number(a.key === "identity")) : p.steps;
   const pct = p.totalCount ? Math.round((p.completedCount / p.totalCount) * 100) : 0;
 
   return (
@@ -89,7 +94,7 @@ export default function OnboardingProgress({ role, limited }: { role: Role; limi
         <span style={{ width: `${pct}%` }} />
       </div>
       <ol className="onbp__steps">
-        {p.steps.map((s, i) => {
+        {steps.map((s, i) => {
           const href = s.completed ? null : hrefFor(s.key, role);
           return (
             <li key={s.key || i} className={`onbp__s${s.completed ? " on" : ""}`}>
@@ -98,7 +103,7 @@ export default function OnboardingProgress({ role, limited }: { role: Role; limi
                 <b>{t.has(`steps.${s.key}`) ? t(`steps.${s.key}`) : humanText(s.title || s.key)}</b>
                 <small>{s.completed ? t("stepDone") : s.required ? t("stepRequired") : t("stepOptional")}</small>
               </span>
-              {s.completed ? null : s.key === "documents" ? (
+              {s.completed || (locked && s.key !== "identity") ? null : s.key === "documents" ? (
                 <label className="btn btn--line btn--sm">
                   {busy === "upload" ? t("docUploading") : t("docUpload")}
                   <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={!!busy} onChange={(e) => { void upload(e.target.files?.[0] ?? null); e.target.value = ""; }} />
@@ -117,7 +122,7 @@ export default function OnboardingProgress({ role, limited }: { role: Role; limi
           );
         })}
       </ol>
-      {done ? (
+      {done && !locked ? (
         <button type="button" className="btn btn--pri btn--sm" style={{ marginTop: 12 }} disabled={!!busy} onClick={submit}>
           {busy === "submit" ? t("submitting") : t("submit")}
         </button>

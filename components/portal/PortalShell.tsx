@@ -67,6 +67,7 @@ import {
 } from "../icons";
 import { can } from "@/lib/permissions";
 import RobotButton from "./shell/RobotButton";
+import MyIdRequiredHost from "@/components/identity/MyIdRequiredHost";
 import { noteHref } from "@/lib/agent/navs";
 import { openAgent, useAgentOn, whenAgentKnown } from "@/lib/agent/store";
 
@@ -286,6 +287,7 @@ export default function PortalShell({
       <div className="portal portal--embed">
         {/* The agent's calls run in its own window, so their bar belongs there. */}
         {active?.key === "thAgent" ? <ThAgentCallWatcher /> : null}
+        {role === "client" ? null : <MyIdRequiredHost />}
         <CabinetProvider value={cabinet}>
           {deskAllowed && active ? (
             <DeskApp os={embedOs} nav={nav} current={active.key} label={navLabel} locked={(k) => isLocked(role, k, limited, actions)} name={session.name}>
@@ -304,6 +306,7 @@ export default function PortalShell({
     return (
       <>
         {role !== "client" && !limited ? <SellerHeaderSlot role={role} quiet desk /> : null}
+        {role === "client" ? null : <MyIdRequiredHost />}
         <DesktopShell
           key={deskOs}
           os={deskOs}
@@ -328,6 +331,7 @@ export default function PortalShell({
   return (
     <div className={`portal lx${role === "client" ? "" : " lx--pro"}${collapsed ? " psb-collapsed" : ""}${fullscreen ? " portal--full" : ""}`}>
       <MarketWatcher role={role} />
+      {role === "client" ? null : <MyIdRequiredHost />}
       {/* Contract 2026-12-21: SOS offers reach a signed-in advocate on any
           page; an operator's permission request reaches the client (the SOS
           page draws it inline). */}

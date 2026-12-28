@@ -326,6 +326,14 @@ export function setRoleDeniedHandler(fn: RoleDeniedHandler | null): void {
 // registers a handler that re-reads the session's roles/permissions, so every
 // screen gated with can() drops the action, and says so once.
 type ForbiddenHandler = (code: string) => void;
+// "myid_verification_required" (403 or 409): the action waits for this
+// person's MyID check. lib/auth.tsx re-reads who the account is; nothing is
+// sent again by itself.
+export const MYID_REQUIRED = "myid_verification_required";
+let myIdRequiredHandler: (() => void) | null = null;
+export function setMyIdRequiredHandler(fn: (() => void) | null): void {
+  myIdRequiredHandler = fn;
+}
 let forbiddenHandler: ForbiddenHandler | null = null;
 export function setForbiddenHandler(fn: ForbiddenHandler | null): void {
   forbiddenHandler = fn;
@@ -391,6 +399,13 @@ export async function toApiError(res: Response): Promise<ApiError> {
       /* the caller still gets its ApiError */
     }
   }
+  if (code === MYID_REQUIRED && myIdRequiredHandler) {
+    try {
+      myIdRequiredHandler();
+    } catch {
+      /* the caller still gets its ApiError */
+    }
+  }
   const closed = res.status === 403 && !!detail && CLOSED.test(detail);
   if (closed && accountClosedHandler) {
     try {
@@ -399,7 +414,7 @@ export async function toApiError(res: Response): Promise<ApiError> {
       /* the caller still gets its ApiError */
     }
   }
-  if (res.status === 403 && !denied && !closed && code !== DELETION_PENDING && forbiddenHandler) {
+  if (res.status === 403 && !denied && !closed && code !== DELETION_PENDING && code !== MYID_REQUIRED && forbiddenHandler) {
     try {
       forbiddenHandler(code ?? "");
     } catch {

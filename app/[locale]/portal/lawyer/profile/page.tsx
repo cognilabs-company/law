@@ -1,5 +1,5 @@
-import SellerProfileEditor from "@/components/portal/SellerProfileEditor";
+import SellerProfileGate from "@/components/portal/SellerProfileGate";
 
 export default function Page() {
-  return <SellerProfileEditor role="lawyer" />;
+  return <SellerProfileGate role="lawyer" />;
 }

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   getIdentity,
+  isProductionIdentityVerified,
   identityStart,
   identityVerifyDemo,
   isIdentityPending,
@@ -21,6 +22,8 @@ import { IconArrowRight, IconInfo, IconShieldCheck } from "@/components/icons";
 import MyIdStart from "@/components/identity/MyIdStart";
 import { isMyIdTest, readMyIdBinding } from "@/lib/myid";
 import { useAuth } from "@/lib/auth";
+import { mustVerify } from "@/lib/identity";
+import VerifiedBadge from "@/components/identity/VerifiedBadge";
 
 const provName = (p: IdentityProvider | null) => (p === "myid" ? "MyID" : "OneID");
 // The dashboard's identity picture (navy + blue line art) on a light plate.
@@ -47,14 +50,18 @@ export default function IdentityVerify() {
   const [key, setKey] = useState(0);
   const res = useResourceOne(loadIdentity, [key]);
   const [id, setId] = useState<IdentityStatus | null>(null);
-  const cur = id ?? res.data;
+  const last = id ?? res.data;
   const [prov, setProv] = useState<IdentityProvider | null>(null);
   const [flow, setFlow] = useState<{ state: string; provider: IdentityProvider } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [myIdForm, setMyIdForm] = useState(false);
   const locale = useLocale();
-  const { session } = useAuth();
+  const { session, identity } = useAuth();
+  // The account's own word (/auth/me) decides; an old session row does not.
+  const me = identity.status === "ready" ? identity.data : null;
+  const official = !!me?.verified;
+  const onlyMyId = mustVerify(me);
   const owner = session?.id ?? "";
   // A MyID check this tab started and has not finished: it can be resumed on
   // the return page (an explicit recovery), never completed from here.
@@ -67,11 +74,15 @@ export default function IdentityVerify() {
   // "Start a new check" on the MyID return page leads straight to the form.
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (window.location.hash !== "#myid") return;
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMyIdForm(true);
-    card.current?.scrollIntoView({ block: "start" });
+    const open = () => {
+      if (window.location.hash !== "#myid") return;
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      setMyIdForm(true);
+      card.current?.scrollIntoView({ block: "start" });
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
   }, []);
   function closeMyId() {
     setMyIdForm(false);
@@ -79,6 +90,9 @@ export default function IdentityVerify() {
     if (resumable && !readMyIdBinding(owner)) refresh();
     else requestAnimationFrame(() => card.current?.querySelector<HTMLElement>("[data-myid-open]")?.focus({ preventScroll: true }));
   }
+  // A MyID row the account does not confirm is no verification.
+  const stale = !!me?.action && !official && last?.provider === "myid" && isProductionIdentityVerified(last);
+  const cur = stale ? NONE : last;
   const [codeErr, setCodeErr] = useState("");
   const redirectedRef = useRef(false);
   // 429 → count down the server's wait; the provider buttons stay disabled.
@@ -185,13 +199,13 @@ export default function IdentityVerify() {
         </span>
         <span className="idv__go" aria-hidden="true"><IconArrowRight /></span>
       </button>
-      <button className="idv__prov" type="button" disabled={busy || waiting} onClick={() => start("oneid")} data-ai-id="profile.identity.oneid">
+      {onlyMyId ? null : <button className="idv__prov" type="button" disabled={busy || waiting} onClick={() => start("oneid")} data-ai-id="profile.identity.oneid">
         <span className="idv__provtx">
           <b>OneID</b>
           <span>{t("oneidSub")}</span>
         </span>
         <span className="idv__go" aria-hidden="true"><IconArrowRight /></span>
-      </button>
+      </button>}
       <p className="idv__privacy advmuted">{t("noBiometrics")}</p>
     </div>
   );
@@ -201,10 +215,16 @@ export default function IdentityVerify() {
       <div className="ppanel__h"><b className="ppanel__t"><span className="pico"><IconShieldCheck /></span>{t("title")}</b></div>
       <div className="idv__intro">
         <span className="idv__art" style={ID_ART} aria-hidden="true" />
-        <p className="ppanel__note">{t("lead")}</p>
+        {official ? null : <p className="ppanel__note">{t("lead")}</p>}
       </div>
 
-      {myIdForm ? (
+      {official ? (
+        <div className="idv__ok idv__ok--me">
+          <span className="idv__oki"><IconShieldCheck /></span>
+          <p>{tm("badge.text")}</p>
+          <VerifiedBadge />
+        </div>
+      ) : myIdForm ? (
         <MyIdStart onCancel={closeMyId} />
       ) : res.status === "loading" && !id ? (
         <Skeleton rows={2} />

@@ -127,7 +127,8 @@ export type MyIdBinding = {
 export const MYID_BINDING_KEY = "tezkor_myid_web_session";
 
 export function myIdReturnPath(path: string): string {
-  return /^\/(uz|ru|en)\/portal\/(client|lawyer|advocate)(?:\/[^?#\\]*)?$/.test(path) ? path : "/uz/portal/client/profile";
+  // The open tab may come back with the page; nothing else of a query does.
+  return /^\/(uz|ru|en)\/portal\/(client|lawyer|advocate)(?:\/[^?#\\]*)?(?:\?tab=[a-z]{1,20})?$/.test(path) ? path : "/uz/portal/client/profile";
 }
 
 // The profile section that holds the identity check, for a role's cabinet.

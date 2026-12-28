@@ -1,0 +1,85 @@
+/* Who the person is, as MyID said it: the badge beside the name, the details
+   it opens, the locked name and the step before the professional setup.
+   Colours are the tones of components/ui/fresh.css. */
+.idb{
+  display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px 4px 8px;border:0;border-radius:999px;cursor:pointer;
+  background:var(--dk-tint-ok,#E0F6EC);color:var(--dk-txt-ok,#006B47);font:700 .82rem/1.2 var(--fd,inherit);white-space:nowrap;
+  transition:transform .18s cubic-bezier(.2,.8,.3,1),box-shadow .18s;
+}
+.idb svg{flex:none;width:18px;height:18px;transition:transform .25s cubic-bezier(.2,.8,.3,1)}
+.idb:hover{box-shadow:0 0 0 1.5px currentColor}
+.idb:hover svg{transform:rotate(-8deg) scale(1.1)}
+.idb:active{transform:scale(.97)}
+.idb:focus-visible{outline:2px solid var(--b500,#1668F0);outline-offset:3px}
+.idb:disabled{opacity:.65;cursor:default}
+.idb--retry{background:var(--dk-surface-2,#EEF2F8);color:var(--ink)}
+.idb[aria-busy="true"] svg,.idg__acts [aria-busy="true"] svg{animation:idb-spin .9s linear infinite}
+@keyframes idb-spin{to{transform:rotate(360deg)}}
+
+.idd{display:grid;gap:14px;min-width:0;color:var(--ink)}
+.idd__top{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 16px;padding:18px;border-radius:20px;
+  background:var(--dk-tint-ok,#E0F6EC);
+}
+.idd__seal{grid-row:span 2;display:grid;place-items:center;width:58px;height:58px;border-radius:20px;background:linear-gradient(145deg,#35C48D,#0A7D55 62%);color:#fff;animation:idd-in .45s cubic-bezier(.2,1.3,.4,1) both}
+.idd__seal svg{width:32px;height:32px}
+.idd__top p{margin:0;font-size:.95rem;line-height:1.5}
+.idd__at{font-size:.84rem;font-weight:700;color:var(--dk-txt-ok,#006B47);font-variant-numeric:tabular-nums}
+.idd__part{padding:16px 18px;border-radius:20px;background:var(--dk-surface-2,#F4F7FC);animation:idd-up .35s cubic-bezier(.2,.8,.3,1) both}
+.idd__part:nth-of-type(2){animation-delay:.05s}
+.idd__part:nth-of-type(3){animation-delay:.1s}
+.idd__part h3{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 1rem/1.3 var(--fd,inherit)}
+.idd__part h3 span{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:var(--dk-tint-blue,#E1ECFF);color:var(--dk-acc-strong,#154CB0)}
+.idd__part h3 svg{width:17px;height:17px}
+.idd dl,.idl dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px 18px;margin:0}
+.idd dt,.idl dt{font-size:.8rem;color:var(--gray)}
+.idd dd,.idl dd{margin:2px 0 0;font-size:.95rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@keyframes idd-up{from{opacity:0;transform:translateY(8px)}}
+@keyframes idd-in{from{opacity:0;transform:scale(.6) rotate(-14deg)}}
+
+.idl{padding:14px 16px;border-radius:16px;background:var(--dk-surface-2,#F4F7FC);color:var(--ink)}
+.idl p{display:flex;align-items:center;gap:7px;margin:12px 0 0;font-size:.82rem;line-height:1.4;color:var(--gray)}
+.idl p svg{flex:none;width:14px;height:14px}
+
+.idg__page{display:grid;gap:18px;min-width:0}
+.idg{padding:clamp(18px,2.4vw,32px);border-radius:26px;background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);animation:idd-up .35s cubic-bezier(.2,.8,.3,1) both}
+.idg__head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:20px}
+.idg__art{width:clamp(76px,9vw,124px);aspect-ratio:1;border-radius:26px;background:#EEF4FF var(--art) center/82% no-repeat}
+.idg h2{margin:0;font:800 clamp(1.25rem,2vw,1.7rem)/1.2 var(--fd,inherit);letter-spacing:-.02em}
+.idg__head p{margin:8px 0 0;max-width:62ch;font-size:1rem;line-height:1.55;color:var(--gray)}
+.idg__acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+.idg__acts .btn{min-height:46px;white-space:normal;text-align:center}
+.idg__acts .btn svg{width:18px;height:18px;flex:none}
+.idg__still{font-size:.88rem;color:var(--gray)}
+.idg__form{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.idg__links{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.idg__links > *{
+  display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:0;border-radius:12px;cursor:pointer;
+  background:var(--dk-surface-2,#F4F7FC);color:var(--ink);font-family:inherit;font-size:.9rem;font-weight:600;line-height:1.2;text-decoration:none;transition:background .16s,color .16s;
+}
+.idg__links > *:hover{background:var(--dk-tint-blue,#E1ECFF);color:var(--dk-acc-strong,#154CB0)}
+.idg__links > *:focus-visible{outline:2px solid var(--b500,#1668F0);outline-offset:2px}
+.idg__links svg{flex:none;width:17px;height:17px}
+.idg__say{margin:0;font-size:.96rem;line-height:1.55;color:var(--ink)}
+.idg__say + .idg__say{margin-top:10px;color:var(--gray)}
+.dx .idg .btn--pri{color:#fff}
+
+@media (max-width:560px){
+  .idg__head{grid-template-columns:minmax(0,1fr);gap:14px}
+  .idg__acts .btn,.idg__links > *{flex:1 1 100%;justify-content:center}
+  .idd__top{padding:14px;gap:8px 12px}
+  .idd__seal{width:46px;height:46px;border-radius:16px}
+  .idd__seal svg{width:26px;height:26px}
+  .idd__part{padding:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .idb,.idb svg,.idd__seal,.idd__part,.idg{animation:none;transition:none}
+}
+.idb--ask{background:var(--dk-tint-blue,#E1ECFF);color:var(--dk-acc-strong,#154CB0)}
+.idv__ok--me p{margin:0;font-size:.92rem;line-height:1.5;color:var(--ink)}
+.idv__ok--me .idb{flex:none;margin-left:auto;background:var(--dk-surface,#fff)}
+@media (max-width:420px){.idv__ok--me{flex-wrap:wrap}.idv__ok--me .idb{margin-left:0}}
+/* In a desk window the kit makes every button inherit its own ink and size. */
+.dx .idb{color:var(--dk-txt-ok,#006B47);font-weight:700}
+.dx .idb--retry{color:inherit}
+.dxq-form > .idl{grid-column:1/-1}

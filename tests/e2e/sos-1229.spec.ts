@@ -57,7 +57,7 @@ test("client: a trial document goes to an advocate without a price or a payment 
   await expect(card).toContainText("Advokat qidirilmoqda");
   await expect(card).not.toContainText("To‘lov");
   await expect(card).not.toContainText("Sinov · Dalillarni");
-  expect(mock.calls.find((c) => c.method === "POST")?.body).toEqual({ code: "evidence", revision: 12280001, description: "Kamera yozuvi kerak", provider: "click" });
+  expect(mock.calls.find((c) => c.method === "POST" && c.path === "/workspace/urgent-documents")?.body).toEqual({ code: "evidence", revision: 12280001, description: "Kamera yozuvi kerak", provider: "click" });
   await socketUp(mock);
   status = "assigned";
   await mock.push({ event: "sos.updated", sos_id: "ud-9" });

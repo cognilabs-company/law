@@ -143,7 +143,8 @@ export default function MyIdStart({ onCancel }: { onCancel: () => void }) {
     try {
       created = await startMyIdSession({ consentVersion: config.consent_version, locale, pinfl: passportMode ? undefined : pinfl, passData: passportMode ? passData : undefined, isResident, birthDate, redirectUri: config.redirect_uri });
       const url = myIdLaunchUrl(created);
-      saveMyIdBinding(created, owner, window.location.pathname);
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      saveMyIdBinding(created, owner, window.location.pathname + (tab ? `?tab=${tab}` : ""));
       setPinfl("");
       setPassData("");
       setBirthDate("");

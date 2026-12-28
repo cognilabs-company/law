@@ -16,8 +16,7 @@ import {
   listSessions,
   revokeSession,
   apiMe,
-  getIdentity,
-  isProductionIdentityVerified,
+  type ClientProfile as ClientProfileData,
   type MySubscription,
 } from "@/lib/services/backend";
 import { ApiError } from "@/lib/http";
@@ -60,6 +59,9 @@ import ClientPayments from "@/components/portal/ClientPayments";
 import ClientComplaints from "@/components/complaints/ClientComplaints";
 import ClientWarranty from "@/components/portal/ClientWarranty";
 import { statusLabel } from "@/lib/labels";
+import { isNameLocked } from "@/lib/identity";
+import LockedName from "@/components/identity/LockedName";
+import VerifiedBadge from "@/components/identity/VerifiedBadge";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const EXPIRES = /^(0[1-9]|1[0-2])\/(\d{2})$/;
@@ -117,7 +119,6 @@ function ClientProfile() {
   const [key, setKey] = useState(0);
   const reload = () => setKey((k) => k + 1);
   const prof = useResourceOne(getClientProfile, [key]);
-  const ident = useResourceOne(() => getIdentity().catch(() => null), [key]);
   const [editOpen, setEditOpen] = useState(false);
   useAiModal("profile.personal.edit-modal", () => setEditOpen(true));
 
@@ -166,10 +167,14 @@ function ClientProfile() {
         email={email}
         avatarUrl={avatarUrl}
         lexgoId={session?.lexgoId || ""}
-        verified={isProductionIdentityVerified(ident.data)}
-        provider={ident.data?.provider || ""}
         sub={p?.subscription}
         onEdit={() => setEditOpen(true)}
+        onVerify={() => {
+          pick("personal");
+          // The identity card opens its form on this address, now or on mount.
+          window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#myid`);
+          window.dispatchEvent(new Event("hashchange"));
+        }}
       />
 
       <Tabs<ProfileTab> items={items} value={tab} onChange={pick} label={t("tabsLabel")} aiId="profile" className="cprofile__tabs" reveal={TAB_REVEAL} />
@@ -178,6 +183,8 @@ function ClientProfile() {
         open={editOpen}
         onClose={() => setEditOpen(false)}
         initial={{ name, email, photo: avatarUrl }}
+        official={p}
+        onStale={reload}
         onSaved={(np) => {
           if (np.name && session) update({ name: np.name });
           reload();
@@ -196,10 +203,9 @@ function ProfileHead({
   email,
   avatarUrl,
   lexgoId,
-  verified,
-  provider,
   sub,
   onEdit,
+  onVerify,
 }: {
   loading: boolean;
   failed: boolean;
@@ -209,13 +215,14 @@ function ProfileHead({
   email: string;
   avatarUrl: string;
   lexgoId: string;
-  verified: boolean;
-  provider: string;
   sub?: MySubscription;
   onEdit: () => void;
+  onVerify: () => void;
 }) {
   const t = useTranslations("portal.client.profile");
   const tcm = useTranslations("portal.common");
+  const tid = useTranslations("myid.badge");
+  const { identity } = useAuth();
   return (
     <section className="cprof" data-ai-target="profile:personal" data-ai-id="profile.personal" data-ai-type="section" aria-label={t("personal")}>
       {loading ? (
@@ -230,11 +237,12 @@ function ProfileHead({
           <div className="cprof__main">
             <div className="cprof__name">
               <h2>{name || t("notSet")}</h2>
-              {verified ? (
-                <span className="tfa__on" title={provider.toUpperCase() || undefined}>
+              <VerifiedBadge />
+              {identity.status === "ready" && !identity.data.verified && identity.data.action === "optional" ? (
+                <button type="button" className="idb idb--ask" onClick={onVerify} data-ai-id="profile.identity.ask">
                   <IconShieldCheck />
-                  {t("verifiedProfile")}
-                </span>
+                  {tid("verify")}
+                </button>
               ) : null}
             </div>
             <ul className="cprof__meta" data-ai-private>
@@ -521,8 +529,12 @@ function EditModal({
   open,
   onClose,
   initial,
+  official,
+  onStale,
   onSaved,
 }: {
+  official: ClientProfileData | null;
+  onStale: () => void;
   open: boolean;
   onClose: () => void;
   initial: { name: string; email: string; photo: string };
@@ -530,20 +542,25 @@ function EditModal({
 }) {
   const t = useTranslations("portal.client.profile");
   const tc = useTranslations("common");
+  const tid = useTranslations("myid.badge");
+  const { identity, refreshIdentity } = useAuth();
+  // A name MyID confirmed is shown, never edited or sent.
+  const fixed = identity.status === "ready" && identity.data.verified;
   const uid = useId();
   const [name, setName] = useState(initial.name);
   const [email, setEmail] = useState(initial.email);
   const [photo, setPhoto] = useState(initial.photo);
   const [busy, setBusy] = useState(false);
   const [errs, setErrs] = useState<{ name?: string; email?: string }>({});
-  // Re-seed every field when a fresh `initial` arrives (the modal re-opening
-  // with newer profile data) — otherwise stale local edits would linger.
+  // A fresh `initial` (newer profile data) fills the fields; one the person
+  // has changed and not saved yet keeps what they typed. The name always
+  // follows the server: it may have become the official one.
   const [prevInitial, setPrevInitial] = useState(initial);
   if (initial.name !== prevInitial.name || initial.email !== prevInitial.email || initial.photo !== prevInitial.photo) {
     setPrevInitial(initial);
     setName(initial.name);
-    setEmail(initial.email);
-    setPhoto(initial.photo);
+    if (email === prevInitial.email) setEmail(initial.email);
+    if (photo === prevInitial.photo) setPhoto(initial.photo);
     setErrs({});
   }
 
@@ -553,7 +570,7 @@ function EditModal({
     const n = name.trim();
     const m = email.trim();
     const next = {
-      name: !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined,
+      name: fixed ? undefined : !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined,
       email: m && !EMAIL.test(m) ? t("errors.emailInvalid") : undefined,
     };
     if (next.name || next.email) {
@@ -563,11 +580,17 @@ function EditModal({
     setBusy(true);
     setErrs({});
     try {
-      await updateClientProfile({ name: n, email: m, ...(photo !== initial.photo ? { avatar_url: photo } : {}) });
+      await updateClientProfile({ ...(fixed ? {} : { name: n }), email: m, ...(photo !== initial.photo ? { avatar_url: photo } : {}) });
       notify.success(t("saved"), { id: "profile-edit" });
-      onSaved({ name: n, email: m });
+      onSaved({ name: fixed ? "" : n, email: m });
       onClose();
     } catch (err) {
+      if (isNameLocked(err)) {
+        await refreshIdentity();
+        onStale();
+        notify.info(tid("nameLocked"), { id: "profile-edit" });
+        return;
+      }
       notify.error(t("notify.saveFailed"), { id: "profile-edit", error: err });
     } finally {
       setBusy(false);
@@ -577,7 +600,7 @@ function EditModal({
   // Profile basics for remote assistance (contract §21): the operator can
   // fill these only with the client's personal_form_fill consent; they go
   // through the same state setters as typing.
-  useAiField("profile.personal.full_name", { get: () => name, set: setName });
+  useAiField("profile.personal.full_name", { get: () => name, set: (v) => (fixed ? undefined : setName(v)) });
   useAiField("profile.personal.email", { get: () => email, set: setEmail });
 
   return (
@@ -591,7 +614,7 @@ function EditModal({
     >
       <form id={`${uid}-form`} className="cform pfdlg" style={{ maxWidth: "none" }} onSubmit={submit} noValidate data-ai-id="profile.personal.edit-modal" data-ai-type="modal" data-ai-label={t("editTitle")} data-ai-private>
         <PhotoUpload value={photo} name={name} onChange={setPhoto} label={t("photo")} hint={t("photoHint")} />
-        <div>
+        {fixed ? <LockedName name={name} firstName={official?.firstName} lastName={official?.lastName} middleName={official?.middleName} /> : <div>
           <label htmlFor={`${uid}-name`}>{t("name")}</label>
           <input
             id={`${uid}-name`}
@@ -611,7 +634,7 @@ function EditModal({
             aria-describedby={errs.name ? `${uid}-name-err` : undefined}
           />
           <FieldError id={`${uid}-name-err`} msg={errs.name} />
-        </div>
+        </div>}
         <div>
           <label htmlFor={`${uid}-email`}>{t("email")}</label>
           <input

@@ -7,8 +7,6 @@ import {
   addPaymentMethod,
   deletePaymentMethod,
   getClientProfile,
-  getIdentity,
-  isProductionIdentityVerified,
   getPaymentReceipt,
   listPaymentMethods,
   listPayments,
@@ -30,6 +28,9 @@ import { toneOf } from "./bits";
 import Complaints from "./Complaints";
 import Identity from "./Identity";
 import Warranty from "./Warranty";
+import { isNameLocked } from "@/lib/identity";
+import LockedName from "@/components/identity/LockedName";
+import VerifiedBadge from "@/components/identity/VerifiedBadge";
 import "./client.css";
 
 // The client's profile as a desktop program, the way a computer's
@@ -56,7 +57,6 @@ export default function CProfileApp({ route, onRoute, openApp, openLink }: Nativ
   const [sec, setSec] = useState<Sec>("account");
   const [prof, setProf] = useState<ClientProfile | null>(null);
   const [failed, setFailed] = useState(false);
-  const [verified, setVerified] = useState(false);
   const [tick, setTick] = useState(0);
   // A complaint link: the work it is about (?work=), or a new one (?new=1,
   // ?about=).
@@ -68,9 +68,6 @@ export default function CProfileApp({ route, onRoute, openApp, openLink }: Nativ
     getClientProfile()
       .then((p) => alive && (setProf(p), setFailed(false)))
       .catch(() => alive && setFailed(true));
-    getIdentity()
-      .then((x) => alive && setVerified(isProductionIdentityVerified(x)))
-      .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -125,7 +122,7 @@ export default function CProfileApp({ route, onRoute, openApp, openLink }: Nativ
         ) : (
           <Account
             prof={prof}
-            verified={verified}
+            onStale={(p) => setProf(p)}
             lexgoId={session?.lexgoId || ""}
             openApp={openApp}
             say={say}
@@ -142,11 +139,15 @@ export default function CProfileApp({ route, onRoute, openApp, openLink }: Nativ
   );
 }
 
-function Account({ prof, verified, lexgoId, openApp, onSaved, say }: { prof: ClientProfile; verified: boolean; lexgoId: string; openApp: NativeProps["openApp"]; onSaved: (p: { name: string; email: string }) => void; say: (m: string, tone?: "err") => void }) {
+function Account({ prof, lexgoId, openApp, onSaved, onStale, say }: { prof: ClientProfile; onStale: (p: ClientProfile) => void; lexgoId: string; openApp: NativeProps["openApp"]; onSaved: (p: { name: string; email: string }) => void; say: (m: string, tone?: "err") => void }) {
   const t = useTranslations("portal.client.profile");
   const tc = useTranslations("common");
   const tcm = useTranslations("portal.common");
   const d = useTranslations("portal.desk.client");
+  const tid = useTranslations("myid.badge");
+  const { identity, refreshIdentity } = useAuth();
+  // A name MyID confirmed is shown, never edited or sent.
+  const fixed = identity.status === "ready" && identity.data.verified;
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(prof.name);
   const [email, setEmail] = useState(prof.email);
@@ -155,14 +156,22 @@ function Account({ prof, verified, lexgoId, openApp, onSaved, say }: { prof: Cli
   async function save() {
     const n = name.trim();
     const m = email.trim();
-    const next = { name: !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined, email: m && !EMAIL.test(m) ? t("errors.emailInvalid") : undefined };
+    const next = { name: fixed ? undefined : !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined, email: m && !EMAIL.test(m) ? t("errors.emailInvalid") : undefined };
     if (next.name || next.email) return setErrs(next);
     setBusy(true);
     try {
-      await updateClientProfile({ name: n, email: m });
-      onSaved({ name: n, email: m });
+      await updateClientProfile({ ...(fixed ? {} : { name: n }), email: m });
+      onSaved({ name: fixed ? prof.name : n, email: m });
       setEdit(false);
-    } catch {
+    } catch (e) {
+      if (isNameLocked(e)) {
+        const [fresh] = await Promise.all([getClientProfile().catch(() => null), refreshIdentity()]);
+        if (fresh) {
+          onStale(fresh);
+          setName(fresh.name);
+        }
+        return say(tid("nameLocked"), "err");
+      }
       setErrs({ name: t("notify.saveFailed") });
     } finally {
       setBusy(false);
@@ -175,11 +184,7 @@ function Account({ prof, verified, lexgoId, openApp, onSaved, say }: { prof: Cli
         <span className="dxcq-card__who">
           <b>
             {prof.name || t("notSet")}
-            {verified ? (
-              <Tag tone="ok">
-                <IconShieldCheck aria-hidden /> {t("verifiedProfile")}
-              </Tag>
-            ) : null}
+            <VerifiedBadge />
           </b>
           {lexgoId ? <small>{`${t("myId")}: ${lexgoId}`}</small> : null}
         </span>
@@ -206,9 +211,13 @@ function Account({ prof, verified, lexgoId, openApp, onSaved, say }: { prof: Cli
             </>
           }
         >
-          <Field label={t("name")} error={errs.name}>
-            <Input value={name} onChange={(v) => (setName(v), setErrs((e) => ({ ...e, name: undefined })))} maxLength={120} />
-          </Field>
+          {fixed ? (
+            <LockedName name={prof.name} firstName={prof.firstName} lastName={prof.lastName} middleName={prof.middleName} />
+          ) : (
+            <Field label={t("name")} error={errs.name}>
+              <Input value={name} onChange={(v) => (setName(v), setErrs((e) => ({ ...e, name: undefined })))} maxLength={120} />
+            </Field>
+          )}
           <Field label={t("email")} error={errs.email}>
             <Input type="email" value={email} onChange={(v) => (setEmail(v), setErrs((e) => ({ ...e, email: undefined })))} maxLength={160} />
           </Field>

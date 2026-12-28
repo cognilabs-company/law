@@ -16,7 +16,8 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { setToken } from "./client";
 import { endLiveOfficeSession } from "./liveOfficeSession";
-import { ApiError, setAccountClosedHandler, setForbiddenHandler, setRefreshHandler } from "./http";
+import { ApiError, setAccountClosedHandler, setForbiddenHandler, setMyIdRequiredHandler, setRefreshHandler } from "./http";
+import { mustVerify, type Identity } from "./identity";
 import { notify } from "./toast";
 import { normUzPhone } from "./phone";
 import { forgetMyIdBinding } from "./myid";
@@ -73,6 +74,11 @@ export type Session = {
   acceptedConsents?: AcceptedConsentRef[];
 };
 
+// What the server said about the owner's identity in THIS page's life. Never
+// stored: a remembered "verified" would outlive a real answer. "error" = the
+// last read failed and nothing is known; "loading" = not read yet.
+export type IdentityState = { status: "loading" | "error"; data: null } | { status: "ready"; data: Identity };
+const IDENTITY_LOADING: IdentityState = { status: "loading", data: null };
 // Shown on the login form: the refresh session ended (401/403 on refresh), or
 // a freshly registered account has to sign in (its role needs 2FA), or the
 // account was closed for good (handoff 2026-12-06 §14.6).
@@ -179,6 +185,11 @@ type AuthCtx = {
   // Re-read roles/permissions from /auth/me into the stored session. Resolves
   // true when they changed.
   refreshPermissions: () => Promise<boolean>;
+  identity: IdentityState;
+  // Reads /auth/me again; the fresh flags, or null when they could not be read.
+  refreshIdentity: () => Promise<Identity | null>;
+  // A refused action asked for the MyID check: counts up, so each one is seen.
+  myIdAsked: number;
 };
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -211,6 +222,7 @@ const ACCESS_CHANGED_TOAST_ID = "lexgo-access-changed";
 // A right given to someone already signed in never answers 403, so coming back
 // to the tab re-reads /auth/me, at most this often.
 const ACCESS_RECHECK_MS = 5 * 60_000;
+const IDENTITY_RECHECK_MS = 5_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [storedSession, setSession] = useState<Session | null>(readStoredSession);
@@ -219,8 +231,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
   const session = ready ? storedSession : null;
   const [authNotice, setAuthNotice] = useState<AuthNotice>(null);
+  const [known, setKnown] = useState<{ owner: string; state: IdentityState } | null>(null);
+  const [myIdAsked, setMyIdAsked] = useState(0);
+  // Another account's answer is never this one's.
+  const identity = known && known.owner && known.owner === ownerOf(session) ? known.state : IDENTITY_LOADING;
 
   const persist = useCallback((s: Session | null) => {
+    if (!s) setKnown(null);
     if (s) {
       localStorage.setItem(KEY, JSON.stringify(s));
       localStorage.removeItem(EXPIRED_AT_KEY);
@@ -348,19 +365,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // when the account changed (logout/login) while /auth/me was in flight.
   // Resolves true when the roles/permissions changed.
   const readAt = useRef(0);
-  const refreshPermissions = useCallback(async (): Promise<boolean> => {
+  const readMe = useCallback(async (): Promise<{ changed: boolean; identity: Identity | null }> => {
+    const nothing = { changed: false, identity: null };
     const stored = readStoredSession();
-    if (!stored?.token) return false;
+    if (!stored?.token) return nothing;
     readAt.current = Date.now();
     let u: Awaited<ReturnType<typeof apiMe>>;
     try {
       u = await apiMe();
     } catch {
-      return false;
+      const owner = ownerOf(stored);
+      // What this page already read stays; without it, "could not be read".
+      setKnown((k) => (k?.owner === owner && k.state.status === "ready" ? k : { owner, state: { status: "error", data: null } }));
+      return nothing;
     }
     const cur = readStoredSession();
-    if (!cur || !sameOwner(cur, stored)) return false;
-    if (!u.id || (cur.id && u.id !== cur.id)) return false;
+    if (!cur || !sameOwner(cur, stored)) return nothing;
+    if (!u.id || (cur.id && u.id !== cur.id)) {
+      // An answer about nobody (or somebody else) says nothing about this
+      // person: "could not be read", with a way to ask again.
+      const owner = ownerOf(cur);
+      setKnown((k) => (k?.owner === owner ? k : { owner, state: { status: "error", data: null } }));
+      return nothing;
+    }
     const next: Session = {
       ...cur,
       name: u.name || cur.name,
@@ -379,8 +406,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       acceptedConsents: u.acceptedConsents?.length ? u.acceptedConsents : cur.acceptedConsents,
     };
     persist(next);
-    return !samePermissions(cur, next);
+    const identity: Identity = u.identity ?? { verified: false, verifiedAt: "", action: "" };
+    setKnown({ owner: ownerOf(next), state: { status: "ready", data: identity } });
+    return { changed: !samePermissions(cur, next), identity };
   }, [persist]);
+  const refreshPermissions = useCallback(async () => (await readMe()).changed, [readMe]);
+  const refreshIdentity = useCallback(async () => (await readMe()).identity, [readMe]);
 
   // Refresh roles/permissions in the background for real (tokened) sessions.
   // An expired access token is refreshed inside http().
@@ -395,8 +426,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshPermissions]);
 
+  // The account changed under this page (another tab signed in): its answer
+  // is asked for too. A sign-in here has its own read, on leaving the form.
+  const owner = ownerOf(session);
+  const unread = !!owner && !!session?.token && known?.owner !== owner;
+  useEffect(() => {
+    if (!unread) return;
+    const h = setTimeout(() => void readMe(), 2500);
+    return () => clearTimeout(h);
+  }, [unread, owner, readMe]);
+
   // After a sign-in /auth/me is read once the login form has been left: the
   // form's own redirect follows the session and must not run a second time.
+  const waitingMyId = useRef(false);
+  useEffect(() => {
+    waitingMyId.current = identity.status === "error" || (identity.status === "ready" && !identity.data.verified && !!identity.data.action && identity.data.action !== "none");
+  }, [identity]);
   const signedIn = useRef(false);
   const onMove = useCallback(() => {
     if (!signedIn.current) return;
@@ -405,7 +450,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshPermissions]);
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === "visible" && readAt.current && Date.now() - readAt.current >= ACCESS_RECHECK_MS) void refreshPermissions();
+      if (document.visibilityState !== "visible" || !readAt.current) return;
+      const age = Date.now() - readAt.current;
+      // Back from a MyID check done in another tab: who the account is may
+      // have changed a moment ago.
+      if (age >= ACCESS_RECHECK_MS || (age >= IDENTITY_RECHECK_MS && waitingMyId.current)) void refreshPermissions();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -428,6 +477,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => setForbiddenHandler(null);
   }, [refreshPermissions, tc]);
+
+  // The server wants the MyID check first. The flags are read again and, for
+  // the person who has to pass it, the screen says so over what they were
+  // filling in; staff meet the same code about somebody else and see none.
+  const askedAt = useRef(0);
+  useEffect(() => {
+    setMyIdRequiredHandler(() => {
+      if (Date.now() - askedAt.current < 1500) return;
+      askedAt.current = Date.now();
+      void refreshIdentity().then((i) => {
+        if (mustVerify(i)) setMyIdAsked((n) => n + 1);
+      });
+    });
+    return () => setMyIdRequiredHandler(null);
+  }, [refreshIdentity]);
 
   // Build + persist a session from a successful auth result.
   const sessionFromAuth = useCallback(
@@ -457,6 +521,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         acceptedConsents: user.acceptedConsents,
       };
       persist(s);
+      if (user.identity) setKnown({ owner: ownerOf(s), state: { status: "ready", data: user.identity } });
       signedIn.current = true;
       setAuthNotice(null);
       return s;
@@ -533,6 +598,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const { token, refreshToken, user } = res;
       setToken(token);
+      if (user.identity) setKnown({ owner: user.id || user.phone || normUzPhone(draft.phone), state: { status: "ready", data: user.identity } });
       return finish({
         role,
         name: user.name || draft.profile.name,
@@ -601,7 +667,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ session, ready, login, completeLogin2fa, startRegistration, register, update, logout, authNotice, clearAuthNotice, refreshPermissions }}
+      value={{ session, ready, login, completeLogin2fa, startRegistration, register, update, logout, authNotice, clearAuthNotice, refreshPermissions, identity, refreshIdentity, myIdAsked }}
     >
       <NavigationActivity onMove={onMove} />
       {children}

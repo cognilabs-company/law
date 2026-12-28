@@ -34,15 +34,8 @@ import TimePicker from "@/components/TimePicker";
 import { dateOnly } from "@/lib/date";
 import { ApiError, contactBlockedOf, errorCode } from "@/lib/http";
 import { getMyAvailability, putMyAvailability, enabledDays, weeklyFrom, DEFAULT_DEADLINES, type ResponseDeadlines } from "@/lib/services/availability";
-import TwoFactorCard from "@/components/portal/TwoFactorCard";
-import OtpDeliveryCard from "@/components/portal/OtpDeliveryCard";
 import RatingBreakdown from "@/components/marketplace/RatingBreakdown";
 import IdentityVerify from "@/components/portal/IdentityVerify";
-import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
-import NotificationPrefsCard from "@/components/portal/NotificationPrefsCard";
-import SttPrefsCard from "@/components/portal/SttPrefsCard";
-import AccountAudit from "@/components/portal/AccountAudit";
-import AccountDataCard from "@/components/portal/AccountDataCard";
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
 import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import Tabs, { type TabItem } from "@/components/ui/Tabs";
@@ -57,6 +50,10 @@ import { verificationStatusOf as practiceStatus } from "@/lib/services/advocateP
 import ProfileServices from "./ProfileServices";
 import OfficeLocationCard from "./OfficeLocationCard";
 
+import { isMyIdRequired, isNameLocked } from "@/lib/identity";
+import LockedName from "@/components/identity/LockedName";
+import VerifiedBadge from "@/components/identity/VerifiedBadge";
+import { SellerNotifications, SellerSecurity } from "./SellerAccountPanels";
 import { humanText } from "@/lib/humanText";
 const ZERO_STATS: AdvocateStats = { totalCases: 0, fullyWonCases: 0, partiallyWonCases: 0, successRate: 0 };
 const LANG_KEYS = ["uz", "ru", "en", "kaa", "tr", "ar"] as const;
@@ -135,7 +132,7 @@ export default function SellerProfileEditor({ role }: { role: Role }) {
         </div>
       }
     >
-      <Editor role={role} initial={{ ...res.data, name: acc?.name || res.data.name, email: acc?.email || res.data.email, photo: acc?.avatarUrl || res.data.photo }} />
+      <Editor role={role} initial={{ ...res.data, ...(acc?.firstName && acc.lastName ? { firstName: acc.firstName, lastName: acc.lastName, middleName: acc.middleName } : {}), name: acc?.name || res.data.name, email: acc?.email || res.data.email, photo: acc?.avatarUrl || res.data.photo }} />
     </Suspense>
   );
 }
@@ -157,7 +154,9 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
   const tc = useTranslations("common");
   const tpr = useTranslations("portal.practice");
   const locale = useLocale() as CatalogLocale;
-  const { session, update } = useAuth();
+  const { session, update, identity, refreshIdentity } = useAuth();
+  // A name MyID confirmed is shown, never edited or sent.
+  const nameFixed = identity.status === "ready" && identity.data.verified;
   const fid = useId();
   const [tab, pick] = useUrlTab(SELLER_TABS, "personal");
   const [tried, setTried] = useState(false);
@@ -178,6 +177,7 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
   const [bioRefused, setBioRefused] = useState<ContactRefusal | null>(null);
   const bioStrip = useContactStrip((bio) => setD((x) => ({ ...x, bio })));
   const tcg = useTranslations("common.contactGuard");
+  const tid = useTranslations("myid.badge");
   const [saved, setSaved] = useState<Draft>(base);
   const [vacation, setVacation] = useState(false);
   // Browser-kept extras load after mount (no localStorage during render).
@@ -227,7 +227,7 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     });
   const livePct = Math.max(session?.completeness ?? 0, scoreCompleteness(isAdvocate ? "advocate" : "lawyer", d));
   const nameErr = (v?: string) => (!v?.trim() ? tc("required") : v.trim().length < 2 ? t("errors.nameShort") : "");
-  const errs = { lastName: nameErr(d.lastName), firstName: nameErr(d.firstName), email: d.email?.trim() && !EMAIL.test(d.email.trim()) ? t("errors.emailInvalid") : "" };
+  const errs = { lastName: nameFixed ? "" : nameErr(d.lastName), firstName: nameFixed ? "" : nameErr(d.firstName), email: d.email?.trim() && !EMAIL.test(d.email.trim()) ? t("errors.emailInvalid") : "" };
   const shown = (k: keyof typeof errs) => (tried && section === "personal" ? errs[k] : "");
 
   async function save() {
@@ -249,9 +249,10 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     try {
       await upsertMyLawyer(d, isAdvocate ? "advokat" : "yurist");
       // Name / e-mail / photo live on the account record.
-      if (d.name !== saved.name || d.email !== saved.email || d.photo !== saved.photo) {
+      const renamed = !nameFixed && d.name !== saved.name;
+      if (renamed || d.email !== saved.email || d.photo !== saved.photo) {
         await updateClientProfile({
-          ...(d.name !== saved.name ? { name: d.name } : {}),
+          ...(renamed ? { name: d.name } : {}),
           ...(d.email !== saved.email ? { email: d.email || "" } : {}),
           ...(d.photo !== saved.photo ? { avatar_url: d.photo || "" } : {}),
         });
@@ -272,10 +273,20 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
       setTried(false);
       setSection(null);
     } catch (e) {
+      if (isNameLocked(e)) {
+        // MyID confirmed the name meanwhile: the official one takes its
+        // place and everything else typed stays, ready to be saved.
+        const [acc] = await Promise.all([getClientProfile().catch(() => null), refreshIdentity()]);
+        const official = { name: acc?.name || saved.name, firstName: acc?.firstName || saved.firstName, lastName: acc?.lastName || saved.lastName, middleName: acc?.firstName ? acc.middleName : saved.middleName };
+        setD((x) => ({ ...x, ...official }));
+        setSaved((x) => ({ ...x, ...official }));
+        setNote({ ok: false, msg: tid("nameLocked") });
+        return;
+      }
       // The backend refuses contact details in the profile text too.
       const cb = contactBlockedOf(e);
       if (cb) setBioRefused({ message: cb.message, preview: cb.filteredPreview });
-      setNote({ ok: false, msg: cb ? tcg("title") : errorCode(e) === "region_invalid" ? tc("apiErrors.region_invalid") : t("saveError") });
+      setNote({ ok: false, msg: cb ? tcg("title") : isMyIdRequired(e) ? tc("apiErrors.myid_verification_required") : errorCode(e) === "region_invalid" ? tc("apiErrors.region_invalid") : t("saveError") });
     } finally {
       setBusy(false);
     }
@@ -358,11 +369,11 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
     ]),
     <div className="cform" style={{ maxWidth: "none" }}>
       <PhotoUpload value={d.photo} name={d.name} onChange={(u) => set({ photo: u })} label={tr("fields.photo")} hint={tr("fields.photoHint")} />
-      <div className="cform__row3">
+      {nameFixed ? <LockedName name={d.name} firstName={d.firstName} lastName={d.lastName} middleName={d.middleName} /> : <div className="cform__row3">
         <div><label htmlFor={`${fid}-lastName`}>{tr("fields.lastName")}</label><input id={`${fid}-lastName`} aria-invalid={shown("lastName") ? true : undefined} aria-describedby={shown("lastName") ? `${fid}-lastName-err` : undefined} value={d.lastName ?? ""} onChange={(e) => setName({ lastName: e.target.value })} /><FieldError id={`${fid}-lastName-err`} msg={shown("lastName")} /></div>
         <div><label htmlFor={`${fid}-firstName`}>{tr("fields.firstName")}</label><input id={`${fid}-firstName`} aria-invalid={shown("firstName") ? true : undefined} aria-describedby={shown("firstName") ? `${fid}-firstName-err` : undefined} value={d.firstName ?? ""} onChange={(e) => setName({ firstName: e.target.value })} /><FieldError id={`${fid}-firstName-err`} msg={shown("firstName")} /></div>
         <div><label>{tr("fields.middleName")}</label><input value={d.middleName ?? ""} onChange={(e) => setName({ middleName: e.target.value })} /></div>
-      </div>
+      </div>}
       <div className="cform__row2">
         <div><label htmlFor={`${fid}-email`}>{tr("fields.email")}</label><input id={`${fid}-email`} aria-invalid={shown("email") ? true : undefined} aria-describedby={shown("email") ? `${fid}-email-err` : undefined} type="email" value={d.email ?? ""} onChange={(e) => set({ email: e.target.value })} placeholder={tr("fields.emailPh")} /><FieldError id={`${fid}-email-err`} msg={shown("email")} /></div>
         <div><label>{tr("fields.phone")}</label><input value={session?.phone ?? ""} readOnly className="rf__ro" /></div>
@@ -558,30 +569,15 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
         <div id="rating"><RatingBreakdown mine /></div>
       </div>
     ),
-    security: (
-      <div className="cprofile__stack">
-        <OtpDeliveryCard />
-        <div className="pgrid2">
-          <TwoFactorCard />
-          <TelegramLinkCard />
-        </div>
-        <AccountAudit />
-        <AccountDataCard supportHref={`/portal/${session?.role === "advocate" ? "advocate" : "lawyer"}/support`} />
-      </div>
-    ),
-    notifications: (
-      <div className="cprofile__stack">
-        <NotificationPrefsCard />
-        <SttPrefsCard />
-      </div>
-    ),
+    security: <SellerSecurity role={isAdvocate ? "advocate" : "lawyer"} />,
+    notifications: <SellerNotifications />,
   };
   const items: TabItem<SellerTab>[] = SELLER_TABS.map((k) => {
     const Icon = TAB_ICON[k];
     return { key: k, label: t(`tabs.${k}`), icon: <Icon />, panel: panels[k], lazy: true };
   });
   const status = session?.accountStatus;
-  const fullName = [saved.lastName, saved.firstName, saved.middleName].filter(Boolean).join(" ") || saved.name;
+  const fullName = (nameFixed && saved.name) || [saved.lastName, saved.firstName, saved.middleName].filter(Boolean).join(" ") || saved.name;
 
   return (
     <div className="advprofile">
@@ -592,11 +588,12 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
         <div className="cprof__main">
           <div className="cprof__name">
             <h2>{fullName || "—"}</h2>
+            <VerifiedBadge />
             <span className="cprof__role">{isAdvocate ? tcm("roleAdvocate") : tcm("roleLawyer")}</span>
             {status === "active" ? (
               <span className="tfa__on">
                 <IconShieldCheck />
-                {t("statusVerified")}
+                {t("statusActive")}
               </span>
             ) : status === "pending" ? (
               <span className="cprof__pend">

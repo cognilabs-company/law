@@ -21,6 +21,7 @@ import { applyCategoryOverrides, categoryOverridesFrom, sellablePlans } from "@/
 import { stripContacts } from "@/lib/contactGuard";
 import { clickPaymentOf, type ClickPayment } from "./clickCheckout";
 import { deviceIdentity } from "@/lib/device";
+import { identityOf, type Identity } from "@/lib/identity";
 import { BILLING_PERIODS, type BillingPeriod } from "@/lib/planPrice";
 import { planUsageChanged } from "@/lib/planUsage";
 import { normDirectionPath, type DirectionStep } from "./urgentDirections";
@@ -60,6 +61,8 @@ export type AuthUser = {
   // Legal consents the server reports as accepted ([] today: /auth/me has no
   // such field yet). Seeds lib/consents.ts as already-synced records.
   acceptedConsents?: AcceptedConsentRef[];
+  // The MyID flags; null when this answer did not carry them.
+  identity: Identity | null;
 };
 export type AcceptedConsentRef = { id: string; slug: string; version: string };
 export type AuthResult = { token: string; refreshToken: string; user: AuthUser };
@@ -102,6 +105,7 @@ function normUser(v: unknown): AuthUser {
     isPrimarySuperadmin: d.is_primary_superadmin === true,
     telegramLinked: telegramLinkedOf(d),
     acceptedConsents: acceptedConsentsOf(d),
+    identity: "identity_verified" in d || "myid_action" in d ? identityOf(d) : null,
   };
 }
 // Forward-compatible: accepted_consents / user_consents / consents as an array
@@ -5051,6 +5055,11 @@ export type ClientProfile = {
   phone: string;
   email: string;
   avatarUrl: string;
+  // The official parts of the name (MyID); `name` is shown as it came and is
+  // never split into them.
+  firstName: string;
+  lastName: string;
+  middleName: string;
   subscription?: MySubscription;
 };
 function normClientProfile(v: unknown): ClientProfile {
@@ -5060,6 +5069,9 @@ function normClientProfile(v: unknown): ClientProfile {
     phone: asStr(d.phone),
     email: asStr(d.email),
     avatarUrl: asStr(d.avatar_url),
+    firstName: asStr(d.first_name),
+    lastName: asStr(d.last_name),
+    middleName: asStr(d.middle_name),
     subscription: normMySubscription(d.subscription) ?? undefined,
   };
 }
