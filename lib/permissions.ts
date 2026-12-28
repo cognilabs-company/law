@@ -72,8 +72,28 @@ export function samePermissions(a: PermissionSubject, b: PermissionSubject): boo
   return x.length === y.length && x.every((p, i) => p === y[i]) && rx.length === ry.length && rx.every((r, i) => r === ry[i]);
 }
 
+// Whose data a screen holds: another account, role or permission gives another
+// value. As a React key it drops everything the screen had read before.
+export const accessKey = (s: (PermissionSubject & { id?: string }) | null | undefined): string =>
+  s ? [s.id ?? "", rolesOf(s).sort().join(), permissionsOf(s).sort().join()].join("|") : "";
+
 // Backend permission codes several screens share (named by the contracts in
 // docs/). Kept here so a light component need not import a heavy screen.
+// Who opens which department's reports (workspaces/base.py Context, 2026-12-28).
+// The server names the departments again; this only decides what is offered.
+export const REPORT_PERMS = {
+  admin: ["executive.analytics.view", "workspace.admin", "workspace.expenses", "workspace.approve"],
+  crm: ["crm.analytics.global", "crm.analytics.self"],
+  marketing: ["executive.analytics.view", "workspace.marketing"],
+  hrm: ["executive.analytics.view", "internal_hr.manage", "internal_hrm.manage"],
+  legal: ["workspace.legal", "workspace.publish"],
+  developer: ["workspace.developer"],
+} as const;
+export const ANY_REPORT: readonly string[] = [...new Set(Object.values(REPORT_PERMS).flat())];
+// Daily totals of the app stores are entered by an administrator, or by the
+// management when it also manages roles (store_reports.py).
+export const canImportStores = (s: PermissionSubject): boolean => can(s, "workspace.admin") || can(s, ["executive.analytics.view", "roles.manage"], { all: true });
+
 // Verification queues (experience, achievements, licenses): 2026-10-29 §1;
 // approvals.manage is only a legacy alias the frontend must not check.
 export const REVIEW_PERMISSION = "marketplace.experience.review";

@@ -10,7 +10,7 @@ import { asNum, asStr, type Dict } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { profileTabHref } from "@/lib/profileTabs";
 import { isPathHidden } from "@/lib/roleNav";
-import type { CanOptions } from "@/lib/permissions";
+import { ANY_REPORT, type CanOptions } from "@/lib/permissions";
 import { agentNotifLink } from "@/lib/services/lawyerAgent";
 
 export const NOTIF_CATEGORIES = ["all", "orders", "payments", "chat", "documents", "system", "marketing"] as const;
@@ -182,7 +182,7 @@ export function templateVars(data: Dict, title: string, body: string): NotifTemp
 // prefix first.
 const ADMIN_LINK_GATES: readonly [prefix: string, perm: string | readonly string[], opts: CanOptions][] = [
   ["/admin/call-center/support", "callcenter.access", { roles: ["call_center", "call_center_lawyer"] }],
-  ["/admin/reports", ["executive.analytics.view", "crm.analytics.global", "internal_hr.manage", "workspace.expenses", "workspace.approve", "workspace.marketing", "workspace.legal", "workspace.publish", "workspace.developer"], {}],
+  ["/admin/reports", ANY_REPORT, {}],
   ["/admin/call-center", ["leads.manage", "callcenter.access"], { roles: ["call_center_lawyer"] }],
   ["/admin/marketplace", "orders.manage", {}],
 ];

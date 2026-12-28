@@ -50,7 +50,7 @@ test("an old address keeps working and shows the new one", async ({ page }) => {
 test("marketing works in its own department only", async ({ page }) => {
   await mockBackend(page, await signIn(page, MARKETER, routes(["marketing"])));
   await page.goto("/uz/admin");
-  await expect(page).toHaveURL(/\/uz\/marketing\/reports$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/uz\/marketing$/, { timeout: 30_000 });
   await ready(page);
   expect(await menu(page)).toEqual(["/marketing", "/marketing/ads", "/marketing/promotions", "/marketing/reports"]);
   // One department: its name stands there, nothing to switch.

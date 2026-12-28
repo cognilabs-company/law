@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useAddress, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth, hasAdminAccess, sessionRoles, canMakeCalls, isCallCenterUser, type AdminPermission } from "@/lib/auth";
@@ -66,6 +66,7 @@ import { isDutyDesk } from "@/lib/ccx/duty";
 import { navPath } from "@/lib/roleNav";
 import CcxViewLoading from "../ccx/ViewLoading";
 import { APP, APPS, DEPARTMENTS, departmentOf, isHere, REPORTS_AT, toAddress, type Department } from "@/lib/spaces";
+import { ANY_REPORT, REPORT_PERMS } from "@/lib/permissions";
 import AppDoor from "@/components/AppDoor";
 
 const AiSystemAssistant = dynamic(() => import("../portal/AiSystemAssistant"), { ssr: false });
@@ -77,7 +78,7 @@ type SvgC = ComponentType<{ className?: string }>;
 // perm: one code, or a list where any one code is enough. Codes outside
 // ADMIN_PERMISSIONS (b2b.manage, meetings.manage) only gate the item; they
 // don't grant admin access on their own.
-type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "crm.analytics.global" | "crm.analytics.self" | "documents.manage";
+type NavPerm = AdminPermission | "b2b.manage" | "meetings.manage" | "orders.manage" | "tasks.view" | "remote_assist.supervise" | "remote_assist.view_audit" | "crm.customers.view" | "marketplace.experience.review" | "sales_scripts.manage" | "internal_hr.manage" | "internal_hrm.manage" | "documents.manage";
 type NavItem = { href: string; key: string; Icon: SvgC; perm?: NavPerm | NavPerm[]; hidden?: boolean };
 // CRM modules grouped per the platform plan. `perm` = the backend permission a
 // page needs; items without a perm (overview, ceo, bootstrap…) are full-admin
@@ -92,7 +93,7 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
       // Figures of every department for two periods, with Excel (contract
       // 2026-12-21 §10): the page lists the departments the server allows.
       // crm.analytics.self: operators and sales see their own CRM figures.
-      { href: "/admin/reports", key: "reports", Icon: NavReports, perm: ["executive.analytics.view", "crm.analytics.global", "crm.analytics.self", "internal_hr.manage", "workspace.expenses", "workspace.approve", "workspace.marketing", "workspace.legal", "workspace.publish", "workspace.developer"] },
+      { href: "/admin/reports", key: "reports", Icon: NavReports, perm: ANY_REPORT as NavPerm[] },
       { href: "/admin/live-office", key: "liveOffice", Icon: NavLiveOffice, perm: "users.manage" },
       // Owner's PDF 2026-11-27 (S23): team tasks leave the menu (URL kept).
       { href: "/admin/team-tasks", key: "teamTasks", Icon: NavApprovals, perm: "tasks.view", hidden: true },
@@ -240,15 +241,8 @@ const groupOfKey = (key: string) => NAV_GROUPS.find((g) => g.items.some((n) => n
 type MenuItem = Pick<NavItem, "href" | "key" | "Icon">;
 type MenuSection = { id: string; label: string; items: MenuItem[]; fold: boolean };
 const SPACE_ICONS: Record<Department, SvgC> = { admin: NavOverview, crm: NavPipeline, marketing: NavAds, hrm: NavInternal, legal: NavLegal, developer: NavIntegrations };
-// Whose figures a permission opens; the server names the departments again.
-const REPORT_PERMS: Record<Department, readonly string[]> = {
-  admin: ["executive.analytics.view", "workspace.expenses", "workspace.approve"],
-  crm: ["executive.analytics.view", "crm.analytics.global", "crm.analytics.self"],
-  marketing: ["executive.analytics.view", "workspace.marketing"],
-  hrm: ["executive.analytics.view", "internal_hr.manage"],
-  legal: ["executive.analytics.view", "workspace.legal", "workspace.publish"],
-  developer: ["workspace.developer"],
-};
+
+const OTHER_DEPARTMENTS: readonly string[] = ["marketing", "hrm", "legal", "developer"];
 
 // Which nav groups the user opened or closed by hand ("sales:1,system:0"),
 // kept per browser. A group without an entry is open only while it holds
@@ -381,9 +375,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // other admin address leads back into the workspace.
   const ropAccount = !ccOperator && isRopAccount(roles);
   const ropPath = pathname === "/admin/crm" || pathname.startsWith("/admin/crm/") || pathname === "/admin/reports" || pathname === "/admin/profile";
+  // A second role of the same account keeps its own department (2026-12-28).
+  const ropAway = OTHER_DEPARTMENTS.includes(departmentOf(address));
   useEffect(() => {
-    if (ready && ropAccount && !ropPath && isHere("/admin/crm")) router.replace("/admin/crm");
-  }, [ready, ropAccount, ropPath, router]);
+    if (ready && ropAccount && !ropPath && !ropAway && isHere("/admin/crm")) router.replace("/admin/crm");
+  }, [ready, ropAccount, ropPath, ropAway, router]);
   useEffect(() => {
     if (!ccOperator) return;
     const next = ccxRouteFor(pathname, window.location.search);
@@ -430,8 +426,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const visibleNav = NAV.filter((n) => canSee(n) && !roleNav.hides(n.href));
   // The same answer for links drawn inside a page (lib/adminPages.ts).
   const opens = (path: string) =>
-    path.startsWith("/internal") ? hasInternalAccess(session) : visibleNav.some((n) => onItem(path, n)) && (!ropAccount || path === "/admin/reports" || path.startsWith("/admin/crm"));
-  const has = (list: readonly string[]) => isSuper || list.some((p) => perms.includes(p));
+    path.startsWith("/internal") ? hasInternalAccess(session) : visibleNav.some((n) => onItem(path, n)) && (!ropAccount || path === "/admin/reports" || path.startsWith("/admin/crm") || OTHER_DEPARTMENTS.includes(departmentOf(path)));
+  // The departments follow the grants themselves: a superadmin does not hold
+  // every one of them (workspace.developer), and the server says no to those.
+  const has = (list: readonly string[]) => perms.includes("*") || (isSuper && !perms.length) || list.some((p) => perms.includes(p));
   const reportsIn = visibleNav.some((n) => n.key === "reports") ? DEPARTMENTS.filter((d) => has(REPORT_PERMS[d])) : [];
   const menuOf = (d: Department): MenuItem[] => [
     ...(d === "hrm" && hasInternalAccess(session) ? [{ href: "/internal", key: "internal", Icon: NavInternal }] : []),
@@ -530,7 +528,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           return;
         }
         const landingOk = !!landing && (!navPath(landing).startsWith("/admin") || visibleNav.some((n) => onItem(navPath(landing), n)));
-        router.replace(landingOk ? landing : (visibleNav.find((n) => startsOn(n, perms)) ?? visibleNav.find((n) => !n.hidden))?.href.replace(/^\/admin\/reports$/, reportsIn.length ? REPORTS_AT[reportsIn[0]] : "$&") ?? `/portal/${session.role}`);
+        // One department's people start on its first page, not on its figures.
+        const first = (visibleNav.find((n) => startsOn(n, perms)) ?? visibleNav.find((n) => !n.hidden))?.href;
+        const start = first === "/admin/reports" && reportsIn.length ? (reportsIn[0] === "admin" ? first : homes.find((h) => h.space === reportsIn[0])?.href ?? REPORTS_AT[reportsIn[0]]) : first;
+        router.replace(landingOk ? landing : start ?? `/portal/${session.role}`);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -544,6 +545,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // calls would only answer 403) while the effect above redirects away.
   if (session && !isSuper && !bootstrapOk && !visibleNav.some((n) => onItem(pathname, n))) return placeholder;
 
+  // Another account signed in from a second tab: nothing the page had read for
+  // the one before stays on it.
+  const page = <Fragment key={session?.id}>{children}</Fragment>;
   const active = current;
   const title = lit ? t(`nav.${lit.key}`) : active ? t(`nav.${active.key}`) : t("title");
   // Clicking your own name goes to your own profile.
@@ -558,7 +562,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   // The sales supervisor (ROP) works in its own CRM workspace: the LexGo
   // 1920 shell with the §4 menu, built from GET /crm/meta (ROP contract).
-  if (ropAccount && ropPath) {
+  if (ropAccount && ropPath && !ropAway) {
     return (
       <AdminPages value={opens}>
       <RopShell
@@ -569,7 +573,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         onLogout={logout}
         extra={<AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role="client" guideRole="staff" launcher="always" />}
       >
-        {children}
+        {page}
       </RopShell>
       </AdminPages>
     );
@@ -593,7 +597,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         onLogout={logout}
         extra={<AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role="client" guideRole="staff" launcher="always" />}
       >
-        {ccLegacy ? <CcxViewLoading /> : children}
+        {ccLegacy ? <CcxViewLoading /> : page}
       </CcxShell>
       </AdminPages>
     );
@@ -726,7 +730,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <div className="pbody" ref={setBodyEl} tabIndex={-1}>
-          <div className="pbody__in">{children}</div>
+          <div className="pbody__in">{page}</div>
         </div>
       </div>
       <AiSystemAssistant open={aiOpen} onOpen={() => setAiOpen(true)} onClose={() => setAiOpen(false)} role="client" guideRole="staff" launcher="always" />

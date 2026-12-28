@@ -9,6 +9,7 @@ import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAdminPages } from "@/lib/adminPages";
 import { hasAdminAccess, useAuth } from "@/lib/auth";
 import { isAborted, logApiError } from "@/lib/http";
+import { accessKey } from "@/lib/permissions";
 import { spaceOfAddress } from "@/lib/spaces";
 import { joinHomes, spaceHomes, type SpaceHome } from "@/lib/workspaceMetrics";
 import { getAllSpaces } from "@/lib/services/workspaceReports";
@@ -31,8 +32,9 @@ export default function SpaceSwitcher({ look = "select", outside = false, own = 
   const address = useAddress();
   const inMenu = useAdminPages();
   const opens = outside ? commonPage : inMenu;
-  const me = session?.id ?? "";
-  // Kept with the account it was asked for: another sign-in starts empty.
+  const me = accessKey(session);
+  // Kept with the account and the rights it was asked for: another sign-in, or
+  // a role given or taken, starts empty and asks again.
   const [got, setGot] = useState<{ me: string; spaces: string[] }>({ me: "", spaces: [] });
   useEffect(() => {
     if (!me) return;

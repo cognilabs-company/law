@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, ChartNoAxesColumn, ChartNoAxesGantt, Columns2, Eye, EyeOff, Hash, Info, Table2, TrendingDown, TrendingUp } from "lucide-react";
 import CheckBox from "@/components/CheckBox";
@@ -10,6 +10,9 @@ import { Tile } from "@/components/ui/fresh";
 import { lookOf } from "./metricLook";
 import MetricChart, { chartsOf, useMetricText } from "./MetricChart";
 
+// A total the server withholds because a part of the period is not known yet:
+// the parts that are known stay under it.
+const isPartial = (m: Metric) => m.value === null && m.rows.some((r) => r.value !== null);
 export type CardEdit = { first: boolean; last: boolean; move: (by: -1 | 1) => void; hide: () => void; paint: (tone: Tone | "") => void; draw: (chart: Chart) => void; widen?: () => void };
 const CHART_ICON = { bars: ChartNoAxesGantt, columns: ChartNoAxesColumn, table: Table2, none: Hash } as const;
 
@@ -32,7 +35,7 @@ export function MetricChange({ m }: { m: Metric }) {
   const locale = useLocale();
   const { say } = useMetricText();
   const change = changeOf(m);
-  if (m.value === null) return <p className="ws-card__c">{t("noData")}</p>;
+  if (m.value === null) return <p className="ws-card__c">{t(isPartial(m) ? "partial" : "noData")}</p>;
   if (!change) return <p className="ws-card__c">{t("noBefore")}</p>;
   return (
     <p className={`ws-card__c is-${toneOf(m.key, change.diff)}`}>
@@ -45,7 +48,7 @@ export function MetricChange({ m }: { m: Metric }) {
   );
 }
 
-export default function MetricCard({ m, wide, hidden, tone, chart, picked, ignored, rich, onPick, onOpen, edit }: { m: Metric; wide: boolean; hidden: boolean; tone: Tone | ""; chart: Chart; picked: boolean; ignored: FilterKey[]; rich?: boolean; onPick: () => void; onOpen: () => void; edit?: CardEdit }) {
+export default function MetricCard({ m, wide, hidden, tone, chart, picked, ignored, rich, onPick, onOpen, edit, action }: { m: Metric; wide: boolean; hidden: boolean; tone: Tone | ""; chart: Chart; picked: boolean; ignored: FilterKey[]; rich?: boolean; onPick: () => void; onOpen: () => void; edit?: CardEdit; action?: ReactNode }) {
   const t = useTranslations("ws.reports");
   const td = useTranslations("ws.reports.defs");
   const { say, name: nameOf, unit: unitOf } = useMetricText();
@@ -85,6 +88,7 @@ export default function MetricCard({ m, wide, hidden, tone, chart, picked, ignor
         </div>
       ) : null}
       <MetricChart m={m} chart={chart} rich={rich} open={open} onOpen={setOpen} />
+      {edit ? null : action}
 
       {edit ? (
         <div className="ws-card__edit" role="group" aria-label={name}>
