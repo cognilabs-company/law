@@ -195,3 +195,9 @@ html[data-theme="dark"] .sch .wsx-histrow{border-color:var(--lx-line)}
 .scp-tel svg{width:23px;height:23px}
 .scp-tel b{font-family:var(--fd);font-size:1.18rem;font-weight:800;letter-spacing:-.02em}
 .scp-tel small{display:block;font-family:var(--fb,inherit);font-size:.84rem;font-weight:500;letter-spacing:0}
+/* the advocate closed the consultation: the answer stands where it was awaited */
+.sx-over{display:grid;justify-items:center;gap:12px;padding:44px 24px;text-align:center}
+.sx-over p{margin:0;max-width:46ch;color:var(--lx-gray);line-height:1.55}
+.sx-over__a{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+.sx-over__a .btn{min-height:46px}
+#wsx-flow{scroll-margin-top:84px}
