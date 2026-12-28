@@ -22,6 +22,15 @@ export type CallRoomOpen = { roomId: string; callId: string; callType: "audio" |
   taken?: boolean;
 };
 export type SosCallInfo = { until?: string };
+// The advocate's side of an SOS consultation is over: whoever is mounted asks
+// for the decision that is due now (SosDecision). False when nobody took it.
+export const SOS_CALL_OVER = "lexgo:sos-call-over";
+export type SosCallOver = { roomId: string; callId: string; taken?: boolean };
+export function sosCallOver(c: Omit<SosCallOver, "taken">): boolean {
+  const detail: SosCallOver = { ...c };
+  window.dispatchEvent(new CustomEvent<SosCallOver>(SOS_CALL_OVER, { detail }));
+  return detail.taken === true;
+}
 export function openCallRoom(c: Omit<CallRoomOpen, "taken">): boolean {
   if (typeof window === "undefined") return false;
   const detail: CallRoomOpen = { ...c };

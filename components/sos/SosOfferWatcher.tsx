@@ -10,6 +10,7 @@ import { usePoll } from "@/lib/useSupportEvents";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { fmtCountdown, getProSos, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
 import OfferActions, { OFFER_CHANNEL } from "./OfferActions";
+import { useDecisions } from "./SosDecision";
 import { offerSummary } from "./format";
 import TrialPill from "./TrialPill";
 import { useNow } from "./useNow";
@@ -44,7 +45,11 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
   const [offers, setOffers] = useState<(SosOffer & { done?: "accepted" })[]>([]);
   const now = useNow(offers.length > 0);
   const box = useRef<HTMLDivElement>(null);
-  useFloatHeight(box, "--wsx-offer-h", offers.length > 0);
+  // A finished consultation that waits for this advocate's decision stands
+  // in the same corner; its dialog opens by itself when the call ends.
+  const due = useDecisions(onOpen);
+  const shown = offers.length > 0 || due.cards.length > 0;
+  useFloatHeight(box, "--wsx-offer-h", shown);
 
   const seenAt = useRef<Map<string, number>>(new Map());
   // Dismissed here: the read must not bring the card back.
@@ -121,9 +126,10 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
     return () => window.clearTimeout(id);
   }, [offers, now]);
 
-  if (!offers.length) return null;
+  if (!shown) return due.dialog;
   return (
-    <div ref={box} className="wsx-offers" role="region" aria-live="assertive" aria-label={t("offer.title")}>
+    <>
+    <div ref={box} className="wsx-offers" role="region" aria-live="assertive" aria-label={t(offers.length ? "offer.title" : "work.dueTitle")}>
       {offers.map((o) => {
         const left = o.deadlineAt ? secondsLeft(o.deadlineAt, now) : Number.NaN;
         const expired = left === 0;
@@ -184,6 +190,9 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
           </section>
         );
       })}
+      {due.cards}
     </div>
+    {due.dialog}
+    </>
   );
 }
