@@ -3,6 +3,7 @@ import { featureMissing, noteFeatureError } from "@/lib/endpointGate";
 import { uzsOpt } from "@/lib/money";
 import { docPayPhase } from "@/lib/services/backend";
 import type { Page } from "@/lib/usePaged";
+import { can, REPORT_PERMS, type PermissionSubject } from "@/lib/permissions";
 
 export const SUPPORT_CATEGORIES = ["general", "subscription", "payment", "marketplace", "documents", "urgent_advokat", "account", "technical"] as const;
 export const SUPPORT_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
@@ -85,6 +86,10 @@ export function isActiveTicket(t: Pick<SupportTicket, "status">): boolean {
 export function isWaitingTicket(t: Pick<SupportTicket, "status">): boolean {
   return t.status === "waiting_operator" || t.status === "reopened";
 }
+
+// An urgent case, or one TH AI passed on as a call for help, is answered by a
+// person to the end: the server never gives it back to the AI.
+export const needsPerson = (t: Pick<SupportTicket, "priority" | "handoffReason">): boolean => t.priority === "urgent" || t.handoffReason === "sos";
 
 export function isUrgentPriority(priority: string): boolean {
   return priority === "high" || priority === "urgent";
@@ -497,22 +502,32 @@ const sendFields = (o: SupportSend) => ({
   ...(o.language ? { language: o.language } : {}),
 });
 
-export async function sendSupportMessage(id: string, content: string, clientUserId = "", opts: SupportSend = {}): Promise<SupportMessage & { answer: SupportMessage | null }> {
-  const text = content.trim();
-  const d = asDict(
-    await http(`/support/tickets/${enc(id)}/messages`, {
-      method: "POST",
-      body: JSON.stringify({ message: text, content: text, message_type: "text", ...sendFields(opts) }),
-    }),
-  );
+export type SentMessage = SupportMessage & { answer: SupportMessage | null };
+function sentOf(raw: unknown, id: string, clientUserId: string): SentMessage {
+  const d = asDict(raw);
   const wrapped = d.message && typeof d.message === "object" && !Array.isArray(d.message) ? d.message : null;
   const reply = d.assistant_message && typeof d.assistant_message === "object" ? normSupportMessage(d.assistant_message, id, clientUserId) : null;
   return { ...normSupportMessage(wrapped ?? d, id, clientUserId), answer: reply };
 }
+export async function sendSupportMessage(id: string, content: string, clientUserId = "", opts: SupportSend = {}): Promise<SentMessage> {
+  const text = content.trim();
+  const raw = await http(`/support/tickets/${enc(id)}/messages`, { method: "POST", body: JSON.stringify({ message: text, content: text, message_type: "text", ...sendFields(opts) }) });
+  return sentOf(raw, id, clientUserId);
+}
+
+// An operator's answer (handoff 2026-12-28 §4). A ticket handed over is taken
+// first, so the client is told who answers. `inbox`: the account works in the
+// CRM space, whose reply also holds the AI back; it carries no files.
+export async function sendOperatorReply(ticket: Pick<SupportTicket, "id" | "status" | "clientUserId">, content: string, inbox: boolean, fileIds: string[] = []): Promise<SentMessage> {
+  if (ticket.status === "transferred") await claimSupportTicket(ticket.id);
+  if (!inbox || fileIds.length) return sendSupportMessage(ticket.id, content, ticket.clientUserId, { fileIds });
+  return sentOf(await http(`/workspace/inbox/${enc(ticket.id)}`, { method: "POST", body: JSON.stringify({ action: "reply", text: content.trim() }) }), ticket.id, ticket.clientUserId);
+}
+export const repliesInInbox = (s: PermissionSubject): boolean => can(s, "callcenter.access") && can(s, REPORT_PERMS.crm);
 
 // The client's one conversation: continues the open one, or starts it.
 export async function sendSupportChat(content: string, opts: SupportSend & { context?: Dict } = {}): Promise<SupportTicket> {
-  return normSupportTicket(await http("/support/chat", { method: "POST", body: JSON.stringify({ message: content.trim(), ...sendFields(opts), ...(opts.context ? { context: opts.context } : {}) }) }));
+  return normSupportTicket(await http("/support/chat", { method: "POST", body: JSON.stringify({ message: content.trim(), channel: "web", ...sendFields(opts), ...(opts.context ? { context: opts.context } : {}) }) }));
 }
 
 export type SupportCallKind = "audio" | "video";

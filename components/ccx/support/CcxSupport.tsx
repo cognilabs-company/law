@@ -9,7 +9,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { useCan } from "@/lib/useCan";
 import { usePaged, type Page } from "@/lib/usePaged";
-import { isConflict, isForbidden, isRouteMissing } from "@/lib/http";
+import { errorCode, isConflict, isForbidden, isRouteMissing } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import { usePoll, useSupportEvents } from "@/lib/useSupportEvents";
 import { useAiReveal } from "@/lib/guide/targets";
@@ -23,6 +23,7 @@ import {
   isWaitingTicket,
   listSupportQueue,
   normSupportTicket,
+  repliesInInbox,
   transferSupportTicket,
   type SupportEventKind,
   type SupportOperator,
@@ -65,9 +66,11 @@ export default function CcxSupport() {
   const tc = useTranslations("common");
   const tn = useTranslations("common.notify");
   const tx = useTranslations("admin.ccx.support");
+  const tw = useTranslations("ws.takeover");
   const { session } = useAuth();
   const meId = session?.id ?? "";
-  const canLeads = useCan()("crm.leads.view");
+  const canDo = useCan();
+  const canLeads = canDo("crm.leads.view");
   const tabs = canLeads ? TABS : TABS.filter((k) => k !== "callback");
   const now = useMinuteNow();
   const params = useSearchParams();
@@ -108,6 +111,9 @@ export default function CcxSupport() {
 
   // The unanswered of the whole team are for whoever supervises the desk.
   const team = isSupportSupervisor(session?.backendRole);
+  // Another operator's ticket is theirs alone, unless the account sees all.
+  const seesAll = team || canDo("crm.leads.view_all");
+  const barred = (tk: SupportTicket) => Boolean(tk.operatorUserId) && tk.operatorUserId !== meId && !seesAll;
   const canFilter = MINE_TABS.includes(tab) || (tab === "reply" && team);
   const mineFilter = onlyMine && canFilter;
   const fetcher = useCallback(
@@ -218,6 +224,34 @@ export default function CcxSupport() {
     setCountKey((n) => n + 1);
   };
 
+  const syncUrl = (id: string) => {
+    const qs = new URLSearchParams(params.toString());
+    if (id) qs.set("ticket", id);
+    else qs.delete("ticket");
+    const s = qs.toString();
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+  };
+  const back = (sync = true) => {
+    setSelectedId("");
+    setInfo(false);
+    if (sync) syncUrl("");
+  };
+  // Nothing of a ticket that is no longer ours stays: neither its row nor its
+  // open conversation.
+  const drop = (id: string) => {
+    setItems((cur) => cur.filter((x) => x.id !== id));
+    setSelected((s) => (s && s.id === id ? null : s));
+    if (id === selectedId) back();
+  };
+  const onMissing = (id: string) => {
+    setMissingId(id);
+    if (current?.id === id && current.status && current.operatorUserId === meId) {
+      notify.info(t("transferredAway"), { id: `sup-away-${id}` });
+      drop(id);
+      setCountKey((n) => n + 1);
+    } else setItems((cur) => cur.filter((x) => x.id !== id));
+  };
+
   const { online } = useSupportEvents((e) => {
     if (e.kind === "claimed" && e.ticketId === claiming.current && e.ticket?.operatorUserId === meId) return;
     const ownAct = e.kind === "assist" && Boolean(meId) && e.operatorUserId === meId && acted.current.ticketId === e.ticketId && Date.now() - acted.current.at < OWN_ACT_MS;
@@ -260,6 +294,7 @@ export default function CcxSupport() {
         if (e.kind === "claimed" && tk.operatorUserId && tk.operatorUserId !== meId && current.operatorUserId !== tk.operatorUserId) notify.warning(t("claimTaken"), { id: `sup-claim-${tk.id}` });
         if (e.kind === "transferred" && tk.operatorUserId !== meId && current.operatorUserId === meId) notify.info(t("transferredAway"), { id: `sup-away-${tk.id}` });
       }
+      if (barred(tk)) return drop(tk.id);
       place(tk, true);
       // A claimed or transferred ticket may already hold an unanswered message.
       if (tab === "reply") refresh();
@@ -267,15 +302,8 @@ export default function CcxSupport() {
     }
     refresh();
   }, resync);
-  usePoll(resync, 30000, list.status === "ready" && (!online || tab === "new" || tab === "transferred"));
-
-  const syncUrl = (id: string) => {
-    const qs = new URLSearchParams(params.toString());
-    if (id) qs.set("ticket", id);
-    else qs.delete("ticket");
-    const s = qs.toString();
-    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
-  };
+  // A ticket taken or handed over by someone else sends this account no event.
+  usePoll(resync, tab === "reply" && online ? 60000 : 30000, list.status === "ready" && (!online || (tab !== "closed" && tab !== "callback")));
 
   const open = (tk: SupportTicket, sync = true) => {
     setSelected(tk.unreadCount ? { ...tk, unreadCount: 0 } : tk);
@@ -284,12 +312,6 @@ export default function CcxSupport() {
     setInfo(false);
     if (tk.unreadCount) setItems((cur) => cur.map((x) => (x.id === tk.id ? { ...x, unreadCount: 0 } : x)));
     if (sync) syncUrl(tk.id);
-  };
-
-  const back = (sync = true) => {
-    setSelectedId("");
-    setInfo(false);
-    if (sync) syncUrl("");
   };
 
   const showSide = (k: Side) => {
@@ -391,7 +413,8 @@ export default function CcxSupport() {
       notify.success(t("claimedOk"), { id: `sup-claim-${tk.id}` });
     } catch (e) {
       if (isConflict(e)) {
-        notify.error(t("claimTaken"), { id: `sup-claim-${tk.id}` });
+        notify.error(errorCode(e) === "ticket_closed" ? tw("closed") : t("claimTaken"), { id: `sup-claim-${tk.id}` });
+        if (!seesAll) drop(tk.id);
         refresh();
       } else notify.error(t("claimFailed"), { id: `sup-claim-${tk.id}`, error: e, action: { label: tn("retry"), onClick: () => again.current(tk) } });
     } finally {
@@ -411,7 +434,9 @@ export default function CcxSupport() {
     try {
       const next = await transferSupportTicket(tk.id, pick.id, reason);
       const base = next.id ? next : tk;
-      place({ ...base, status: next.status || "transferred", operatorUserId: next.operatorUserId || pick.id, operatorName: next.operatorName || pick.name }, false);
+      const moved = { ...base, status: next.status || "transferred", operatorUserId: next.operatorUserId || pick.id, operatorName: next.operatorName || pick.name };
+      if (barred(moved)) drop(tk.id);
+      else place(moved, false);
       setSheet("");
       setCountKey((n) => n + 1);
       notify.success(t("transferOk", { name: pick.name || pick.lexgoId }), { id: `sup-transfer-${tk.id}` });
@@ -541,7 +566,8 @@ export default function CcxSupport() {
             onClose={() => setSheet("close")}
             onBack={() => back()}
             onTicket={patch}
-            onMissing={setMissingId}
+            onMissing={onMissing}
+            inbox={repliesInInbox(session)}
             onActed={markActed}
             onCaps={onCaps}
           />

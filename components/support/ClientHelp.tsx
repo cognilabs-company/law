@@ -48,6 +48,7 @@ export default function ClientHelp({ ticketId = "" }: { ticketId?: string }) {
     if (e.ticket) upsert(e.ticket);
     else if (!chats.map[e.ticketId]) poll();
     else if (e.kind === "claimed" || e.kind === "transferred" || e.kind === "closed" || e.kind === "reopened") patch(e.ticketId, { status: e.kind });
+    else if (e.kind === "updated") poll();
   }, poll);
   usePoll(poll, 30000, chats.status === "ready" && !online);
 

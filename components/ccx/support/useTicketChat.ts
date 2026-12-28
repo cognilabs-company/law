@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type UIEvent } from "react";
 import { useTranslations } from "next-intl";
-import { ApiError, isAborted, isForbidden } from "@/lib/http";
+import { ApiError, isAborted, isConflict, isForbidden } from "@/lib/http";
 import { forgetSupportCall, rememberSupportCall } from "@/lib/remoteAssist/store";
 import { usePoll, useSupportEvents } from "@/lib/useSupportEvents";
 import {
@@ -11,7 +11,7 @@ import {
   loadLatestMessages,
   loadNewMessages,
   loadOlderMessages,
-  sendSupportMessage,
+  sendOperatorReply,
   type MessageCursor,
   type SupportMessage,
   type SupportTicket,
@@ -31,9 +31,11 @@ type Args = {
   meId: string;
   onTicket: (t: SupportTicket) => void;
   onMissing: (ticketId: string) => void;
+  // Answers go through the CRM inbox, for whoever works in it.
+  inbox: boolean;
 };
 
-export function useTicketChat({ ticket, meId, onTicket, onMissing }: Args) {
+export function useTicketChat({ ticket, meId, onTicket, onMissing, inbox }: Args) {
   const t = useTranslations("support");
   const [msgs, setMsgs] = useState<SupportMessage[]>([]);
   const [state, setState] = useState<ChatState>("loading");
@@ -95,6 +97,17 @@ export function useTicketChat({ ticket, meId, onTicket, onMissing }: Args) {
     return () => c.abort();
   }, [ticketId, reloadKey]);
 
+  // Handed to someone else, or the right to read it is gone: what was read
+  // leaves the screen with it.
+  const lose = useCallback(() => {
+    cursor.current = null;
+    setMsgs([]);
+    setHasMore(false);
+    setAnnounce("");
+    setState("missing");
+    onMissingRef.current(ticketId);
+  }, [ticketId]);
+
   const announceFresh = useCallback(
     (items: SupportMessage[]) => {
       const have = new Set(msgsRef.current.map((m) => m.id));
@@ -120,8 +133,10 @@ export function useTicketChat({ ticket, meId, onTicket, onMissing }: Args) {
         }
         if (r.ticket) onTicketRef.current(r.ticket);
       })
-      .catch(() => {});
-  }, [ticketId, clientUserId, announceFresh]);
+      .catch((e: unknown) => {
+        if (isMissing(e)) lose();
+      });
+  }, [ticketId, clientUserId, announceFresh, lose]);
 
   useEffect(() => {
     if (!syncReq) return;
@@ -144,13 +159,15 @@ export function useTicketChat({ ticket, meId, onTicket, onMissing }: Args) {
 
   const { online } = useSupportEvents((e) => {
     if (e.ticketId !== ticketId) return;
+    // Only its id came: what changed is asked for.
+    if (!e.ticket && !e.messages.length && e.kind !== "call") refresh();
     if (e.kind === "message" || e.kind === "created") {
       const fresh = e.messages.filter(isVisibleMessage);
       if (fresh.length) {
         announceFresh(fresh);
         setMsgs((cur) => mergeMessages(cur, fresh));
         if (fresh.some((m) => m.senderUserId !== meId)) setSyncReq((n) => n + 1);
-      } else if (e.kind === "message" && !e.messages.length) refresh();
+      }
     }
     if (e.ticket) onTicketRef.current(e.ticket);
     else if (e.kind === "closed") onTicketRef.current({ ...ticket, status: "closed" });
@@ -162,7 +179,9 @@ export function useTicketChat({ ticket, meId, onTicket, onMissing }: Args) {
   }, refresh);
 
   const live = Boolean(meId) && ticket.operatorUserId === meId;
-  usePoll(refresh, 12000, !closed && state === "ready" && (!online || !live));
+  // Whoever had the ticket before gets no event when it is handed over, so an
+  // open conversation is asked for now and then even while the socket is up.
+  usePoll(refresh, online && live ? 30000 : 12000, !closed && state === "ready");
 
   const retry = () => {
     setState("loading");
@@ -213,7 +232,9 @@ export function useTicketChat({ ticket, meId, onTicket, onMissing }: Args) {
     setSending(true);
     setError(null);
     try {
-      const m = await sendSupportMessage(ticketId, body, clientUserId);
+      const m = await sendOperatorReply(ticket, body, inbox);
+      // Taken by this answer: its new state is read at once.
+      if (ticket.status === "transferred") refresh();
       const sent: SupportMessage = { ...m, senderUserId: m.senderUserId || meId, content: m.content || body, createdAt: m.createdAt || new Date().toISOString() };
       stick.current = true;
       if (sent.id) setMsgs((cur) => mergeMessages(cur, [sent]));
@@ -221,6 +242,8 @@ export function useTicketChat({ ticket, meId, onTicket, onMissing }: Args) {
       return true;
     } catch (e) {
       setError(e);
+      // Taken by someone else meanwhile: the reading says whether it is still ours.
+      if (isForbidden(e) || isConflict(e)) refresh();
       return false;
     } finally {
       setSending(false);

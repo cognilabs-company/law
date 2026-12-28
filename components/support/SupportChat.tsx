@@ -18,6 +18,8 @@ import {
   loadNewMessages,
   loadOlderMessages,
   reopenSupportTicket,
+  needsPerson,
+  sendOperatorReply,
   sendSupportMessage,
   supportCallHref,
   ticketTitle,
@@ -183,10 +185,13 @@ export default function SupportChat({
   onNewChat,
   onBack,
   operatorButton = false,
+  inbox = false,
   headExtra,
 }: {
   // The client may call a person into the conversation while TH AI answers.
   operatorButton?: boolean;
+  /** The operator's answers go through the CRM inbox. */
+  inbox?: boolean;
   /** The client's own page adds its call chip to the head. */
   headExtra?: ReactNode;
   ticket: SupportTicket;
@@ -282,6 +287,17 @@ export default function SupportChat({
     return () => c.abort();
   }, [ticketId, reloadKey]);
 
+  // Handed to someone else, or no longer ours to read: nothing of it stays.
+  const lose = useCallback(() => {
+    cursor.current = null;
+    setMsgs([]);
+    setCards([]);
+    setHasMore(false);
+    setAnnounce("");
+    setState("missing");
+    onMissingRef.current?.(ticketId);
+  }, [ticketId]);
+
   const announceFresh = useCallback(
     (items: SupportMessage[]) => {
       const have = new Set(msgsRef.current.map((m) => m.id));
@@ -307,8 +323,10 @@ export default function SupportChat({
         }
         if (r.ticket) onTicketRef.current?.(r.ticket);
       })
-      .catch(() => {});
-  }, [ticketId, clientUserId, announceFresh]);
+      .catch((e: unknown) => {
+        if (isMissing(e)) lose();
+      });
+  }, [ticketId, clientUserId, announceFresh, lose]);
 
   useEffect(() => {
     if (!syncReq) return;
@@ -370,13 +388,15 @@ export default function SupportChat({
 
   const { online } = useSupportEvents((e) => {
     if (e.ticketId !== ticketId) return;
+    // Only its id came: what changed is asked for.
+    if (!e.ticket && !e.messages.length && e.kind !== "call" && e.kind !== "assist") refresh();
     if (e.kind === "message" || e.kind === "created") {
       const fresh = e.messages.filter(isVisibleMessage);
       if (fresh.length) {
         announceFresh(fresh);
         setMsgs((cur) => merge(cur, fresh));
         if (fresh.some((m) => m.senderUserId !== meId)) setSyncReq((n) => n + 1);
-      } else if (e.kind === "message" && !e.messages.length) refresh();
+      }
     }
     if (e.ticket) onTicketRef.current?.(e.ticket);
     else if (e.kind === "closed") onTicketRef.current?.({ ...ticket, status: "closed" });
@@ -392,7 +412,7 @@ export default function SupportChat({
   }, refresh);
 
   const live = mode === "client" || (Boolean(meId) && ticket.operatorUserId === meId);
-  usePoll(refresh, 12000, !closed && state === "ready" && (!online || !live));
+  usePoll(refresh, online && live ? 30000 : 12000, !closed && state === "ready" && (mode === "operator" || !online));
 
   const ringId = ring?.callId ?? "";
   useEffect(() => {
@@ -485,14 +505,15 @@ export default function SupportChat({
     setSending(true);
     setError(null);
     try {
-      const { answer, ...m } = await sendSupportMessage(ticketId, body, clientUserId, { fileIds: files.files.map((f) => f.fileId), operator, ...(mode === "client" ? { language: locale === "ru" ? "ru" : "uz" } : {}) });
+      const fileIds = files.files.map((f) => f.fileId);
+      const { answer, ...m } = mode === "operator" ? await sendOperatorReply(ticket, body, inbox, fileIds) : await sendSupportMessage(ticketId, body, clientUserId, { fileIds, operator, language: locale === "ru" ? "ru" : "uz" });
       const sent = { ...m, senderUserId: m.senderUserId || meId, content: m.content || body, createdAt: m.createdAt || new Date().toISOString() };
       stick.current = true;
       if (sent.id) setMsgs((cur) => merge(cur, answer ? [sent, answer] : [sent]));
       else refresh();
       if (answer?.content) setAnnounce(`${roleLabel("ai")}: ${answer.content}`);
       // Whether a person was called in is in the ticket, not in this answer.
-      if (mode === "client" && ticket.status === "ai_handling") setSyncReq((n) => n + 1);
+      if (mode === "client" && (ticket.status === "ai_handling" || ticket.status === "claimed")) setSyncReq((n) => n + 1);
       setText("");
       files.clear();
       if (field.current) field.current.style.height = "";
@@ -541,13 +562,16 @@ export default function SupportChat({
     return "";
   }, [msgs, clientUserId]);
 
-  const opName = ticket.operatorName || operatorFromMsgs;
+  // An operator who answered before is not the one a new request waits for.
+  const opName = ticket.operatorName || (ticket.operatorUserId || !(isWaitingTicket(ticket) || ticket.status === "ai_handling") ? operatorFromMsgs : "");
   const clientName = ticket.clientName || clientFromMsgs;
   const hasAi = msgs.some((m) => AI_ROLES.has(m.senderRole));
   const connecting = mode === "client" && !opName && isWaitingTicket(ticket);
-  const aiNow = mode === "client" && !opName && ticket.status === "ai_handling";
-  const who = mode === "client" ? opName || (aiNow ? t("roles.ai") : t("chat.teamName")) : clientName || t("client");
-  const person = mode === "client" ? opName : clientName;
+  // TH AI also answers in a conversation an operator gave back to it.
+  const lastAnswer = msgs.findLast((m) => m.messageType !== "system" && m.senderUserId !== clientUserId && m.senderRole !== "client");
+  const aiNow = mode === "client" && ((!opName && ticket.status === "ai_handling") || (ticket.status === "claimed" && AI_ROLES.has(lastAnswer?.senderRole ?? "")));
+  const who = mode === "client" ? (aiNow ? t("roles.ai") : opName || t("chat.teamName")) : clientName || t("client");
+  const person = mode === "client" ? (aiNow ? "" : opName) : clientName;
   const category = labels.category(ticket.category);
   const sub = [mode === "operator" && ticket.clientLexgoId ? t("chat.lexgoId", { id: ticket.clientLexgoId }) : "", ticketTitle(ticket, t("untitled")), category, ticket.workId]
     .filter(Boolean)
@@ -950,7 +974,7 @@ export default function SupportChat({
           ) : null}
           {/* Read-only for anyone but the ticket's writer (assignee-only on
               the backend): no disabled composer left on screen. */}
-          {canWrite && mode === "operator" ? <AiTakeover key={ticketId} ticketId={ticketId} stamp={msgs.length} /> : null}
+          {canWrite && mode === "operator" ? <AiTakeover key={ticketId} ticketId={ticketId} stamp={`${ticket.status}${msgs.length}`} person={needsPerson(ticket)} /> : null}
           {canWrite ? (
             <form
               className="supchat__form"
