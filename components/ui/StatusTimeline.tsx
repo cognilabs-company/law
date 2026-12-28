@@ -2,12 +2,12 @@
 
 import "./statusUi.css";
 import type { ReactNode } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { Ban, CalendarClock, CircleCheck, CircleDot, Clock3, Hourglass, Inbox, PhoneCall, UserCheck, Video, X } from "lucide-react";
 import { dateTimeFull } from "@/lib/date";
 
 export type TimelineTone = "info" | "ok" | "warn" | "err" | "neutral";
-export type TimelineStep = { key: string; label: string; at?: string; tone?: TimelineTone; icon?: ReactNode };
+export type TimelineStep = { key: string; label: string; /** The status itself: the same one twice in a row is one step. */ status?: string; at?: string; tone?: TimelineTone; icon?: ReactNode };
 
 // A status is matched by its words ("payment_pending" → payment, pending),
 // never by a substring, so "unpaid" is not "paid" and "renewed" not "new".
@@ -47,12 +47,12 @@ const at = (s: TimelineStep) => {
 };
 
 /**
- * A status history as a vertical timeline: a dot and a line per step, oldest
- * first, the current (last) step lit in its own tone and marked "now". Steps
- * with a time are kept in time order; steps without one keep their place.
+ * A status history as a journey: where the case is now, big and in its own
+ * tone with its reason, then the steps behind it, newest first. The same
+ * status twice in a row is one step, dated from when it began; two different
+ * ones stay two, whatever they are called.
  */
-export default function StatusTimeline({ steps, title, icon, className, aiId }: { steps: TimelineStep[]; title?: string; icon?: ReactNode; className?: string; aiId?: string }) {
-  const t = useTranslations("common.modal");
+export default function StatusTimeline({ steps, title, reason, className, aiId }: { steps: TimelineStep[]; title?: string; /** Why it stands where it stands. */ reason?: ReactNode; className?: string; aiId?: string }) {
   const locale = useLocale();
   const list = steps
     .map((s, i) => ({ s, i }))
@@ -62,28 +62,20 @@ export default function StatusTimeline({ steps, title, icon, className, aiId }: 
       return x !== null && y !== null && x !== y ? x - y : a.i - b.i;
     })
     .map((x) => x.s)
-    .filter((s) => s.label);
+    .filter((s, i, all) => s.label && !(s.status && s.status === all[i - 1]?.status))
+    .reverse();
   if (!list.length) return null;
-  const last = list.length - 1;
   return (
     <section className={`stl${className ? ` ${className}` : ""}`} data-ai-id={aiId} aria-label={title}>
-      {title ? (
-        <header className="stl__h">
-          <span className="stl__hic" aria-hidden>{icon ?? <Clock3 />}</span>
-          <b className="stl__ht">{title}</b>
-          <span className="stl__n">{t("statusSteps", { n: list.length })}</span>
-        </header>
-      ) : null}
       <ol className="stl__list">
         {list.map((s, i) => {
-          const now = i === last;
-          const tone = s.tone ?? (now ? "info" : "neutral");
+          const now = i === 0;
           return (
-            <li key={s.key} className={`stl__i${now ? " stl__i--now" : ""}`} data-tone={now ? tone : "done"} aria-current={now ? "step" : undefined}>
+            <li key={s.key} className={`stl__i${now ? " stl__i--now" : ""}`} data-tone={now ? (s.tone ?? "info") : "done"} aria-current={now ? "step" : undefined}>
               <span className="stl__dot" aria-hidden>{s.icon ?? <CircleDot />}</span>
               <span className="stl__m">
                 <span className="stl__l">{s.label}</span>
-                {now ? <span className="stl__now">{t("statusNow")}</span> : null}
+                {now && reason ? <span className="stl__why">{reason}</span> : null}
               </span>
               {s.at && at(s) !== null ? (
                 <time className="stl__at" dateTime={s.at}>{dateTimeFull(s.at, locale)}</time>

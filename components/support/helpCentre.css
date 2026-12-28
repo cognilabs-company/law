@@ -1,0 +1,107 @@
+/* ═══ The client's help centre (redesign 2026-12-28) ═══
+   One conversation is the page: a friendly composer until something is asked,
+   then the talk itself. Ways out of it are tiles, not a list of links. */
+.helpc{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:calc(100dvh - 124px)}
+.helpc__wait{flex:1;display:grid;align-content:center;padding:28px;border-radius:26px;background:var(--dk-surface,#fff)}
+
+/* start: the picture, one question, one box */
+.helpc__ask{position:relative;isolation:isolate;overflow:hidden;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:36px 28px;border-radius:28px;background:var(--dk-surface,#fff)}
+.helpc__ask::before{content:"";position:absolute;z-index:-1;left:50%;top:-240px;width:min(1100px,130%);height:520px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,var(--dk-tint-blue,#DCEAFF),transparent)}
+.helpc__art{width:124px;height:124px;border-radius:42px;background:url(/img/xizmatlar/Onlayn_konsultatsiya.webp) center/78% no-repeat,#fff;box-shadow:0 22px 44px -26px rgba(20,96,220,.65),inset 0 0 0 1px rgba(20,96,220,.12);animation:helpc-float 5s ease-in-out infinite}
+@keyframes helpc-float{50%{transform:translateY(-7px)}}
+.helpc__q{margin:0;font-family:var(--fd);font-size:clamp(1.5rem,2.6vw,2.1rem);font-weight:800;letter-spacing:-.03em;line-height:1.15;text-align:center;color:var(--ink)}
+.helpc__box{width:min(780px,100%);padding:8px;border-radius:26px;background:var(--dk-surface-2,#fff);box-shadow:inset 0 0 0 1.5px var(--dk-bd-neutral,#CFDDF1),0 26px 50px -38px rgba(11,31,69,.6);transition:box-shadow .2s}
+.helpc__box:focus-within{box-shadow:inset 0 0 0 2px var(--focus),0 26px 50px -34px rgba(20,96,220,.55)}
+.helpc__ta{display:block;width:100%;min-height:92px;max-height:36dvh;padding:12px 14px;border:0;background:none;font:inherit;font-size:1.05rem;line-height:1.5;color:var(--ink);resize:none;field-sizing:content}
+.helpc__ta:focus,.helpc__ta:focus-visible{outline:0}
+.helpc__ta::placeholder{color:var(--gray2)}
+.helpc__row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.helpc__row .supattach{border-radius:50%}
+.helpc__go{display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:var(--b600);color:#fff;cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.3,1),background .2s,opacity .2s}
+.helpc__go svg{width:21px;height:21px}
+.helpc__go:hover:not(:disabled){background:var(--b700);transform:translateY(-2px)}
+.helpc__go:disabled{opacity:.42;cursor:default}
+.helpc__go[aria-busy="true"] svg{animation:helpc-send .8s ease-in-out infinite}
+@keyframes helpc-send{50%{transform:translateY(-4px);opacity:.5}}
+.helpc__ask > .field-err,.helpc__ask > .cblock{width:min(780px,100%)}
+
+/* the other ways */
+.helpc__ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;width:100%;margin:0;padding:0;list-style:none}
+.helpc__ask .helpc__ways{display:flex;flex-wrap:wrap;justify-content:center;width:min(1020px,100%);margin-top:10px}
+.helpc__ask .helpc__ways > li{flex:0 1 190px}
+.helpc__ways > li{display:grid;min-width:0}
+.helpc__way{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;padding:12px 14px;border:0;border-radius:20px;background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:.95rem;font-weight:650;line-height:1.3;text-align:left;color:var(--ink);cursor:pointer}
+.helpc__ask .helpc__way{flex-direction:column;justify-content:flex-start;gap:10px;padding:16px 10px;border-radius:24px;background:var(--dk-surface-2,#F5F9FF);box-shadow:none;text-align:center}
+.helpc__ask .helpc__num.supline{flex-direction:column;align-items:center}
+.helpc__way > span:last-child,.helpc__way > a{min-width:0;overflow-wrap:anywhere}
+.helpc__way:disabled{opacity:.6;cursor:default}
+.helpc__way:has(a:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.helpc__num.supline{display:flex;flex-wrap:wrap;gap:0 8px;min-height:0;padding:0;font-size:1.02rem;font-weight:700;color:inherit;white-space:nowrap;outline:0}
+.helpc__num.supline::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.helpc__num.supline small{color:var(--dk-txt-ok,#006B47)}
+
+.helpc__old{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin:0;padding:0;list-style:none}
+.helpc__old button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;width:100%;min-height:54px;padding:12px 16px;border:0;border-radius:18px;background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1px var(--line);font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.helpc__old b{font-size:.93rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.helpc__old small{font-size:.8rem;color:var(--gray);white-space:nowrap}
+
+/* ── the conversation, as the client sees it ── */
+.portal.lx .helpc .supchat.supchat--me,.helpc .supchat--me{flex:1;height:auto;min-height:max(440px,calc(100dvh - 222px));max-height:calc(100dvh - 222px);border:0;border-radius:28px;background:var(--dk-surface,#fff);box-shadow:none}
+.portal.lx .supchat--me .supchat__head{gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.portal.lx .supchat--me .supchat__av{width:46px;height:46px;border-radius:17px}
+.supchat--me .supchat__av--ai::before{content:"";position:absolute;right:-3px;bottom:-3px;z-index:1;width:13px;height:13px;border-radius:50%;background:#12A36B;box-shadow:0 0 0 3px var(--dk-surface,#fff)}
+.portal.lx .supchat--me .supchat__who b{font-family:var(--fd);font-size:1.08rem;font-weight:800;letter-spacing:-.02em}
+html[data-theme="dark"] .portal.lx .supchat--me .supchat__av:not(.supchat__av--ai):has(svg){background:url(/img/xizmatlar/Operator.webp) center/68% no-repeat,#fff}
+html[data-theme="dark"] .portal.lx .supchat--me .supchat__av--ai:has(svg){background:url(/img/xizmatlar/suniy-intelekt.webp) center/68% no-repeat,#fff}
+.supchat--me .supchat__who b{white-space:nowrap}
+.supchat__ways{display:flex;flex:none;align-items:center;gap:8px}
+.supchat__op{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--dk-tint-violet,#F0EBFF);color:var(--dk-txt-violet,#5631BE);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:transform .2s,filter .2s}
+.supchat__op:hover:not(:disabled){transform:translateY(-1px);filter:brightness(.97)}
+.supchat__op:disabled{opacity:.55;cursor:default}
+.supchat__op svg{width:19px;height:19px;flex:none}
+.supchat__tel.supline{min-height:44px;padding:0 16px;border-radius:999px;background:var(--dk-tint-ok,#E0F6EC);color:var(--dk-txt-ok,#006B47);font-size:.93rem;font-weight:700;white-space:nowrap}
+.supchat__tel.supline small{color:inherit}
+.portal.lx .supchat--me .supchat__msgs{padding:22px max(20px,calc((100% - 860px)/2));background:none}
+.supchat--me .supmsg{max-width:min(82%,620px);animation:fx-in .28s cubic-bezier(.2,.8,.3,1) backwards}
+.portal.lx .supchat--me .supmsg{padding:11px 16px 8px;border-radius:22px 22px 22px 8px;background:var(--dk-surface-2,#F2F6FC);box-shadow:none}
+.portal.lx .supchat--me .supmsg--me{border-radius:22px 22px 8px 22px;background:var(--b600)}
+.portal.lx .supchat--me .supmsg--ai{background:var(--dk-tint-violet,#F4F0FF)}
+.portal.lx .supchat--me .supmsg--sys{background:none}
+.supchat--me .supmsg p{font-size:.98rem;line-height:1.5}
+.supchat--me .supmsg time{font-size:.72rem}
+.supmsg__mark{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--dk-txt-violet,#5631BE)}
+.supmsg__mark svg{width:14px;height:14px}
+.portal.lx .supchat--me .supwait{margin:14px 18px 0;padding:12px 16px;border:0;border-radius:20px;background:var(--dk-tint-warn,#FFF4DE)}
+.portal.lx .supchat--me .supwait__ic{background:var(--dk-surface,#fff);box-shadow:none;color:var(--dk-txt-warn,#8A4700)}
+.supchat--me .supwait__ic svg{animation:helpc-turn 3s ease-in-out infinite}
+@keyframes helpc-turn{0%,60%{transform:rotate(0)}80%,100%{transform:rotate(180deg)}}
+.portal.lx .supchat--me .supchat__form{padding:12px max(16px,calc((100% - 860px)/2)) 14px;border-top:0;background:none}
+.portal.lx .supchat--me .supchat__field{align-items:center;padding:6px;border-radius:26px;box-shadow:0 18px 36px -30px rgba(11,31,69,.6);background:var(--dk-surface-2,#fff)}
+.portal.lx .supchat--me .supchat__send{width:44px;height:44px;border-radius:50%}
+.supchat--me .supattach{border-radius:50%}
+.supchat__ai{margin:0;font-size:.76rem;line-height:1.4;text-align:center;color:var(--gray)}
+.portal.lx .supchat--me .supchat__end{margin:0 18px 18px;padding:16px;border:0;border-radius:22px;background:var(--dk-surface-2,#F5F9FF)}
+
+@media (max-width:760px){
+  .supchat--me .supchat__tel > span:not(.sr-only),.supchat--me .supchat__tel > small{display:none}
+  .supchat--me .supchat__tel.supline{width:44px;padding:0;justify-content:center}
+}
+@media (max-width:640px){
+  .helpc{gap:10px;min-height:calc(100dvh - 128px)}
+  .helpc__ask{gap:14px;padding:26px 12px 12px;border-radius:24px}
+  .helpc__art{width:96px;height:96px;border-radius:32px}
+  .helpc__ways{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .helpc__ask .helpc__ways{display:grid}
+  .helpc__ask .helpc__way{gap:8px;min-height:104px;padding:12px 8px;font-size:.88rem}
+  .helpc__ask .helpc__ways > li:last-child:nth-child(odd){grid-column:1/-1}
+  .helpc__ask .helpc__ways > li:last-child:nth-child(odd) .helpc__way{flex-direction:row;justify-content:center;min-height:60px}
+  .helpc__num.supline{font-size:.92rem;gap:0 6px}
+  .helpc > .helpc__ways .helpc__way{flex-direction:row;align-items:center;min-height:56px;gap:10px;padding:9px 10px;--sz:34px;font-size:.84rem}
+  .portal.lx .helpc .supchat.supchat--me,.helpc .supchat--me{min-height:max(400px,calc(100dvh - 212px));max-height:calc(100dvh - 212px);border-radius:24px}
+  .portal.lx .supchat--me .supchat__head{flex-wrap:nowrap;padding:10px 12px;gap:10px}
+  .supchat__op{padding:0 12px;font-size:.82rem;line-height:1.15;gap:6px;max-width:138px;text-align:left}
+  .portal.lx .supchat--me .supchat__msgs{padding:14px 12px}
+  .portal.lx .supchat--me .supchat__form{padding:8px 10px 10px}
+  .supchat--me .supmsg{max-width:88%}
+}
+@media (prefers-reduced-motion:reduce){.helpc__art,.supchat--me .supmsg,.supwait__ic svg,.helpc__go svg{animation:none!important}}

@@ -1,12 +1,13 @@
 "use client";
 
 import "./registrationConsents.css";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
-import { FileText, RefreshCw } from "lucide-react";
+import { BookOpenText, Check, FileText, RefreshCw } from "lucide-react";
 import Modal from "@/components/admin/Modal";
 import CheckBox from "@/components/CheckBox";
 import StatusNote from "@/components/ui/StatusNote";
+import { Ring } from "@/components/ui/fresh";
 import type { RegistrationDoc } from "@/lib/services/backend";
 import type { RegistrationDocs } from "@/lib/useRegistrationDocs";
 
@@ -36,11 +37,24 @@ export default function RegistrationConsents({
   const titleId = useId();
   const [open, setOpen] = useState<RegistrationDoc | null>(null);
   const close = useCallback(() => setOpen(null), []);
+  const total = res.status === "ready" ? res.docs.length : 0;
+  const done = total ? res.docs.filter(ticked).length : 0;
+  // The sentence with the document's name set apart in it.
+  const sentence = (title: string) => {
+    const [before, after] = t("consent.accept", { doc: "\u0000" }).split("\u0000");
+    return <>{before}<b>{title}</b>{after}</>;
+  };
 
   return (
     <section className="consent rcons" aria-labelledby={titleId} aria-busy={res.status === "loading"} data-ai-id="register.documents">
-      <b className="consent__t" id={titleId}>{t("consent.title")}</b>
-      <p className="rf__hint">{t("consent.hint")}</p>
+      <div className="rcons__h">
+        {total ? (
+          <Ring value={done / total} tone={done === total ? "green" : "blue"} px={46} width={11}>
+            {done === total ? <Check aria-hidden /> : `${done}/${total}`}
+          </Ring>
+        ) : null}
+        <b className="consent__t" id={titleId}>{t("consent.title")}</b>
+      </div>
       {changed ? (
         <div role="alert">
           <StatusNote tone="warn" title={tr("changedTitle")}>{tr("changedText")}</StatusNote>
@@ -62,22 +76,21 @@ export default function RegistrationConsents({
         </div>
       ) : (
         res.docs.map((d) => (
-          <div className="consent__i" key={d.id}>
+          <div className={`consent__i${ticked(d) ? " is-on" : ""}`} key={d.id}>
             <CheckBox className="consent__row" checked={ticked(d)} onChange={(on) => onTick(d, on)} disabled={disabled}>
-              {t("consent.accept", { doc: d.title })}
+              {sentence(d.title)}
             </CheckBox>
             <div className="rcons__meta">
-              <span>{t("version", { version: d.version })}</span>
-              {d.fallback ? <span className="legal__uz">{tr(`textIn.${langOf(d.language)}`)}</span> : null}
               <button type="button" className="rcons__read" aria-haspopup="dialog" aria-label={`${tr("read")}: ${d.title}`} onClick={() => setOpen(d)}>
-                <FileText aria-hidden />
+                <BookOpenText aria-hidden />
                 {tr("read")}
               </button>
+              {d.fallback ? <span className="legal__uz">{tr(`textIn.${langOf(d.language)}`)}</span> : null}
             </div>
           </div>
         ))
       )}
-      {open ? <Reader doc={open} onClose={close} /> : null}
+      {open ? <Reader doc={open} onClose={close} onAccept={ticked(open) || disabled ? undefined : () => (onTick(open, true), close())} /> : null}
     </section>
   );
 }
@@ -87,12 +100,29 @@ export default function RegistrationConsents({
 let leaving: ReturnType<typeof setTimeout> | undefined;
 
 // One document in full, as plain text. On a phone it fills the screen, so
-// Back closes it like a page instead of leaving the sign-up.
-function Reader({ doc, onClose }: { doc: RegistrationDoc; onClose: () => void }) {
+// Back closes it like a page instead of leaving the sign-up. Accepting here is
+// a press of its own, open once the text has been scrolled to its end.
+function Reader({ doc, onClose, onAccept }: { doc: RegistrationDoc; onClose: () => void; onAccept?: () => void }) {
   const t = useTranslations("legal");
   const tr = useTranslations("register.docs");
   const tc = useTranslations("common.a11y");
   const popped = useRef(false);
+  const text = useRef<HTMLDivElement>(null);
+  const [read, setRead] = useState(0);
+  useEffect(() => {
+    const box = text.current?.closest<HTMLElement>(".amodal__b");
+    if (!box) return;
+    const measure = () => {
+      const room = box.scrollHeight - box.clientHeight;
+      setRead((r) => Math.max(r, room < 8 ? 1 : Math.min(1, (box.scrollTop + 8) / room)));
+    };
+    const h = requestAnimationFrame(measure);
+    box.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      cancelAnimationFrame(h);
+      box.removeEventListener("scroll", measure);
+    };
+  }, []);
   useEffect(() => {
     popped.current = false;
     clearTimeout(leaving);
@@ -125,12 +155,20 @@ function Reader({ doc, onClose }: { doc: RegistrationDoc; onClose: () => void })
       size="lg"
       aiId="register.document"
       footer={
-        <button type="button" className="btn btn--pri" onClick={onClose}>
-          {tc("close")}
-        </button>
+        <div className="rcons__foot">
+          <button type="button" className="btn btn--ghost" onClick={onClose}>
+            {tc("close")}
+          </button>
+          {onAccept ? (
+            <button type="button" className={`rcons__accept${read >= 1 ? " is-read" : ""}`} style={{ "--read": read } as CSSProperties} disabled={read < 1} onClick={onAccept}>
+              <Check aria-hidden />
+              <span>{tr("accept")}</span>
+            </button>
+          ) : null}
+        </div>
       }
     >
-      <div className="rcons__text" lang={doc.language || undefined}>{doc.body}</div>
+      <div className="rcons__text" ref={text} lang={doc.language || undefined}>{doc.body}</div>
     </Modal>
   );
 }

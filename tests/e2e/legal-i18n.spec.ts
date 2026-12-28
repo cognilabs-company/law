@@ -29,7 +29,6 @@ test("the sign-up documents come in the page's language and reload on a language
   await page.goto("/uz/register");
   const list = page.locator(".consent");
   await expect(list).toContainText(TERMS.uz, { timeout: 20000 });
-  await expect(list).toContainText("Versiya 1.0");
   // Tick it, then switch the page to Russian: the same document at the same
   // version comes back in Russian and the tick is kept.
   await list.locator(".consent__row").click();
@@ -233,7 +232,7 @@ if (SHOTS) {
     for (const lang of ["uz", "ru", "en"] as const) {
       await page.goto(`/${lang}/register`);
       const list = page.locator(".consent");
-      await expect(list.locator(".consent__meta").first()).toBeVisible({ timeout: 60000 });
+      await expect(list.locator(".consent__row").first()).toBeVisible({ timeout: 60000 });
       await list.scrollIntoViewIfNeeded();
       await shotsOf(page, `register-consent-${lang}`);
     }

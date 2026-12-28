@@ -1,8 +1,10 @@
 "use client";
 
 import "./help.css";
+import "./helpCentre.css";
+import "@/components/ui/fresh.css";
 import AiTakeover from "@/components/workspace/AiTakeover";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import AiLabel from "@/components/ui/AiLabel";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -181,9 +183,12 @@ export default function SupportChat({
   onNewChat,
   onBack,
   operatorButton = false,
+  headExtra,
 }: {
   // The client may call a person into the conversation while TH AI answers.
   operatorButton?: boolean;
+  /** The client's own page adds its call chip to the head. */
+  headExtra?: ReactNode;
   ticket: SupportTicket;
   meId: string;
   mode: "client" | "operator";
@@ -201,6 +206,7 @@ export default function SupportChat({
   const t = useTranslations("support");
   const tl = useTranslations("lxSupport");
   const th = useTranslations("svc.help");
+  const ta = useTranslations("aiLabel");
   const tc = useTranslations("common");
   const locale = useLocale();
   const files = useSupportFiles();
@@ -537,6 +543,7 @@ export default function SupportChat({
 
   const opName = ticket.operatorName || operatorFromMsgs;
   const clientName = ticket.clientName || clientFromMsgs;
+  const hasAi = msgs.some((m) => AI_ROLES.has(m.senderRole));
   const connecting = mode === "client" && !opName && isWaitingTicket(ticket);
   const aiNow = mode === "client" && !opName && ticket.status === "ai_handling";
   const who = mode === "client" ? opName || (aiNow ? t("roles.ai") : t("chat.teamName")) : clientName || t("client");
@@ -547,7 +554,8 @@ export default function SupportChat({
     .join(" · ");
   const meta = [category, ticket.workId].filter(Boolean).join(" · ");
   const hours = useSupportHours(mode === "client" && !closed);
-  const line = mode !== "client" ? sub : closed ? meta : hours ? (hours.open ? t("chat.replyFast") : t("chat.hoursLine", { hours: hours.schedule })) : "";
+  // While TH AI answers there is no waiting, so no working hours either.
+  const line = mode !== "client" ? sub : closed ? meta : aiNow ? "" : hours ? (hours.open ? t("chat.replyFast") : t("chat.hoursLine", { hours: hours.schedule })) : "";
   const now = useMinuteNow();
   const today = now === null ? "" : dateOnly(new Date(now).toISOString(), locale);
   const yesterday = now === null ? "" : dateOnly(new Date(now - DAY_MS).toISOString(), locale);
@@ -584,7 +592,7 @@ export default function SupportChat({
 
   return (
     <div
-      className="supchat"
+      className={`supchat${mode === "client" ? " supchat--me" : ""}`}
       data-ai-target="support:chat"
       data-ai-id={mode === "client" ? "support.chat" : "call_center.support.chat"}
       data-ai-type="chat"
@@ -614,7 +622,21 @@ export default function SupportChat({
             </>
           )}
         </div>
-        <SupportStatus status={ticket.status} />
+        {/* The client reads the state from who answers (the name), the waiting
+            strip and the closing card; the pill would say it a second time. */}
+        {mode === "client" ? (
+          <div className="supchat__ways">
+            {canWrite && operatorButton && aiNow ? (
+              <button type="button" className="supchat__op" disabled={sending} onClick={() => void send(true)} data-ai-target="button:operator-support" data-ai-id="support.operator-handoff.button">
+                <IconHeadset aria-hidden="true" />
+                {th("operator")}
+              </button>
+            ) : null}
+            {headExtra}
+          </div>
+        ) : (
+          <SupportStatus status={ticket.status} />
+        )}
         {callable ? (
           <div className="supchat__calls" role="group" aria-label={t("call.group")} data-ai-id={aiOf("call")} data-ai-type="call_button">
             <button
@@ -771,7 +793,6 @@ export default function SupportChat({
             <p className="supchat__hint">{t("noMessages")}</p>
           )
         ) : null}
-        {mode === "client" && state === "ready" && !hasMore && rows.length && meta ? <p className="supchat__start">{meta}</p> : null}
         {rows.map((row, i) => {
           const prevRow = i > 0 ? rows[i - 1] : undefined;
           const iso = row.kind === "msg" ? row.m.createdAt : row.c.at;
@@ -797,7 +818,13 @@ export default function SupportChat({
             <div key={m.id || `${m.createdAt}-${i}`} className="supchat__row">
               {showDay ? <span className="supchat__day">{dayText(day)}</span> : null}
               <div className={`supmsg${mine ? " supmsg--me" : ""}${sys ? " supmsg--sys" : ""}${ai ? " supmsg--ai" : ""}${cont ? " supmsg--cont" : ""}`}>
-                {ai && !cont ? (
+                {ai && mode === "client" ? (
+                  // One AI mark per answer; the caveat is under the box.
+                  <span className="supmsg__mark" data-ai-generated="" title={ta("badge")}>
+                    <IconSparkle aria-hidden="true" />
+                    {t("roles.ai")}
+                  </span>
+                ) : ai && !cont ? (
                   <span className="supmsg__who">
                     <span className="supmsg__ai">
                       <IconSparkle aria-hidden="true" />
@@ -811,7 +838,7 @@ export default function SupportChat({
                   </span>
                 ) : null}
                 {m.content ? <p>{m.content}</p> : null}
-                {ai && m.content ? <AiLabel compact /> : null}
+                {ai && m.content && mode === "operator" ? <AiLabel compact /> : null}
                 {m.attachments.length ? (
                   <ul className="supmsg__files" data-private={m.attachments.some((a) => serviceFileId(a.url)) || undefined}>
                     {m.attachments.map((a, k) => (
@@ -923,15 +950,6 @@ export default function SupportChat({
           ) : null}
           {/* Read-only for anyone but the ticket's writer (assignee-only on
               the backend): no disabled composer left on screen. */}
-          {canWrite && operatorButton && aiNow ? (
-            <div className="supop">
-              <span>{th("operatorHint")}</span>
-              <button type="button" className="btn btn--line btn--sm" disabled={sending} onClick={() => void send(true)} data-ai-target="button:operator-support" data-ai-id="support.operator-handoff.button">
-                <IconHeadset aria-hidden="true" />
-                {th("operator")}
-              </button>
-            </div>
-          ) : null}
           {canWrite && mode === "operator" ? <AiTakeover key={ticketId} ticketId={ticketId} stamp={msgs.length} /> : null}
           {canWrite ? (
             <form
@@ -973,9 +991,13 @@ export default function SupportChat({
                   <IconSend />
                 </button>
               </div>
-              <span className="supchat__keys" aria-hidden="true">
-                {t("chat.enterHint")}
-              </span>
+              {mode === "operator" ? (
+                <span className="supchat__keys" aria-hidden="true">
+                  {t("chat.enterHint")}
+                </span>
+              ) : hasAi ? (
+                <p className="supchat__ai" role="note">{ta("badge")}. {ta("text")}</p>
+              ) : null}
             </form>
           ) : null}
         </>

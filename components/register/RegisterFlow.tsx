@@ -1,5 +1,7 @@
 "use client";
 
+import "@/components/ui/fresh.css";
+import "./registerFresh.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { isReferralShape, readReferral, referralFromUrl, validateReferral } from "@/lib/referral";
@@ -28,7 +30,10 @@ import {
 import { useRegionOptions } from "@/lib/useRegions";
 import Select, { type Option } from "@/components/Select";
 import TimePicker from "@/components/TimePicker";
-import { IconLogo, IconLogoText, IconChevronLeft, IconArrowRight, IconCheck, IconShieldCheck, IconBriefcase } from "../icons";
+import { ChevronDown, Clock3, Languages, Layers, MapPin, Plus, Scale } from "lucide-react";
+import { IconLogo, IconLogoText, IconChevronLeft, IconArrowRight, IconCheck, IconShieldCheck } from "../icons";
+import StepTrack from "./StepTrack";
+import PriceField from "./PriceField";
 import PhoneStep from "./PhoneStep";
 import AccountTypeCards from "./AccountTypeCards";
 import PhotoUpload from "./PhotoUpload";
@@ -39,7 +44,6 @@ import { directionsFor, isDirection } from "@/lib/services/workspaceSos";
 import PasswordInput from "../PasswordInput";
 import RegistrationConsents from "./RegistrationConsents";
 import TelegramLinkCard from "@/components/portal/TelegramLinkCard";
-import { fmtInt } from "@/lib/date";
 
 const ZERO_STATS: AdvocateStats = {
   totalCases: 0,
@@ -90,8 +94,6 @@ const EXTRA_AREA_KEYS = AREA_KEYS.filter((k) => !isDirection(k));
 // Recommended hourly range (so'm) per specialization until the catalogue provides one (T1-08).
 const PRICE_HINT: Record<string, [number, number]> = { criminalAdmin: [300000, 800000], economicCivil: [250000, 700000], both: [300000, 800000] };
 
-const ADV_STEPS = STEPS_BY_TYPE.advocate;
-
 export default function RegisterFlow() {
   const t = useTranslations("register");
   const locale = useLocale();
@@ -127,7 +129,6 @@ export default function RegisterFlow() {
   const [idx, setIdx] = useState(0);
   const [creating, setCreating] = useState(false);
   const [missing, setMissing] = useState<string[]>([]); // shown in red when a gated button is tapped
-  const [resumed, setResumed] = useState(false);
 
   // OTP verification state
   const [verificationId, setVerificationId] = useState("");
@@ -187,7 +188,6 @@ export default function RegisterFlow() {
       setDraft((d) => ({ ...d, ...s.draft, profile: { ...emptyProfile(), ...(s.draft.profile || {}) }, otpDeliveryMethod: registerOtpMethod(s.draft.otpDeliveryMethod), password: "" }));
       if (held && held.phone === s.draft.phone && held.type === s.draft.accountType) setTicks(held.ticks);
       setIdx(Math.max(2, Math.min(s.idx, 2 + (STEPS_BY_TYPE[s.draft.accountType!] || []).length - 1)));
-      setResumed(true);
     }, 0);
     return () => clearTimeout(h);
   }, []);
@@ -206,7 +206,6 @@ export default function RegisterFlow() {
     [draft.accountType],
   );
   const step = steps[idx];
-  const total = draft.accountType ? steps.length : steps.length + 3; // hint more to come
 
   const p = draft.profile;
   // The details a code is issued for; any change (the channel and the
@@ -293,15 +292,52 @@ export default function RegisterFlow() {
 
   const pwField = (
     <div>
-      <label>{t("fields.password")}</label>
+      <label htmlFor="rf-password">{t("fields.password")}</label>
       <PasswordInput
+        id="rf-password"
         value={draft.password}
         onChange={(e) => setDraft((d) => ({ ...d, password: e.target.value }))}
         placeholder={t("fields.passwordPh")}
         autoComplete="new-password"
       />
-      <p className="rf__hint">{t("fields.passwordHint")}</p>
+      {draft.password && draft.password.length < 8 ? <p className="rf__hint">{t("fields.passwordHint")}</p> : null}
     </div>
+  );
+  const nameFields = (
+    <>
+      <div>
+        <label htmlFor="rf-first">{t("fields.firstName")}</label>
+        <input id="rf-first" value={p.firstName ?? ""} onChange={(e) => setName({ firstName: e.target.value })} placeholder={t("fields.firstNamePh")} autoComplete="given-name" autoFocus={step === "clientInfo"} />
+      </div>
+      <div>
+        <label htmlFor="rf-last">{t("fields.lastName")}</label>
+        <input id="rf-last" value={p.lastName ?? ""} onChange={(e) => setName({ lastName: e.target.value })} placeholder={t("fields.lastNamePh")} autoComplete="family-name" />
+      </div>
+    </>
+  );
+  // What nobody has to fill in waits behind one button; anything already
+  // there (a code from the link, a resumed draft) opens it.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const withEmail = step !== "lawyerBasic";
+  const moreFields = moreOpen || p.middleName || (withEmail && p.email) || refCode ? (
+    <div className="rfx-more" onFocus={() => setMoreOpen(true)}>
+      <div>
+        <label htmlFor="rf-middle">{t("fields.middleName")} <span className="rf__opt">{t("optional")}</span></label>
+        <input id="rf-middle" value={p.middleName ?? ""} onChange={(e) => setName({ middleName: e.target.value })} placeholder={t("fields.middleNamePh")} autoComplete="additional-name" />
+      </div>
+      {withEmail ? (
+        <div>
+          <label htmlFor="rf-email">{t("fields.email")} <span className="rf__opt">{t("optional")}</span></label>
+          <input id="rf-email" type="email" value={p.email ?? ""} onChange={(e) => setProfile({ email: e.target.value })} placeholder={t("fields.emailPh")} autoComplete="email" />
+        </div>
+      ) : null}
+      {refField}
+    </div>
+  ) : (
+    <button type="button" className="rfx-morebtn" aria-expanded={false} onClick={() => setMoreOpen(true)}>
+      <Plus aria-hidden />
+      {[t("fields.middleName"), withEmail ? t("fields.email") : "", t("fields.referral")].filter(Boolean).join(" · ")}
+    </button>
   );
 
   function next() {
@@ -554,6 +590,13 @@ export default function RegisterFlow() {
     value: k,
     label: t(`advocate.specOptions.${k}`),
   }));
+  const regionField = (
+    <div>
+      <label>{t("fields.region")}</label>
+      <Select value={p.region ?? ""} onChange={(v) => setProfile({ region: v })} options={regionOpts} ariaLabel={t("fields.region")} placeholder={t("fields.regionPh")} />
+      <FieldError id="rf-region-err" msg={regionRefused && !p.region ? tc("apiErrors.region_invalid") : ""} />
+    </div>
+  );
   const structureOpts: Option[] = (["byuro", "firma", "hayat"] as const).map((k) => ({
     value: k,
     label: t(`advocate.structureOptions.${k}`),
@@ -611,9 +654,6 @@ export default function RegisterFlow() {
   const otherMethods = REGISTER_OTP_METHODS.filter((m) => m !== (sentVia || draft.otpDeliveryMethod));
   const showFooter = !["phone", "type", "verify"].includes(step);
 
-  // Advocate mini-stepper index
-  const advPos = ADV_STEPS.indexOf(step);
-
   // Account created and signed in → last onboarding screen (Telegram bot),
   // then the portal. Skippable.
   // An advocate's first job inside: the certificate, which the system reads
@@ -631,7 +671,7 @@ export default function RegisterFlow() {
 
   if (tgOfferRole) {
     return (
-      <div className="rf">
+      <div className="rf rfx">
         <div className="rf__bg" />
         <div className="rf__card">
           <div className="rf__step" style={{ textAlign: "center", alignItems: "center" }}>
@@ -662,7 +702,7 @@ export default function RegisterFlow() {
   // Seller registration submitted → awaiting admin approval.
   if (pendingMsg) {
     return (
-      <div className="rf">
+      <div className="rf rfx">
         <div className="rf__bg" />
         <div className="rf__card">
           <div className="rf__step" style={{ textAlign: "center", alignItems: "center" }}>
@@ -688,7 +728,7 @@ export default function RegisterFlow() {
   }
 
   return (
-    <div className="rf">
+    <div className="rf rfx">
       <div className="rf__bg" />
       <div className="rf__card">
         <div className="rf__top">
@@ -698,28 +738,8 @@ export default function RegisterFlow() {
             </span>
             <IconLogoText />
           </span>
-          {draft.accountType ? (
-            <span className="rf__step-n">{t("progress", { n: idx + 1, total })}</span>
-          ) : null}
         </div>
-        <div className="rf__bar">
-          <span style={{ width: `${((idx + 1) / total) * 100}%` }} />
-        </div>
-
-        {resumed && showFooter ? <div className="rf__previewnote" style={{ margin: "10px 0 0" }}>{t("resumed")}</div> : null}
-        {draft.accountType === "advocate" && advPos >= 0 ? (
-          <div className="rf__stepper">
-            {ADV_STEPS.map((s, i) => (
-              <span
-                key={s}
-                className={`rf__stepper-i${i === advPos ? " on" : ""}${i < advPos ? " done" : ""}`}
-              >
-                <i>{i < advPos ? <IconCheck /> : i + 1}</i>
-                {t(`advocate.steps.${s}`)}
-              </span>
-            ))}
-          </div>
-        ) : null}
+        <StepTrack steps={steps} idx={idx} label={draft.accountType ? t("progress", { n: idx + 1, total: steps.length }) : undefined} />
 
         <div className="rf__body">
           {step === "phone" ? (
@@ -734,9 +754,7 @@ export default function RegisterFlow() {
 
           {step === "verify" ? (
             <div className="rf__step">
-              <span className="rf__ico rf__ico--brand">
-                <span className="rf__otpnum">6</span>
-              </span>
+              <span className="rfx-art rfx-art--code" aria-hidden />
               <h1 className="rf__title">{t("verify.title")}</h1>
               <p className="rf__sub">
                 {tm(`sentTo.${sentVia || draft.otpDeliveryMethod}`, { phone: maskUzPhone(draft.phone) })}
@@ -835,13 +853,12 @@ export default function RegisterFlow() {
           ) : null}
 
           {step === "type" ? (
-            <div className="rf__step rf__step--wide">
+            <div className="rf__step">
               <button type="button" className="rf__back" onClick={back}>
                 <IconChevronLeft />
                 {t("back")}
               </button>
               <h1 className="rf__title">{t("type.title")}</h1>
-              <p className="rf__sub">{t("type.subtitle")}</p>
               <AccountTypeCards onChoose={chooseType} />
             </div>
           ) : null}
@@ -849,276 +866,156 @@ export default function RegisterFlow() {
           {step === "clientInfo" ? (
             <div className="rf__step">
               <h1 className="rf__title">{t("client.title")}</h1>
-              <p className="rf__sub">{t("client.subtitle")}</p>
-              <div className="cform" style={{ maxWidth: "none", marginTop: 20 }}>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("fields.firstName")}</label>
-                    <input value={p.firstName ?? ""} onChange={(e) => setName({ firstName: e.target.value })} placeholder={t("fields.firstNamePh")} autoFocus />
-                  </div>
-                  <div>
-                    <label>{t("fields.lastName")}</label>
-                    <input value={p.lastName ?? ""} onChange={(e) => setName({ lastName: e.target.value })} placeholder={t("fields.lastNamePh")} />
-                  </div>
-                  <div>
-                    <label>{t("fields.middleName")} <span className="rf__opt">{t("optional")}</span></label>
-                    <input value={p.middleName ?? ""} onChange={(e) => setName({ middleName: e.target.value })} placeholder={t("fields.middleNamePh")} />
-                  </div>
-                </div>
-                <div>
-                  <label>{t("fields.region")}</label>
-                  <Select value={p.region ?? ""} onChange={(v) => setProfile({ region: v })} options={regionOpts} ariaLabel={t("fields.region")} placeholder={t("fields.regionPh")} />
-                  <FieldError id="rf-region-err" msg={regionRefused && !p.region ? tc("apiErrors.region_invalid") : ""} />
-                </div>
-                <div>
-                  <label>
-                    {t("fields.email")} <span className="rf__opt">{t("optional")}</span>
-                  </label>
-                  <input type="email" value={p.email ?? ""} onChange={(e) => setProfile({ email: e.target.value })} placeholder={t("fields.emailPh")} />
-                </div>
-                {refField}
+              <div className="cform rfx-form">
+                {nameFields}
+                {regionField}
                 {pwField}
+                {moreFields}
               </div>
-              <p className="rf__wow">{t("client.wow")}</p>
             </div>
           ) : null}
 
           {step === "lawyerBasic" ? (
-            <div className="rf__step rf__step--wide">
+            <div className="rf__step">
               <h1 className="rf__title">{t("lawyer.basicTitle")}</h1>
-              <p className="rf__sub">{t("lawyer.basicSubtitle")}</p>
-              <div className="cform" style={{ maxWidth: "none", marginTop: 8 }}>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("fields.firstName")}</label>
-                    <input value={p.firstName ?? ""} onChange={(e) => setName({ firstName: e.target.value })} placeholder={t("fields.firstNamePh")} autoFocus />
-                  </div>
-                  <div>
-                    <label>{t("fields.lastName")}</label>
-                    <input value={p.lastName ?? ""} onChange={(e) => setName({ lastName: e.target.value })} placeholder={t("fields.lastNamePh")} />
-                  </div>
-                  <div>
-                    <label>{t("fields.middleName")} <span className="rf__opt">{t("optional")}</span></label>
-                    <input value={p.middleName ?? ""} onChange={(e) => setName({ middleName: e.target.value })} placeholder={t("fields.middleNamePh")} />
-                  </div>
+              <div className="cform rfx-form">
+                {nameFields}
+                {regionField}
+                <div>
+                  <label htmlFor="rf-years">{t("lawyer.expLabel")}</label>
+                  <input id="rf-years" type="number" min={0} value={p.experienceYears ?? ""} onChange={(e) => setProfile({ experienceYears: parseInt(e.target.value || "0", 10) || 0 })} placeholder={t("fields.experiencePh")} />
                 </div>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("fields.region")}</label>
-                    <Select value={p.region ?? ""} onChange={(v) => setProfile({ region: v })} options={regionOpts} ariaLabel={t("fields.region")} placeholder={t("fields.regionPh")} />
-                    <FieldError id="rf-region-err" msg={regionRefused && !p.region ? tc("apiErrors.region_invalid") : ""} />
-                  </div>
-                  <div>
-                    <label>{t("lawyer.expLabel")}</label>
-                    <input type="number" min={0} value={p.experienceYears ?? ""} onChange={(e) => setProfile({ experienceYears: parseInt(e.target.value || "0", 10) || 0 })} placeholder={t("fields.experiencePh")} />
-                  </div>
-                </div>
-                <div className="rf__benefit">
-                  <b>{t("advocate.expBenefitTitle")}</b>
-                  <p>{t("lawyer.expBenefit")}</p>
-                </div>
-                <div data-ai-id="register.directions">
+                <div className="rfx-all" data-ai-id="register.directions">
                   <label>{tw("pro.areasTitle")}</label>
                   <ChipMulti options={directionsFor("lawyer").map((k) => ({ value: k, label: tw(`dir.${k}`) }))} value={(p.directions ?? []).filter((d) => directionsFor("lawyer").includes(d as never))} onChange={(v) => setProfile({ directions: v, sos: false })} />
                   <p className="rf__hint">{tw("pro.areasLeadLawyer")}</p>
                 </div>
-                {refField}
                 {pwField}
+                {moreFields}
               </div>
             </div>
           ) : null}
 
           {step === "personal" ? (
-            <div className="rf__step rf__step--wide">
+            <div className="rf__step">
               <h1 className="rf__title">{t("advocate.personalTitle")}</h1>
-              <p className="rf__sub">{t("advocate.personalSubtitle")}</p>
-              <PhotoUpload value={p.photo} name={p.name} onChange={(u) => setProfile({ photo: u })} label={t("fields.photo")} hint={t("fields.photoHint")} />
-              <PhotoUpload value={p.selfie} name="" capture="user" onChange={(u) => setProfile({ selfie: u })} label={t("advocate.selfie")} hint={p.selfie ? t("advocate.selfieDone") : t("advocate.selfieHint")} />
-              <div className="cform" style={{ maxWidth: "none" }}>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("fields.firstName")}</label>
-                    <input value={p.firstName ?? ""} onChange={(e) => setName({ firstName: e.target.value })} placeholder={t("fields.firstNamePh")} />
-                  </div>
-                  <div>
-                    <label>{t("fields.lastName")}</label>
-                    <input value={p.lastName ?? ""} onChange={(e) => setName({ lastName: e.target.value })} placeholder={t("fields.lastNamePh")} />
-                  </div>
-                  <div>
-                    <label>{t("fields.middleName")} <span className="rf__opt">{t("optional")}</span></label>
-                    <input value={p.middleName ?? ""} onChange={(e) => setName({ middleName: e.target.value })} placeholder={t("fields.middleNamePh")} />
-                  </div>
-                </div>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("fields.email")}</label>
-                    <input type="email" value={p.email ?? ""} onChange={(e) => setProfile({ email: e.target.value })} placeholder={t("fields.emailPh")} />
-                  </div>
-                  <div>
-                    <label>{t("fields.phone")}</label>
-                    <input value={draft.phone} readOnly className="rf__ro" aria-label={t("fields.phone")} />
-                  </div>
-                </div>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("fields.region")}</label>
-                    <Select value={p.region ?? ""} onChange={(v) => setProfile({ region: v })} options={regionOpts} ariaLabel={t("fields.region")} placeholder={t("fields.regionPh")} />
-                    <FieldError id="rf-region-err" msg={regionRefused && !p.region ? tc("apiErrors.region_invalid") : ""} />
-                  </div>
-                  <div />
-                </div>
-                {refField}
+              <div className="rfx-photos">
+                <PhotoUpload value={p.photo} name={p.name} onChange={(u) => setProfile({ photo: u })} label={t("fields.photo")} hint={t("fields.photoHint")} />
+                <PhotoUpload value={p.selfie} name="" capture="user" onChange={(u) => setProfile({ selfie: u })} label={t("advocate.selfie")} hint={p.selfie ? t("advocate.selfieDone") : t("advocate.selfieHint")} />
+              </div>
+              <div className="cform rfx-form">
+                {nameFields}
+                {regionField}
                 {pwField}
+                {moreFields}
               </div>
             </div>
           ) : null}
 
           {step === "professional" ? (
-            <div className="rf__step rf__step--wide">
+            <div className="rf__step">
               <h1 className="rf__title">{t("advocate.professionalTitle")}</h1>
-              <p className="rf__sub">{t("advocate.professionalSubtitle")}</p>
-              <div className="cform" style={{ maxWidth: "none" }}>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("advocate.license")}</label>
-                    <input value={p.licenseNumber ?? ""} onChange={(e) => setProfile({ licenseNumber: e.target.value })} placeholder={t("advocate.licensePh")} />
-                  </div>
-                  <div>
-                    <label>{t("advocate.specialization")}</label>
-                    <Select value={p.specialization ?? ""} onChange={(v) => setProfile({ specialization: v })} options={specOpts} ariaLabel={t("advocate.specialization")} placeholder={t("advocate.specPlaceholder")} />
-                  </div>
+              <div className="cform rfx-form">
+                <div>
+                  <label htmlFor="rf-license">{t("advocate.license")}</label>
+                  <input id="rf-license" value={p.licenseNumber ?? ""} onChange={(e) => setProfile({ licenseNumber: e.target.value })} placeholder={t("advocate.licensePh")} />
                 </div>
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("advocate.structure")}</label>
-                    <Select value={p.advocateStructure ?? ""} onChange={(v) => setProfile({ advocateStructure: v })} options={structureOpts} ariaLabel={t("advocate.structure")} placeholder={t("advocate.structurePlaceholder")} />
-                  </div>
-                  <div>
-                    <label>{t("advocate.orgName")}</label>
-                    <input value={p.orgName ?? ""} onChange={(e) => setProfile({ orgName: e.target.value })} placeholder={t("advocate.orgNamePh")} />
-                  </div>
+                <div>
+                  <label>{t("advocate.specialization")}</label>
+                  <Select value={p.specialization ?? ""} onChange={(v) => setProfile({ specialization: v })} options={specOpts} ariaLabel={t("advocate.specialization")} placeholder={t("advocate.specPlaceholder")} />
+                </div>
+                <div>
+                  <label>{t("advocate.structure")} <span className="rf__opt">{t("optional")}</span></label>
+                  <Select value={p.advocateStructure ?? ""} onChange={(v) => setProfile({ advocateStructure: v })} options={structureOpts} ariaLabel={t("advocate.structure")} placeholder={t("advocate.structurePlaceholder")} />
+                </div>
+                <div>
+                  <label htmlFor="rf-org">{t("advocate.orgName")} <span className="rf__opt">{t("optional")}</span></label>
+                  <input id="rf-org" value={p.orgName ?? ""} onChange={(e) => setProfile({ orgName: e.target.value })} placeholder={t("advocate.orgNamePh")} />
+                </div>
+                <div>
+                  <label htmlFor="rf-prior">{t("advocate.lawExp")} <span className="rf__opt">{t("optional")}</span></label>
+                  <input id="rf-prior" type="number" min={0} value={p.lawyerYears ?? ""} onChange={(e) => setProfile({ lawyerYears: parseInt(e.target.value || "0", 10) || 0 })} placeholder={t("fields.experiencePh")} />
                 </div>
                 {/* Advocate tenure is counted by LexGo from the verified
                     certificate (contract 2026-10-29 §14): never typed or
                     worked out here. Registration (/auth/register) takes no
                     certificate file or status date, so the certificate is
                     the first thing to upload once inside — said here, not
-                    collected and dropped. */}
-                <div className="rf__benefit rf__tenure">
-                  <b>
+                    collected and dropped. Workplaces before advocate status
+                    are verified records too, added once the account exists. */}
+                <details className="rf__tenure rfx-all">
+                  <summary>
                     <IconShieldCheck aria-hidden="true" />
                     {t("advocate.tenureTitle")}
-                  </b>
+                    <ChevronDown aria-hidden />
+                  </summary>
                   <p>{t("advocate.tenureVerified")}</p>
-                </div>
-                <div className="rf__wh">
-                  <label>{t("advocate.priorTitle")}</label>
-                  <p className="rf__hint">{t("advocate.priorHint")}</p>
-                  <div className="cform__row2">
-                    <div>
-                      <label>{t("advocate.lawExp")}</label>
-                      <input type="number" min={0} value={p.lawyerYears ?? ""} onChange={(e) => setProfile({ lawyerYears: parseInt(e.target.value || "0", 10) || 0 })} placeholder={t("fields.experiencePh")} />
-                    </div>
-                    <div />
-                  </div>
-                  {/* Workplaces before advocate status are verified records
-                      (experience_kind=pre_advocate_employment), added once
-                      the account exists. */}
-                  <p className="rf__hint rf__later">
-                    <IconBriefcase aria-hidden="true" />
-                    {t("advocate.work.priorLater")}
-                  </p>
-                </div>
-                <div className="rf__benefit">
-                  <b>{t("advocate.expBenefitTitle")}</b>
-                  <p>{t("advocate.expBenefit")}</p>
-                </div>
+                  <p className="rf__later">{t("advocate.work.priorLater")}</p>
+                </details>
               </div>
             </div>
           ) : null}
 
           {step === "expertise" ? (
-            <div className="rf__step rf__step--wide">
+            <div className="rf__step">
               <h1 className="rf__title">{t("advocate.expertise.title")}</h1>
-              <p className="rf__sub">{t("advocate.expertise.subtitle")}</p>
-              <div className="cform" style={{ maxWidth: "none" }}>
-                <div data-ai-id="register.directions">
-                  <label>{tw("pro.areasTitle")}</label>
+              <div className="cform rfx-groups">
+                <section data-ai-id="register.directions">
+                  <h2><Scale aria-hidden />{tw("pro.areasTitle")}</h2>
                   <ChipMulti
                     options={directionsFor("advocate").map((k) => ({ value: k, label: tw(`dir.${k}`) }))}
                     value={p.directions ?? []}
                     onChange={(v) => setProfile({ directions: v, practiceAreas: [...v, ...p.practiceAreas.filter((a) => !isDirection(a))] })}
                   />
                   <p className="rf__hint">{tw("pro.areasLead")}</p>
-                </div>
-                {/* Taking SOS work is a yes/no choice, so a checkbox, not a lone chip. */}
-                <div className="cbxcard" data-ai-id="register.sos">
-                  <CheckBox checked={!!p.sos} onChange={(on) => setProfile({ sos: on })} hint={tw("reg.sosHint")}>
-                    {tw("pro.sos")}
-                  </CheckBox>
-                </div>
-                <div>
-                  <label>{t("advocate.expertise.areasMore")}</label>
+                  {/* Taking SOS work is a yes/no choice, so a checkbox, not a lone chip. */}
+                  <div className="rfx-sos" data-ai-id="register.sos">
+                    <CheckBox checked={!!p.sos} onChange={(on) => setProfile({ sos: on })} hint={tw("reg.sosHint")}>
+                      {tw("pro.sos")}
+                    </CheckBox>
+                  </div>
+                </section>
+                <section>
+                  <h2><Layers aria-hidden />{t("advocate.expertise.areasMore")}</h2>
                   <ChipMulti
                     options={EXTRA_AREA_KEYS.map((k) => ({ value: k, label: te(`areas.${k}`) }))}
                     value={p.practiceAreas.filter((a) => !isDirection(a))}
                     onChange={(v) => setProfile({ practiceAreas: [...(p.directions ?? []).filter(isDirection), ...v] })}
                   />
-                </div>
-                <div>
-                  <label>{t("advocate.expertise.regions")}</label>
+                </section>
+                <section>
+                  <h2><MapPin aria-hidden />{t("advocate.expertise.regions")}</h2>
                   <ChipMulti options={regionOpts} value={p.serviceRegions ?? []} onChange={(v) => setProfile({ serviceRegions: v })} />
-                </div>
-                <div>
-                  <label>{t("fields.languages")}</label>
+                </section>
+                <section>
+                  <h2><Languages aria-hidden />{t("fields.languages")}</h2>
                   <ChipMulti options={LANG_KEYS.map((k) => ({ value: k, label: t(`languages.${k}`) }))} value={p.languages} onChange={(v) => setProfile({ languages: v })} />
-                </div>
-                <div>
-                  <label>{t("advocate.expertise.hours")}</label>
+                </section>
+                <section className="rfx-hours">
+                  <h2><Clock3 aria-hidden />{t("advocate.expertise.hours")}</h2>
                   <ChipMulti options={WEEK_DAYS.map((k) => ({ value: k, label: t(`advocate.expertise.days.${k}`) }))} value={p.workDays ?? ["mon", "tue", "wed", "thu", "fri"]} onChange={(v) => setProfile({ workDays: v })} />
-                  <div className="cform__row2" style={{ marginTop: 10 }}>
-                    <div>
-                      <label>{t("advocate.expertise.from")}</label>
-                      <TimePicker value={p.workFrom ?? "09:00"} onChange={(v) => setProfile({ workFrom: v })} placeholder="09:00" ariaLabel={t("advocate.expertise.from")} step={15} />
-                    </div>
-                    <div>
-                      <label>{t("advocate.expertise.to")}</label>
-                      <TimePicker value={p.workTo ?? "18:00"} onChange={(v) => setProfile({ workTo: v })} placeholder="18:00" ariaLabel={t("advocate.expertise.to")} step={15} />
-                    </div>
+                  <div className="rfx-time">
+                    <TimePicker value={p.workFrom ?? "09:00"} onChange={(v) => setProfile({ workFrom: v })} placeholder="09:00" ariaLabel={t("advocate.expertise.from")} step={15} />
+                    <span aria-hidden>–</span>
+                    <TimePicker value={p.workTo ?? "18:00"} onChange={(v) => setProfile({ workTo: v })} placeholder="18:00" ariaLabel={t("advocate.expertise.to")} step={15} />
                   </div>
-                </div>
+                </section>
               </div>
             </div>
           ) : null}
 
           {step === "pricing" ? (
-            <div className="rf__step rf__step--wide">
+            <div className="rf__step">
               <h1 className="rf__title">{t("advocate.pricing.title")}</h1>
-              <p className="rf__sub">{t("advocate.pricing.subtitle")}</p>
-              <div className="cform" style={{ maxWidth: "none" }}>
-                {(() => { const r = PRICE_HINT[p.specialization ?? ""] ?? PRICE_HINT.both; return (
-                  <div className="rf__benefit">
-                    <b>{t("advocate.pricing.recommended")}</b>
-                    <p>{t("advocate.pricing.range", { min: fmtInt(r[0], locale), max: fmtInt(r[1], locale) })}</p>
-                  </div>
-                ); })()}
-                <div className="cform__row2">
-                  <div>
-                    <label>{t("advocate.pricing.price")}</label>
-                    <input inputMode="numeric" value={p.hourlyPrice ? String(p.hourlyPrice) : ""} onChange={(e) => setProfile({ hourlyPrice: parseInt(e.target.value.replace(/\D/g, "") || "0", 10) || 0 })} placeholder="500000" />
-                    <p className="rf__hint">{t("advocate.pricing.hint")}</p>
-                  </div>
-                  <div />
-                </div>
+              <div className="cform rfx-form rfx-form--one">
+                <PriceField value={p.hourlyPrice} range={PRICE_HINT[p.specialization ?? ""] ?? PRICE_HINT.both} onChange={(n) => setProfile({ hourlyPrice: n })} />
               </div>
             </div>
           ) : null}
 
           {step === "review" ? (
-            <div className="rf__step rf__step--wide">
+            <div className="rf__step">
               <h1 className="rf__title">{t("advocate.review.title")}</h1>
-              <p className="rf__sub">{t("advocate.review.subtitle")}</p>
-              <div className="rf__previewnote">{t("advocate.review.previewNote")}</div>
               <ProfilePreview p={p} />
             </div>
           ) : null}

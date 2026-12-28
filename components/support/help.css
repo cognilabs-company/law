@@ -1,25 +1,6 @@
-/* The client's help centre: one conversation (guide 2026-12-26). */
-.helpc{display:grid;gap:16px;min-width:0}
-.helpc__top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:18px 22px;border-radius:20px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--line)}
-.helpc__top > div{min-width:0;flex:1 1 300px}
-.helpc__t{margin:0;font-family:var(--fd);font-size:1.18rem;font-weight:700;line-height:1.35;color:var(--ink)}
-.helpc__l{margin:3px 0 0;font-size:.92rem;line-height:1.5;color:var(--gray)}
-.helpc__tel{padding:0 16px;min-height:46px;border-radius:14px;background:var(--dk-tint-blue, #E9F0FE);color:var(--dk-acc-strong, var(--b700))}
-.helpc__card{display:grid;gap:14px;padding:20px 22px;border-radius:20px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--line);min-width:0}
-.helpc__ask{display:grid;gap:10px}
-.helpc__ta{width:100%;min-height:120px;padding:14px 16px;border:0;border-radius:14px;background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:1rem;line-height:1.55;color:var(--ink);resize:vertical}
-.helpc__ta:focus{outline:0;box-shadow:inset 0 0 0 2px var(--focus)}
-.helpc__row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.helpc__row .btn--pri{margin-left:auto}
-.helpc__links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.92rem;font-weight:600}
-.helpc__links a,.helpc__links button{display:inline-flex;align-items:center;min-height:40px;padding:0;border:0;background:none;font:inherit;color:var(--dk-acc, var(--b600));cursor:pointer}
-.helpc__old{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.helpc__old button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;padding:13px 16px;border:0;border-radius:14px;background:var(--dk-surface-2, #F7FAFE);font:inherit;text-align:left;color:var(--ink);cursor:pointer}
-.helpc__old button:hover{box-shadow:inset 0 0 0 1px var(--dk-bd-blue, #9FBAF6)}
-.helpc__old b{font-size:.95rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.helpc__old small{font-size:.82rem;color:var(--gray);white-space:nowrap}
-.helpc .supchat{height:min(68dvh,720px);min-height:420px}
-
+/* Files and the earlier talk in a support conversation, both sides (guide
+   2026-12-26). The client's own page is helpCentre.css. */
+/* the operators' bar of a ticket (SupportQueue) */
 .supop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 14px;border-top:1px solid var(--line);background:var(--dk-surface-2, #F7FAFE);font-size:.89rem;color:var(--gray)}
 .supop .btn{flex:none}
 .supattach{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--gray);cursor:pointer}
@@ -45,8 +26,3 @@
 .supturns dl{display:grid;gap:8px;max-height:220px;margin:0;overflow:auto}
 .supturns dt{font-weight:600}
 .supturns dd{margin:0;color:var(--gray)}
-@media (max-width:640px){
-  .helpc__top,.helpc__card{padding:16px}
-  .helpc__row .btn--pri{flex:1;margin-left:0;justify-content:center}
-  .helpc .supchat{height:calc(100dvh - 250px)}
-}

@@ -77,6 +77,16 @@ test("the reader: the whole text, no box ticked by it; Escape, the button and Ba
   await expect(page).toHaveURL(/\/ru\/register$/);
   await expect(page.locator('input[type="password"]')).toHaveValue("Parol12345");
   for (const i of [0, 1]) await expect(list(page).getByRole("checkbox").nth(i)).not.toBeChecked();
+  // Accepted from the reader: only at the end of the text, and only by the button.
+  await read.click();
+  const accept = dlg.getByRole("button", { name: "Принимаю" });
+  await expect(accept).toBeDisabled();
+  await dlg.locator(".amodal__b").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await accept.click();
+  await expect(dlg).toBeHidden();
+  await expect(list(page).getByRole("checkbox").first()).toBeChecked();
+  await expect(list(page).getByRole("checkbox").nth(1)).not.toBeChecked();
+  await list(page).locator(".cbx__row").first().click();
   // Space ticks from the keyboard.
   await list(page).getByRole("checkbox").first().focus();
   await page.keyboard.press("Space");
@@ -207,7 +217,9 @@ test("a version changed while the code was on its way: the code is dropped, the 
   await page.locator(".otp__box").first().fill("123456");
   await page.getByRole("button", { name: "Tasdiqlash va yakunlash" }).click();
   await expect(list(page).getByRole("alert")).toContainText("Hujjatlar yangilandi.");
-  await expect(list(page)).toContainText("Versiya 1.2");
+  await list(page).getByRole("button", { name: `To'liq o'qish: ${OFFER.title}` }).click();
+  await expect(page.getByRole("dialog", { name: OFFER.title })).toContainText("Versiya 1.2");
+  await page.keyboard.press("Escape");
   for (const i of [0, 1]) await expect(list(page).getByRole("checkbox").nth(i)).not.toBeChecked();
   await code(page).dispatchEvent("click");
   expect(starts).toHaveLength(1);

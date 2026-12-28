@@ -1222,7 +1222,7 @@ export default function UrgentAdvocatePanel() {
         onClose={() => setOpenId("")}
         title={openReq ? (t.has(`kinds.${openReq.serviceKind}`) ? t(`kinds.${openReq.serviceKind}`) : humanText(openReq.serviceTitle || openReq.serviceKind, "type")) : ""}
         icon={<Scale />}
-        description={openReq ? [openReq.workId, statusLabel(tcm, openReq.status)].filter(Boolean).join(" · ") : undefined}
+        description={openReq?.workId || undefined}
         size="lg"
       >
         {openReq ? (
@@ -1268,7 +1268,6 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
   // one..five stars live in their own namespace instead of once per widget.
   const tr = useTranslations("portal.client.rate");
   const tn = useTranslations("common.notify");
-  const locale = useLocale();
   // The rating being sent. The cancel has its own dialog with its own wait.
   const [busy, setBusy] = useState<"" | "rate">("");
   const tx = useTranslations("wsos");
@@ -1360,6 +1359,11 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
   useAiSelection(canRate ? "rating_stars" : "", stars || "");
   const kindName = t.has(`kinds.${req.serviceKind}`) ? t(`kinds.${req.serviceKind}`) : humanText(req.serviceTitle || req.serviceKind, "type");
 
+  const off = !!req.cancelReason || req.status === "cancelled";
+  // The request's own status closes the history when the last change is missing.
+  const last = req.statusHistory.at(-1)?.to;
+  const journey = req.status && last !== req.status ? [...req.statusHistory, { to: req.status, at: req.cancelledAt || req.updatedAt }] : req.statusHistory;
+
   return (
     <div
       className="uamore"
@@ -1370,6 +1374,15 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
       data-ai-entity-type="urgent_advokat_request"
       data-ai-entity-id={req.id}
     >
+      {/* Where it stands, with the reason, then the way there. The backend
+          sends a cancel reason as a code ("caller_cancelled") or as words;
+          either way the client reads a sentence, never the code. */}
+      <StatusTimeline
+        title={t("history")}
+        aiId={aiId("urgent_advokat.request", req.id, "history")}
+        reason={off ? <span data-ai-private>{req.cancelReason ? codeLabel(t, "cancelReasons", req.cancelReason, "reason") : t("cancelDefaultReason")}</span> : undefined}
+        steps={journey.map((h, i) => ({ key: `${h.at}-${i}`, label: statusLabel(tcm, h.to), status: h.to, at: h.at, tone: stepTone(h.to), icon: stepIcon(h.to) }))}
+      />
       {/* The rating window, while it is open. It closes 15 minutes after the
           work is completed, so this block simply stops rendering. */}
       {canRate ? (
@@ -1488,19 +1501,6 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
           {freeText(req.resultSummary)}
         </StatusNote>
       ) : null}
-      {req.cancelReason || req.status === "cancelled" ? (
-        // The backend sends the reason as a code ("caller_cancelled") or as
-        // words; either way the client reads a sentence, never the code.
-        <StatusNote
-          tone="err"
-          title={t("cancelledTitle")}
-          meta={req.cancelledAt ? t("cancelledWhen", { date: dateTimeFull(req.cancelledAt, locale) }) : undefined}
-          aiId={aiId("urgent_advokat.request", req.id, "cancelled")}
-          privateData
-        >
-          {req.cancelReason ? codeLabel(t, "cancelReasons", req.cancelReason, "reason") : t("cancelDefaultReason")}
-        </StatusNote>
-      ) : null}
       {req.files.length || req.voiceMessages.length ? (
         <div className="uamore__block" data-ai-private>
           <b><IconFileText />{t("attachments")}</b>
@@ -1513,13 +1513,6 @@ function MyRequestDetail({ id, req, onCancelled }: { id: string; req: UrgentRequ
             ))}
           </ul>
         </div>
-      ) : null}
-      {req.statusHistory.length ? (
-        <StatusTimeline
-          title={t("history")}
-          aiId={aiId("urgent_advokat.request", req.id, "history")}
-          steps={req.statusHistory.map((h, i) => ({ key: `${h.at}-${i}`, label: statusLabel(tcm, h.to), at: h.at, tone: stepTone(h.to), icon: stepIcon(h.to) }))}
-        />
       ) : null}
 
       {canCancel ? (

@@ -189,7 +189,7 @@ export default function AiPlanUpgradeGate({ open, onClose }: { open: boolean; on
             {picked && periodPrice(picked, effPeriod) !== null ? (
               <PlanPurchaseTerms purchase={{ planName: picked.name, period: effPeriod, total: periodPrice(picked, effPeriod) ?? 0 }} autoRenew={renew} onAutoRenew={setRenew} />
             ) : null}
-            {picked ? <PayProviderPicker options={payOptions} value={payVia} onChange={setPayPick} disabled={busy} aiId="ai-plan-gate.provider" /> : null}
+            {picked ? <div className="ppk-pay"><PayProviderPicker options={payOptions} value={payVia} onChange={setPayPick} disabled={busy} aiId="ai-plan-gate.provider" /></div> : null}
 
           </>
         )}

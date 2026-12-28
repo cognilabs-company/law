@@ -6566,7 +6566,7 @@
         "week": "This week"
       },
       "total": "Total",
-      "totalNote": "Tezkor Himoya sets the price. The payment is taken in full; the specialist gets the request only once it's confirmed.",
+      "totalNote": "Tezkor Himoya sets the price. The specialist gets the request once the payment is confirmed.",
       "submit": "Buy",
       "sending": "Sending…",
       "noteTooLong": "Keep the note under 1000 characters.",
