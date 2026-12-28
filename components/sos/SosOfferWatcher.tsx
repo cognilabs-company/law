@@ -7,26 +7,19 @@ import { CircleCheck, Siren, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { isAborted, logApiError } from "@/lib/http";
 import { usePoll } from "@/lib/useSupportEvents";
-import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
+import { onUserSocketResync, subscribeUserEvents, userEventCount, userEventsSince } from "@/lib/userSocket";
 import { fmtCountdown, getProSos, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
 import OfferActions, { OFFER_CHANNEL } from "./OfferActions";
+import { useDecisions } from "./SosDecision";
 import { offerSummary } from "./format";
 import TrialPill from "./TrialPill";
 import { useNow } from "./useNow";
 import { useFloatHeight } from "./useFloatHeight";
 
-// The user socket opens from the root layout, this card only once the
-// session is known to be an advocate's: an offer that lands in between waits
-// here instead of being lost.
-const early = new Map<string, SosOffer>();
-let listening = false;
-if (typeof window !== "undefined") {
-  subscribeUserEvents((ev) => {
-    if (listening) return;
-    const o = sosOfferOf(ev);
-    if (o) early.set(o.sosId, o);
-  });
-}
+// How far this card has read the socket's events. The socket opens from the
+// root layout, before this code is loaded and before the session is known to
+// be an advocate's: an offer that lands in between is read on mount.
+let readTo = 0;
 
 // The advocate's incoming SOS offer (§3, §13): sos.assignment_offer opens a
 // card in the corner — kind, practice area, the permitted summary and a
@@ -37,6 +30,9 @@ if (typeof window !== "undefined") {
 // tab, after a resync and every 20 seconds, so a reload or a lost socket
 // never costs the advocate an offer (the answer window is about a minute).
 const READ_MS = 20_000;
+// An offer that has just come by socket outlives a read asked in the same
+// moments: the read may go out before the server lists it.
+const FRESH_MS = 5_000;
 // `onOpen`: the desktop opens its own window for the accepted work instead of
 // leaving for the page.
 export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}) {
@@ -44,7 +40,11 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
   const [offers, setOffers] = useState<(SosOffer & { done?: "accepted" })[]>([]);
   const now = useNow(offers.length > 0);
   const box = useRef<HTMLDivElement>(null);
-  useFloatHeight(box, "--wsx-offer-h", offers.length > 0);
+  // A finished consultation that waits for this advocate's decision stands
+  // in the same corner; its dialog opens by itself when the call ends.
+  const due = useDecisions(onOpen);
+  const shown = offers.length > 0 || due.cards.length > 0;
+  useFloatHeight(box, "--wsx-offer-h", shown);
 
   const seenAt = useRef<Map<string, number>>(new Map());
   // Dismissed here: the read must not bring the card back.
@@ -60,7 +60,7 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
         const kept = cur.flatMap((o) => {
           const now = known.get(o.sosId);
           if (now && !o.done) return [{ ...o, kind: now.kind || o.kind, direction: now.direction || o.direction, summary: o.summary || now.summary, deadlineAt: now.deadlineAt || o.deadlineAt }];
-          return o.done || (seenAt.current.get(o.sosId) ?? 0) > asked || (o.deadlineAt && secondsLeft(o.deadlineAt) === 0) ? [o] : [];
+          return o.done || (seenAt.current.get(o.sosId) ?? 0) + FRESH_MS > asked || (o.deadlineAt && secondsLeft(o.deadlineAt) === 0) ? [o] : [];
         });
         const fresh = open.filter((o) => !closed.current.has(o.sosId) && !cur.some((x) => x.sosId === o.sosId) && !(o.deadlineAt && secondsLeft(o.deadlineAt) === 0));
         return fresh.length || kept.length !== cur.length || kept.some((k, i) => k !== cur[i]) ? [...kept, ...fresh].slice(-2) : cur;
@@ -81,14 +81,14 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
   }, [read]);
 
   useEffect(() => {
-    listening = true;
-    const waiting = [...early.values()].filter((o) => !o.deadlineAt || secondsLeft(o.deadlineAt) > 0);
-    early.clear();
-    // The first read may already be out: what came before it answers stays.
-    for (const o of waiting) seenAt.current.set(o.sosId, Date.now() + 1);
+    const missed = new Map(userEventsSince(readTo).map(sosOfferOf).filter((o): o is SosOffer => !!o).map((o) => [o.sosId, o]));
+    readTo = userEventCount();
+    const waiting = [...missed.values()].filter((o) => !o.deadlineAt || secondsLeft(o.deadlineAt) > 0);
+    for (const o of waiting) seenAt.current.set(o.sosId, Date.now());
     if (waiting.length) void Promise.resolve().then(() => setOffers((cur) => [...cur, ...waiting.filter((w) => !cur.some((x) => x.sosId === w.sosId))].slice(-2)));
     const drop = (sosId: string) => setOffers((cur) => cur.filter((o) => o.sosId !== sosId || o.done));
     const off = subscribeUserEvents((ev) => {
+      readTo = userEventCount();
       const o = sosOfferOf(ev);
       if (!o) return;
       // A late event for an offer that has already run out opens nothing.
@@ -107,7 +107,6 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
       ch = null;
     }
     return () => {
-      listening = false;
       off();
       ch?.close();
     };
@@ -121,9 +120,10 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
     return () => window.clearTimeout(id);
   }, [offers, now]);
 
-  if (!offers.length) return null;
+  if (!shown) return due.dialog;
   return (
-    <div ref={box} className="wsx-offers" role="region" aria-live="assertive" aria-label={t("offer.title")}>
+    <>
+    <div ref={box} className="wsx-offers" role="region" aria-live="assertive" aria-label={t(offers.length ? "offer.title" : "work.dueTitle")}>
       {offers.map((o) => {
         const left = o.deadlineAt ? secondsLeft(o.deadlineAt, now) : Number.NaN;
         const expired = left === 0;
@@ -184,6 +184,9 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
           </section>
         );
       })}
+      {due.cards}
     </div>
+    {due.dialog}
+    </>
   );
 }

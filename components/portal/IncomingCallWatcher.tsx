@@ -7,12 +7,11 @@ import { useRouter, usePathname } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { listInvitedCalls, listLawyers, getCall, updateCallParticipant } from "@/lib/services/backend";
 import { connectUserSocket, disconnectUserSocket, subscribeUserEvents, subscribeUserSocketState, type UserEvent } from "@/lib/userSocket";
-import { CALLROOM_EVENT, CALLROOM_OPEN_EVENT, isCallRoomMounted, subscribeRoomCallEvents, type CallRoomOpen, type SosCallInfo } from "@/lib/callEvents";
+import { CALLROOM_EVENT, CALLROOM_OPEN_EVENT, isCallRoomMounted, sosCallOver, subscribeRoomCallEvents, type CallRoomOpen, type SosCallInfo } from "@/lib/callEvents";
 import { callAudioBlocked, primeCallAudio, stopAllCallTones } from "@/lib/callSounds";
 import { announceSettled, onSettled, ringOnce } from "@/lib/ringTab";
 import { openRoomId } from "@/components/chat/messenger/rooms";
 import { SOS_CHANGED } from "@/components/sos/OfferActions";
-import { notify } from "@/lib/toast";
 import { IconPhone, IconVideo, IconClose } from "@/components/icons";
 
 const CallRoom = dynamic(() => import("@/components/chat/CallRoom"), { ssr: false });
@@ -375,12 +374,11 @@ export default function IncomingCallWatcher() {
           dismissed.current.add(meet.callId);
           setMeet((cur) => (cur?.callId === meet.callId ? null : cur));
           if (!meet.sos) return;
-          // The case stands elsewhere now: its page reads it again, and an
-          // advocate on another page is taken to the decision that is due.
+          // The case stands elsewhere now: its page reads it again, and the
+          // advocate decides it at once, whoever hung up. The cabinet opens
+          // the decision over any of its pages; elsewhere the case's page does.
           window.dispatchEvent(new CustomEvent(SOS_CHANGED));
-          if (session?.role === "advocate" && !meet.caller && !pathname.includes("/advocate/urgent")) {
-            notify.info(t("sosAfter"), { id: "call-sos-after", action: { label: t("sosOpen"), onClick: () => router.push("/portal/advocate/urgent?part=sos") } });
-          }
+          if (session?.role === "advocate" && !meet.caller && !sosCallOver({ roomId: meet.roomId, callId: meet.callId }) && !pathname.includes("/advocate/urgent")) router.push("/portal/advocate/urgent?part=sos");
         }}
       />
     );

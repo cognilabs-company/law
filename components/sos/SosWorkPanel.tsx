@@ -4,7 +4,7 @@ import "./wsos.css";
 import "./work1228.css";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Banknote, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff, Download, FileText, Gavel, Headset, Info, MapPin, MessageSquareText, Navigation, PhoneIncoming, Quote, RefreshCw, RotateCcw, Siren, UserCheck, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff, Download, FileText, Gavel, Headset, Info, MapPin, MessageSquareText, Navigation, PhoneIncoming, Quote, RefreshCw, RotateCcw, Siren, UserCheck, type LucideIcon } from "lucide-react";
 import { Ring, Tile, type Tone } from "@/components/ui/fresh";
 import { Link } from "@/i18n/navigation";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
@@ -17,10 +17,9 @@ import { notify } from "@/lib/toast";
 import { usePoll } from "@/lib/useSupportEvents";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import {
-  attendanceDecision,
   attendanceSupport,
+  awaitsDecision,
   canSupportAttendance,
-  DEST_MAX,
   faultOf,
   fmtCountdown,
   getAttendance,
@@ -38,6 +37,7 @@ import {
   type ProSosQueue,
   type UrgentDocItem,
 } from "@/lib/services/workspaceSos";
+import DecideForm from "./DecideForm";
 import DocDesk from "./DocDesk";
 import OfferActions, { SOS_CHANGED } from "./OfferActions";
 import { DUTY_CHANGED, nextShiftText } from "./dutyText";
@@ -152,12 +152,14 @@ export default function SosWorkPanel() {
   const dutyText = !practice ? "" : !practice.onDuty ? t("pro.offNow") : practice.active === false ? t("pro.inactiveNow") : t("pro.activeNow");
   const nextDuty = practice ? nextShiftText(t, practice, locale, new Date()) : "";
 
-  // One job at a time: what runs out first is on top and open.
+  // One job at a time: a client waiting for the decision is on top and open,
+  // then what runs out first.
+  const due = (key: string) => workAtt.some((a) => a.uid === key && awaitsDecision(a));
   const jobs: Job[] = [
     ...calls.map((c): Job => ({ key: c.sosId, kind: "call", title: c.title || situation(t, c.kind), sub: isDirection(c.direction) ? t(`dir.${c.direction}`) : "", status: c.status, from: c.createdAt, until: "", el: <CallWork it={c} onChanged={load} /> })),
     ...workDocs.map((d): Job => ({ key: d.key, kind: "doc", title: docTitle(t, d.code, d.title), sub: d.client, status: d.status, from: d.createdAt, until: d.deadlineAt, el: <DocWork it={d} templateUrl={templates[d.code] ?? ""} onChanged={load} /> })),
     ...workAtt.map((a): Job => ({ key: a.uid, kind: "visit", title: t("att.title"), sub: a.client || (isDirection(a.direction) ? t(`dir.${a.direction}`) : ""), status: a.status, from: a.createdAt, until: a.status === "calling" ? a.ringUntil : a.holdUntil, el: <VisitWork it={a} onChanged={load} /> })),
-  ].sort((x, y) => (x.until || "9").localeCompare(y.until || "9"));
+  ].sort((x, y) => Number(due(y.key)) - Number(due(x.key)) || (x.until || "9").localeCompare(y.until || "9"));
   const current = jobs.find((j) => j.key === picked) ?? jobs[0];
   const many = jobs.length > 1;
 
@@ -470,39 +472,13 @@ function DocWork({ it, templateUrl, onChanged }: { it: UrgentDocItem; templateUr
 function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Promise<void> }) {
   const t = useTranslations("wsos");
   const locale = useLocale();
-  const [dest, setDest] = useState(it.destination);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
   const lock = useRef(false);
   const consulting = it.status === "consulting";
   const ringing = it.status === "calling";
   // A decision follows a finished call, never one that is on.
   const inCall = consulting && !!it.activeCallId;
   const held = it.status === "attendance_hold" || it.status === "attendance_payment";
-  // The item may say outright whether a decision is allowed; when it does
-  // not, the server's answer decides.
-  const blocked = consulting && (it.canDecide === false || inCall);
-
-  async function decide(action: "finish" | "offer") {
-    if (lock.current || blocked) return;
-    lock.current = true;
-    setBusy(true);
-    setNote("");
-    try {
-      await attendanceDecision(it.uid, { action, destination: action === "offer" ? dest : undefined });
-      notify.success(action === "finish" ? t("work.finished") : t("work.offered"));
-      await onChanged();
-    } catch (e) {
-      const f = faultOf(e);
-      if (f === "conflict" || f === "invalid") setNote(t("work.decisionRefused"));
-      else setNote(faultText(t, e));
-      if (f === "gone") await onChanged();
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-
   const answer = () => joinSosCall({ roomId: it.roomId, callId: it.activeCallId, until: it.ringUntil, caller: false });
 
   async function askHelp() {
@@ -539,22 +515,7 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
       {consulting && !inCall ? (
         <div className="swk-decide">
           <h4>{t("work.decisionTitle")}</h4>
-          <p>{t("work.decisionWait")}</p>
-          <label>
-            <span>{t("work.destLabel")}</span>
-            <span className="swk-in"><MapPin aria-hidden /><input value={dest} maxLength={DEST_MAX} onChange={(e) => setDest(e.target.value)} disabled={busy || blocked} placeholder={t("att.destPh")} data-ai-id="sos.work.destination" /></span>
-          </label>
-          {note ? <p className="wsx-err" role="alert">{note}</p> : null}
-          <div className="swk-decide__a">
-            <button type="button" className="btn btn--pri" onClick={() => decide("offer")} disabled={busy || blocked} data-ai-id="sos.work.offer">
-              <Banknote aria-hidden />
-              {t("work.offerVisit")}
-            </button>
-            <button type="button" className="btn btn--line" onClick={() => decide("finish")} disabled={busy || blocked} data-ai-id="sos.work.finish">
-              <CircleCheck aria-hidden />
-              {t("work.finish")}
-            </button>
-          </div>
+          <DecideForm it={it} onChanged={onChanged} />
         </div>
       ) : null}
       <div className="swk-bar">

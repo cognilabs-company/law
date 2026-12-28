@@ -287,3 +287,96 @@ test("advocate: a text changed on another device is shown beside mine, and neith
   await page.locator('[data-ai-id="sos.work.save"]').click();
   await expect.poll(() => mock.calls.filter((c) => c.method === "PUT").map((c) => (c.body as { revision: number }).revision)).toEqual([3, 5]);
 });
+
+// After the talk (2026-12-29): the red button must leave the advocate with the
+// decision in front of them, not with an empty page.
+const talked = (over: Record<string, unknown> = {}): Record<string, unknown> => calling({ status: "consulting", ring_until: null, answered_at: agoMin(3), active_call_id: null, ...over });
+const ringAdvocate = (mock: Awaited<ReturnType<typeof open>>) =>
+  mock.push({ event: "call.incoming", source: "sos", sos_id: "att-5", room_id: "room-5", caller_user_id: "u-c", call: { id: "call-5", room_id: "room-5", call_type: "audio", status: "active", title: "Sinov · SOS maslahat" }, caller: { name: "Malika Namunova" } });
+const theCall = { "/secure-chats/room-5/calls/call-5": { id: "call-5", room_id: "room-5", call_type: "audio", status: "active", participants: [] } };
+
+for (const from of ["/uz/portal/advocate/profile", "/uz/portal/advocate/urgent"]) {
+  test(`advocate: hanging up on ${from.split("/").pop()} opens the decision, and the case closes with it`, async ({ page }) => {
+    let item = talked({ active_call_id: "call-5" });
+    let left = false;
+    let seen = 0; // the server closes the call a read later than the press
+    const mock = await open(page, ADVOCATE, from, {
+      ...advocateWorkspaceRoutes({ docs: [], attendance: [] }),
+      ...theCall,
+      "/workspace/attendance": () => ({ role: "advokat", trial: true, catalog: [], items: [left && ++seen > 1 ? (item = { ...item, active_call_id: null }) : item] }),
+      "POST /secure-chats/room-5/calls/call-5/leave": () => ((left = true), {}),
+      "POST /workspace/attendance/att-5/decision": () => (item = { ...item, status: "completed" }),
+    });
+    await socketUp(mock);
+    await ringAdvocate(mock);
+    await page.locator(".incall--sos").getByRole("button", { name: "Javob berish" }).click();
+    const room = page.locator(".mtg");
+    await expect(room).toBeVisible();
+    await room.getByRole("button", { name: "Tugatish" }).first().click();
+    await expect(room).toHaveCount(0);
+    const dialog = page.locator('[data-ai-id="sos.decision"]');
+    await expect(dialog).toContainText("Suhbatdan keyingi qaror");
+    await expect(dialog).toContainText("Tergovga chaqirishdi");
+    await expect(dialog).not.toContainText("so‘m");
+    await dialog.locator('[data-ai-id="sos.work.finish"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-ai-id="sos.due"]')).toHaveCount(0);
+    expect(mock.calls.find((c) => c.path.endsWith("/att-5/decision"))?.body).toMatchObject({ action: "finish" });
+  });
+}
+
+test("advocate: an undecided case waits in the corner after a reload, and is decided from there", async ({ page }) => {
+  let item = talked();
+  const mock = await open(page, ADVOCATE, "/uz/portal/advocate/profile", {
+    ...advocateWorkspaceRoutes({ docs: [], attendance: [] }),
+    "/workspace/attendance": () => ({ role: "advokat", trial: true, catalog: [], items: [item] }),
+    "POST /workspace/attendance/att-5/decision": () => (item = { ...item, status: "attendance_hold", hold_until: inMin(10) }),
+  });
+  const card = page.locator('[data-ai-id="sos.due"]');
+  await expect(card).toContainText("Suhbat tugadi, qaroringiz kerak");
+  await card.locator('[data-ai-id="sos.due.open"]').click();
+  const dialog = page.getByRole("dialog", { name: "Suhbatdan keyingi qaror" });
+  // Closed without a decision: the case is still there.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await card.locator('[data-ai-id="sos.due.open"]').click();
+  await dialog.locator('[data-ai-id="sos.work.destination"]').fill("Chilonzor tuman sudi");
+  await dialog.locator('[data-ai-id="sos.work.offer"]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  expect(mock.calls.find((c) => c.path.endsWith("/att-5/decision"))?.body).toEqual({ action: "offer", destination: "Chilonzor tuman sudi" });
+});
+
+test("advocate: a call that never became a talk asks for no decision", async ({ page }) => {
+  let left = false;
+  const mock = await open(page, ADVOCATE, "/uz/portal/advocate/profile", {
+    ...advocateWorkspaceRoutes({ docs: [], attendance: [] }),
+    ...theCall,
+    "/workspace/attendance": () => ({ role: "advokat", trial: true, catalog: [], items: [calling(left ? { status: "cancelled", active_call_id: null } : {})] }),
+    "POST /secure-chats/room-5/calls/call-5/leave": () => ((left = true), {}),
+  });
+  await socketUp(mock);
+  await ringAdvocate(mock);
+  await page.locator(".incall--sos").getByRole("button", { name: "Javob berish" }).click();
+  await page.locator(".mtg").getByRole("button", { name: "Tugatish" }).first().click();
+  await expect(page.locator(".mtg")).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('[data-ai-id="sos.decision"]')).toHaveCount(0);
+  await expect(page.locator('[data-ai-id="sos.due"]')).toHaveCount(0);
+});
+
+test("advocate: in the desktop view the decision opens over the windows too", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("lexgo_desk_mode", "desktop");
+    localStorage.setItem("lexgo_desk_os", "win");
+  });
+  await open(page, ADVOCATE, "/uz/portal/advocate", {
+    ...advocateWorkspaceRoutes({ docs: [], attendance: [] }),
+    "/workspace/attendance": { role: "advokat", trial: true, catalog: [], items: [talked()] },
+  });
+  await expect(page.locator(".wd")).toBeVisible({ timeout: 30_000 });
+  await page.locator('[data-ai-id="sos.due.open"]').click();
+  await page.locator('[data-ai-id="sos.decision"] [data-ai-id="sos.work.destination"]').fill("Sud");
+  await expect(page.locator('[data-ai-id="sos.decision"] [data-ai-id="sos.work.offer"]')).toBeEnabled();
+});

@@ -113,8 +113,12 @@ for (const locale of LOCALES) {
     );
     await page.goto(`/${locale}/portal/advocate/urgent`);
     await hideDev(page);
+    // The client who waits for a decision comes first, then the document.
+    await expect(page.locator('[data-ai-id="sos.work.finish"]')).toBeVisible();
+    const found = await sweep(page, `${locale} decision`, '[data-ai-id="sos.work"]', BTN);
+    await page.locator(".swk-row").nth(1).click();
     await expect(page.locator('[data-ai-id="sos.work.editor"]')).toBeVisible();
-    const found = await sweep(page, `${locale} work`, '[data-ai-id="sos.work"]', BTN);
+    found.push(...(await sweep(page, `${locale} work`, '[data-ai-id="sos.work"]', BTN)));
     await expect.poll(() => mock.sockets.filter((s) => s.url.includes("/ws/users/me")).length, { timeout: 15_000 }).toBeGreaterThan(0);
     await mock.push({ event: "sos.assignment_offer", sos_id: "sos-5", kind: "urgent_document", direction: "administrative", summary: "Prokurorga shikoyat kerak, tergovchi uchrashuvga ruxsat bermayapti", deadline_at: inMin(4) });
     await expect(page.locator('[data-ai-id="sos.offer"]')).toBeVisible();

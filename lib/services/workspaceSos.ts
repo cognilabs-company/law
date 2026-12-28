@@ -608,6 +608,9 @@ export function attendanceStage(status: string): AttendanceStage {
   }
 }
 // States that still need someone's attention, as opposed to history.
+/** The advocate has answered, no call is on, and the client waits for what comes next. */
+export const awaitsDecision = (it: Pick<AttendanceItem, "status" | "activeCallId" | "answeredAt" | "canDecide">): boolean =>
+  it.status === "consulting" && !it.activeCallId && (it.canDecide ?? !!it.answeredAt);
 export const isLiveAttendance = (s: string) => !["completed", "expired", "cancelled", "canceled"].includes(s);
 export const isLiveDoc = (s: string) => !["completed", "expired", "cancelled", "canceled"].includes(s);
 // Cancellation, as the backend allows it (attendance.py cancel): before
