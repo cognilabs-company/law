@@ -380,3 +380,26 @@ test("advocate: in the desktop view the decision opens over the windows too", as
   await page.locator('[data-ai-id="sos.decision"] [data-ai-id="sos.work.destination"]').fill("Sud");
   await expect(page.locator('[data-ai-id="sos.decision"] [data-ai-id="sos.work.offer"]')).toBeEnabled();
 });
+
+test("client: the advocate's decision is read where it was waited for, and the case stays in view", async ({ page }) => {
+  let item = talked();
+  const mock = await open(page, CLIENT, "/uz/portal/client/sos", {
+    ...clientWorkspaceRoutes({ docs: [] }),
+    "/workspace/attendance": () => ({ trial: true, catalog: trialVisits, items: [item], usage: {} }),
+  });
+  const card = page.locator('[data-case="att-5"]');
+  await expect(card).toContainText("Suhbat tugadi. Advokat qarorini shu yerda ko‘rasiz.");
+  await socketUp(mock);
+  await page.mouse.wheel(0, 3000);
+  item = { ...item, status: "completed" };
+  await mock.push({ event: "sos.updated", sos_id: "att-5" });
+  const over = page.locator('[data-ai-id="sos.att.over"]');
+  await expect(over).toContainText("Advokat maslahatni yakunladi");
+  await expect(over).toBeInViewport({ ratio: 0.6 });
+  await over.locator('[data-ai-id="sos.att.new"]').click();
+  await expect(page.locator('[data-ai-id="sos.att.start"]')).toBeVisible();
+  // A case that was over before the page opened is history, not news.
+  await page.reload();
+  await expect(page.locator('[data-ai-id="sos.history"] [data-case="att-5"]')).toBeVisible();
+  await expect(over).toHaveCount(0);
+});
