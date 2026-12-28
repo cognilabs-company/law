@@ -283,7 +283,7 @@ export default function TemplateDocumentPage({ templateId }: { templateId: strin
   const toDetail = (
     <button type="button" className="tdp__back" onClick={() => setView({ kind: "detail" })} data-ai-id="documents.template.to-detail">
       <IconChevronLeft aria-hidden="true" />
-      {t("toDetail")}
+      <span>{t("toDetail")}</span>
     </button>
   );
 
