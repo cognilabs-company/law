@@ -24,7 +24,7 @@
 .rfx-track .is-done span{background:var(--dk-tint-ok,#DDF5EA);color:var(--dk-txt-ok,#006B47)}
 .rfx-track .is-on span{padding:0 17px 0 13px;background:var(--b600);color:#fff;box-shadow:0 14px 24px -16px rgba(20,96,220,.9);animation:rfx-pop .4s cubic-bezier(.2,.9,.3,1.2)}
 .rfx-track .is-on b{position:static;width:auto;height:auto;clip-path:none;font-size:.9rem;font-weight:700}
-.rfx-track i{flex:none;margin-right:-7px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.22);font-style:normal;font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums}
+.rfx-track i{flex:none;margin-right:-7px;padding:3px 9px;border-radius:99px;background:rgba(4,24,70,.38);font-style:normal;font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums}
 @keyframes rfx-pop{from{transform:scale(.86)}}
 
 .rfx-art{width:104px;height:104px;margin-bottom:20px;border-radius:36px;background:url(/img/xizmatlar/Telefon_liniya.webp) center/62% no-repeat,#fff;box-shadow:0 22px 40px -26px rgba(20,96,220,.7),inset 0 0 0 1px rgba(20,96,220,.12)}
