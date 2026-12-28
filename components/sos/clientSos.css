@@ -135,7 +135,9 @@ html[data-theme="dark"] .sch .wsx-histrow{border-color:var(--lx-line)}
 .sch .wsx-case__top{justify-content:space-between}
 
 /* ── one case ── */
-.wsx-hub .sc .wsx-opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr))}
+.wsx-hub .sc .wsx-opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr))}
+.wsx-hub .sc .wsx-opt{padding:14px}
+.wsx-hub .sc .wsx-opt__p{font-size:1.06rem}
 .scp-b.lx-card{display:grid;gap:16px;padding:22px;border-radius:26px}
 .scp-steps{position:relative}
 .scp-facts{display:grid;gap:16px;margin:0}
