@@ -151,6 +151,9 @@
   .swk-state{flex:1 1 100%}
   .swk-bar .btn{flex:1 1 0;padding-inline:10px;font-size:.88rem;white-space:normal;line-height:1.2}
 }
+@container wsxwork (max-width:420px){
+  .swk-bar .btn--pri{flex:1 1 100%;order:1;gap:6px;padding-inline:8px;font-size:.84rem}
+}
 @media (max-width:640px){
   .swk-offer{grid-template-columns:auto minmax(0,1fr)}
   .swk-offer__a{grid-column:1 / -1}

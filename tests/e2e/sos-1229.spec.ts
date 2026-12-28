@@ -290,7 +290,7 @@ test("advocate: a text changed on another device is shown beside mine, and neith
 
 // After the talk (2026-12-29): the red button must leave the advocate with the
 // decision in front of them, not with an empty page.
-const talked = (over: Record<string, unknown> = {}) => calling({ status: "consulting", ring_until: null, answered_at: agoMin(3), active_call_id: null, ...over });
+const talked = (over: Record<string, unknown> = {}): Record<string, unknown> => calling({ status: "consulting", ring_until: null, answered_at: agoMin(3), active_call_id: null, ...over });
 const ringAdvocate = (mock: Awaited<ReturnType<typeof open>>) =>
   mock.push({ event: "call.incoming", source: "sos", sos_id: "att-5", room_id: "room-5", caller_user_id: "u-c", call: { id: "call-5", room_id: "room-5", call_type: "audio", status: "active", title: "Sinov · SOS maslahat" }, caller: { name: "Malika Namunova" } });
 const theCall = { "/secure-chats/room-5/calls/call-5": { id: "call-5", room_id: "room-5", call_type: "audio", status: "active", participants: [] } };
