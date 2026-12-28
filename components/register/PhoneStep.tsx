@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { formatUzSubscriber, uzSubscriber, isValidUzPhone } from "@/lib/phone";
 import { REGISTER_OTP_METHODS, type OtpDeliveryMethod } from "@/lib/otpDelivery";
 import OtpMethodPicker from "@/components/auth/OtpMethodPicker";
-import { IconPhone, IconArrowRight } from "../icons";
+import { IconArrowRight } from "../icons";
 
 export default function PhoneStep({
   phone,
@@ -37,15 +37,12 @@ export default function PhoneStep({
 
   return (
     <div className="rf__step">
-      <span className="rf__ico rf__ico--brand">
-        <IconPhone />
-      </span>
+      <span className="rfx-art" aria-hidden />
       <h1 className="rf__title">{t("title")}</h1>
-      <p className="rf__sub">{t("subtitle")}</p>
 
-      <div className="cform" style={{ maxWidth: "none", marginTop: 22 }}>
+      <div className="cform rfx-form rfx-form--one">
         <div>
-          <label htmlFor="rf-phone">{t("label")}</label>
+          <label htmlFor="rf-phone" className="sr-only">{t("label")}</label>
           <div className="phonf">
             <span className="phonf__cc">+998</span>
             <input
@@ -65,15 +62,13 @@ export default function PhoneStep({
             />
           </div>
         </div>
-        {err ? <p className="rf__err">{err}</p> : null}
+        {err ? <p className="rf__err" role="alert">{err}</p> : null}
         <OtpMethodPicker
           name="rf-otp-method"
           legend={tm("pickerLabel")}
-          hint={tm("pickerHint")}
           methods={REGISTER_OTP_METHODS}
           value={method}
           onChange={onMethod}
-          defaultMethod={REGISTER_OTP_METHODS[0]}
           compact
         />
         <button className="btn btn--grad btn--full btn--lg" type="button" onClick={submit}>
@@ -82,7 +77,6 @@ export default function PhoneStep({
         </button>
       </div>
 
-      <p className="rf__terms">{t("terms")}</p>
       <p className="rf__alt">
         {t("haveAccount")}{" "}
         <Link href="/login" className="rf__link">

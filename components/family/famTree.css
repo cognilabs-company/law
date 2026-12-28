@@ -1,0 +1,55 @@
+/* ═══ The family of a plan, 2026-12-28 redesign ═══
+   People as portraits with their state on them; an empty place names who may
+   take it. family.css stays as it is: the CRM's review desk draws with it. */
+.ft{container:ft / inline-size;display:grid;gap:18px;min-width:0}
+.ft-inv{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:16px 18px;padding:20px 24px;border-radius:28px;background:linear-gradient(120deg,#1460DC,#0B3E9C);color:#fff}
+.ft-inv::after{content:"";position:absolute;z-index:-1;left:52px;top:50%;width:280px;height:280px;margin:-140px 0 0 -140px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.18),0 0 0 70px rgba(255,255,255,.05)}
+.ft-inv .fx-face{box-shadow:0 0 0 4px rgba(255,255,255,.28);--fx-on:#0F4FBF}
+.ft-inv__m{flex:1 1 220px;min-width:0}
+.ft-inv__m b{display:block;font-family:var(--fd);font-size:1.25rem;font-weight:800;line-height:1.2;letter-spacing:-.025em;overflow-wrap:anywhere}
+.ft-inv__m span{display:block;margin-top:4px;font-size:.95rem;font-weight:500}
+.ft-inv__a{display:flex;flex-wrap:wrap;gap:8px}
+.ft-inv__a .btn{min-height:46px;border-radius:15px;box-shadow:none}
+.ft-inv__a .ft-yes{background:#fff;color:#0F4FBF}
+.ft-inv__a .ft-no{background:rgba(3,16,43,.32);color:#fff}
+.ft-inv :focus-visible{outline-color:#fff}
+
+.ft-tree{display:flex;flex-wrap:wrap;gap:14px;margin:0;padding:0;list-style:none}
+.ft-tree > li{flex:1 1 200px;max-width:340px;min-width:0}
+.ft-p{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-height:248px;padding:26px 14px 14px;border-radius:28px;background:linear-gradient(180deg,var(--t-bg),transparent 132px),var(--dk-surface,#fff);border:1px solid var(--line);text-align:center}
+.ft-p .fx-face{margin-bottom:12px;box-shadow:0 0 0 5px var(--dk-surface,#fff)}
+.ft-p b{font-family:var(--fd);font-size:1.06rem;font-weight:700;line-height:1.25;letter-spacing:-.018em;color:var(--ink);overflow-wrap:anywhere}
+.ft-p > span:not(.fx-face){font-size:.9rem;color:var(--gray)}
+.ft-p .ft-st{display:block;margin-top:6px;font-size:.86rem;font-weight:700;line-height:1.35;color:var(--t-ink)}
+.ft-p p{margin:2px 0 0;font-size:.82rem;line-height:1.45;color:var(--gray)}
+.ft-p__x{margin-top:auto;min-height:40px;padding:6px 14px;border:0;border-radius:13px;background:none;color:var(--gray);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;transition:background-color .2s,color .2s}
+.ft-p__x:hover{background:var(--dk-tint-err,#FFE9E7);color:var(--dk-txt-err,#AB2420)}
+.ft-p__x:disabled{opacity:.55}
+/* an empty place at the table */
+.ft-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;min-height:248px;padding:20px 14px;border:2px dashed var(--dk-bd-blue,#B5CBF5);border-radius:28px;background:none;color:var(--ink);font:inherit;font-family:var(--fd);font-size:1.04rem;font-weight:700;letter-spacing:-.015em;cursor:pointer;transition:border-color .2s,background-color .2s,transform .2s}
+.ft-add > span{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--dk-tint-blue,#E8F1FF);color:var(--dk-acc-strong,#154CB0);transition:background-color .2s,color .2s,transform .3s}
+.ft-add svg{width:30px;height:30px}
+.ft-add:hover{border-color:var(--b600);background:var(--dk-tint-blue,#F2F7FF)}
+.ft-add:hover > span{background:var(--b600);color:#fff;transform:rotate(90deg)}
+.ft-off{display:grid;justify-items:center;gap:14px;padding:44px 20px;border-radius:28px;background:var(--dk-surface,#fff);border:1px solid var(--line);text-align:center}
+.ft-off b{font-family:var(--fd);font-size:1.12rem;line-height:1.35;max-width:34ch}
+.ft-old{justify-self:start;min-height:42px;padding:0 4px;border:0;background:none;color:var(--dk-acc,var(--b600));font:inherit;font-size:.92rem;font-weight:600;cursor:pointer}
+
+/* adding someone */
+.ft-form{display:grid;gap:20px}
+.ft-rel{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.ft-rel label{position:relative;display:grid;justify-items:center;gap:9px;align-content:start;padding:14px 4px 13px;border-radius:20px;background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:.86rem;font-weight:600;line-height:1.25;text-align:center;cursor:pointer;transition:box-shadow .2s,background-color .2s}
+.ft-rel label:has(:checked){background:var(--t-bg);box-shadow:inset 0 0 0 2.5px var(--t)}
+.ft-rel label:has(:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.ft-rel input{position:absolute;opacity:0;width:1px;height:1px}
+.ft-form .fam__in{height:52px;border-radius:16px;box-shadow:none;background:var(--dk-surface-2,#F1F5FC)}
+.ft-form .fam__in:focus{box-shadow:inset 0 0 0 2px var(--focus)}
+.ft-form .fam__in[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--dk-txt-err,#C2362F)}
+.ft-form .sfile__drop,.ft-form .sfile__got{min-height:76px;border-radius:20px}
+@container ft (max-width:560px){
+  .ft-inv{padding:18px 16px;border-radius:24px}
+  .ft-inv__a{width:100%}.ft-inv__a .btn{flex:1}
+  .ft-tree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ft-p,.ft-add{min-height:226px;border-radius:24px;padding-inline:8px}
+  .ft-p b{font-size:.98rem}
+}

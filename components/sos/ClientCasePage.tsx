@@ -3,11 +3,13 @@
 import "@/components/portal/sosIntake1920.css";
 import "@/components/portal/dash/dash1920.css";
 import "./wsos.css";
+import "./clientSos.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Check, CloudOff, FolderX, Hourglass, MessageSquareText, Phone, RotateCcw } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, CloudOff, FolderX, Gavel, Headset, Hourglass, MapPin, MessageSquareText, Phone, RotateCcw, Scale, TimerReset } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { PickOption } from "@/components/payments/PayProviderPicker";
+import { Tile } from "@/components/ui/fresh";
 import { useLxHeader } from "@/components/portal/shell/lxHeader";
 import { useHotline } from "@/lib/contact";
 import { shortDateTime } from "@/lib/date";
@@ -185,8 +187,8 @@ export default function ClientCasePage({ id }: { id: string }) {
       {back}
       <div className="sos2__grid sosi-grid">
         <div className="wsx-main">
-          <section className="wsx-active lx-card" aria-labelledby="wsx-now-h">
-            <h2 className="cx-h3" id="wsx-now-h">{t("case.now")}</h2>
+          <section className="sc-list" aria-labelledby="wsx-now-h">
+            <h2 className="sr-only" id="wsx-now-h">{t("case.now")}</h2>
             {whole && head ? (
               // The item's own list did not bring it: the state, without actions.
               <article className="wsx-case" data-case={rec.id} data-status={rec.status}>
@@ -204,9 +206,9 @@ export default function ClientCasePage({ id }: { id: string }) {
             )}
           </section>
 
-          <section className="wsx-active lx-card" aria-labelledby="wsx-steps-h" data-ai-id="sos.case.steps">
+          <section className="scp-b lx-card" aria-labelledby="wsx-steps-h" data-ai-id="sos.case.steps">
             <h2 className="cx-h3" id="wsx-steps-h">{t("case.steps")}</h2>
-            <ol className="wsx-steps">
+            <ol className="wsx-steps scp-steps">
               {steps.map((s, i) => {
                 const now = i === steps.length - 1;
                 return (
@@ -223,7 +225,7 @@ export default function ClientCasePage({ id }: { id: string }) {
           </section>
 
           {situation ? (
-            <section className="wsx-active lx-card" aria-labelledby="wsx-situ-h">
+            <section className="scp-b lx-card" aria-labelledby="wsx-situ-h">
               <h2 className="cx-h3" id="wsx-situ-h">{t("case.situation")}</h2>
               <p className="wsx-case__situ" data-ai-private>{situation}</p>
             </section>
@@ -232,7 +234,7 @@ export default function ClientCasePage({ id }: { id: string }) {
 
         <aside className="wsx-side">
           {receipts.length ? (
-            <section className="lx-card" aria-labelledby="wsx-rcpt-h" data-ai-id="sos.case.receipts">
+            <section className="scp-b scp-pay lx-card" aria-labelledby="wsx-rcpt-h" data-ai-id="sos.case.receipts">
               <h2 className="cx-h3" id="wsx-rcpt-h">{t("case.receipts")}</h2>
               <ul className="wsx-rcpts">
                 {receipts.map((r) => (
@@ -247,57 +249,59 @@ export default function ClientCasePage({ id }: { id: string }) {
             </section>
           ) : null}
 
-          <section className="lx-card" aria-labelledby="wsx-info-h">
-            <h2 className="cx-h3" id="wsx-info-h">{t("case.info")}</h2>
-            <dl className="wsx-facts">
-              <div>
-                <dt>{t("case.advocate")}</dt>
-                <dd>{advocate || t(taken ? "case.hasAdvocate" : "case.noAdvocate")}</dd>
-              </div>
+          <section className="scp-b lx-card" aria-labelledby="wsx-info-h">
+            <h2 className="sr-only" id="wsx-info-h">{t("case.info")}</h2>
+            <dl className="scp-facts">
+              {advocate || taken || live ? (
+                <div>
+                  <dt><Tile tone="violet" px={42}><Gavel /></Tile>{t("case.advocate")}</dt>
+                  <dd>{advocate || t(taken ? "case.hasAdvocate" : "case.noAdvocate")}</dd>
+                </div>
+              ) : null}
               {rec.operator ? (
                 <div>
-                  <dt>{t("case.operator")}</dt>
+                  <dt><Tile tone="blue" px={42}><Headset /></Tile>{t("case.operator")}</dt>
                   <dd>{rec.operator}</dd>
                 </div>
               ) : null}
               {isDirection(direction) ? (
                 <div>
-                  <dt>{t("case.direction")}</dt>
+                  <dt><Tile tone="teal" px={42}><Scale /></Tile>{t("case.direction")}</dt>
                   <dd>{t(`dir.${direction}`)}</dd>
                 </div>
               ) : null}
               {destination ? (
                 <div>
-                  <dt>{t("case.destination")}</dt>
+                  <dt><Tile tone="rose" px={42}><MapPin /></Tile>{t("case.destination")}</dt>
                   <dd>{destination}</dd>
                 </div>
               ) : null}
               {doc?.deadlineAt ? (
                 <div>
-                  <dt>{t("case.deadline")}</dt>
+                  <dt><Tile tone="amber" px={42}><TimerReset /></Tile>{t("case.deadline")}</dt>
                   <dd>{shortDateTime(doc.deadlineAt, locale)}</dd>
                 </div>
               ) : null}
               {rec.createdAt ? (
                 <div>
-                  <dt>{t("case.opened")}</dt>
+                  <dt><Tile tone="slate" px={42}><CalendarDays /></Tile>{t("case.opened")}</dt>
                   <dd>{shortDateTime(rec.createdAt, locale)}</dd>
                 </div>
               ) : null}
             </dl>
           </section>
 
-          <section className="lx-card" aria-labelledby="wsx-contact-h">
-            <h2 className="cx-h3" id="wsx-contact-h">{t("case.contact")}</h2>
+          <section className="scp-call" aria-labelledby="wsx-contact-h">
+            <h2 className="sr-only" id="wsx-contact-h">{t("case.contact")}</h2>
             {room && live ? (
               <Link className="btn btn--line" href={`/portal/chat/${room}`}>
                 <MessageSquareText />
                 {t("att.openRoom")}
               </Link>
             ) : null}
-            <a className="btn btn--line" href={hotlineTel} data-ai-id="sos.case.call">
-              <Phone />
-              {t("common.callOperator")} · {hotline}
+            <a className="scp-tel" href={hotlineTel} data-ai-id="sos.case.call">
+              <span aria-hidden><Phone /></span>
+              <b><small>{t("common.callOperator")}</small> {hotline}</b>
             </a>
           </section>
         </aside>

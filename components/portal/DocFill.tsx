@@ -423,7 +423,7 @@ export default function DocFill({
       return 45;
     }
   });
-  const docbRef = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const resizing = useRef(false);
   const onResizerPointerDown = useCallback((e: PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -431,8 +431,8 @@ export default function DocFill({
     e.currentTarget.setPointerCapture(e.pointerId);
   }, []);
   const onResizerPointerMove = useCallback((e: PointerEvent<HTMLDivElement>) => {
-    if (!resizing.current || !docbRef.current) return;
-    const rect = docbRef.current.getBoundingClientRect();
+    if (!resizing.current || !root.current) return;
+    const rect = root.current.getBoundingClientRect();
     const pct = ((e.clientX - rect.left) / rect.width) * 100;
     setSplitPct(Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, Math.round(pct))));
   }, []);
@@ -762,7 +762,6 @@ export default function DocFill({
   // page getting any shorter. The builder then takes only the part still
   // seen (docLive.css), so the document's line and its question stay in view
   // together above the keyboard.
-  const root = useRef<HTMLDivElement>(null);
   const activeRef = useRef("");
   useEffect(() => {
     activeRef.current = active;
@@ -960,7 +959,11 @@ export default function DocFill({
                 // Deferred, not immediate: on a phone the virtual keyboard
                 // is still animating open at this point, so a scroll done
                 // now would aim at the pre-keyboard viewport and miss.
-                setTimeout(() => scrollIntoPane(f.name), 300);
+                setTimeout(() => {
+                  // Moved on meanwhile: the question left behind must not
+                  // pull the list back to itself.
+                  if (activeRef.current === f.name) scrollIntoPane(f.name);
+                }, 300);
               }}
               onBlur={() => setActive((a) => (a === f.name ? "" : a))}
               onJump={() => {
@@ -1315,7 +1318,7 @@ export default function DocFill({
   }
 
   return (
-    <div className="docb" ref={docbRef} style={{ "--docb-split": `${splitPct}%` } as CSSProperties}>
+    <div className="docb" ref={root} style={{ "--docb-split": `${splitPct}%` } as CSSProperties}>
       {tabs}
 
       <section

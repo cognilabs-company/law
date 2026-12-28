@@ -42,7 +42,7 @@ export function chartsOf(m: Pick<Metric, "key" | "rows">): Chart[] {
 }
 
 // The parts of one metric for both periods. `all`: every row, no folding.
-export default function MetricChart({ m, chart, all, open, onOpen }: { m: Metric; chart: Chart; all?: boolean; open?: boolean; onOpen?: (v: boolean) => void }) {
+export default function MetricChart({ m, chart, all, rich, open, onOpen }: { m: Metric; chart: Chart; all?: boolean; rich?: boolean; open?: boolean; onOpen?: (v: boolean) => void }) {
   const t = useTranslations("ws.reports");
   const locale = useLocale();
   const txt = useMetricText();
@@ -110,11 +110,14 @@ export default function MetricChart({ m, chart, all, open, onOpen }: { m: Metric
       </ul>
     );
   }
+  // A few parts of one whole: the whole is drawn once, its parts are named under it.
+  const whole = !!rich && parts && rows.length <= 4;
   return (
     <>
-      <ul className="ws-rows">
-        {few.map((r) => (
-          <li key={r.label}>
+      {whole ? <span className="wsr-whole" aria-hidden>{rows.map((r, i) => <i key={r.label} data-p={i} style={{ flexGrow: r.value ?? 0 }} />)}</span> : null}
+      <ul className={rich ? `ws-rows wsr-rows${whole ? " is-whole" : ""}` : "ws-rows"}>
+        {few.map((r, i) => (
+          <li key={r.label} data-p={rich ? i : undefined}>
             <span className="ws-rows__l">{txt.row(m, r.label)}</span>
             <span className="ws-rows__n">
               <b>{txt.say(m, r.value)}</b>

@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { Link } from "@/i18n/navigation";
-import CheckBox from "@/components/CheckBox";
 import { IconArrowUp, IconClose, IconExternal, IconMic, IconPhone, IconSparkle, IconSquare } from "@/components/icons";
 import type { BackendOrder } from "@/lib/services/backend";
 import { type Command, type Decision, type Reply, errKey, errText, orderOf, safeDestination, useData, useHold, write } from "./model";
 import { startVoice, type Voice } from "./voice";
 import { REPORT_CALL_EVENT } from "./interview";
-import { Head, Lines } from "./bits";
+import { Lines, Pick } from "./bits";
+import { AudioLines, CalendarCheck2, CalendarSearch, CircleAlert, FileQuestion, Hourglass, MonitorPlay, PhoneIncoming, Route, SquarePen, UsersRound } from "lucide-react";
 import { PlannerCard } from "./PlannerCard";
 import { TaskChanges } from "./Approvals";
 import { DESK_FRAME, useDeskOs } from "@/components/portal/desk/deskMode";
@@ -139,6 +139,7 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
 }) {
   const t = useTranslations("thAgent.chat");
   const te = useTranslations("thAgent.err");
+  const ta = useTranslations("thAgent");
   const locale = useLocale();
   const contract = useData<{ screens: { key: string }[]; features?: string[] }>(guidance ? "/agent/ui/contract" : null);
   const [ring, setRing] = useState("");
@@ -320,7 +321,9 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
     }
   }
 
-  const starters = order ? [t("starter.strategy"), t("starter.missing"), t("starter.deadlines")] : [t("starter.plan"), t("starter.watch"), t("starter.free"), t("starter.clients")];
+  const starters = order
+    ? ([["strategy", Route], ["missing", FileQuestion], ["deadlines", Hourglass]] as const)
+    : ([["plan", CalendarCheck2], ["watch", CircleAlert], ["free", CalendarSearch], ["clients", UsersRound]] as const);
   const who = (f: Who) => (f === "me" ? t("you") : f === "system" ? t("system") : f === "approval" ? t("approval") : t("agent"));
 
   return (
@@ -338,10 +341,14 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
     ) : null}
     <div className="tha-chat-wrap" hidden={!active}>
       <section className="lx-card lxp-main tha-chat" aria-labelledby="tha-chat-h">
-        <Head id="tha-chat-h" icon={<IconSparkle />} title={t("title")} lead={order ? t("leadOrder") : t("leadGeneral")}>
+        <div className="tha-chat__h">
+          <span className={`tha-orb${busy ? " is-busy" : ""}`} aria-hidden="true"><IconSparkle /></span>
+          <h2 id="tha-chat-h"><span className="sr-only">{t("title")}: </span>{order ? label : ta("orders.general")}</h2>
           <button
             type="button"
-            className="btn btn--line btn--sm"
+            className="tha-chat__new"
+            aria-label={t("newChat")}
+            title={t("newChat")}
             disabled={busy || voiceOn || !lines.length}
             onClick={() => {
               setLines([]);
@@ -351,13 +358,13 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
               box.current?.focus();
             }}
           >
-            {t("newChat")}
+            <SquarePen aria-hidden="true" />
           </button>
-        </Head>
+        </div>
 
         {ring && canSpeak && !voiceOn && !order ? (
           <div className="tha-ring" role="alert">
-            <IconPhone aria-hidden="true" />
+            <span className="tha-ring__ic" aria-hidden="true"><PhoneIncoming /></span>
             <b className="tha-row__grow">{t("ringing")}</b>
             <button type="button" className="btn btn--pri btn--sm" disabled={busy} onClick={() => start(ring)}>{t("answer")}</button>
             <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void decline()}>{t("decline")}</button>
@@ -367,12 +374,10 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
         <div className="tha-log" ref={log} role="log" aria-live="polite">
           {!lines.length ? (
             <div className="tha-empty">
-              <span className="tha-empty__ic"><IconSparkle /></span>
               <b>{t("emptyTitle")}</b>
-              <p>{order ? t("emptyOrder") : t("emptyGeneral")}</p>
-              <div className="tha-starters">
-                {starters.map((s) => (
-                  <button key={s} type="button" className="tha-chip" disabled={busy || voiceOn} onClick={() => void ask(s)}>{s}</button>
+              <div className="tha-starters fx-in">
+                {starters.map(([k, Icon]) => (
+                  <button key={k} type="button" className="tha-chip" disabled={busy || voiceOn} onClick={() => void ask(t(`starter.${k}`))}><Icon aria-hidden="true" />{t(`starter.${k}`)}</button>
                 ))}
               </div>
             </div>
@@ -390,19 +395,19 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
               />
             ) : (
               <article key={i} className={`tha-msg tha-msg--${l.from}`}>
-                <small>{who(l.from)}</small>
+                <small className={l.from === "me" || l.from === "agent" ? "sr-only" : undefined}>{who(l.from)}</small>
                 {l.text ? <div className="tha-msg__b">{l.text}</div> : null}
                 {l.data ? <Lines data={l.data} /> : null}
                 {l.spoken ? <SpokenPreview {...l.spoken} summary={l.text} /> : null}
               </article>
             ))
           )}
-          {busy ? <p className="tha-mute" role="status">{t("thinking")}</p> : null}
+          {busy ? <p className="tha-think" role="status"><i /><i /><i /><span className="sr-only">{t("thinking")}</span></p> : null}
         </div>
 
         {voiceOn ? (
           <div className="tha-voice" role="status">
-            <span className={`tha-voice__dot${listening ? " is-on" : ""}`} aria-hidden="true" />
+            <span className={`tha-wave${listening ? " is-on" : ""}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
             <b className="tha-row__grow">{listening ? t("listening") : t("connecting")}</b>
             <button type="button" className="btn btn--line btn--sm" onClick={() => voice.current?.interrupt()}>
               <IconSquare aria-hidden="true" />
@@ -429,7 +434,7 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
               aria-label={t("inputLabel")}
               placeholder={t("placeholder")}
               maxLength={4000}
-              rows={2}
+              rows={1}
               onChange={(e) => setMessage(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -452,20 +457,21 @@ export function Chat({ order, label, token, role, guidance, voice: canSpeak, voi
         {canGuide || voiceApprovals ? (
           <div className="tha-opts">
             {canGuide ? (
-              <CheckBox
-                checked={guide}
+              <Pick
+                on={guide}
+                icon={<MonitorPlay aria-hidden="true" />}
                 onChange={(v) => {
                   setGuide(v);
                   setTour(undefined);
                 }}
               >
                 {t("showOnScreen")}
-              </CheckBox>
+              </Pick>
             ) : null}
             {voiceApprovals ? (
-              <CheckBox checked={spoken} disabled={voiceOn} onChange={setSpoken}>
+              <Pick on={spoken} disabled={voiceOn} onChange={setSpoken} icon={<AudioLines aria-hidden="true" />}>
                 {t("voiceCode")}
-              </CheckBox>
+              </Pick>
             ) : null}
           </div>
         ) : null}

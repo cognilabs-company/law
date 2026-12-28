@@ -302,7 +302,7 @@ test("professional: a half-set report is explained and not saved", async ({ page
   const mock = await open(page, ADVOCATE_S, pro(), "/uz/portal/advocate/agent");
   await page.getByRole("tab", { name: "Hisobot va vaqt" }).click();
   const evening = page.locator(".tha-slot").nth(1);
-  await evening.getByText("Hisobot olish").click();
+  await evening.getByRole("switch").click();
   await evening.getByText("Kabinet", { exact: true }).click();
   await expect(evening).toContainText("Kamida bitta kanal tanlang");
   const save = page.getByRole("button", { name: "Jadvalni saqlash" });
@@ -347,7 +347,7 @@ test("professional: on the cabinet desktop a notice opens the agent's window, st
   await expect(win.locator(".tha-bar__scope")).toContainText("Mehnat nizosi", { timeout: 60000 });
   await expect(win.getByRole("tab", { name: "Ish kartasi" })).toHaveAttribute("aria-selected", "true");
   // The window gives the cards a surface of their own.
-  expect(await win.locator(".tha-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+  expect(await win.locator(".tha-case").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
 });
 
 test("professional: on a phone every section tab is on screen without scrolling sideways", async ({ page }) => {

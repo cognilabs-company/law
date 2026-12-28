@@ -1,16 +1,19 @@
 "use client";
 
 import "./dash1920.css";
+import "./clientHome.css";
 import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
   ArrowUpRight,
+  BriefcaseBusiness,
+  CircleCheckBig,
+  CreditCard,
   Gift,
-  Loader,
   MessageSquareText,
   Search,
-  Sparkles,
+  Send,
   UserRoundSearch,
   Users,
 } from "lucide-react";
@@ -21,12 +24,13 @@ import { getMyReferral } from "@/lib/services/backend";
 import { listMarketplaceOrders, type MarketOrder } from "@/lib/services/marketplace";
 import { clientStageOf, useOrderStatusLabel } from "@/lib/orderStatus";
 import { LEGAL_AREAS } from "@/lib/legalAreas";
-import { initials } from "@/lib/lawyers";
 import { personName } from "@/lib/labels";
 import { shortDateTime } from "@/lib/date";
 import { useLocale } from "next-intl";
 import Modal from "@/components/admin/Modal";
 import HomeSos from "@/components/sos/HomeSos";
+import { Face, Tile } from "@/components/ui/fresh";
+import { categoryArt } from "@/components/marketplace/categoryArt";
 import { recentHref, useRecentServices } from "@/lib/recentServices";
 import { useLxHeader } from "../shell/lxHeader";
 import { useFitPlaceholder } from "@/lib/useFitPlaceholder";
@@ -106,73 +110,52 @@ export default function ClientHome() {
   return (
     <div className="cx">
       {/* Search and the legal areas lead the page (web guide §2). */}
-      <section className="lx-card cx-areas cx-areas--lead" aria-labelledby="cx-areas-h" data-tour="areas">
-        <div className="cx-head">
-          <div>
-            <h2 id="cx-areas-h" className="lx-h1">{t("areas.title")}</h2>
-            <p className="lx-sub cx-areas__sub">{t("areas.sub")}</p>
-          </div>
-          <Link href="/portal/client/services" className="btn btn--soft btn--pill cx-head__btn">
-            {t("areas.all")}
-            <ArrowRight />
-          </Link>
-        </div>
-        <form className="cx-find cx-find--one" onSubmit={find} role="search">
-          <label className="cx-find__q">
-            <Search aria-hidden="true" />
-            <input ref={findRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={findPh} aria-label={t("areas.searchPh")} />
-          </label>
-          <button type="submit" className="btn btn--pri cx-find__go">
-            <Search />
-            {t("areas.search")}
-          </button>
-        </form>
-        <ul className="cx-areas__grid">
-          {LEGAL_AREAS.map((a) => (
-            <li key={a.key}>
-              <Link href={`/portal/client/services?area=${a.key}`} className="cx-area" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
-                <span className="cx-area__img" style={{ "--img": `url(${a.image})` } as CSSProperties} />
-                <span className="cx-area__body">
-                  <span className="cx-area__txt">
-                    <b>{t(`area.${a.key}.t`)}</b>
-                    <small>{t(`area.${a.key}.s`)}</small>
-                  </span>
-                  <span className="cx-area__go" aria-hidden="true"><ArrowUpRight /></span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <HomeSos />
+      <div className="ch-top">
+        <section className="ch-find" aria-labelledby="cx-areas-h" data-tour="areas">
+          <h2 id="cx-areas-h" className="ch-find__t">{t("areas.title")}</h2>
+          <form className="ch-find__f" onSubmit={find} role="search">
+            <input ref={findRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={findPh} aria-label={t("areas.title")} enterKeyHint="search" />
+            <button type="submit" className="ch-find__go" aria-label={t("areas.search")} title={t("areas.search")}>
+              <Search aria-hidden />
+            </button>
+          </form>
+          <ul className="ch-areas fx-in">
+            {LEGAL_AREAS.map((a) => (
+              <li key={a.key}>
+                <Link href={`/portal/client/services?area=${a.key}`} className="ch-area" aria-label={t("areas.open", { area: t(`area.${a.key}.t`) })}>
+                  <span className="ch-area__i" style={{ "--img": `url(${a.image})` } as CSSProperties} aria-hidden />
+                  <b>{t(`area.${a.key}.t`)}</b>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <HomeSos />
+      </div>
 
       {/* Cases in progress: the first thing a client comes back for. */}
       {orders.status === "error" || active.length ? (
-      <section className="lx-card cx-works" aria-labelledby="cx-works-h">
-        <div className="cx-works__h">
-          <h2 id="cx-works-h" className="cx-h3">
-            {t("works.title")}
-            {active.length ? <span className="cx-count">{active.length}</span> : null}
-          </h2>
-          <Link href="/portal/client/marketplace-orders" className="cx-link">
-            {t("works.all")}
-            <ArrowRight />
-          </Link>
-        </div>
-        {orders.status === "error" ? (
-          <div className="cx-empty">
-            <b>{t("works.error")}</b>
-            <button type="button" className="btn btn--line btn--sm" onClick={() => void orders.refresh()}>{t("works.retry")}</button>
+        <section aria-labelledby="cx-works-h">
+          <div className="ch-h">
+            <h2 id="cx-works-h" className="cx-h3">{t("works.title")}</h2>
+            <Link href="/portal/client/marketplace-orders" className="cx-link">
+              {t("works.all")}
+              <ArrowRight />
+            </Link>
           </div>
-        ) : (
-          <div className="cx-works__list">
-            {active.slice(0, 3).map((o) => (
-              <WorkCard key={o.id} o={o} label={statusLabel(o.status)} locale={locale} />
-            ))}
-          </div>
-        )}
-      </section>
+          {orders.status === "error" ? (
+            <div className="lx-card cx-empty">
+              <b>{t("works.error")}</b>
+              <button type="button" className="btn btn--line btn--sm" onClick={() => void orders.refresh()}>{t("works.retry")}</button>
+            </div>
+          ) : (
+            <div className="ch-works fx-in">
+              {active.slice(0, 3).map((o) => (
+                <WorkCard key={o.id} o={o} label={statusLabel(o.status)} locale={locale} />
+              ))}
+            </div>
+          )}
+        </section>
       ) : null}
 
       {/* Services */}
@@ -204,19 +187,16 @@ export default function ClientHome() {
 
       {/* The services this client opened last, in this browser. */}
       {recent.length ? (
-        <section className="lx-card cx-works" aria-labelledby="cx-recent-h" data-ai-id="home.recent">
-          <div className="cx-works__h">
+        <section aria-labelledby="cx-recent-h" data-ai-id="home.recent">
+          <div className="ch-h">
             <h2 id="cx-recent-h" className="cx-h3">{t("recent.title")}</h2>
           </div>
-          <ul className="cx-recent">
+          <ul className="ch-recent">
             {recent.map((s) => (
               <li key={s.id}>
-                <Link href={recentHref(s)} className="cx-recent__i">
-                  <span className="cx-recent__m">
-                    <b>{s.title}</b>
-                    {s.category ? <small>{s.category}</small> : null}
-                  </span>
-                  <ArrowRight aria-hidden="true" />
+                <Link href={recentHref(s)}>
+                  <span className="ch-recent__i" style={{ "--img": `url(${categoryArt(s.category ? [s.category] : [], s.title)})` } as CSSProperties} aria-hidden />
+                  {s.title}
                 </Link>
               </li>
             ))}
@@ -305,36 +285,40 @@ export default function ClientHome() {
   );
 }
 
+// The road every order takes; where it is now is the lit stop.
+const ROAD = [Send, CreditCard, BriefcaseBusiness, CircleCheckBig];
+
 function WorkCard({ o, label, locale: loc }: { o: MarketOrder; label: string; locale: string }) {
   const t = useTranslations("lxClient");
   const stage = clientStageOf(o.status) ?? "request";
   const step = STEP[stage] ?? 1;
-  const tone = stage === "payment" ? "warn" : stage === "done" ? "ok" : "blue";
+  const tone = stage === "payment" ? "amber" : stage === "done" ? "green" : "blue";
   const who = o.lawyerName ? personName(o.lawyerName) : "";
+  const chat = !!o.roomId && o.canStartChat;
   return (
-    <article className="cx-work">
-      <div className="cx-work__h">
-        <Link href={`/portal/client/marketplace-orders/${o.id}`} className="cx-work__t">{o.serviceTitle || o.packageTitle || o.workId}</Link>
-        <span className={`cx-pill cx-pill--${tone}`}>
-          {tone === "warn" ? <Loader /> : <Sparkles />}
-          {label}
-        </span>
+    <article className={`ch-work fx-lift t-${tone}`} data-stage={stage}>
+      <div>
+        <Link href={`/portal/client/marketplace-orders/${o.id}`} className="ch-work__t">{o.serviceTitle || o.packageTitle || o.workId}</Link>
+        <span className="ch-work__s">{o.clientMessage || t(`works.stageText.${stage === "closed" ? "request" : stage}`)}</span>
       </div>
-      <span className="cx-work__meta">{[o.workId, o.createdAt ? shortDateTime(o.createdAt, loc) : ""].filter(Boolean).join(" · ")}</span>
-      <span className={`cx-steps cx-steps--${tone}`} aria-hidden="true">
-        {[1, 2, 3, 4].map((n) => <i key={n} className={n <= step ? "on" : ""} />)}
-      </span>
-      <span className="cx-work__stage">{t("works.step", { n: step })} · {o.clientMessage || t(`works.stageText.${stage === "closed" ? "request" : stage}`)}</span>
-      <div className="cx-work__foot">
-        <span className="cx-work__who">
-          {who ? <span className="cx-av">{initials(who)}</span> : null}
-          {who ? t("works.seller", { name: who }) : t("works.waiting")}
+      <ol className="ch-road" aria-label={`${label} · ${t("works.step", { n: step })}`}>
+        {ROAD.map((Ic, i) => (
+          <li key={i} className={i + 1 < step ? "done" : i + 1 === step ? "now" : undefined}><span aria-hidden><Ic /></span></li>
+        ))}
+      </ol>
+      <div className="ch-work__f">
+        {who ? <Face name={who} px={42} /> : <Tile tone="slate" px={42}><UserRoundSearch /></Tile>}
+        <span className="ch-work__who">
+          <b>{who || t("works.waiting")}</b>
+          <small>{[o.workId, o.createdAt ? shortDateTime(o.createdAt, loc) : ""].filter(Boolean).join(" · ")}</small>
         </span>
-        {o.roomId && o.canStartChat ? (
-          <Link href={`/portal/client/messages?room=${encodeURIComponent(o.roomId)}`} className="cx-iconbtn" aria-label={t("works.chat")}><MessageSquareText /></Link>
-        ) : (
-          <Link href={`/portal/client/marketplace-orders/${o.id}`} className="cx-iconbtn" aria-label={t("works.open")}><ArrowUpRight /></Link>
-        )}
+        <Link
+          href={chat ? `/portal/client/messages?room=${encodeURIComponent(o.roomId)}` : `/portal/client/marketplace-orders/${o.id}`}
+          className="ch-work__go"
+          aria-label={t(chat ? "works.chat" : "works.open")}
+        >
+          {chat ? <MessageSquareText /> : <ArrowUpRight />}
+        </Link>
       </div>
     </article>
   );

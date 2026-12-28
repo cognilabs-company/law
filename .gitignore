@@ -17,6 +17,14 @@
 /.next/
 /out/
 
+# section projects: builds and the linked static files
+/apps/*/.next/
+/apps/*/.vercel/
+/apps/*/public/
+/apps/*/app/favicon.ico
+/apps/*/app/icon.png
+/apps/*/app/apple-icon.png
+
 # production
 /build
 

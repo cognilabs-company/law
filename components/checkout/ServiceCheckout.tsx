@@ -1,21 +1,24 @@
 "use client";
 
 import "@/components/services/services.css";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import "@/components/services/shop.css";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { BadgeCheck, Check, Compass, Crown, Layers, Medal, MessagesSquare, PenLine, Plane, SlidersHorizontal, Timer, UserRound, Wallet, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
-import { IconAlert, IconChat, IconChevronDown, IconChevronLeft, IconClock, IconPhone, IconVideo } from "@/components/icons";
+import { IconAlert, IconChat, IconChevronDown, IconChevronLeft, IconPhone, IconVideo } from "@/components/icons";
 import IntakeAttachments, { type Voice } from "@/components/marketplace/IntakeAttachments";
 import { useFlowCaps } from "@/components/marketplace/order/useFlowCaps";
 import { OptionGroups } from "@/components/marketplace/PriceOptions";
 import { useMarketError } from "@/components/marketplace/useMarketError";
 import ContactGuardNote, { useContactStrip } from "@/components/ui/ContactGuardNote";
 import StatusNote from "@/components/ui/StatusNote";
+import { Tile, type Tone } from "@/components/ui/fresh";
+import { categoryArt } from "@/components/marketplace/categoryArt";
 import SupportPhone from "@/components/support/SupportPhone";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
-import { categoryTitleName } from "@/lib/categoryNames";
 import { findContacts } from "@/lib/contactGuard";
 import { shortDateTime } from "@/lib/date";
 import { ApiError, isAborted, logApiError } from "@/lib/http";
@@ -57,12 +60,39 @@ const LANGS = ["uz", "ru", "en"] as const;
 const CHANNEL_ICON: Record<Channel, typeof IconChat> = { chat: IconChat, audio: IconPhone, video: IconVideo };
 const ordersHref = (id: string) => `/portal/client/marketplace-orders/${encodeURIComponent(id)}`;
 
+const nowMs = () => Date.now();
+
 type Problem = { text: string; fix?: "tier" | "experience" | "none" };
 
-function Choice({ type, name, on, off, onPick, title, icon, desc, tag, price }: { type: "radio" | "checkbox"; name: string; on: boolean; off?: boolean; onPick: () => void; title: ReactNode; icon?: ReactNode; desc?: string; tag?: string; price?: string }) {
+// The levels as they look everywhere here: a colour, a sign and rising bars.
+const LEVEL: Record<string, { tone: Tone; icon: ReactNode; n: number }> = {
+  trusted: { tone: "blue", icon: <BadgeCheck />, n: 1 },
+  experienced: { tone: "violet", icon: <Medal />, n: 2 },
+  expert: { tone: "amber", icon: <Crown />, n: 3 },
+};
+
+// A question's name with its sign; the green tick says it is answered.
+function Head({ icon, tone = "blue", done, children }: { icon: ReactNode; tone?: Tone; done?: boolean; children: ReactNode }) {
   return (
-    <label className={`svck__o${on ? " is-on" : ""}${off ? " is-off" : ""}`}>
+    <>
+      <Tile tone={tone} px={40}>{icon}</Tile>
+      {children}
+      {done ? <span className="sk-h__ok" aria-hidden><Check /></span> : null}
+    </>
+  );
+}
+
+function Choice({ type, name, on, off, onPick, title, icon, desc, tag, price, look = "", level }: { look?: string; level?: string; type: "radio" | "checkbox"; name: string; on: boolean; off?: boolean; onPick: () => void; title: ReactNode; icon?: ReactNode; desc?: string; tag?: string; price?: string }) {
+  const lv = level ? LEVEL[level] : undefined;
+  return (
+    <label className={`svck__o${on ? " is-on" : ""}${off ? " is-off" : ""}${look ? ` ${look}` : ""}${lv ? ` sk-lv t-${lv.tone}` : ""}`}>
       <input type={type} name={name} checked={on} disabled={off} onChange={onPick} />
+      {lv ? (
+        <span className="sk-lv__top" aria-hidden>
+          <Tile tone={lv.tone} solid={on} px={46}>{lv.icon}</Tile>
+          <span className="sk-bars">{[1, 2, 3].map((n) => <i key={n} className={n > lv.n ? "o" : undefined} style={{ "--n": n } as CSSProperties} />)}</span>
+        </span>
+      ) : null}
       <span className="svck__on">
         {icon}
         {title}
@@ -369,7 +399,7 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
       openOrder(r.orderId);
     } catch (e) {
       if (purchaseAnswerLost(e)) {
-        lostAt.current = lostAt.current || Date.now();
+        lostAt.current = lostAt.current || nowMs();
         const id = await findLost().catch(() => "");
         if (id) openOrder(id);
         else setProblem({ text: t("lost") });
@@ -395,13 +425,14 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
   };
   const money = (n: number) => t("money", { sum: fmtUzs(n) });
   const bad = (on: boolean) => (tried && on ? true : undefined);
-  const chosen: [string, string][] = [
-    picked ? [t("sum.level"), tt(`${picked.code}.t`)] : null,
-    direction && prefs.directionRequired ? [t("sum.direction"), t(`directions.${direction}`)] : null,
-    channels.length ? [t("sum.contact"), channels.map((c) => t(`channels.${c}`)).join(", ")] : null,
-    [t("sum.speed"), t(`speeds.${speed}`)],
-    dependent ? [t("sum.for"), memberName(children.find((c) => c.id === dependent) ?? { firstName: "", lastName: "", middleName: "" })] : null,
-  ].filter((x): x is [string, string] => !!x);
+  // The ticket: every answer given so far, with its sign.
+  const chosen = [
+    picked ? { k: t("sum.level"), v: tt(`${picked.code}.t`), tone: LEVEL[picked.code]?.tone ?? "blue", icon: LEVEL[picked.code]?.icon ?? <Medal /> } : null,
+    direction && prefs.directionRequired ? { k: t("sum.direction"), v: t(`directions.${direction}`), tone: "teal", icon: <Compass /> } : null,
+    channels.length ? { k: t("sum.contact"), v: channels.map((c) => t(`channels.${c}`)).join(", "), tone: "teal", icon: <MessagesSquare /> } : null,
+    { k: t("sum.speed"), v: t(`speeds.${speed}`), tone: "slate", icon: speed === "asap" ? <Zap /> : <Timer /> },
+    dependent ? { k: t("sum.for"), v: memberName(children.find((c) => c.id === dependent) ?? { firstName: "", lastName: "", middleName: "" }), tone: "violet", icon: <UserRound /> } : null,
+  ].filter((x) => !!x) as { k: string; v: string; tone: Tone; icon: ReactNode }[];
 
   if (session && session.role !== "client")
     return (
@@ -413,23 +444,24 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
   return (
     <div className="svck__g">
       <form ref={form} className="svck__form" onSubmit={submit} noValidate aria-label={t("title")}>
-        <section className="svck__card svck__svc">
-          <span className="svcat__cat">{service.categoryTitle ? categoryTitleName(service.categoryTitle, locale) : t("service")}</span>
-          <b role="heading" aria-level={1}>{service.name}</b>
-          {service.description && service.description !== service.name ? <p>{service.description}</p> : null}
+        <section className="sk-svc">
+          <i style={{ "--img": `url(${categoryArt(service.categoryTitle ? [service.categoryTitle] : [], service.name)})` } as CSSProperties} aria-hidden />
+          <div>
+            <h1>{service.name}</h1>
+            {service.description && service.description !== service.name ? <p>{service.description}</p> : null}
+          </div>
         </section>
 
-        <fieldset className="svck__card" data-bad={bad(missing.note || contacts.length > 0)}>
-          <legend>{t("case.title")}</legend>
-          <p className="svck__hint">{t("case.hint")}</p>
+        <fieldset className="svck__card sk" data-bad={bad(missing.note || contacts.length > 0)}>
+          <legend><Head icon={<PenLine />} done={!missing.note && !contacts.length}>{t("case.title")}</Head></legend>
           <div className="svck__field">
-            <label className="svck__lb" htmlFor={`${uid}-note`}>{t("case.label")}</label>
+            <label className="sr-only" htmlFor={`${uid}-note`}>{t("case.label")}</label>
             <textarea
               id={`${uid}-note`}
               className="svck__ta"
               value={note}
               maxLength={NOTE_MAX}
-              placeholder={t("case.ph")}
+              placeholder={t("case.hint")}
               aria-invalid={bad(missing.note)}
               aria-describedby={tried && missing.note ? `${uid}-note-e` : undefined}
               onChange={(e) => strip.change(e.target.value, e)}
@@ -437,7 +469,7 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
               data-ai-id="services.checkout.note"
               data-ai-private
             />
-            <span className="svck__cnt" aria-hidden="true">{note.length}/{NOTE_MAX}</span>
+            <span className={`svck__cnt${note.length > NOTE_MAX * 0.8 ? " is-near" : ""}`} aria-hidden="true">{note.length}/{NOTE_MAX}</span>
           </div>
           {tried && missing.note ? <Err id={`${uid}-note-e`}>{t("case.required")}</Err> : null}
           <ContactGuardNote hits={contacts} removed={strip.removed} verifiedLine={false} peer="specialist" />
@@ -451,9 +483,8 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
         </fieldset>
 
         {prefs.directionRequired ? (
-          <fieldset className="svck__card" data-bad={bad(missing.direction)}>
-            <legend>{t("direction.title")}</legend>
-            <p className="svck__hint">{t("direction.hint")}</p>
+          <fieldset className="svck__card sk" data-bad={bad(missing.direction)}>
+            <legend><Head icon={<Compass />} tone="teal" done={!missing.direction}>{t("direction.title")}</Head></legend>
             <div className="svck__opts svck__opts--4">
               {DIRECTIONS.map((d) => (
                 <Choice key={d} type="radio" name={`${uid}-dir`} on={direction === d} onPick={() => pickDirection(d)} title={t(`directions.${d}`)} />
@@ -464,13 +495,14 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
         ) : null}
 
         {byTier ? (
-          <fieldset className="svck__card" data-bad={bad(missing.tier || noneFree)} aria-busy={prefsBusy}>
-            <legend>{t("level.title")}</legend>
-            <p className="svck__hint">{needDirection ? t("level.first") : t("level.hint")}</p>
+          <fieldset className="svck__card sk" data-bad={bad(missing.tier || noneFree)} aria-busy={prefsBusy}>
+            <legend><Head icon={<Medal />} tone="violet" done={!!picked}>{t("level.title")}</Head></legend>
+            {needDirection ? <p className="svck__hint">{t("level.first")}</p> : null}
             <div className="svck__opts svck__opts--3">
               {tiers.map((x) => (
                 <Choice
                   key={x.code}
+                  level={x.code}
                   type="radio"
                   name={`${uid}-tier`}
                   on={picked?.code === x.code}
@@ -494,8 +526,8 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
             ) : null}
           </fieldset>
         ) : prefs.experience.length > 1 ? (
-          <fieldset className="svck__card">
-            <legend>{t("exp.title")}</legend>
+          <fieldset className="svck__card sk">
+            <legend><Head icon={<Medal />} tone="violet">{t("exp.title")}</Head></legend>
             <div className="svck__opts svck__opts--3">
               {prefs.experience.map((x) => (
                 <Choice key={x} type="radio" name={`${uid}-exp`} on={experience === x} onPick={() => setExperience(x)} title={t(`exp.${x}`)} />
@@ -504,29 +536,28 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
           </fieldset>
         ) : null}
 
-        <fieldset className="svck__card" data-bad={bad(missing.channels)}>
-          <legend>{t("contact.title")}</legend>
-          <p className="svck__hint">{t("contact.hint")}</p>
+        <fieldset className="svck__card sk" data-bad={bad(missing.channels)}>
+          <legend><Head icon={<MessagesSquare />} tone="teal" done={!missing.channels}>{t("contact.title")}</Head></legend>
           <div className="svck__opts svck__opts--3 svck__opts--ch">
             {prefs.channels.map((c) => {
               const Icon = CHANNEL_ICON[c];
-              return <Choice key={c} type="checkbox" name={`${uid}-ch-${c}`} on={channels.includes(c)} onPick={() => toggleChannel(c)} icon={<Icon aria-hidden="true" />} title={t(`channels.${c}`)} tag={channels[0] === c && channels.length > 1 ? t("contact.first") : undefined} />;
+              return <Choice key={c} look="sk-ch" type="checkbox" name={`${uid}-ch-${c}`} on={channels.includes(c)} onPick={() => toggleChannel(c)} icon={<Icon aria-hidden="true" />} title={t(`channels.${c}`)} tag={channels[0] === c && channels.length > 1 ? t("contact.first") : undefined} />;
             })}
           </div>
           {tried && missing.channels ? <Err>{t("contact.required")}</Err> : null}
-          <p className="svck__sub" id={`${uid}-speed`}>{t("contact.speed")}</p>
-          <div className="svck__opts svck__opts--2" role="radiogroup" aria-labelledby={`${uid}-speed`}>
+          <span className="sr-only" id={`${uid}-speed`}>{t("contact.speed")}</span>
+          <div className="sk-speed" role="radiogroup" aria-labelledby={`${uid}-speed`}>
             {prefs.speeds.map((s) => (
-              <Choice key={s} type="radio" name={`${uid}-speed`} on={speed === s} onPick={() => setSpeed(s)} icon={<IconClock aria-hidden="true" />} title={t(`speeds.${s}`)} />
+              <Choice key={s} type="radio" name={`${uid}-speed`} on={speed === s} onPick={() => setSpeed(s)} icon={s === "asap" ? <Zap aria-hidden /> : <Timer aria-hidden />} title={t(`speeds.${s}`)} />
             ))}
           </div>
         </fieldset>
 
-        <section className="svck__card">
+        <section className="svck__card sk">
           <button type="button" className="svck__more" aria-expanded={more} aria-controls={`${uid}-more`} onClick={() => setMore((v) => !v)}>
             <span>
+              <Tile tone="slate" px={40}><SlidersHorizontal /></Tile>
               <b>{t("wish.title")}</b>
-              <small>{t("wish.hint")}</small>
             </span>
             <IconChevronDown aria-hidden="true" />
           </button>
@@ -573,15 +604,15 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
         </section>
 
         {sections.length ? (
-          <section className="svck__card" aria-label={t("extras")}>
-            <span className="svck__lg">{t("extras")}</span>
+          <section className="svck__card sk" aria-label={t("extras")}>
+            <span className="sk-h"><Head icon={<Layers />} tone="green">{t("extras")}</Head></span>
             <OptionGroups sections={sections} picked={optionIds} onToggle={(id) => setOptionIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))} />
           </section>
         ) : null}
 
         {caps.travel ? (
-          <fieldset className="svck__card" data-bad={bad(missing.travel)}>
-            <legend>{tv("question", { role: "other" })}</legend>
+          <fieldset className="svck__card sk" data-bad={bad(missing.travel)}>
+            <legend><Head icon={<Plane />} tone="amber" done={!missing.travel}>{tv("question", { role: "other" })}</Head></legend>
             <div className="svck__opts svck__opts--2" style={{ marginTop: 10 }}>
               {[false, true].map((v) => (
                 <Choice key={String(v)} type="radio" name={`${uid}-trv`} on={travel.required === v} onPick={() => setTravel((x) => ({ ...x, required: v }))} title={tv(v ? "yes" : "no")} />
@@ -603,9 +634,8 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
         ) : null}
 
         {offered.length > 1 ? (
-          <fieldset className="svck__card">
-            <legend>{t("pay.title")}</legend>
-            <p className="svck__hint">{t("pay.hint")}</p>
+          <fieldset className="svck__card sk">
+            <legend><Head icon={<Wallet />} tone="green">{t("pay.title")}</Head></legend>
             <div className="svck__opts svck__opts--2">
               {offered.map((p) => (
                 <Choice key={p} type="radio" name={`${uid}-pay`} on={provider === p} onPick={() => setPayWith(p)} title={pays.labelOf(p) || tp(`providers.${p}.name`)} desc={tp(`providers.${p}.hint`)} />
@@ -616,41 +646,35 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>
 
-      <aside className="svck__sum" aria-label={t("sum.title")}>
-        <h2>{t("sum.title")}</h2>
-        <dl className="svck__rows">
-          {chosen.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
+      <aside className="svck__sum sk-sum" aria-label={t("sum.title")}>
+        <div className="sk-sum__h svck__tot" ref={priceRef} aria-live="polite">
+          <span>{quote ? t("sum.total") : t("sum.title")}</span>
+          {quote ? <b key={quote.totalPrice}>{money(quote.totalPrice)}</b> : picked && picked.price > 0 && !stale && !optionIds.length ? <b key={picked.code}>{money(picked.price)}</b> : null}
+        </div>
+        <dl className="sk-rows">
+          {chosen.map((x) => (
+            <div key={x.k}>
+              <dt><Tile tone={x.tone} px={34}>{x.icon}</Tile><span className="sr-only">{x.k}</span></dt>
+              <dd>{x.v}</dd>
             </div>
           ))}
         </dl>
-        <div ref={priceRef} aria-live="polite" style={{ display: "grid", gap: 14 }}>
-          {moved ? <StatusNote tone="warn" title={t("moved")}>{t("movedText")}</StatusNote> : null}
-          {quote ? (
-            <>
-              <dl className="svck__rows svck__rows--money">
-                <div>
-                  <dt>{t("sum.base")}</dt>
-                  <dd>{money(quote.basePrice)}</dd>
-                </div>
-                {quote.breakdown.map((l, i) => (
-                  <div key={`${l.id}-${i}`}>
-                    <dt>{l.id === "specialist_tier" && picked ? t("sum.tierFee", { level: tt(`${picked.code}.t`) }) : l.id === "senior" ? t("sum.seniorFee") : l.label}</dt>
-                    <dd>+{money(l.amount)}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="svck__tot">
-                <span>{t("sum.total")}</span>
-                <b>{money(quote.totalPrice)}</b>
+        {moved ? <StatusNote tone="warn" title={t("moved")}>{t("movedText")}</StatusNote> : null}
+        {quote && quote.breakdown.length ? (
+          <dl className="svck__rows svck__rows--money">
+            <div>
+              <dt>{t("sum.base")}</dt>
+              <dd>{money(quote.basePrice)}</dd>
+            </div>
+            {quote.breakdown.map((l, i) => (
+              <div key={`${l.id}-${i}`}>
+                <dt>{l.id === "specialist_tier" && picked ? t("sum.tierFee", { level: tt(`${picked.code}.t`) }) : l.id === "senior" ? t("sum.seniorFee") : l.label}</dt>
+                <dd>+{money(l.amount)}</dd>
               </div>
-            </>
-          ) : (
-            <p className="svck__note">{stale ? t("sum.changed") : t("sum.none")}</p>
-          )}
-        </div>
+            ))}
+          </dl>
+        ) : null}
+        {!quote && stale ? <p className="svck__note" role="status">{t("sum.changed")}</p> : null}
         {problem ? (
           <div className="svck__fix" role="alert">
             <StatusNote tone="err" title={problem.text} />

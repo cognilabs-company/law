@@ -1,7 +1,7 @@
 "use client";
 
 import "./access.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Modal from "@/components/admin/Modal";
 import { ErrorState, Skeleton } from "@/components/portal/DataState";
@@ -9,6 +9,14 @@ import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { getTierRates, saveTierRates, tierRatesProblem, type TierRates } from "@/lib/services/serviceAccessAdmin";
 import { TIERS, type Tier } from "@/lib/services/serviceSelection";
 import { notify } from "@/lib/toast";
+import { Award, Crown, ShieldCheck } from "lucide-react";
+import { Tile, type Tone } from "@/components/ui/fresh";
+
+const LOOK: Record<Tier, { tone: Tone; icon: ReactNode }> = {
+  trusted: { tone: "blue", icon: <ShieldCheck /> },
+  experienced: { tone: "violet", icon: <Award /> },
+  expert: { tone: "amber", icon: <Crown /> },
+};
 
 // What each level multiplies the service's base price by (guide 2026-12-26).
 // Only the multipliers are edited here: the client's price is always the one
@@ -40,6 +48,8 @@ export default function TierRatesModal({ service, onClose }: { service: { id: st
   }, [load]);
   const of = (s: string) => (/^\d+([.,]\d+)?$/.test(s.trim()) ? Number(s.trim().replace(",", ".")) : NaN);
   const rates: TierRates | null = v ? { trusted: of(v.trusted), experienced: of(v.experienced), expert: of(v.expert) } : null;
+  const top = Math.max(1, ...Object.values(rates ?? {}).filter((n) => Number.isFinite(n) && n <= 10));
+  const step = (n: number | undefined) => (n && Number.isFinite(n) ? Math.min(100, Math.max(12, (n * 100) / top)) : 12);
   const problem = rates ? tierRatesProblem(rates) : "";
 
   async function save() {
@@ -69,7 +79,7 @@ export default function TierRatesModal({ service, onClose }: { service: { id: st
       }
     >
       <div className="trt">
-        <p className="wsx-note"><b>{service.name}</b><br />{t("lead")}</p>
+        <p className="acs-of">{service.name}</p>
         {failed === "gone" ? (
           <p role="alert">{t("gone")}</p>
         ) : failed ? (
@@ -77,15 +87,20 @@ export default function TierRatesModal({ service, onClose }: { service: { id: st
         ) : !v ? (
           <Skeleton rows={3} />
         ) : (
-          TIERS.map((k) => (
-            <label key={k} className="trt__row">
-              <span><b>{tt(`${k}.t`)}</b><small>{tt(`${k}.d`)}</small></span>
-              <span className="trt__in">
-                <span aria-hidden="true">×</span>
-                <input inputMode="decimal" value={v[k]} maxLength={5} aria-invalid={!!problem || undefined} disabled={busy} onChange={(e) => (setV({ ...v, [k]: e.target.value.replace(/[^\d.,]/g, "") }), setErr(""))} />
-              </span>
-            </label>
-          ))
+          <div className="trt__steps">
+            {TIERS.map((k) => (
+              <label key={k} className={`t-${LOOK[k].tone}`}>
+                {/* The step is as tall as its multiplier: the difference is seen before it is read. */}
+                <i aria-hidden style={{ height: `${step(rates?.[k])}%` }} />
+                <Tile solid tone={LOOK[k].tone} px={42}>{LOOK[k].icon}</Tile>
+                <b>{tt(`${k}.t`)}</b>
+                <span className="trt__in">
+                  <span aria-hidden="true">×</span>
+                  <input inputMode="decimal" value={v[k]} maxLength={5} aria-invalid={!!problem || undefined} disabled={busy} onChange={(e) => (setV({ ...v, [k]: e.target.value.replace(/[^\d.,]/g, "") }), setErr(""))} />
+                </span>
+              </label>
+            ))}
+          </div>
         )}
         {v && problem ? <p className="field-err" role="alert">{t(problem)}</p> : null}
         {err ? <p className="field-err" role="alert">{err}</p> : null}

@@ -1,67 +1,123 @@
-/* The TH AI Agent interview inside an order (client cases, the desktop
-   RequestsApp inspector and the professional's case card). */
-.thai-intake{display:grid;gap:10px;margin-block:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--lx-line-2, #DCE6F5);background:var(--lx-blue-tint, #EEF4FF);color:var(--lx-ink, #0B1F45);font-size:.9rem;line-height:1.55;overflow-wrap:anywhere;min-width:0}
-/* the client's own card stands out from the order card it sits in */
-.thai-intake:not(.thai-pro){background:var(--lx-card, #fff);border-color:var(--lx-blue, #1668F0)}
-.thai-intake:not(.thai-pro) :is(.thai-intake__reply,.thai-log li:not(.is-client)){background:var(--lx-blue-tint, #EEF4FF)}
+/* The TH AI Agent interview inside an order (redesign 2026-12-28): the
+   client answers one question at a time, as in a talk; the professional sees
+   its state, the answers and the reply waiting for them. Shell tokens
+   (--lx-*) with fallbacks for pages outside the cabinet shell. */
+.thai-intake{display:grid;gap:14px;min-width:0;color:var(--lx-ink,#0B1F45);font-size:.92rem;line-height:1.5;overflow-wrap:anywhere}
 .thai-intake p{margin:0;white-space:pre-wrap}
-.thai-intake__t{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--lx-blue-ink, #0F4FC7)}
-.thai-intake__t svg{width:16px;height:16px;flex:none}
-.thai-intake__call{display:flex;align-items:center;gap:8px;font-weight:600}
-.thai-intake__call svg{width:15px;height:15px;flex:none}
-.thai-intake__ans summary{display:flex;align-items:center;gap:8px;width:fit-content;min-height:32px;cursor:pointer;font-weight:600;list-style:none}
-.thai-intake__ans summary::-webkit-details-marker{display:none}
-.thai-intake__ans summary::before{content:"";width:7px;height:7px;flex:none;margin:0 3px 3px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
-.thai-intake__ans[open] summary::before{margin:3px 3px 0 2px;transform:rotate(-135deg)}
-.thai-intake__ans summary:focus-visible{outline:2px solid var(--lx-blue,#1668F0);outline-offset:3px;border-radius:6px}
-.thai-intake__ans div{margin-top:8px}
-.thai-intake__ans b{font-weight:600}
-.thai-intake__q{display:grid;gap:8px;font-weight:600}
-.thai-intake__q textarea{width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:10px 12px;background:var(--lx-card, #fff);color:inherit;font:inherit;font-weight:400;resize:vertical;outline:none;box-shadow:inset 0 0 0 1px var(--lx-line-2, #DCE6F5)}
-.thai-intake__q textarea:focus{box-shadow:inset 0 0 0 1.5px var(--lx-blue, #1668F0)}
-.thai-intake__acts{display:flex;flex-wrap:wrap;gap:8px}
-.thai-intake__acts .btn svg{width:15px;height:15px;flex:none}
+.thai-intake :is(button,a,textarea,summary):focus-visible{outline:3px solid var(--lx-blue,#1668F0);outline-offset:2px}
 .thai-intake .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
-.thai-intake__warn{padding:10px 12px;border-radius:12px;background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00);font-weight:500}
-.thai-intake__q textarea{field-sizing:content;min-height:84px;max-height:min(50vh,320px)}
-.thai-intake .tha-tag{background:var(--lx-card,#fff)}
-.thai-intake__no{color:var(--lx-err, #B42328)!important}
-@media (max-width:640px){.thai-intake__acts .btn{white-space:normal;text-align:center}.thai-intake textarea{font-size:16px!important}}
-@media (max-width:900px),(pointer:coarse),(max-height:480px){.thai-intake__acts .btn{min-height:40px}.thai-intake__ans summary{min-height:40px}}
-/* follow-up 2026-12-21: the professional's interview and the review side by side */
-.thai-intake__hint,.thai-intake__count{color:var(--lx-gray, #5B6B86);font-size:.82rem;font-weight:400}
-.thai-intake__reply{display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--lx-card, #fff);max-width:min(100%,640px);justify-self:start;min-width:0}
-.thai-intake__reply small,.thai-log small{font-size:.74rem;font-weight:600;color:var(--lx-gray, #5B6B86)}
-.thai-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.thai-log li{display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--lx-card, #fff);max-width:min(100%,640px);justify-self:start;min-width:0}
-.thai-log li.is-client{justify-self:end;background:var(--lx-blue, #1668F0);color:#fff}
-.thai-log li.is-client small{color:#fff}
+.thai-intake__t{flex:1 1 auto;min-width:0;font-family:var(--fd);font-size:1rem;font-weight:700;line-height:1.3}
+.thai-intake__count{justify-self:end;font-size:.8rem;color:var(--lx-gray,#5B6B86)}
+.thai-intake__warn{display:block;padding:11px 14px;border-radius:14px;background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00);font-weight:500}
+.thai-intake__call{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--t-bg);color:var(--t-ink);font-weight:600}
+.thai-intake__call svg{width:17px;height:17px;flex:none}
+.thai-intake__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.thai-intake__acts .btn{min-height:44px!important;padding:8px 18px;border-radius:14px!important;white-space:normal;text-align:center}
+.thai-intake__acts .btn svg{width:17px;height:17px;flex:none}
+.thai-intake__no{color:var(--lx-err,#B42328)!important}
+.thai-quiet{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:6px 14px;border:0;border-radius:999px;background:var(--lx-chip,#F1F5FB);color:var(--lx-ink,#0B1F45);font:inherit;font-size:.86rem;font-weight:600;line-height:1.3;text-align:left;cursor:pointer;transition:background .2s}
+.thai-quiet svg{width:17px;height:17px;flex:none}
+.thai-quiet:hover:not(:disabled){background:var(--lx-blue-tint,#EEF4FF)}
+.thai-quiet:disabled{opacity:.5;cursor:not-allowed}
+.thai-quiet--no{background:none;color:var(--lx-err,#B42328)}
+/* what has been answered already */
+.thai-intake__ans{min-width:0}
+.thai-intake__ans summary{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:999px;background:var(--lx-chip,#F1F5FB);font-size:.86rem;font-weight:600;cursor:pointer;list-style:none}
+.thai-intake__ans summary::-webkit-details-marker{display:none}
+.thai-intake__ans summary svg{width:17px;height:17px;flex:none}
+.thai-intake__ans summary svg:last-child{transition:transform .2s}
+.thai-intake__ans[open] summary svg:last-child{transform:rotate(180deg)}
+.thai-intake__ans > div{position:relative;margin-top:12px;padding-left:18px;border-left:2px solid var(--lx-line-2,#DCE6F5)}
+.thai-intake__ans > div::before{content:"";position:absolute;left:-6px;top:.4em;width:10px;height:10px;border-radius:50%;background:#0A7D55}
+.thai-intake__ans b{font-size:.86rem;font-weight:600;color:var(--lx-gray,#5B6B86)}
+/* the talk */
+.thai-log{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.thai-log li,.thai-intake__reply{justify-self:start;max-width:min(88%,620px);min-width:0;padding:10px 15px;border-radius:6px 20px 20px 20px;background:var(--lx-chip,#F1F5FB)}
+.thai-log li.is-client{justify-self:end;border-radius:20px 20px 6px 20px;background:#1460DC;color:#fff}
 .thai-log span{white-space:pre-wrap;overflow-wrap:anywhere}
-.thai-pro__state{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px}
-.thai-pro__state svg{width:16px;height:16px;flex:none;margin-top:4px;color:var(--lx-blue-ink, #0F4FC7)}
-.thai-pro__state > span:not(.tha-tag){flex:1 1 220px;min-width:0}
-.thai-pro__sum{display:grid;gap:6px}
-.thai-pro__q{margin:0}
-.thai-pro__at{margin:0;padding:0;border:0;display:grid;gap:6px;max-width:460px;min-width:0}
-.thai-pro__at legend{padding:0;margin-bottom:6px;font-size:.8rem;font-weight:600;color:var(--lx-gray, #5B6B86)}
-.thai-rev{display:grid;gap:12px;min-width:0}
-.thai-rev__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;min-width:0}
-.thai-rev__c{margin:0;display:grid;gap:6px;align-content:start;min-width:0}
-.thai-rev__c figcaption,.thai-rev__c .tha-field > span{font-size:.8rem;font-weight:700;color:var(--lx-gray, #5B6B86)}
-.thai-rev__c blockquote{margin:0;padding:12px 14px;border-left:3px solid var(--lx-line-2, #DCE6F5);border-radius:0 12px 12px 0;background:var(--lx-card, #fff);white-space:pre-wrap;overflow-wrap:anywhere}
-.thai-rev__c--plain p{margin:0;padding:12px 14px;border:1px solid var(--lx-blue, #1668F0);border-radius:12px;background:var(--lx-card, #fff);white-space:pre-wrap;overflow-wrap:anywhere}
-.thai-rev__c textarea{background:var(--lx-card, #fff)!important;box-shadow:inset 0 0 0 1px var(--lx-blue, #1668F0);min-height:150px}
-.thai-rev__exact{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.84rem;color:var(--lx-blue-ink, #0F4FC7)}
-.thai-rev__exact svg{width:15px;height:15px;flex:none;margin-top:3px}
-/* strategy beside the interview (contract 2026-12-22): the client's words, the
-   suggested steps and the waiting reply never share a box */
-.thai-pro h4{margin:0;font-size:.84rem;font-weight:700;color:var(--lx-gray, #5B6B86)}
-.thai-pro__one,.thai-pro__said,.thai-pro__pending{display:grid;gap:10px;align-content:start;min-width:0}
-.thai-pro__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;min-width:0}
+
+/* ── the client's own card ── */
+.thai-cl{margin-block:14px;padding:18px;border-radius:24px;background:var(--lx-card,#fff);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#1460DC 45%,var(--lx-line-2,#DCE6F5))}
+.thai-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0}
+.thai-orb{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:conic-gradient(from 210deg,#1460DC,#2BC4D4,#4C9BFF,#0B2D7A,#1460DC);color:#fff}
+.thai-orb svg{width:20px;height:20px}
+.thai-steps{display:flex;gap:5px;flex:1 0 100%}
+.thai-steps i{flex:1 1 0;max-width:72px;height:6px;border-radius:6px;background:#0A7D55}
+.thai-steps i.is-now{background:var(--lx-blue,#1460DC)}
+.thai-ask{display:grid;gap:12px;font-size:1rem}
+.thai-ask__how{display:flex;align-items:flex-start;gap:9px;font-size:.88rem;color:var(--lx-gray,#5B6B86)}
+.thai-ask__how svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--lx-link,#1460DC)}
+.thai-now{display:flex;align-items:center;gap:12px;font-weight:600}
+.thai-think{display:flex;gap:6px;padding:15px 16px;border-radius:6px 20px 20px 20px;background:var(--lx-chip,#F1F5FB)}
+.thai-think i{width:8px;height:8px;border-radius:50%;background:var(--lx-blue,#1460DC)}
+.thai-q{display:grid;gap:12px;min-width:0}
+.thai-intake .thai-q__t{display:block;margin:0;font-family:var(--fd);font-size:1.28rem;font-weight:700;letter-spacing:-.015em;line-height:1.32;color:var(--lx-ink,#0B1F45);white-space:pre-wrap;text-transform:none}
+.thai-q__box{display:flex;align-items:flex-end;gap:6px;padding:6px;border-radius:22px;background:var(--lx-chip,#F1F5FB);box-shadow:inset 0 0 0 1px var(--lx-line-2,#DCE6F5)}
+.thai-q__box:focus-within{box-shadow:inset 0 0 0 2px var(--lx-blue,#1668F0)}
+.thai-intake .thai-q__box textarea,.thai-intake .thai-q__box textarea:focus{flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box;min-height:64px;max-height:min(46vh,320px);padding:11px 12px;border:0;border-radius:16px;background:none;box-shadow:none;outline:0;color:inherit;font:inherit;font-size:1rem;resize:none;field-sizing:content}
+.thai-q__go{flex:none;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:#1460DC;color:#fff;cursor:pointer;transition:transform .2s,background .2s}
+.thai-q__go svg{width:21px;height:21px}
+.thai-q__go:hover:not(:disabled){transform:translateY(-2px)}
+.thai-q__go:disabled{background:var(--lx-line-2,#DCE6F5);color:var(--lx-gray,#5B6B86);cursor:not-allowed}
+
+/* ── the professional's card ── */
+.thai-pro{padding-top:16px;border-top:1px solid var(--lx-line,#E6EDF8)}
+.thai-pro__h{display:flex;align-items:center;gap:14px;min-width:0}
+.thai-pro__state{flex:1 1 auto;min-width:0}
+.thai-pro__state h3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-family:var(--fd);font-size:1.06rem;font-weight:700;line-height:1.35}
+.thai-pro__state p{font-size:.88rem;color:var(--lx-gray,#5B6B86)}
+.thai-pro h4{display:flex;align-items:center;gap:8px;margin:0;font-size:.92rem;font-weight:700;color:var(--lx-ink,#0B1F45)}
+.thai-pro h4 svg{width:17px;height:17px;flex:none;color:var(--lx-link,#1460DC)}
+.thai-pro__sum{display:grid;gap:8px;padding:16px;border-radius:20px;background:var(--lx-chip,#F1F5FB)}
+.thai-pro__one,.thai-pro__said,.thai-pro__pending{display:grid;gap:12px;align-content:start;min-width:0}
 .thai-pro__one:empty{display:none}
-.thai-pro__plan{display:grid;gap:8px;align-content:start;padding:14px 16px;border-radius:12px;background:var(--lx-card, #fff);min-width:0}
-.thai-pro__plan ol{margin:0;padding-left:20px;display:grid;gap:8px}
-.thai-pro__plan small{font-size:.8rem;color:var(--lx-gray, #5B6B86)}
+.thai-pro__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;min-width:0}
+.thai-pro__q{justify-self:start;padding:11px 15px;border-radius:6px 20px 20px 20px;background:var(--lx-blue-tint,#EEF4FF)}
+.thai-pro__plan{display:grid;gap:12px;align-content:start;padding:16px;border-radius:20px;background:var(--dk-tint-warn,#FFF6E4);min-width:0}
+.thai-pro__plan ol{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.thai-pro__plan li{counter-increment:s;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px}
+.thai-pro__plan li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--lx-card,#fff);font-size:.82rem;font-weight:700}
+.thai-pro__plan small{font-size:.8rem;color:var(--lx-gray,#5B6B86)}
+.thai-pro__at{margin:0;padding:14px 16px;border:0;border-radius:20px;background:var(--lx-chip,#F1F5FB);display:grid;gap:8px;max-width:480px;min-width:0}
+.thai-pro__at legend{float:left;padding:0;font-size:.88rem;font-weight:600}
+.thai-pro__pending{padding:16px;border-radius:22px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#B25E00 45%,var(--lx-line-2,#DCE6F5))}
+
+/* the client's question and the reply that would be sent, as two bubbles */
+.thai-rev{display:grid;gap:14px;min-width:0}
+.thai-rev__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;min-width:0}
+.thai-rev__c{margin:0;display:grid;gap:7px;align-content:start;min-width:0}
+.thai-rev__c figcaption,.thai-rev__c .tha-field > span{font-size:.82rem;font-weight:600;color:var(--lx-gray,#5B6B86)}
+.thai-rev__c :is(blockquote,p){margin:0;padding:14px 16px;border-radius:6px 22px 22px 22px;background:var(--lx-chip,#F1F5FB);color:var(--lx-ink,#0B1F45);white-space:pre-wrap;overflow-wrap:anywhere}
+.thai-rev__c--plain p{border-radius:22px 6px 22px 22px;background:var(--lx-blue-tint,#EEF4FF);box-shadow:inset 0 0 0 1.5px var(--lx-blue,#1668F0)}
+.tha-app .thai-rev__c textarea,.thai-rev__c textarea{min-height:160px;padding:14px 16px;border-radius:22px 6px 22px 22px;background:var(--lx-card,#fff)!important;box-shadow:inset 0 0 0 2px var(--lx-blue,#1668F0)}
+.thai-rev__exact{display:flex;align-items:flex-start;gap:9px;margin:0;font-size:.82rem;line-height:1.45;color:var(--lx-gray,#5B6B86)}
+.thai-rev__exact svg{width:16px;height:16px;flex:none;margin-top:2px}
+.thai-rev .thai-intake__acts{display:flex;flex-wrap:wrap;gap:10px}
+.thai-rev .thai-intake__acts .btn{min-height:46px!important;padding:8px 20px;border-radius:15px!important;justify-content:center;white-space:normal}
+.thai-rev .btn svg{width:17px;height:17px;flex:none}
+.thai-rev__more{display:flex;flex-wrap:wrap;gap:8px}
+
+@media (max-width:640px){
+  .thai-intake textarea{font-size:16px!important}
+  .thai-cl{padding:16px 14px;border-radius:22px}
+  .thai-intake .thai-q__t{font-size:1.16rem}
+  .thai-quiet{padding-inline:12px;font-size:.84rem}
+  .thai-intake__acts{gap:8px 4px}
+  .thai-go{flex:1 1 100%;justify-content:center}
+  .thai-rev .thai-intake__acts .btn{flex:1 1 100%}
+  .thai-pro__pending{padding:14px 12px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .thai-orb.is-busy{animation:thai-spin 1.6s linear infinite}
+  .thai-think i{animation:thai-hop 1s ease-in-out infinite}
+  .thai-think i:nth-child(2){animation-delay:.14s}.thai-think i:nth-child(3){animation-delay:.28s}
+  .thai-q,.thai-log li:last-child,.thai-intake__reply{animation:thai-in .32s cubic-bezier(.2,.8,.3,1)}
+  .thai-steps i.is-now{animation:thai-now 1.6s ease-in-out infinite}
+}
+@keyframes thai-spin{to{rotate:360deg}}
+@keyframes thai-hop{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+@keyframes thai-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes thai-now{50%{opacity:.4}}
 
 /* The client's case list scrolls inside its panel under a sticky head: with
    the panel's own top padding the scrolled questions showed above that head. */

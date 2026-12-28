@@ -1,6 +1,7 @@
 "use client";
 
 import "./wsos.css";
+import "./clientSos.css";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, FileText, Gavel, Headset } from "lucide-react";
@@ -8,6 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { shortDateTime } from "@/lib/date";
 import type { SosKind, SosRecord } from "@/lib/services/clientSos";
 import { caseHref } from "./ClientCaseCards";
+import { Tile } from "@/components/ui/fresh";
 import { caseHead } from "./format";
 
 const ICON = { call: Headset, document: FileText, attendance: Gavel } as const;
@@ -26,7 +28,7 @@ export default function ClientCaseHistory({ items }: { items: ClosedCase[] }) {
   if (!items.length) return null;
   const shown = all ? items : items.slice(0, SHOWN);
   return (
-    <section className="wsx-active lx-card" aria-labelledby="wsx-hist-h" data-ai-id="sos.history">
+    <section className="sch" aria-labelledby="wsx-hist-h" data-ai-id="sos.history">
       <h2 className="cx-h3" id="wsx-hist-h">
         {t("history.title")} <span className="cx-count">{items.length}</span>
       </h2>
@@ -38,7 +40,7 @@ export default function ClientCaseHistory({ items }: { items: ClosedCase[] }) {
           return (
             <li key={r.id}>
               <Link className="wsx-histrow" href={caseHref(r.id)} data-case={r.id} data-status={r.status}>
-                <span className="wsx-case__ic" aria-hidden><Ic /></span>
+                <Tile tone={head.tone === "ok" ? "green" : "slate"} px={46}><Ic /></Tile>
                 <span className="wsx-case__m">
                   <span className="wsx-case__top">
                     <b className="wsx-case__t">{head.title}</b>

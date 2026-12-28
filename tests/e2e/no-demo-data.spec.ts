@@ -15,7 +15,7 @@ test("an empty overview says so, with no demo switch and no sample figures", asy
   await mockBackend(page, await signIn(page, ADMIN, { "/admin/dashboard": {}, "/analytics/ceo": {}, "/quality/overview": {} } as never));
   await page.goto("/uz/admin");
   await expect(page.locator(".dashf")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".bhnote")).toContainText("Hozircha ma'lumot yo'q");
+  await expect(page.locator(".ovw-top__msg")).toContainText("Hozircha ma'lumot yo'q");
   await expect(page.locator(".pbody").getByRole("switch")).toHaveCount(0);
   await expect(page.locator(".pbody")).not.toContainText(/demo|186[\s,.]450/i);
 });

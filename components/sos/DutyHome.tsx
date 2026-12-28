@@ -1,9 +1,11 @@
 "use client";
 
 import "./wsos.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import "./duty1228.css";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, RotateCcw, Siren } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarCog, CircleAlert, Hourglass, Moon, Radio, RotateCcw, Siren } from "lucide-react";
+import { Tile, type Tone } from "@/components/ui/fresh";
 import { Link } from "@/i18n/navigation";
 import { isAborted, isRouteMissing, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
@@ -123,40 +125,38 @@ export default function DutyHome({ role, openApp }: { role: ProRole; openApp?: (
     }
   }
 
-  const go = (cls: string, app: string, href: string, label: string, id?: string) =>
+  const go = (cls: string, app: string, href: string, label: ReactNode, id?: string, name?: string) =>
     openApp ? (
-      <button type="button" className={cls} onClick={() => openApp(app, href)} data-ai-id={id}>{label}</button>
+      <button type="button" className={cls} onClick={() => openApp(app, href)} data-ai-id={id} aria-label={name} title={name}>{label}</button>
     ) : (
-      <Link className={cls} href={href} data-ai-id={id}>{label}</Link>
+      <Link className={cls} href={href} data-ai-id={id} aria-label={name} title={name}>{label}</Link>
     );
   const block = dutyBlock(p);
   const next = nextShiftText(t, p, locale, now);
   const working = queue.cases.filter((c) => !FINISHED.includes(c.status));
   const setup = block === "areas" || block === "pending" || block === "rejected";
+  const [Icon, tone] = LOOK[block || "active"] ?? LOOK.off;
+  const text = next || (!block || block === "off" ? "" : t(`dutyHome.text.${block}`));
   return (
-    <section className={`lx-card wsx-dhome${setup ? " is-setup" : ""}`} aria-labelledby="wsx-dhome-h" data-ai-id="home.duty" data-duty={block || "active"}>
-      <div className="wsx-dhome__top">
-        <span className="wsx-dhome__ic" aria-hidden><CalendarClock /></span>
-        <div className="wsx-dhome__m">
-          <h2 id="wsx-dhome-h" className="wsx-dhome__h">{t(`dutyHome.title.${block || "active"}`)}</h2>
-          <p className="wsx-note">{next || t(`dutyHome.text.${block || "active"}`)}</p>
+    <section className={`dty-home t-${tone}`} aria-labelledby="dty-home-h" data-ai-id="home.duty" data-duty={block || "active"}>
+      <div className="dty-home__top">
+        <span className={`dty-home__ic${block ? "" : " fx-live"}`} aria-hidden><Icon /></span>
+        <div className="dty-home__m">
+          <h2 id="dty-home-h">{t(`dutyHome.title.${block || "active"}`)}</h2>
+          {text ? <p>{text}</p> : null}
         </div>
         {setup ? (
           go(`btn btn--sm ${block === "pending" ? "btn--line" : "btn--pri"}`, "profile", settings, t(block === "areas" ? "home.chooseAreas" : "home.openAreas"), "home.duty.areas")
         ) : (
-          <div className="wsx-dhome__acts">
-            <button type="button" role="switch" aria-checked={p.onDuty} className="wsx-switch wsx-switch--mini" onClick={toggle} disabled={busy} data-ai-id="home.duty.on">
-              <span className="wsx-switch__sw" aria-hidden />
-              <span className="wsx-switch__t">{t("pro.onDuty")}</span>
-            </button>
-            {go("cx-link", "profile", settings, t("pro.settings"))}
+          <div className="dty-home__acts">
+            {go("dty-ib", "profile", settings, <CalendarCog aria-hidden />, undefined, t("pro.settings"))}
+            <button type="button" role="switch" aria-checked={p.onDuty} aria-label={t("pro.onDuty")} title={t("pro.onDuty")} className="dty-sw" onClick={toggle} disabled={busy} data-ai-id="home.duty.on"><i aria-hidden /></button>
           </div>
         )}
       </div>
-      {role === "advocate" && !setup && p.onDuty && !p.sos ? <p className="wsx-note">{t("work.sosOff")}</p> : null}
+      {role === "advocate" && !setup && p.onDuty && !p.sos ? <p className="dty-home__note"><Siren aria-hidden />{t("work.sosOff")}</p> : null}
       {hasOffers ? (
-        <div className="wsx-dhome__sos" ref={offersRef}>
-          <h3 className="wsx-field__l">{t("work.offers")}</h3>
+        <div className="dty-home__sos" ref={offersRef}>
           {queue.offers.map((o) => (
             <OfferRow
               key={o.sosId}
@@ -171,14 +171,19 @@ export default function DutyHome({ role, openApp }: { role: ProRole; openApp?: (
         </div>
       ) : null}
       {working.length ? (
-        <div className="wsx-dhome__work" data-ai-id="home.sos">
-          <span className="wsx-pill wsx-pill--blue">
-            <Siren aria-hidden />
-            {t("home.working", { n: working.length })}
-          </span>
-          {go("btn btn--pri btn--sm", "urgent", openApp ? "/portal/advocate/urgent?part=sos" : "/portal/advocate/urgent", t("offer.open"))}
+        <div className="dty-home__work" data-ai-id="home.sos">
+          {go("dty-sos", "urgent", openApp ? "/portal/advocate/urgent?part=sos" : "/portal/advocate/urgent", <><Tile tone="rose" solid px={38}><Siren /></Tile><span>{t("home.working", { n: working.length })}</span><b>{t("offer.open")}<ArrowRight aria-hidden /></b></>)}
         </div>
       ) : null}
     </section>
   );
 }
+
+const LOOK: Record<string, [typeof Radio, Tone]> = {
+  active: [Radio, "green"],
+  off: [Moon, "slate"],
+  hours: [CalendarClock, "blue"],
+  areas: [CircleAlert, "amber"],
+  pending: [Hourglass, "amber"],
+  rejected: [CircleAlert, "rose"],
+};

@@ -1,116 +1,45 @@
 "use client";
 
 import { useTranslations, useLocale } from "next-intl";
-import { initials, humanizeSlug } from "@/lib/lawyers";
+import { BriefcaseBusiness, Clock3, Hourglass, Languages, MapPin, Wallet } from "lucide-react";
+import { Face } from "@/components/ui/fresh";
+import { humanizeSlug } from "@/lib/lawyers";
+import { fmtInt } from "@/lib/date";
+import { humanText } from "@/lib/humanText";
 import { legalServiceLabel, type CatalogLocale } from "@/lib/legalServices";
 import type { ProfessionalProfile } from "@/lib/types";
-import {
-  IconMapPin,
-  IconShieldCheck,
-  IconStar,
-  IconClock,
-  IconLanguage,
-} from "../icons";
 
-import { humanText } from "@/lib/humanText";
+/** The profile as clients will meet it. Only what was filled in is drawn:
+    a new account has no rating, cases or checked licence to show. */
 export default function ProfilePreview({ p }: { p: ProfessionalProfile }) {
   const t = useTranslations("register.advocate.review");
   const te = useTranslations("enums");
   const ta = useTranslations("register.advocate");
   const tl = useTranslations("register.languages");
-  const ts = useTranslations("register.advocate.stats");
-  const tm = useTranslations("marketplace.card");
   const locale = useLocale() as CatalogLocale;
-
-  const stats = p.stats;
+  const years = p.advocateActiveYears ?? p.experienceYears ?? 0;
+  const spec = p.specialization ? (ta.has(`specOptions.${p.specialization}`) ? ta(`specOptions.${p.specialization}`) : humanText(p.specialization)) : "";
 
   return (
     <div className="ppv" data-ai-target="profile:preview">
-      <div className="ppv__badge">
-        <IconClock />
-        {t("verifyPending")}
+      <span className="fx-pill t-amber ppv__wait"><Hourglass aria-hidden />{t("verifyPending")}</span>
+      <Face name={p.name} src={p.photo} px={92} className="ppv__face" />
+      <div className="ppv__id">
+        <b className="ppv__name">{p.name || "—"}</b>
+        {spec ? <span className="ppv__spec">{spec}</span> : null}
       </div>
-      <div className="ppv__head">
-        <span className="ppv__av">
-          {p.photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.photo} alt="" />
-          ) : (
-            initials(p.name || "A")
-          )}
-        </span>
-        <div className="ppv__id">
-          <div className="ppv__name">
-            {p.name || "—"}
-            <span className="ppv__verif">
-              <IconShieldCheck />
-            </span>
-          </div>
-          <div className="ppv__spec">
-        {p.specialization ? (ta.has(`specOptions.${p.specialization}`) ? ta(`specOptions.${p.specialization}`) : humanText(p.specialization)) : "—"}
-      </div>
-          <div className="ppv__meta">
-            {p.region ? (
-              <span>
-                <IconMapPin />
-                {te.has(`regions.${p.region}`) ? te(`regions.${p.region}`) : humanizeSlug(p.region)}
-              </span>
-            ) : null}
-            <span>
-              <IconStar />
-              {tm("newSeller")}
-            </span>
-            <span>
-              <IconClock />
-              {p.advocateActiveYears ?? p.experienceYears ?? 0} {t("yrs")}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {stats ? (
-        <div className="ppv__stats">
-          {(["totalCases", "fullyWonCases", "partiallyWonCases", "successRate"] as const).map((k) => (
-            <div key={k}>
-              <b>
-                {stats[k]}
-                {k === "successRate" ? "%" : ""}
-              </b>
-              <span>{ts(k)}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-
+      <ul className="ppv__facts">
+        {p.hourlyPrice ? <li><Wallet aria-hidden />{ta("pricing.perHour", { price: fmtInt(p.hourlyPrice, locale) })}</li> : null}
+        {p.region ? <li><MapPin aria-hidden />{te.has(`regions.${p.region}`) ? te(`regions.${p.region}`) : humanizeSlug(p.region)}</li> : null}
+        {years ? <li><BriefcaseBusiness aria-hidden />{years} {t("yrs")}</li> : null}
+        {p.workFrom && p.workTo ? <li><Clock3 aria-hidden />{p.workFrom}–{p.workTo}</li> : null}
+        {p.languages.length ? <li><Languages aria-hidden />{p.languages.map((l) => tl(l)).join(", ")}</li> : null}
+      </ul>
       {p.practiceAreas.length ? (
-        <div className="ppv__row">
-          <label>{t("areas")}</label>
-          <div className="ppv__chips">
-            {p.practiceAreas.map((a) => (
-              <span className="pill pill--glass" key={a}>
-                {legalServiceLabel(a, locale)}
-              </span>
-            ))}
-          </div>
-        </div>
+        <ul className="ppv__areas" aria-label={t("areas")}>
+          {p.practiceAreas.map((a) => <li key={a}>{legalServiceLabel(a, locale)}</li>)}
+        </ul>
       ) : null}
-
-      {p.languages.length ? (
-        <div className="ppv__row">
-          <label>
-            <IconLanguage />
-            {t("langs")}
-          </label>
-          <div className="ppv__chips">
-            {p.languages.map((l) => (
-              <span className="pill pill--glass" key={l}>
-                {tl(l)}
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
       {p.bio ? <p className="ppv__bio">{p.bio}</p> : null}
     </div>
   );

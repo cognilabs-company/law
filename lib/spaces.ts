@@ -114,6 +114,39 @@ export function readSpaceHosts(list: string | undefined, site: string | undefine
 }
 export const SPACE_HOSTS = readSpaceHosts(process.env.NEXT_PUBLIC_SPACE_HOSTS, process.env.NEXT_PUBLIC_SITE_URL);
 
+// ── Projects ────────────────────────────────────────────────────────────
+// apps/<name> builds one part of the platform alone, for a domain of its own
+// (docs/SECTION_PROJECTS.md). Its next.config.ts names the part; the main site
+// has none and holds every page. `spaces`: the departments it carries.
+// `also`: pages whose address belongs elsewhere but which its people need, so
+// they are not sent to another domain to sign in again.
+export type AppName = "admin" | "crm" | "hrm" | "marketing" | "pro";
+type AppSpec = { spaces: readonly Space[]; home: string; also: readonly string[] };
+const SIGN_IN = ["/login", "/reset-password"];
+export const APPS: Record<AppName, AppSpec> = {
+  admin: { spaces: ["admin", "legal", "developer"], home: "/admin", also: [...SIGN_IN, "/portal/chat"] },
+  crm: { spaces: ["crm"], home: "/admin/crm", also: [...SIGN_IN, "/admin/profile", "/admin/help", "/admin/team-tasks", "/admin/marketplace", "/admin/remote-assistance", "/portal/chat", "/portal/call-center", "/portal/callcenter"] },
+  hrm: { spaces: ["hrm"], home: "/internal", also: [...SIGN_IN, "/admin/profile"] },
+  marketing: { spaces: ["marketing"], home: "/admin/marketing-inbox", also: [...SIGN_IN, "/admin/profile"] },
+  pro: { spaces: ["pro"], home: "/pro", also: [...SIGN_IN, "/register", "/identity/myid", "/portal/chat", "/portal/organization", "/portal/advokat", "/portal/yurist"] },
+};
+export const readApp = (v: string | undefined): AppName | "" => (v && Object.hasOwn(APPS, v) ? (v as AppName) : "");
+// This build's own part; "" on the main site.
+export const APP = readApp(process.env.NEXT_PUBLIC_APP_SPACE);
+
+// Whether the project has the page at this address. The main site has all.
+export function isHere(href: string, app: AppName | "" = APP): boolean {
+  if (!app) return true;
+  const { spaces, also } = APPS[app];
+  const space = spaceOfAddress(href);
+  if (space && spaces.includes(space)) return true;
+  const page = parts(toPage(href)).path;
+  return also.some((base) => under(page, base));
+}
+// Whether the project is built with this page file (by its own path): a page
+// several departments share goes to each of them.
+export const hasPage = (page: string, app: AppName): boolean => isHere(page, app) || SHARED.some(([own, address]) => own === page && isHere(address, app));
+
 const hostOf = (origin: string) => origin.replace(/^https?:\/\//, "");
 // The space this host is for; undefined for any other host.
 export const spaceOfHost = (host: string, hosts: SpaceHosts = SPACE_HOSTS): Space | undefined =>
@@ -121,7 +154,13 @@ export const spaceOfHost = (host: string, hosts: SpaceHosts = SPACE_HOSTS): Spac
 // The origin an address must be opened at from `host`, "" when it is this
 // one. A host that is neither the site nor a space's (a preview, a local
 // server) keeps everything to itself.
-export function otherOrigin(href: string, host: string, hosts: SpaceHosts = SPACE_HOSTS): string {
+export function otherOrigin(href: string, host: string, hosts: SpaceHosts = SPACE_HOSTS, app: AppName | "" = APP): string {
+  // A section's own project has no other pages, whatever host it is on.
+  if (app) {
+    const space = spaceOfAddress(href);
+    const away = isHere(href, app) ? "" : ((space && hosts.at[space]) || hosts.main);
+    return hostOf(away) === host ? "" : away;
+  }
   const own = spaceOfHost(host, hosts);
   if (!own && host !== hostOf(hosts.main)) return "";
   const space = spaceOfAddress(href);
@@ -137,3 +176,5 @@ export function toElsewhere(href: unknown, locale: string): string {
   const origin = otherOrigin(address, window.location.host);
   return origin ? `${origin}/${locale}${address === "/" ? "" : address}` : "";
 }
+// Where public links (an invitation to sign up) lead: the main site.
+export const publicOrigin = (): string => (APP && SPACE_HOSTS.main) || (typeof window === "undefined" ? "" : window.location.origin);

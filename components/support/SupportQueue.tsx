@@ -21,6 +21,7 @@ import {
   listSupportOperators,
   listSupportQueue,
   normSupportTicket,
+  repliesInInbox,
   timeOf,
   transferSupportTicket,
   type SupportEventKind,
@@ -211,7 +212,7 @@ export default function SupportQueue({ ticketId }: { ticketId?: string }) {
     }
     refresh();
   }, refresh);
-  usePoll(refresh, 30000, list.status === "ready" && (!online || tab === "new" || tab === "transferred"));
+  usePoll(refresh, 30000, list.status === "ready" && (!online || tab !== "closed"));
 
   const syncUrl = (id: string) => {
     const path = window.location.pathname;
@@ -659,7 +660,12 @@ export default function SupportQueue({ ticketId }: { ticketId?: string }) {
                     call={call}
                     readOnlyNote={t("readOnly")}
                     onTicket={patch}
-                    onMissing={setMissingId}
+                    onMissing={(id) => {
+                      setMissingId(id);
+                      setItems((cur) => cur.filter((x) => x.id !== id));
+                      setSelected((s) => (s && s.id === id ? null : s));
+                    }}
+                    inbox={repliesInInbox(session)}
                     onBack={() => back()}
                   />
                 </div>

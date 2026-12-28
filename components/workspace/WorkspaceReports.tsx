@@ -2,9 +2,10 @@
 
 import "@/components/sos/wsos.css";
 import "./workspace.css";
+import "./reports.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChartNoAxesColumn, CloudOff, EyeOff, FileSpreadsheet, Info, LayoutGrid, MessageSquarePlus, RotateCcw, SlidersHorizontal, Table2 } from "lucide-react";
+import { ChartNoAxesColumn, CloudOff, EyeOff, FileSpreadsheet, Info, LayoutGrid, MessageSquarePlus, RotateCcw, SlidersHorizontal, Store, Table2 } from "lucide-react";
 import FilterBar, { type FilterField } from "@/components/filters/FilterBar";
 import DatePicker from "@/components/DatePicker";
 import Select from "@/components/Select";
@@ -18,6 +19,8 @@ import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { REGION_KEYS } from "@/lib/lawyers";
 import { notify } from "@/lib/toast";
 import { useUrlState } from "@/lib/useUrlState";
+import { useAuth } from "@/lib/auth";
+import { canImportStores } from "@/lib/permissions";
 import type { Department } from "@/lib/spaces";
 import { unheeded } from "@/lib/workspaceMetrics";
 import { wsText } from "@/lib/workspaceText";
@@ -59,6 +62,7 @@ import MetricCard, { Swatches, wideOf } from "./MetricCard";
 import MetricDrawer from "./MetricDrawer";
 import MetricRequests from "./MetricRequests";
 import ReportBuilder from "./ReportBuilder";
+import StoreImport from "./StoreImport";
 
 const PLATFORMS = ["web", "android", "ios"];
 const ROLES = ["client", "advokat", "yurist", "advokat_tashkiloti"];
@@ -101,9 +105,14 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const { session } = useAuth();
   const [sources, setSources] = useState<string[]>([]);
   const [services, setServices] = useState<{ value: string; label: string }[] | null>(null);
   const page = useRef<HTMLDivElement>(null);
+  // CRM and HRM keep the look of their own cabinets.
+  const rich = only !== "crm" && only !== "hrm";
+  const box = `wsx-admin ws${rich ? " wsr" : ""}`;
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -168,14 +177,23 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
       .catch((e) => {
         if (isAborted(e)) return;
         logApiError("workspace.overview", e);
-        setFailed(e instanceof ApiError && e.status === 403 ? "denied" : "load");
-        // A right taken away: nothing of that space stays on screen.
-        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) setLoaded(null);
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) shut(e.status === 403);
+        else setFailed("load");
       });
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` holds the space and the query
   }, [key, wrong, tries]);
 
+  // A right taken away: nothing of that space stays on screen, whichever
+  // request was the one to say so.
+  function shut(denied = true) {
+    setLoaded(null);
+    setDraft(null);
+    setPicked([]);
+    setImporting(false);
+    setFailed(denied ? "denied" : "load");
+  }
+  const refused = (e: unknown) => e instanceof ApiError && e.status === 403;
   const busy = !!space && !wrong && !failed && here?.key !== key;
   const cards = useMemo(() => arrange(here?.data.metrics ?? [], plan), [here, plan]);
   const shown = cards.filter((m) => editing || !plan.hidden.includes(m.key));
@@ -221,7 +239,8 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
       notify.success(t("exported"));
     } catch (e) {
       logApiError("workspace.export", e);
-      notify.error(t("exportFailed"));
+      if (refused(e)) shut();
+      else notify.error(t("exportFailed"));
     } finally {
       setExporting(false);
     }
@@ -253,8 +272,10 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
           setLoaded({ key, data: fresh, at: new Date().toISOString() });
         } catch (err) {
           logApiError("workspace.overview", err);
+          if (refused(err)) shut();
         }
-      } else notify.error(t("layoutFailed"));
+      } else if (refused(e)) shut();
+      else notify.error(t("layoutFailed"));
       return false;
     } finally {
       setSaving(false);
@@ -344,6 +365,7 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
   const said = (k: FilterKey) =>
     k === "region" ? te(filters[k]) : k === "role" ? t(`roles.${filters[k]}`) : k === "status" ? wsText(ORDER_STATES[filters[k]], locale) : k === "service" ? (services?.find((x) => x.value === filters[k])?.label ?? t("chosenService")) : wsText(filters[k], locale);
   const opened = here?.data.metrics.find((m) => m.key === params.get("card"));
+  const stores = space === "admin" && canImportStores(session);
   const savedPeriods = PERIODS.filter((p): p is SavedPeriod => p !== "custom");
 
   const tabs =
@@ -353,16 +375,22 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
   const head = (
     <header className="wsx-ahead">
       <h2 className="sr-only">{t("title")}</h2>
-      {tabs || <p className="wsx-lead">{t("lead")}</p>}
+      {tabs || (rich ? null : <p className="wsx-lead">{t("lead")}</p>)}
       {here ? (
         <div className="ws-head__acts">
           <button type="button" className="btn btn--line btn--sm" onClick={() => put({ view: building ? null : "build" })} disabled={!!draft} data-ai-id="admin.reports.build">
             {building ? <LayoutGrid /> : <Table2 />}
-            {t(building ? "toCards" : "toBuild")}
+            <span>{t(building ? "toCards" : "toBuild")}</span>
           </button>
+          {stores ? (
+            <button type="button" className="btn btn--line btn--sm" onClick={() => setImporting(true)} disabled={!!draft} title={t("stores")} data-ai-id="admin.reports.stores.open">
+              <Store />
+              <span>{t("stores")}</span>
+            </button>
+          ) : null}
           {building ? null : <button type="button" className="btn btn--line btn--sm" onClick={() => { setDraft(draft ? null : lookOf(saved)); setPreview(false); }} aria-pressed={!!draft} data-ai-id="admin.reports.customize">
             <SlidersHorizontal />
-            {t("customize")}
+            <span>{t("customize")}</span>
           </button>}
           {building ? null : <button type="button" className="btn btn--pri btn--sm" onClick={() => void download(picked)} disabled={exporting || busy || !here.data.metrics.length} aria-busy={exporting} data-ai-id="admin.reports.export">
             <FileSpreadsheet />
@@ -381,7 +409,7 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
 
   if (!spaces) {
     return (
-      <div className="wsx-admin ws" data-ai-id="admin.reports">
+      <div className={box} data-ai-id="admin.reports">
         {head}
         {failed ? <WsxEmpty icon={<CloudOff />} tone="err" title={t(failed === "denied" ? "denied" : "failed")}>{failed === "denied" ? null : retry}</WsxEmpty> : <WsxSkeleton label={t("loading")} rows={4} />}
       </div>
@@ -389,7 +417,7 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
   }
   if (!spaces.length) {
     return (
-      <div className="wsx-admin ws" data-ai-id="admin.reports">
+      <div className={box} data-ai-id="admin.reports">
         {head}
         <WsxEmpty icon={<ChartNoAxesColumn />} title={t("noSpaces")} text={t("noSpacesText")} />
       </div>
@@ -397,11 +425,12 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
   }
 
   return (
-    <div className="wsx-admin ws" data-ai-id="admin.reports" data-unsaved={dirty} ref={page}>
+    <div className={box} data-ai-id="admin.reports" data-unsaved={dirty} ref={page}>
       {head}
       <FilterBar
         fields={fields}
         onReset={() => put({ ...NO_FILTERS, period: null })}
+        className={rich ? "wsr-filters" : undefined}
         aiTarget="workspace-reports:filters"
         aiLabel={t("title")}
       />
@@ -459,10 +488,12 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
                   m={m}
                   wide={wideOf(m.key, plan.wide)}
                   hidden={plan.hidden.includes(m.key)}
+                  rich={rich}
                   tone={plan.tones[m.key] ?? ""}
                   chart={plan.charts[m.key] ?? "bars"}
                   ignored={unheeded(m.key, chosen)}
                   onOpen={() => put({ card: m.key })}
+                  action={stores && (m.key === "installs" || m.key === "uninstalls") && m.value === null ? <button type="button" className="cx-link ws-card__more" onClick={() => setImporting(true)}>{t("storesAdd")}</button> : undefined}
                   picked={picked.includes(m.key)}
                   onPick={() => setPicked(flip(picked, m.key))}
                   edit={
@@ -499,6 +530,8 @@ export default function WorkspaceReports({ only = "" }: { only?: Department | ""
           onClose={() => put({ card: null })}
         />
       ) : null}
+
+      {stores && importing ? <StoreImport onClose={() => setImporting(false)} onSaved={() => { setImporting(false); setTries((n) => n + 1); }} onDenied={() => setTries((n) => n + 1)} /> : null}
 
       {here && space && !building ? (
         <MetricRequests

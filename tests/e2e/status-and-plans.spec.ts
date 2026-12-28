@@ -35,15 +35,16 @@ for (const [reason, text] of [
     await mockBackend(page, await signIn(page, CLIENT, { "/urgent-advokat/requests/me": { items: [req] }, "/urgent-advokat/requests/ur-1": req, "/urgent-advokat/catalog": { services: [] } }));
     await page.goto("/uz/portal/client/urgent?request=ur-1");
     const dialog = page.locator(".amodal__c").filter({ has: page.locator(".stl") });
-    await expect(dialog.locator(".stn--err")).toContainText(text);
+    await expect(dialog.locator(".stl__i--now")).toContainText(text);
     await expect(dialog).not.toContainText(reason);
     const steps = dialog.locator(".stl__i");
     await expect(steps).toHaveCount(4);
-    await expect(steps.last()).toHaveAttribute("aria-current", "step");
-    await expect(steps.last()).toContainText("Hozirgi holat");
-    await expect(steps.last()).toContainText("Bekor qilindi");
-    // Oldest first.
-    await expect(steps.first()).toContainText("Olingan");
+    // Where it stands first, then the way back to the start.
+    await expect(steps.first()).toHaveAttribute("aria-current", "step");
+    await expect(steps.first()).toContainText("Bekor qilindi");
+    await expect(steps.last()).toContainText("Olingan");
+    // Said once: not in the header, not in a note of its own.
+    await expect(dialog.getByText("Bekor qilindi")).toHaveCount(1);
   });
 }
 

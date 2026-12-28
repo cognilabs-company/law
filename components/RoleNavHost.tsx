@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { APP, APPS, isHere } from "@/lib/spaces";
+import AppDoor from "@/components/AppDoor";
 import { useAuth, type Session } from "@/lib/auth";
 import { ApiError, backoffMs, currentTokenOwner, http, isRouteMissing, setRoleDeniedHandler } from "@/lib/http";
 import { notify } from "@/lib/toast";
@@ -56,6 +58,7 @@ const rolesKey = (s: Session | null): string =>
 
 // Where a role lands when the backend gave no default route.
 function homeFor(s: Session | null, pathname: string): string {
+  if (APP) return APPS[APP].home;
   if (navPath(pathname).startsWith("/admin")) return "/admin";
   return `/portal/${s?.role ?? "client"}`;
 }
@@ -69,6 +72,7 @@ const PORTAL_ROLES = new Set(["client", "lawyer", "advocate"]);
 export function policyLanding(state: RoleNavState, session: Session | null): string {
   if ((state.status !== "ready" && state.status !== "cached") || !state.policy?.defaultRoute) return "";
   const to = state.policy.defaultRoute;
+  if (!isHere(to)) return "";
   const seg = navPath(to).split("/")[2] ?? "";
   if (navPath(to).startsWith("/portal/") && PORTAL_ROLES.has(seg) && session && seg !== session.role) return "";
   return stateHidesPath(state, to) ? "" : to;
@@ -223,6 +227,8 @@ export function RoleRouteGuard({ children }: { children: ReactNode }) {
     if (navPath(target) === navPath(pathname) || stateHidesPath(state, target)) return;
     router.replace(target);
   }, [hidden, target, pathname, router, state]);
+  // On a section's own domain, a role that lost the section has nowhere to go.
+  if (APP && hidden && target && (navPath(target) === navPath(pathname) || stateHidesPath(state, target)) && (state.status === "ready" || state.status === "cached")) return <AppDoor />;
   if (hidden || waiting) {
     return (
       <div className="portal portal--redirect" aria-busy="true" data-role-nav={hidden ? "blocked" : "loading"}>

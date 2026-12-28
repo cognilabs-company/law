@@ -135,11 +135,12 @@ const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel"] as con
 
 // Page load and navigation count as activity. A separate component, so route
 // changes don't re-render AuthProvider and every useAuth consumer.
-function NavigationActivity() {
+function NavigationActivity({ onMove }: { onMove: () => void }) {
   const pathname = usePathname();
   useEffect(() => {
     markActivity();
-  }, [pathname]);
+    onMove();
+  }, [pathname, onMove]);
   return null;
 }
 
@@ -207,6 +208,9 @@ const noSubscribe = () => () => {};
 
 const FORBIDDEN_REFRESH_MS = 10_000;
 const ACCESS_CHANGED_TOAST_ID = "lexgo-access-changed";
+// A right given to someone already signed in never answers 403, so coming back
+// to the tab re-reads /auth/me, at most this often.
+const ACCESS_RECHECK_MS = 5 * 60_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [storedSession, setSession] = useState<Session | null>(readStoredSession);
@@ -343,9 +347,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // has already persisted new tokens that must not be overwritten. Skipped
   // when the account changed (logout/login) while /auth/me was in flight.
   // Resolves true when the roles/permissions changed.
+  const readAt = useRef(0);
   const refreshPermissions = useCallback(async (): Promise<boolean> => {
     const stored = readStoredSession();
     if (!stored?.token) return false;
+    readAt.current = Date.now();
     let u: Awaited<ReturnType<typeof apiMe>>;
     try {
       u = await apiMe();
@@ -354,7 +360,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const cur = readStoredSession();
     if (!cur || !sameOwner(cur, stored)) return false;
-    if (u.id && cur.id && u.id !== cur.id) return false;
+    if (!u.id || (cur.id && u.id !== cur.id)) return false;
     const next: Session = {
       ...cur,
       name: u.name || cur.name,
@@ -387,6 +393,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else if (stored) {
       setToken(stored.token ?? null);
     }
+  }, [refreshPermissions]);
+
+  // After a sign-in /auth/me is read once the login form has been left: the
+  // form's own redirect follows the session and must not run a second time.
+  const signedIn = useRef(false);
+  const onMove = useCallback(() => {
+    if (!signedIn.current) return;
+    signedIn.current = false;
+    void refreshPermissions();
+  }, [refreshPermissions]);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && readAt.current && Date.now() - readAt.current >= ACCESS_RECHECK_MS) void refreshPermissions();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refreshPermissions]);
 
   // 403 safety net (owner law 2026-11-08): an action the account may no
@@ -435,6 +457,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         acceptedConsents: user.acceptedConsents,
       };
       persist(s);
+      signedIn.current = true;
       setAuthNotice(null);
       return s;
     },
@@ -489,6 +512,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const completeness = scoreCompleteness(role, draft.profile);
       const finish = (s: Session) => {
         persist(s);
+        signedIn.current = true;
         setAuthNotice(null);
         return s;
       };
@@ -579,7 +603,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{ session, ready, login, completeLogin2fa, startRegistration, register, update, logout, authNotice, clearAuthNotice, refreshPermissions }}
     >
-      <NavigationActivity />
+      <NavigationActivity onMove={onMove} />
       {children}
     </Ctx.Provider>
   );
@@ -638,11 +662,14 @@ export const ADMIN_PERMISSIONS = [
   "callcenter.access",
   // The CRM (contract 2026-10-26): staff-only codes, never held by sellers.
   "crm.leads.view",
+  "crm.analytics.self",
+  "crm.analytics.global",
   // SOS prices and timings (contract 2026-12-21 §6): staff-only.
   "workspace.sos_prices",
   // Reports, expenses and internal documents (contract 2026-12-21 §9–12):
   // staff-only grants, each opening its own page.
   "executive.analytics.view",
+  "workspace.admin",
   "workspace.expenses",
   "workspace.approve",
   "workspace.marketing",

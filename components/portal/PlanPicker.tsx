@@ -1,6 +1,8 @@
 "use client";
 
+import "@/components/ui/fresh.css";
 import "./planPicker.css";
+import "@/components/marketplace/purchaseFresh.css";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, Sparkles } from "lucide-react";
@@ -10,6 +12,8 @@ import { fmtUzs } from "@/lib/money";
 import { planPlate } from "./PlanCard";
 
 const SHOWN = 3;
+const TONES = ["teal", "blue", "green", "amber"];
+const same = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, " ").trim();
 
 // Choosing a tariff inside a dialog: the term first (it decides every price),
 // then the plans as radio cards — picture, name, "recommended", the backend's
@@ -43,11 +47,13 @@ export default function PlanPicker({
   const t = useTranslations("portal.client.documents");
   const group = useId();
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // What only this plan gives comes first; what every plan gives is quieter.
+  const common = new Set(plans.length > 1 ? (plans[0].features ?? []).map(same).filter((f) => plans.every((p) => (p.features ?? []).some((x) => same(x) === f))) : []);
   return (
     <div className="ppk" data-ai-id={aiId}>
       {periods.length > 1 ? (
         <div className="ppk__sec">
-          <span className="ppk__lbl" id={`${group}-p`}>{t("choosePeriod")}</span>
+          <span className="sr-only" id={`${group}-p`}>{t("choosePeriod")}</span>
           <div className="ppk__terms" role="radiogroup" aria-labelledby={`${group}-p`} aria-describedby={errorId}>
             {periods.map((p) => (
               <label key={p} className={`ppk__term${period === p ? " on" : ""}`}>
@@ -60,28 +66,32 @@ export default function PlanPicker({
       ) : null}
 
       <div className="ppk__sec">
-        <span className="ppk__lbl" id={`${group}-c`}>{t("choosePlan")}</span>
+        <span className="sr-only" id={`${group}-c`}>{t("choosePlan")}</span>
         <div className="ppk__grid" role="radiogroup" aria-labelledby={`${group}-c`}>
-          {plans.map((p) => {
+          {plans.map((p, n) => {
             const price = periodPrice(p, period);
             const can = sellsPeriod(p, period);
             const on = value === p.id;
-            const feats = p.features ?? [];
+            const all = p.features ?? [];
+            const feats = [...all.filter((f) => !common.has(same(f))), ...all.filter((f) => common.has(same(f)))];
             const more = feats.length - SHOWN;
             const expanded = !!open[p.id];
             const featured = featuredId === p.id;
             return (
-              <div key={p.id} className={`ppk__card${on ? " on" : ""}${featured ? " ppk__card--feat" : ""}${can ? "" : " is-off"}`} data-ai-target={`plan:${p.slug}`}>
+              <div key={p.id} className={`ppk__card t-${TONES[n % TONES.length]}${on ? " on" : ""}${featured ? " ppk__card--feat" : ""}${can ? "" : " is-off"}`} data-ai-target={`plan:${p.slug}`}>
                 <label className="ppk__pick">
                   <input type="radio" name={`${group}-plan`} value={p.id} checked={on} disabled={disabled || !can} onChange={() => onChange(p.id)} />
-                  <span className="ppk__art" style={planPlate(p.slug || p.id, true)} aria-hidden />
-                  <span className="ppk__head">
+                  <span className="ppk__top">
+                    <span className="ppk__art" style={planPlate(p.slug || p.id, true)} aria-hidden />
+                    <span className="ppk__radio" aria-hidden>{on ? <Check /> : null}</span>
                     {featured ? (
                       <span className="ppk__badge">
                         <Sparkles aria-hidden />
                         {t("planRecommended")}
                       </span>
                     ) : null}
+                  </span>
+                  <span className="ppk__head">
                     <b className="ppk__name">{p.name}</b>
                     {price !== null && can ? (
                       <span className="ppk__price">
@@ -92,12 +102,11 @@ export default function PlanPicker({
                       <span className="ppk__noprice">{t("planPeriodNoPrice")}</span>
                     )}
                   </span>
-                  <span className="ppk__radio" aria-hidden>{on ? <Check /> : null}</span>
                 </label>
                 {feats.length ? (
                   <ul className="ppk__feats">
                     {(expanded ? feats : feats.slice(0, SHOWN)).map((f, i) => (
-                      <li key={i}>
+                      <li key={i} className={common.has(same(f)) ? "is-common" : undefined}>
                         <Check aria-hidden />
                         <span>{f}</span>
                       </li>
@@ -130,7 +139,6 @@ export function PlanSummaryBar({ plan, period, busy, label, busyLabel, onSubmit 
       <div className="ppk-sum__m" aria-live="polite">
         {ready ? (
           <>
-            <span className="ppk-sum__k">{t("planChosen")}</span>
             <b className="ppk-sum__v">
               {plan.name} · {t(`period_${period}`)}
             </b>

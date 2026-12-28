@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 import { NextRequest } from "next/server";
-import { departmentOf, otherOrigin, readSpaceHosts, spaceOfAddress, spaceOfHost, toAddress, toPage } from "@/lib/spaces";
+import { APPS, departmentOf, hasPage, isHere, otherOrigin, readSpaceHosts, spaceOfAddress, spaceOfHost, toAddress, toPage } from "@/lib/spaces";
 
 const HOSTS = readSpaceHosts("crm=crm.tezkorhimoya.uz, hrm=hrm.tezkorhimoya.uz,pro=pro.tezkorhimoya.uz,nope=x.uz,legal=", "https://www.tezkorhimoya.uz");
 
@@ -68,7 +69,7 @@ describe("department hosts", () => {
 describe("middleware", () => {
   const ask = async (url: string, env: Record<string, string> = {}) => {
     vi.resetModules();
-    for (const k of ["NEXT_PUBLIC_SPACE_HOSTS", "NEXT_PUBLIC_SITE_URL"]) vi.stubEnv(k, env[k] ?? "");
+    for (const k of ["NEXT_PUBLIC_SPACE_HOSTS", "NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_APP_SPACE"]) vi.stubEnv(k, env[k] ?? "");
     const { default: middleware } = await import("@/middleware");
     const res = middleware(new NextRequest(url, { headers: { host: new URL(url).host } }));
     vi.unstubAllEnvs();
@@ -91,5 +92,39 @@ describe("middleware", () => {
     expect((await ask("https://pro.tezkorhimoya.uz/ru", env)).to).toBe("https://pro.tezkorhimoya.uz/ru/pro");
     expect((await ask("https://www.tezkorhimoya.uz/uz/admin/crm?x=1", env)).to).toBe("https://crm.tezkorhimoya.uz/uz/crm?x=1");
     expect((await ask("https://crm.tezkorhimoya.uz/uz/crm/leads", env)).page).toBe("https://crm.tezkorhimoya.uz/uz/admin/crm/leads");
+  });
+  it("keeps a section's own project to its section, on any host", async () => {
+    const env = { NEXT_PUBLIC_APP_SPACE: "crm", NEXT_PUBLIC_SITE_URL: "https://www.tezkorhimoya.uz", NEXT_PUBLIC_SPACE_HOSTS: "hrm=hrm-site.uz" };
+    expect((await ask("https://law-crm.vercel.app/", env)).to).toBe("https://law-crm.vercel.app/uz/crm");
+    expect((await ask("https://law-crm.vercel.app/uz/crm/leads", env)).page).toBe("https://law-crm.vercel.app/uz/admin/crm/leads");
+    expect((await ask("https://law-crm.vercel.app/uz/login", env)).to).toBeNull();
+    expect((await ask("https://law-crm.vercel.app/uz/hrm/leave?x=1", env)).to).toBe("https://hrm-site.uz/uz/hrm/leave?x=1");
+    expect((await ask("https://law-crm.vercel.app/ru/services", env)).to).toBe("https://www.tezkorhimoya.uz/ru/services");
+  });
+});
+
+describe("section projects", () => {
+  it("the main site has every page", () => {
+    for (const p of ["/", "/admin/crm", "/portal/client", "/login"]) expect(isHere(p, "")).toBe(true);
+  });
+  it("a project has its section, the sign-in and the pages lent to it", () => {
+    for (const p of ["/uz/crm/leads", "/admin/crm", "/admin/call-center?view=sos", "/login", "/admin/profile", "/portal/chat/r1", "/crm/reports"]) expect(isHere(p, "crm"), p).toBe(true);
+    for (const p of ["/", "/admin", "/admin/roles", "/admin/reports", "/hrm", "/portal/client", "/legal/terms", "/register"]) expect(isHere(p, "crm"), p).toBe(false);
+    for (const p of ["/legal-team", "/developer", "/admin/roles"]) expect(isHere(p, "admin"), p).toBe(true);
+    for (const p of ["/portal/advocate/cases", "/portal/lawyer", "/register"]) expect(isHere(p, "pro"), p).toBe(true);
+    expect(isHere("/portal/client", "pro")).toBe(false);
+  });
+  it("is built with the pages departments share", () => {
+    for (const app of ["admin", "crm", "hrm", "marketing"] as const) expect(hasPage("/admin/reports", app)).toBe(true);
+    expect(hasPage("/admin/reports", "pro")).toBe(false);
+    expect(hasPage("/admin/roles", "crm")).toBe(false);
+  });
+  it("never leads a project to an address nobody has", () => {
+    // Without the main site's address the page stays where it is asked for.
+    expect(otherOrigin("/uz/services", "x.uz", { main: "", at: {} }, "crm")).toBe("");
+    for (const app of Object.keys(APPS) as (keyof typeof APPS)[]) expect(isHere(APPS[app].home, app)).toBe(true);
+  });
+  it("the project files are up to date with the pages", () => {
+    execFileSync(process.execPath, ["scripts/gen-apps.mjs", "--check"], { stdio: "pipe" });
   });
 });

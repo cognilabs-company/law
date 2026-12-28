@@ -15,6 +15,8 @@ import "./shell/pro.css";
 import "./shell/proPages.css";
 import "./shell/proPages2.css";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { isHere } from "@/lib/spaces";
+import AppDoor from "@/components/AppDoor";
 import { useAuth, hasAdminAccess, type Role } from "@/lib/auth";
 import SpaceSwitcher from "@/components/workspace/SpaceSwitcher";
 import { rememberHere } from "@/lib/returnTo";
@@ -224,6 +226,8 @@ export default function PortalShell({
   }, [ready, session, role, pathname, routeLocked, routeUnknown]);
 
   const hadSession = useRef(false);
+  // The professionals' own domain has no cabinet for this account.
+  const foreign = !!session && !isHere(`/portal/${session.role}`);
   // Guard: require a session; keep role and route in sync. Limited sellers are
   // bounced off gated (operational) routes back to their dashboard.
   useEffect(() => {
@@ -235,15 +239,16 @@ export default function PortalShell({
     }
     hadSession.current = true;
     if (session.role !== role) {
-      router.replace(`/portal/${session.role}`);
+      if (!foreign) router.replace(`/portal/${session.role}`);
       return;
     }
     if (routeLocked) {
       const back = lastOkRef.current && lastOkRef.current !== pathname ? lastOkRef.current : `/portal/${role}`;
       router.replace(back);
     }
-  }, [ready, session, role, router, pathname, routeLocked, authNotice]);
+  }, [ready, session, role, router, pathname, routeLocked, authNotice, foreign]);
 
+  if (ready && foreign) return <AppDoor />;
   // While the session loads or the guard redirects, keep the portal chrome
   // (the public navbar/footer are hidden by body:has(.portal)).
   if (!ready || !session || session.role !== role) return <div className="portal portal--redirect" aria-busy="true"><span className="rf__spinner" /></div>;

@@ -1,31 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { notify } from "@/lib/toast";
-import CheckBox from "@/components/CheckBox";
 import Select from "@/components/Select";
 import TimePicker from "@/components/TimePicker";
 import DatePicker from "@/components/DatePicker";
 import { IconBell, IconCalendar, IconClock, IconEye, IconPhone } from "@/components/icons";
+import { AppWindow, ArrowRight, BellRing, MoonStar, Phone, PhoneCall, Send, Sun, X, type LucideIcon } from "lucide-react";
+import { Tile } from "@/components/ui/fresh";
+import { DayTile } from "./PlannerCard";
 import { errKey, errText, outreach, useHold, write, type Schedule } from "./model";
-import { Head, Wait } from "./bits";
+import { Head, Pick, Rule, Wait } from "./bits";
 import { HORIZON, addDays, nextDelivery, offeredChannels, oneOffs, pausedUntil, slotOn, tkToday, tkWhen, useDesk, type SlotName } from "./plan";
 
 import { humanText } from "@/lib/humanText";
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 const SLOTS = ["briefing", "evening"] as const;
 
+const CH: Record<string, LucideIcon> = { in_app: AppWindow, push: BellRing, telegram: Send, in_app_call: PhoneCall, phone: Phone };
+
 function Channels({ value, set, label, invalid, offer }: { value: string[]; set: (v: string[]) => void; label: string; invalid?: boolean; offer: readonly string[] }) {
   const t = useTranslations("thAgent.schedule");
   return (
-    <div className="tha-checks" role="group" aria-label={label}>
-      {offer.map((key) => (
-        <CheckBox key={key} invalid={invalid} checked={value.includes(key)} onChange={(v) => set(v ? [...value, key] : value.filter((c) => c !== key))}>
-          {t(`ch.${key}`)}
-        </CheckBox>
-      ))}
+    <div className="tha-picks" role="group" aria-label={label}>
+      {offer.map((key) => {
+        const Icon = CH[key] ?? BellRing;
+        return (
+          <Pick key={key} invalid={invalid} on={value.includes(key)} icon={<Icon aria-hidden="true" />} onChange={(v) => set(v ? [...value, key] : value.filter((c) => c !== key))}>
+            {t(`ch.${key}`)}
+          </Pick>
+        );
+      })}
     </div>
   );
 }
@@ -89,60 +96,70 @@ function Hours({ value, calls, reload }: { value: Schedule; calls: boolean; relo
             const list = `${which}_channels` as const;
             const api = which === "briefing" ? "morning" : "evening";
             return (
-              <fieldset key={which} className="tha-slot">
-                <legend>{t(`slot.${which}`)}</legend>
-                <div className="tha-row">
-                  <CheckBox checked={!!s[flag]} onChange={(v) => set({ ...s, [flag]: v })}>{t("receive")}</CheckBox>
-                  <span className="tha-row__grow" />
-                  <div className="tha-time">
-                    <TimePicker value={s[time] || ""} onChange={(v) => set({ ...s, [time]: v })} placeholder="--:--" ariaLabel={t("timeOf", { slot: t(`slot.${which}`) })} />
-                  </div>
+              <fieldset key={which} className={`tha-slot${s[flag] ? " is-on" : ""}`}>
+                <legend className="sr-only">{t(`slot.${which}`)}</legend>
+                <div className="tha-slot__h">
+                  <Tile tone={which === "briefing" ? "amber" : "violet"} solid={!!s[flag]} px={46}>{which === "briefing" ? <Sun /> : <MoonStar />}</Tile>
+                  <b aria-hidden="true">{t(`slot.${which}`)}</b>
+                  <button type="button" role="switch" aria-checked={!!s[flag]} aria-label={`${t("receive")}: ${t(`slot.${which}`)}`} className="tha-sw" onClick={() => set({ ...s, [flag]: !s[flag] })}><i aria-hidden="true" /></button>
+                </div>
+                <div className="tha-slot__t">
+                  <TimePicker value={s[time] || ""} onChange={(v) => set({ ...s, [time]: v })} placeholder="--:--" ariaLabel={t("timeOf", { slot: t(`slot.${which}`) })} />
+                  <button type="button" className="tha-ico" disabled={!!reading} aria-busy={reading === api} aria-label={reading === api ? t("todayBusy") : t("today")} title={t("today")} onClick={() => void today(api)}>
+                    <IconEye aria-hidden="true" />
+                  </button>
                 </div>
                 <Channels value={s[list]} set={(v) => set({ ...s, [list]: v })} label={t("channelsOf", { slot: t(`slot.${which}`) })} invalid={lacks(which) === "needChannel"} offer={offer} />
                 {lacks(which) ? <small className="tha-danger" role="alert">{t(lacks(which))}</small> : null}
-                <button type="button" className="btn btn--line btn--sm tha-today" disabled={!!reading} aria-busy={reading === api} onClick={() => void today(api)}>
-                  <IconEye aria-hidden="true" />
-                  {reading === api ? t("todayBusy") : t("today")}
-                </button>
                 {preview?.slot === api && preview.failed ? <p className="tha-warn" role="alert">{preview.text}</p> : preview?.slot === api ? <blockquote className="tha-quote">{preview.text}</blockquote> : null}
               </fieldset>
             );
           })}
         </div>
 
-        <h3 className="tha-sub">{t("workDays")}</h3>
-        <div className="tha-checks tha-days" role="group" aria-label={t("workDays")}>
-          {DAYS.map((d) => (
-            <CheckBox key={d} checked={s.work_days.includes(d)} onChange={(v) => set({ ...s, work_days: v ? [...s.work_days, d].sort() : s.work_days.filter((n) => n !== d) })}>
-              {t(`day.${d}`)}
-            </CheckBox>
-          ))}
-        </div>
-        <div className="tha-times">
-          {(["work_start", "work_end", "quiet_start", "quiet_end"] as const).map((k) => (
-            <div key={k} className="tha-field">
-              <span>{t(`f.${k}`)}</span>
-              <TimePicker value={s[k] || ""} onChange={(v) => set({ ...s, [k]: v })} placeholder="--:--" ariaLabel={t(`f.${k}`)} />
+        <div className="tha-hrs">
+          <div className="tha-slot">
+            <h3 className="tha-sub">{t("workDays")}</h3>
+            <div className="tha-days" role="group" aria-label={t("workDays")}>
+              {DAYS.map((d) => (
+                <button key={d} type="button" aria-pressed={s.work_days.includes(d)} onClick={() => set({ ...s, work_days: s.work_days.includes(d) ? s.work_days.filter((n) => n !== d) : [...s.work_days, d].sort() })}>{t(`day.${d}`)}</button>
+              ))}
             </div>
-          ))}
+            <Span from="work_start" to="work_end" s={s} set={set} />
+          </div>
+          <div className="tha-slot">
+            <div className="tha-quiet">
+              <Span from="quiet_start" to="quiet_end" s={s} set={set} icon={<MoonStar aria-hidden="true" />} />
+            </div>
+          </div>
         </div>
         {hoursBad ? <small className="tha-danger" role="alert">{t("hoursOrder")}</small> : null}
         {offer.includes("in_app_call") || offer.includes("phone") ? (
-          <>
-            <h3 className="tha-sub">{t("calls")}</h3>
-            <div className="tha-checks tha-checks--col">
-              {offer.includes("in_app_call") ? <CheckBox checked={!!s.calls_enabled} onChange={(calls_enabled) => set({ ...s, calls_enabled })} hint={t("callsHint")}>{t("callsEnabled")}</CheckBox> : null}
-              {offer.includes("phone") ? <CheckBox checked={!!s.phone_consent} onChange={(phone_consent) => set({ ...s, phone_consent })} hint={t("phoneHint")}>{t("phoneConsent")}</CheckBox> : null}
-            </div>
-          </>
+          <div className="tha-rules">
+            {offer.includes("in_app_call") ? <Rule on={!!s.calls_enabled} onChange={(calls_enabled) => set({ ...s, calls_enabled })} icon={<PhoneCall />}>{t("callsEnabled")}</Rule> : null}
+            {offer.includes("phone") ? <Rule on={!!s.phone_consent} onChange={(phone_consent) => set({ ...s, phone_consent })} icon={<Phone />} hint={t("phoneHint")}>{t("phoneConsent")}</Rule> : null}
+          </div>
         ) : null}
-        <div className="tha-row tha-save">
-          {dirty ? <small className="tha-row__grow tha-mute">{t(bad ? "fixFirst" : "unsaved")}</small> : <span className="tha-row__grow" />}
-          <button type="button" className="btn btn--pri btn--sm" disabled={busy || !dirty || bad} onClick={() => void save()}>{t("save")}</button>
+        <div className={`tha-save${dirty ? " is-dirty" : ""}`}>
+          <small>{dirty ? t(bad ? "fixFirst" : "unsaved") : ""}</small>
+          <button type="button" className="btn btn--pri" disabled={busy || !dirty || bad} onClick={() => void save()}>{t("save")}</button>
         </div>
       </section>
     </>
   );
+}
+
+// From one time to another, on one line.
+type SpanKey = "work_start" | "work_end" | "quiet_start" | "quiet_end";
+function Span({ from, to, s, set, icon = <ArrowRight aria-hidden="true" /> }: { from: SpanKey; to: SpanKey; s: Schedule; set: (s: Schedule) => void; icon?: ReactNode }) {
+  const t = useTranslations("thAgent.schedule");
+  const one = (k: SpanKey) => (
+    <div className="tha-field">
+      <span>{t(`f.${k}`)}</span>
+      <TimePicker value={s[k] || ""} onChange={(v) => set({ ...s, [k]: v })} placeholder="--:--" ariaLabel={t(`f.${k}`)} />
+    </div>
+  );
+  return <div className="tha-span">{one(from)}{icon}{one(to)}</div>;
 }
 
 // "HH:mm" channels in words; none means that day's report is skipped.
@@ -161,18 +178,21 @@ function Next({ value }: { value: Schedule }) {
   const next = nextDelivery(value);
   return (
     <section className="lx-card lxp-main tha-next" aria-labelledby="tha-next-h">
-      <Head id="tha-next-h" icon={<IconBell />} title={t("nextTitle")} lead={t("lead")} />
+      <h2 id="tha-next-h" className="tha-sub"><IconBell aria-hidden="true" />{t("nextTitle")}</h2>
       {next ? (
-        <div className="tha-next__b" role="status">
-          <b>{tkWhen(next.date, locale)}, {next.time}</b>
-          <span>{t(slotKey(next.slot))} · {channels(next.channels)}</span>
-          {next.once ? <span className="tha-tag">{t("onceTag")}</span> : null}
+        <div className="tha-tick" role="status">
+          <DayTile day={next.date} />
+          <div className="tha-tick__m">
+            <b>{t(slotKey(next.slot))}{next.once ? <span className="tha-tag">{t("onceTag")}</span> : null}</b>
+            <span><IconClock aria-hidden="true" /><strong className="sx-num">{next.time}</strong></span>
+            <span><IconBell aria-hidden="true" />{channels(next.channels)}</span>
+            <span className="sr-only">{tkWhen(next.date, locale)}</span>
+          </div>
         </div>
       ) : (
         <p className="tha-mute" role="status">{t("nextNone")}</p>
       )}
       {next?.quiet ? <p className="tha-warn">{t("nextQuiet")}</p> : null}
-      <p className="tha-mute">{t("nextNote")}</p>
     </section>
   );
 }
@@ -249,7 +269,7 @@ function Once({ value, calls, reload }: { value: Schedule; calls: boolean; reloa
 
   return (
     <section className="lx-card lxp-main tha-once" aria-labelledby="tha-once-h" data-unsaved={!!date}>
-      <Head id="tha-once-h" icon={<IconCalendar />} title={t("onceTitle")} lead={t("onceLead")} />
+      <Head id="tha-once-h" tone="teal" icon={<IconCalendar />} title={t("onceTitle")} />
       <div className="tha-times">
         <div className="tha-field">
           <span>{t("date")}</span>
@@ -266,9 +286,9 @@ function Once({ value, calls, reload }: { value: Schedule; calls: boolean; reloa
       </div>
       <Channels value={once} set={setOnce} label={t("onceChannels")} offer={offeredChannels(value, calls)} />
       {usual ? <p className="tha-mute">{t("usual", { time: usual.time || "—", channels: usual.channels.length ? channels(usual.channels) : t("usualNone") })}</p> : null}
-      <div className="tha-row tha-save">
-        <small className="tha-row__grow tha-mute">{once.length ? t("onceOnly") : t("onceSkip")}</small>
-        <button type="button" className="btn btn--pri btn--sm" disabled={busy || held || !date} onClick={() => void send({ date, slot, channels: once, ...(once.length && time ? { time } : {}) }, t("overrideSaved"))}>{once.length ? t("onceApply") : t("onceSkipBtn")}</button>
+      <div className="tha-save">
+        <small>{once.length ? t("onceOnly") : t("onceSkip")}</small>
+        <button type="button" className="btn btn--pri" disabled={busy || held || !date} onClick={() => void send({ date, slot, channels: once, ...(once.length && time ? { time } : {}) }, t("overrideSaved"))}>{once.length ? t("onceApply") : t("onceSkipBtn")}</button>
       </div>
       {list.length ? (
         <>
@@ -276,11 +296,12 @@ function Once({ value, calls, reload }: { value: Schedule; calls: boolean; reloa
           <ul className="tha-list">
             {list.map((o) => (
               <li key={o.date + o.slot} className="tha-item">
+                <Tile tone={o.slot === "evening" ? "violet" : "amber"} px={38}>{o.slot === "evening" ? <MoonStar /> : <Sun />}</Tile>
                 <div className="tha-item__t">
                   <b>{tkWhen(o.date, locale)}{o.channels.length && o.time ? `, ${o.time}` : ""}</b>
                   <small>{t(slotKey(o.slot))} · {channels(o.channels)}</small>
                 </div>
-                <button type="button" className="btn btn--line btn--sm" disabled={busy || held} onClick={() => void send({ date: o.date, slot: o.slot, reset: true }, t("onceRemoved"))}>{t("onceRemove")}</button>
+                <button type="button" className="tha-ico tha-ico--quiet" aria-label={t("onceRemove")} title={t("onceRemove")} disabled={busy || held} onClick={() => void send({ date: o.date, slot: o.slot, reset: true }, t("onceRemoved"))}><X aria-hidden="true" /></button>
               </li>
             ))}
           </ul>

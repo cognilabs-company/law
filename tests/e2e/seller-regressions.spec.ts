@@ -96,7 +96,7 @@ test("the advocate's dashboard shows the payout ledger again", async ({ page }) 
   await expect(card).toContainText("Kartaga o'tkazmalar");
   await expect(card).toContainText("250 000");
   await expect(card).toContainText("900 000");
-  await expect(card.locator(".lxs-table__r")).toHaveCount(2);
+  await expect(card.locator(".ah-pay")).toHaveCount(2);
 });
 
 test("promotion is back in the advocate's menu", async ({ page }) => {

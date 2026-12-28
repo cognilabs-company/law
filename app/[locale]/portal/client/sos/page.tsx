@@ -2,10 +2,12 @@
 
 import "@/components/portal/sosIntake1920.css";
 import "@/components/sos/wsos.css";
+import "@/components/sos/clientSos.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, CircleCheck, FileText, Gavel, Headset, MessageSquareText, PencilLine, Phone, RotateCcw, Siren, TriangleAlert, Zap } from "lucide-react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Check, CircleCheck, MessageSquareText, PencilLine, Phone, RotateCcw, Siren, TriangleAlert } from "lucide-react";
+import { Ring } from "@/components/ui/fresh";
+import { useRouter } from "@/i18n/navigation";
 import { createSosRequest, getClientProfile, type SosRequest, type SosUsage } from "@/lib/services/backend";
 import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { fmtDate } from "@/lib/date";
@@ -47,7 +49,7 @@ const HERO_ART = "/img/xizmatlar/Shoshilinch_yordam.webp";
 // The three SOS journeys of the 2026-12-21 contract (§4); the operator
 // intake (POST /sos, unchanged) stays the first and default one.
 const FLOWS = ["operator", "document", "attendance"] as const;
-const FLOW_ICON = { operator: Headset, document: FileText, attendance: Gavel } as const;
+const FLOW_ART = { operator: "/img/xizmatlar/Operator.webp", document: "/img/xizmatlar/Hujjat_tayyor.webp", attendance: "/img/sos/Sud_jarayoni.webp" } as const;
 type Load<T> = { state: "loading" | "ready" | "missing"; data: T | null };
 const PAYING = ["payment_pending", "attendance_payment"];
 const artStyle = (src: string) => ({ "--art": `url(${src})` }) as CSSProperties;
@@ -55,7 +57,6 @@ const artStyle = (src: string) => ({ "--art": `url(${src})` }) as CSSProperties;
 export default function ClientSos() {
   const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("portal.client.sos");
-  const tx = useTranslations("lxSos");
   const router = useRouter();
   const [cat, setCat] = useState("");
   const [desc, setDesc] = useState("");
@@ -228,40 +229,42 @@ export default function ClientSos() {
   const operatorForm = (
     <>
       {stage === "idle" ? (
-        <div className="sos2__form lx-card sosi-form">
-          <h2 className="sos2__h2 cx-h3">{tw("op.formTitle")}</h2>
-          <p className="sos2__lbl sosi-lbl" id="sosi-cat-l">{t("catLabel")}</p>
-          <div className="sos2__cats sosi-cats" role="group" aria-labelledby="sosi-cat-l" data-ai-target="sos:categories">
-            {CATS.map(({ key, art }) => (
-              <button
-                key={key}
-                type="button"
-                className={`sos2__cat sosi-cat${cat === key ? " on" : ""}`}
-                aria-pressed={cat === key}
-                onClick={() => setCat(key)}
-              >
-                <span className="sosi-cat__art" style={artStyle(`/img/sos/${art}.webp`)} aria-hidden />
-                <span className="sosi-cat__t">{t(`cat.${key}`)}</span>
-                <span className="sosi-cat__ck" aria-hidden><Check /></span>
-              </button>
-            ))}
+        <div className="sos2__form lx-card sosi-form sf">
+          <div>
+            <p className="sos2__lbl sosi-lbl" id="sosi-cat-l">{t("catLabel")}</p>
+            <div className="sos2__cats sosi-cats" role="group" aria-labelledby="sosi-cat-l" data-ai-target="sos:categories">
+              {CATS.map(({ key, art }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`sos2__cat sosi-cat${cat === key ? " on" : ""}`}
+                  aria-pressed={cat === key}
+                  onClick={() => setCat(key)}
+                >
+                  <span className="sosi-cat__art" style={artStyle(`/img/sos/${art}.webp`)} aria-hidden />
+                  <span className="sosi-cat__t">{t(`cat.${key}`)}</span>
+                  <span className="sosi-cat__ck" aria-hidden><Check /></span>
+                </button>
+              ))}
+            </div>
           </div>
-          <label className="sos2__lbl sosi-lbl" htmlFor="sosi-desc">{t("descLabel")}</label>
-          <textarea
-            id="sosi-desc"
-            className="sos2__desc sosi-desc"
-            rows={4}
-            value={desc}
-            onChange={(e) => setDesc(e.target.value)}
-            placeholder={t("descPh")}
-            data-ai-target="sos:description"
-            data-ai-label={t("descLabel")}
-          />
-          <button className="sos2__btn sosi-go" type="button" onClick={trigger} disabled={busy} data-ai-target="button:sos-connect">
-            <Siren />
-            <span>{tw("op.send")}</span>
-          </button>
-          <p className="sos2__hint sosi-hint">{tw("op.hint")}</p>
+          <div>
+            <label className="sos2__lbl sosi-lbl" htmlFor="sosi-desc">{t("descLabel")}</label>
+            <textarea
+              id="sosi-desc"
+              className="sos2__desc sosi-desc"
+              rows={4}
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              placeholder={t("descPh")}
+              data-ai-target="sos:description"
+              data-ai-label={t("descLabel")}
+            />
+            <button className="sos2__btn sosi-go" type="button" onClick={trigger} disabled={busy} data-ai-target="button:sos-connect">
+              <Siren />
+              <span>{tw("op.send")}</span>
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -345,30 +348,27 @@ export default function ClientSos() {
 
   return (
     <div className="sos2 sosi wsx-hub">
-      <section className="sos2__hero sosi-hero" aria-label={t("title")}>
-        <span className="sosi-hero__art" style={artStyle(HERO_ART)} aria-hidden />
-        <div className="sos2__heromain sosi-hero__main">
-          <p className="sos2__sub sosi-hero__lead">{t("subtitle")}</p>
-          <p className="sosi-hero__note">{tx("sos.heroNote")}</p>
-        </div>
-        <a className="sos2__herocall sosi-call" href={hotlineTel} data-ai-target="sos:call">
-          <span className="sos2__calli sosi-call__i"><Phone /></span>
-          <span className="sos2__callt sosi-call__t">
-            <span className="sos2__calll">{t("callNow")}</span>
-            <b>{hotline}</b>
-          </span>
+      <section className="sh" aria-label={t("title")}>
+        <span className="sh__ic fx-live" aria-hidden><Siren /></span>
+        <p className="sh__t">{t("subtitle")}</p>
+        {usage?.active && usage.limitSeconds > 0 ? (
+          <div className="sh__min" data-ai-id="sos.minutes" title={usage.resetAt ? t("minutesReset", { date: fmtDate(usage.resetAt, locale) }) : t("minutesNote")}>
+            <Ring value={usage.remainingSeconds / usage.limitSeconds} px={58} width={10}>{mins(usage.remainingSeconds)}</Ring>
+            {t("minutesLeft", { left: mins(usage.remainingSeconds), total: mins(usage.limitSeconds) })}
+          </div>
+        ) : null}
+        <a className="sh__call" href={hotlineTel} aria-label={`${t("callNow")}: ${hotline}`} data-ai-target="sos:call">
+          <span aria-hidden><Phone /></span>
+          <b>{hotline}</b>
         </a>
       </section>
 
       <ConsentCards items={consents.items} reload={consents.reload} />
 
-      <div className="sos2__grid sosi-grid">
-        <div className="wsx-main">
+      <div className="wsx-main">
           {caseCount ? (
-            <section className="wsx-active lx-card" aria-labelledby="wsx-active-h" data-ai-id="sos.active">
-              <h2 className="cx-h3" id="wsx-active-h">
-                {tw("hub.activeTitle")} <span className="cx-count">{caseCount}</span>
-              </h2>
+            <section className="sc-list" aria-labelledby="wsx-active-h" data-ai-id="sos.active">
+              <h2 className="sr-only" id="wsx-active-h">{tw("hub.activeTitle")}</h2>
               <ClientCaseCards
                 docs={liveDocs}
                 att={liveAtt}
@@ -386,7 +386,7 @@ export default function ClientSos() {
             <h2 className="cx-h3 wsx-choices__h" id="wsx-choice-h">{tw("hub.choiceTitle")}</h2>
             {/* One tab stop; the arrow keys, Home and End move between the journeys. */}
             <div
-              className="wsx-choices__row"
+              className="sw"
               role="tablist"
               aria-labelledby="wsx-choice-h"
               onKeyDown={(e) => {
@@ -400,7 +400,6 @@ export default function ClientSos() {
               }}
             >
               {FLOWS.map((f) => {
-                const Ic = FLOW_ICON[f];
                 return (
                   <button
                     key={f}
@@ -410,15 +409,12 @@ export default function ClientSos() {
                     aria-selected={flow === f}
                     tabIndex={flow === f ? 0 : -1}
                     aria-controls="wsx-flow"
-                    className={`wsx-choice${flow === f ? " on" : ""}`}
+                    className={`sw__b sw__b--${f}${flow === f ? " on" : ""}`}
                     onClick={() => pickFlow(f)}
                     data-ai-id={`sos.flow.${f}`}
                   >
-                    <span className="wsx-choice__ic" aria-hidden><Ic /></span>
-                    <span className="wsx-choice__m">
-                      <b className="wsx-choice__t">{tw(`hub.${f}.t`)}</b>
-                      <span className="wsx-choice__s">{tw(`hub.${f}.s`)}</span>
-                    </span>
+                    <i style={artStyle(FLOW_ART[f])} aria-hidden />
+                    <b>{tw(`hub.${f}.t`)}</b>
                   </button>
                 );
               })}
@@ -465,35 +461,6 @@ export default function ClientSos() {
           </div>
           <ClientCaseHistory items={closed} />
         </div>
-
-        <aside className="sos2__side sosi-side" data-ai-target="sos:how">
-          {usage?.active && usage.limitSeconds > 0 ? (
-            <div className="sos2__how lx-card sosi-how sosi-mins" data-ai-id="sos.minutes">
-              <h3 className="sos2__h3 cx-h3">{t("minutesTitle")}</h3>
-              <p className="sosi-mins__v">
-                <b>{t("minutesLeft", { left: mins(usage.remainingSeconds), total: mins(usage.limitSeconds) })}</b>
-              </p>
-              <span className="sosi-mins__bar" aria-hidden>
-                <i style={{ width: `${Math.min(100, Math.round((usage.remainingSeconds / usage.limitSeconds) * 100))}%` }} />
-              </span>
-              <p className="sosi-mins__s">{usage.resetAt ? t("minutesReset", { date: fmtDate(usage.resetAt, locale) }) : t("minutesNote")}</p>
-            </div>
-          ) : null}
-          <div className="sos2__how lx-card sosi-how">
-            <h3 className="sos2__h3 cx-h3">{tw("hub.howTitle")}</h3>
-            <ol className="sos2__steps sosi-steps">
-              <li><span className="cx-count">1</span>{tw("hub.step1")}</li>
-              <li><span className="cx-count">2</span>{tw("hub.step2")}</li>
-              <li><span className="cx-count">3</span>{tw("hub.step3")}</li>
-            </ol>
-          </div>
-          <div className="sos2__how lx-card sosi-how wsx-quick">
-            <span className="wsx-quick__ic" aria-hidden><Zap /></span>
-            <p className="wsx-quick__t">{tw("hub.quick")}</p>
-            <Link className="cx-link" href="/portal/client/urgent">{tw("hub.quickLink")}</Link>
-          </div>
-        </aside>
-      </div>
     </div>
   );
 }

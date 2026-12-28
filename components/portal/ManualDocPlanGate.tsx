@@ -201,7 +201,7 @@ export default function ManualDocPlanGate({
               errorId={periodErr ? "mdpg-period-err" : undefined}
             />
             <FieldError id="mdpg-period-err" msg={periodErr} />
-            {selected ? <PayProviderPicker options={payOptions} value={payVia} onChange={setPayPick} disabled={busy} aiId="mdpg.provider" /> : null}
+            {selected ? <div className="ppk-pay"><PayProviderPicker options={payOptions} value={payVia} onChange={setPayPick} disabled={busy} aiId="mdpg.provider" /></div> : null}
           </>
         )}
       </div>

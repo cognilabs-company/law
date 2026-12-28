@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRaSupportCall } from "@/lib/remoteAssist/store";
-import { isClosedStatus, ticketTitle, type SupportTicket } from "@/lib/services/support";
+import { isClosedStatus, needsPerson, ticketTitle, type SupportTicket } from "@/lib/services/support";
 import type { AssistCapabilities, AssistContext } from "@/lib/services/supportAssist";
 import { useSupportCall } from "@/components/support/bits";
 import AssistPanel from "@/components/support/assist/AssistPanel";
@@ -32,6 +32,7 @@ type Props = {
   side: Side;
   assistOn: boolean;
   info: boolean;
+  inbox: boolean;
   onSide: (side: Side) => void;
   onInfo: (open: boolean) => void;
   onClaim: () => void;
@@ -49,7 +50,7 @@ export default function Desk(p: Props) {
   const tp = useTranslations("admin.ccx.panel");
   const tx = useTranslations("admin.ccx.support");
   const { ticket, meId } = p;
-  const { bindBox, ...chat } = useTicketChat({ ticket, meId, onTicket: p.onTicket, onMissing: p.onMissing });
+  const { bindBox, ...chat } = useTicketChat({ ticket, meId, onTicket: p.onTicket, onMissing: p.onMissing, inbox: p.inbox });
   const call = useSupportCall(ticket.id, ticket.workId);
   const raCall = useRaSupportCall(ticket.id);
   const known = Boolean(ticket.status);
@@ -86,7 +87,7 @@ export default function Desk(p: Props) {
           onBack={p.onBack}
         />
         <MessageLog chat={chat} bindBox={bindBox} ticket={ticket} meId={meId} now={p.now} onBack={p.onBack} />
-        {canWrite && !closed && chat.state !== "missing" ? <AiTakeover key={ticket.id} ticketId={ticket.id} stamp={chat.msgs.length} /> : null}
+        {canWrite && !closed && chat.state !== "missing" ? <AiTakeover key={ticket.id} ticketId={ticket.id} stamp={`${ticket.status}${chat.msgs.length}`} person={needsPerson(ticket)} /> : null}
         {closed ? <ClosedBanner ticket={ticket} /> : chat.state === "missing" ? null : <Composer chat={chat} ticket={ticket} canWrite={canWrite} claimable={p.claimable} />}
       </section>
 

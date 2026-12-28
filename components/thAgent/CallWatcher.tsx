@@ -10,7 +10,9 @@ import { subscribeUserEvents, onUserSocketResync } from "@/lib/userSocket";
 import { agentRingOf } from "@/lib/services/lawyerAgent";
 import CheckBox from "@/components/CheckBox";
 import { IconAlert, IconClose, IconMic, IconMicOff, IconPhone, IconSparkle, IconUser } from "@/components/icons";
-import { ALERT_EVENT, REPORT_CALL_EVENT, alertOf, alertTab, interviewEventOf, isWatchEvent, ringConfirmed, ringOf, type Interview, type Ring } from "./interview";
+import { BriefcaseBusiness } from "lucide-react";
+import { Ring } from "@/components/ui/fresh";
+import { ALERT_EVENT, REPORT_CALL_EVENT, alertOf, alertTab, interviewEventOf, isWatchEvent, ringConfirmed, ringOf, type Interview, type Ring as RingOffer } from "./interview";
 import { callErr, holdInline, declineRing, dismissedCalls, enableAudio, enterCall, forgetEnded, hangUp, liveState, reconcileCall, resetLive, showRing, clearRing, toggleMute, useLive } from "./liveCall";
 import { CaseName } from "./bits";
 import "./call.css";
@@ -145,7 +147,7 @@ export default function CallWatcher({ quiet = false, openAt }: { quiet?: boolean
 }
 
 // Ring verification: always against the latest order state.
-async function verify(ring: Ring, account: string) {
+async function verify(ring: RingOffer, account: string) {
   try {
     const iv = await http<Interview>(intakePath(ring.order_id));
     if (liveState().account !== account) return;
@@ -173,9 +175,12 @@ function reconcileNow() {
   for (const o of orders) void reread(o);
 }
 
+// How long the client's app rings, for the ring around the caller.
+const RING_S = 45;
+
 // The incoming ring: consent first (AI conversation and transcription), then
 // Answer asks for the microphone. Decline keeps the text interview.
-export function RingCard({ ring, inline = false }: { ring: Ring & { label?: string }; inline?: boolean }) {
+export function RingCard({ ring, inline = false }: { ring: RingOffer & { label?: string }; inline?: boolean }) {
   const t = useTranslations("thAgent.call");
   const te = useTranslations("thAgent.err");
   const [consent, setConsent] = useState(false);
@@ -222,23 +227,28 @@ export function RingCard({ ring, inline = false }: { ring: Ring & { label?: stri
   return (
     <section className={`thc-ring${inline ? " thc-ring--inline" : ""}`} role="region" aria-label={t("ringTitle")} aria-busy={busy}>
       <div className="thc-ring__h">
-        <span className="thc-ring__ic" aria-hidden="true"><IconPhone /></span>
+        <span className="thc-ava" aria-hidden="true">
+          <Ring value={left / RING_S} px={72} width={5}><IconSparkle /></Ring>
+        </span>
         <div className="thc-ring__t">
           <b role="status">{t("ringTitle")}</b>
           <small>{t("ringLead", { s: left })}</small>
         </div>
       </div>
-      <CheckBox checked={consent} disabled={busy} onChange={setConsent}>
-        {t("consent")}
-      </CheckBox>
+      <div className={`thc-ok${consent ? " is-on" : ""}`}>
+        <CheckBox checked={consent} disabled={busy} onChange={setConsent}>
+          {t("consent")}
+        </CheckBox>
+      </div>
       {shown ? <p className="thc-err" role="alert"><IconAlert aria-hidden="true" />{shown}</p> : null}
-      <div className="thc-acts">
-        <button type="button" className="btn btn--pri btn--sm" disabled={!consent || busy} onClick={() => void answer()}>
-          <IconPhone aria-hidden="true" />
-          {t("answer")}
-        </button>
-        <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void decline()}>
+      <div className="thc-keys">
+        <button type="button" className="thc-key thc-key--no" disabled={busy} onClick={() => void decline()}>
+          <i aria-hidden="true"><IconPhone /></i>
           {t("decline")}
+        </button>
+        <button type="button" className="thc-key thc-key--yes" disabled={!consent || busy} onClick={() => void answer()}>
+          <i aria-hidden="true"><IconPhone /></i>
+          {t("answer")}
         </button>
       </div>
       <p className="thc-note">{t("textStays")}</p>
@@ -255,7 +265,7 @@ function CallBar() {
   const role = live.role;
   return (
     <section className={`thc-bar is-${live.phase}`} role="region" aria-label={t("barLabel")}>
-      <span className="thc-bar__dot" aria-hidden="true" />
+      <span className={`thc-wave${live.phase === "connected" && live.listening && !live.muted ? " is-on" : ""}`} aria-hidden="true"><i /><i /><i /><i /></span>
       <div className="thc-bar__t">
         <b role="status">
           {live.phase === "connecting" ? t("connecting") : live.phase === "connected" ? t("connected") : live.phase === "failed" ? t("failed") : t("ended")}
@@ -276,21 +286,19 @@ function CallBar() {
           <button type="button" className="btn btn--pri btn--sm" onClick={() => void enableAudio()}>{t("enableAudio")}</button>
         ) : null}
         {live.phase === "connected" ? (
-          <button type="button" className="btn btn--line btn--sm" aria-pressed={live.muted} onClick={toggleMute}>
+          <button type="button" className="thc-btn" aria-pressed={live.muted} aria-label={live.muted ? t("unmute") : t("mute")} title={live.muted ? t("unmute") : t("mute")} onClick={toggleMute}>
             {live.muted ? <IconMicOff aria-hidden="true" /> : <IconMic aria-hidden="true" />}
-            {live.muted ? t("unmute") : t("mute")}
           </button>
         ) : null}
         {on ? (
-          <Link className="btn btn--line btn--sm" href={role === "client" ? "/portal/client/cases" : `/portal/${session?.role}/agent?order=${encodeURIComponent(live.order)}&tab=case`}>{t("openCase")}</Link>
+          <Link className="thc-btn" aria-label={t("openCase")} title={t("openCase")} href={role === "client" ? "/portal/client/cases" : `/portal/${session?.role}/agent?order=${encodeURIComponent(live.order)}&tab=case`}><BriefcaseBusiness aria-hidden="true" /></Link>
         ) : null}
         {on ? (
-          <button type="button" className="btn btn--pri btn--sm thc-end" onClick={() => void hangUp()}>
+          <button type="button" className="thc-btn thc-end" aria-label={t("hangup")} title={t("hangup")} onClick={() => void hangUp()}>
             <IconPhone aria-hidden="true" />
-            {t("hangup")}
           </button>
         ) : (
-          <button type="button" className="btn btn--line btn--sm" aria-label={t("close")} onClick={forgetEnded}>
+          <button type="button" className="thc-btn" aria-label={t("close")} title={t("close")} onClick={forgetEnded}>
             <IconClose aria-hidden="true" />
           </button>
         )}

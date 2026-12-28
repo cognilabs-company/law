@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { hasAdminAccess, useAuth } from "@/lib/auth";
 import { rememberHere } from "@/lib/returnTo";
+import { APP } from "@/lib/spaces";
+import AppDoor from "@/components/AppDoor";
 import { asDict, asNum } from "@/lib/http";
 import { subscribeUserEvents } from "@/lib/userSocket";
 import { hasInternalAccess, canInternal, getMyMessages, getMyToday, internalRoles } from "@/lib/services/internalHrm";
@@ -148,6 +150,7 @@ function Shell({ children }: { children: ReactNode }) {
       return;
     }
     hadSession.current = true;
+    if (!allowed && APP) return;
     if (!allowed) router.replace(`/portal/${session.role}`);
     else if (!asking && !visible.some((item) => navMatches(pathname, item))) router.replace("/internal");
     // Route access is checked again by the backend; this only prevents an
@@ -155,6 +158,8 @@ function Shell({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, session, allowed, pathname, router, asking]);
 
+  // On its own domain there is no other cabinet to send the person to.
+  if (APP && ready && session && !allowed) return <AppDoor />;
   if (!ready || !allowed || !active) return <div className="portal portal--redirect" aria-busy="true"><span className="rf__spinner" /></div>;
 
   // The first visit opens "self"; after that the user's own set is kept. The

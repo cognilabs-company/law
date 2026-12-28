@@ -1,0 +1,53 @@
+/* ═══ SOS prices (administrator) ═══ what is sold, as price cards */
+.spx-sec{display:grid;gap:12px;min-width:0}
+.spx-sec > h2{margin:0;font-family:var(--fd);font-size:1.12rem;font-weight:700;letter-spacing:-.015em;color:var(--lx-ink)}
+.spx-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.spx-atts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px}
+.spx-card{min-width:0}
+.spx-card__b{position:relative;display:flex;flex-direction:column;gap:12px;width:100%;height:100%;padding:18px 20px 20px;border:1px solid var(--lx-line);border-radius:24px;background:var(--lx-card);color:var(--lx-ink);font:inherit;text-align:left;cursor:pointer}
+.spx-card__b:hover{border-color:var(--lx-blue)}
+.spx-card__b:focus-visible{outline:3px solid var(--lx-blue);outline-offset:2px}
+.spx-card__h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.spx-card__b > b{font-size:.98rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.spx-card__p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:auto}
+.spx-card__p strong{font-family:var(--fd);font-size:1.55rem;font-weight:800;letter-spacing:-.035em;line-height:1.15;font-variant-numeric:tabular-nums}
+.spx-card__p > span{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;font-weight:600;color:var(--lx-gray)}
+.spx-card__p svg{width:15px;height:15px}
+.spx-card__e{position:absolute;right:20px;bottom:22px;width:18px;height:18px;color:var(--lx-link);opacity:0;transition:opacity .18s}
+.spx-card__b:is(:hover,:focus-visible) .spx-card__e{opacity:1}
+.spx-card[data-off] .spx-card__b{background:var(--lx-chip)}
+.spx-card[data-off] .fx-tile,.spx-card[data-off] .fx-pill{background:var(--lx-card)}
+.spx-card[data-off] .spx-card__p strong{color:var(--lx-gray)}
+.spx-opts{display:grid;gap:9px;padding-top:14px;border-top:1px dashed var(--lx-line)}
+.spx-opts > span{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:9px;font-size:.88rem;line-height:1.4}
+.spx-opts svg{width:15px;height:15px;align-self:center;color:var(--lx-gray2)}
+.spx-opts span span{color:var(--lx-gray);overflow-wrap:anywhere}
+.spx-opts b{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spx-atts .spx-card__e{top:74px;bottom:auto}
+
+.spx-time{display:grid;justify-self:start;gap:10px;max-width:100%}
+.spx-time__r.wsx-atimeout{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 18px;border:1px solid var(--lx-line);border-radius:24px;background:var(--lx-card);color:var(--lx-ink)}
+.spx-time label{display:flex;flex:1 1 240px;flex-wrap:wrap;align-items:center;gap:8px 18px;min-width:0}
+.spx-time label > b{font-family:var(--fd);font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+.spx-time__f{display:inline-flex;align-items:center;gap:10px;font-size:.92rem;font-weight:600;color:var(--lx-gray)}
+.spx-time__f input{width:104px;height:48px;padding:0 12px;border:0;border-radius:14px;background:var(--lx-chip);color:var(--lx-ink);font-family:var(--fd);font-size:1.45rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;outline:0}
+.spx-time__f input:focus{box-shadow:inset 0 0 0 2px var(--lx-blue)}
+.spx-time__f input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--lx-err)}
+.spx-time__a{display:flex;gap:8px}
+.spx-time.spx-time .spx-time__a .btn{min-height:44px}
+
+.amodal__ic:has(> .fx-tile){padding:0;background:none}
+.spx-form{display:grid;gap:16px}
+.spx-form .wsx-input{width:100%}
+.spx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.spx-form .spx-big{height:56px;font-family:var(--fd);font-size:1.35rem;font-weight:700}
+.spx-form .spx-sale{justify-self:start}
+.spx-visits{display:grid;gap:10px;min-width:0;margin:0;padding:0;border:0}
+.spx-visits legend{padding:0;margin-bottom:10px;font-size:.88rem;font-weight:600;color:var(--ink)}
+.spx-visits > div{display:grid;grid-template-columns:auto minmax(0,1fr) 138px;align-items:center;gap:9px}
+.spx-visits svg{width:18px;height:18px;color:var(--gray)}
+@media (max-width:560px){
+  .spx-visits > div{grid-template-columns:auto minmax(0,1fr) 108px}
+  .spx-two{grid-template-columns:minmax(0,1fr)}
+}
+@container wsxadm (max-width:520px){.spx-time{justify-self:stretch}.spx-time__a{flex:1 1 100%}.spx-time__a .btn{flex:1}}

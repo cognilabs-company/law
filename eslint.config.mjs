@@ -30,6 +30,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "public/mediapipe/**",
+    "apps/*/.next/**",
+    "apps/*/public/**",
+    "apps/*/next-env.d.ts",
     // Test and perf run output (git-ignored), e.g. test-results/perf/*.cjs.
     "test-results/**",
   ]),

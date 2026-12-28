@@ -7,6 +7,7 @@ import { IconAlert, IconRefresh } from "@/components/icons";
 import { fmtNum } from "@/lib/date";
 import { linesOf, switchedOff, type ErrKey, type Line } from "./model";
 import { tkWhen } from "./plan";
+import { Tile, type Tone } from "@/components/ui/fresh";
 
 // Brings the row an alert points at into view and gives it the keyboard.
 // Rows carry data-aim="event:…" (and tabIndex -1). Returns whether the last
@@ -60,16 +61,37 @@ export function Wait({ error, reload, rows = 3 }: { error?: ErrKey; reload: () =
   );
 }
 
-export function Head({ icon, title, lead, id, children }: { icon: ReactNode; title: string; lead?: string; id?: string; children?: ReactNode }) {
+export function Head({ icon, title, lead, id, tone = "blue", children }: { icon: ReactNode; title: string; lead?: string; id?: string; tone?: Tone; children?: ReactNode }) {
   return (
-    <div className="lxs-h">
-      <span className="lxs-h__ic">{icon}</span>
-      <div className="lxs-h__t">
+    <div className="tha-head">
+      <Tile tone={tone} px={42}>{icon}</Tile>
+      <div className="tha-head__t">
         <h2 id={id}>{title}</h2>
         {lead ? <small>{lead}</small> : null}
       </div>
       {children}
     </div>
+  );
+}
+
+// One choice as a pill that lights up: a channel, a sharing switch.
+export function Pick({ on, onChange, icon, disabled, invalid, title, children }: { on: boolean; onChange: (v: boolean) => void; icon?: ReactNode; disabled?: boolean; invalid?: boolean; title?: string; children: ReactNode }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} aria-invalid={invalid || undefined} className="tha-pick" disabled={disabled} title={title} onClick={() => onChange(!on)}>
+      {icon}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+// A permission: what it is, and its switch.
+export function Rule({ on, onChange, icon, hint, big, children }: { on: boolean; onChange: (v: boolean) => void; icon: ReactNode; hint?: string; big?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`tha-rule${big ? " tha-rule--big" : ""}`} onClick={() => onChange(!on)}>
+      <Tile tone={on ? "blue" : "slate"} solid={big && on} px={big ? 52 : 40}>{icon}</Tile>
+      <span><b>{children}</b>{hint ? <small>{hint}</small> : null}</span>
+      <i aria-hidden="true" />
+    </button>
   );
 }
 

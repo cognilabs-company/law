@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/spaces";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getMyReferral, type Referral } from "@/lib/services/backend";
@@ -28,7 +29,7 @@ export default function ReferralsApp(_props: NativeProps) {
   const [toast, say] = useToast();
   useEffect(() => {
     let alive = true;
-    const h = setTimeout(() => setOrigin(window.location.origin), 0);
+    const h = setTimeout(() => setOrigin(publicOrigin()), 0);
     getMyReferral()
       .then((x) => alive && setR(x))
       .catch(() => alive && setR({ code: "", link: "", registerUrl: "", landingUrl: "", qrUrl: "", invited: 0, joined: 0, rewardBalance: 0, discountUnlocked: false, discountPercent: 5, eligibleAfter: 5, remainingToUnlock: 5, appliesTo: "subscription", items: [] }));

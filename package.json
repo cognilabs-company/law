@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "apps": "node scripts/gen-apps.mjs",
+    "e2e:app": "playwright test -c playwright.apps.config.ts",
     "smoke": "playwright test -c playwright.smoke.config.ts"
   },
   "dependencies": {

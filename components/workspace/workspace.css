@@ -238,7 +238,6 @@
 .ws-doc__t .cx-h3{overflow-wrap:anywhere}
 .ws-doc__acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
 .ws-doc__acts > .wsx-note{margin-right:auto}
-.ws-doc__tools{display:flex;flex-wrap:wrap;gap:8px}
 .wsx-asec .ws-note{color:var(--lx-ink)}
 .ws-vers{list-style:none;display:grid;gap:10px;margin:0;padding:0}
 .ws-vers li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 14px;border-radius:14px;background:var(--lx-chip);color:var(--lx-ink)}
@@ -276,11 +275,4 @@
 .ws-chans b{font-weight:600}
 .ws-chans span{color:var(--lx-gray)}
 .ws-chans svg{width:16px;height:16px;color:var(--lx-gray2)}
-.ws-chans .ws-chans__off{border:0;background:none;padding-inline:4px}
 .ws-chans [data-on="true"] svg{color:var(--lx-ok)}
-.ws-msgs{list-style:none;display:grid;gap:10px;margin:0;padding:0}
-.ws-msgs li{display:grid;gap:3px;justify-self:start;max-width:min(100%,640px);padding:12px 14px;border-radius:14px;background:var(--lx-chip);color:var(--lx-ink)}
-.ws-msgs [data-from="client"]{justify-self:end;background:var(--lx-blue-tint)}
-.ws-msgs b{font-size:.78rem;color:var(--lx-gray)}
-.ws-msgs p{margin:0;font-size:.9rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.ws-msgs small{font-size:.76rem;color:var(--lx-gray)}

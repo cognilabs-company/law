@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import type { BackendOrder } from "@/lib/services/backend";
-import { IconAlert, IconCalendar, IconCircleCheck, IconCircleX, IconClock, IconClose, IconRefresh, IconSliders } from "@/components/icons";
+import { IconAlert, IconCircleCheck, IconCircleX, IconClock, IconClose, IconRefresh, IconSliders } from "@/components/icons";
+import { BriefcaseBusiness, CalendarX2, Clock3, Megaphone } from "lucide-react";
+import { Tile } from "@/components/ui/fresh";
+import { monthNames, weekdays } from "@/lib/date";
 import { errKey, errText, useHold, write, type Decision } from "./model";
 import { CaseName, Lines } from "./bits";
 import { orderLabel } from "./Inbox";
-import { PLANNER, failedWhy, outcomeOf, pingDesk, plannerChange, tkWhen, useDeskRefresh, type Outcome, type PlannerChange } from "./plan";
+import { PLANNER, failedWhy, outcomeOf, pingDesk, plannerChange, tk, tkWhen, useDeskRefresh, type Outcome, type PlannerChange } from "./plan";
 
 import { humanText } from "@/lib/humanText";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -173,15 +176,15 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
         <Preview change={change} settled={outcome !== "pending"} summary={d.summary} orders={orders} />
         {outcome === "pending" ? (
           <>
-            {late ? <p className="tha-warn" role="alert">{t("late")}</p> : <p className="tha-mute">{t(change.type === "event" ? "noteEvent" : "note", { at: d.expires_at ? tkWhen(d.expires_at, locale) : "—" })}</p>}
+            {late ? <p className="tha-warn" role="alert">{t("late")}</p> : <p className="tha-change__note" title={change.type === "event" ? t("noteEvent", { at: d.expires_at ? tkWhen(d.expires_at, locale) : "—" }) : undefined}>{t("note", { at: d.expires_at ? tkWhen(d.expires_at, locale) : "—" })}</p>}
             {failure ? <p className="tha-warn" role="alert">{failure}</p> : null}
             {mine && !busy ? <p className="tha-mute" role="status">{t("running")}</p> : null}
             {unsure || late || mine ? (
               <button type="button" className="btn btn--line btn--sm tha-change__check" disabled={busy} onClick={() => void read()}><IconRefresh aria-hidden="true" />{busy ? t("checking") : t("check")}</button>
             ) : (
               <div className="tha-decide">
-                <button type="button" className="btn btn--pri btn--sm" disabled={busy || held || !d.payload_hash} onClick={() => void decide("approve")}><IconCircleCheck aria-hidden="true" />{t("approve")}</button>
-                <button type="button" className="btn btn--line btn--sm" disabled={busy || held || !d.payload_hash} onClick={() => void decide("reject")}><IconCircleX aria-hidden="true" />{t("reject")}</button>
+                <button type="button" className="btn btn--pri" disabled={busy || held || !d.payload_hash} onClick={() => void decide("approve")}><IconCircleCheck aria-hidden="true" />{t("approve")}</button>
+                <button type="button" className="btn btn--line" disabled={busy || held || !d.payload_hash} onClick={() => void decide("reject")}><IconCircleX aria-hidden="true" />{t("reject")}</button>
               </div>
             )}
           </>
@@ -208,6 +211,15 @@ export function PlannerCard({ id, orders, back, focus = false, onClose, onDone, 
   );
 }
 
+// A day torn off the calendar.
+export function DayTile({ day }: { day?: string }) {
+  const locale = useLocale();
+  if (!day) return null;
+  const [, m, d] = day.split("-").map(Number);
+  const week = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
+  return <span className="tha-date"><small>{weekdays(locale)[week]}</small><b className="sx-num">{d}</b><small>{monthNames(locale)[m - 1]}</small></span>;
+}
+
 // The change itself, in words: what, when, for which case, what it touches.
 function Preview({ change, settled, summary, orders }: { change: PlannerChange; settled: boolean; summary: string; orders?: BackendOrder[] }) {
   const t = useTranslations("thAgent.change");
@@ -217,22 +229,25 @@ function Preview({ change, settled, summary, orders }: { change: PlannerChange; 
   const locale = useLocale();
   if (change.type === "event") {
     const order = change.order ? orders?.find((o) => o.id === change.order) : undefined;
+    const at = tk(change.start);
+    const end = at && change.minutes ? tk(new Date(at.ms + change.minutes * 60_000).toISOString())?.hm : "";
     return (
       <>
-        <p className="tha-change__sum"><IconCalendar aria-hidden="true" /><b>{change.title || summary}</b></p>
-        <dl className="tha-change__dl">
-          <div><dt>{t("start")}</dt><dd>{tkWhen(change.start, locale)}</dd></div>
-          <div><dt>{t("duration")}</dt><dd>{change.minutes ? t("minutes", { n: change.minutes }) : t("notGiven")}</dd></div>
-          <div><dt>{t("case")}</dt><dd>{order ? <CaseName text={orderLabel(order, ta("orders.untitled"))} /> : change.order ? t("caseUnknown") : t("noCase")}</dd></div>
-        </dl>
-        {settled ? null : change.conflict ? (
-          <p className="tha-warn" role="alert">
-            {change.clashes.length ? t("conflictWith", { list: change.clashes.join(", ") }) : t("conflict")}
-            {change.suggestion ? ` ${t("suggest", { at: tkWhen(change.suggestion, locale) })}` : ""}
+        <div className="tha-tick">
+          <DayTile day={at?.day} />
+          <div className="tha-tick__m">
+            <b>{change.title || summary}</b>
+            <span><Clock3 aria-hidden="true" /><strong className="sx-num">{at?.hm}{end ? ` – ${end}` : ""}</strong>{change.minutes ? <small>{t("minutes", { n: change.minutes })}</small> : null}</span>
+            {order || change.order ? <span><BriefcaseBusiness aria-hidden="true" /><span>{order ? <CaseName text={orderLabel(order, ta("orders.untitled"))} /> : t("caseUnknown")}</span></span> : null}
+          </div>
+        </div>
+        {!settled && change.conflict ? (
+          <p className="tha-warn tha-warn--ic" role="alert">
+            <CalendarX2 aria-hidden="true" />
+            <span>{change.clashes.length ? t("conflictWith", { list: change.clashes.join(", ") }) : t("conflict")}
+            {change.suggestion ? ` ${t("suggest", { at: tkWhen(change.suggestion, locale) })}` : ""}</span>
           </p>
-        ) : (
-          <p className="tha-mute">{t("noConflict")}</p>
-        )}
+        ) : null}
       </>
     );
   }
@@ -242,7 +257,7 @@ function Preview({ change, settled, summary, orders }: { change: PlannerChange; 
         <ul className="tha-change__sw">
           {change.switches.map((s) => (
             <li key={s.key}>
-              <IconSliders aria-hidden="true" />
+              <Tile tone={s.on ? "green" : "slate"} px={38}><IconSliders /></Tile>
               <span><b>{ts(`rule.${s.key}`)}</b><small>{ts(`ruleHint.${s.key}`)}</small></span>
               <span className={`tha-tag${s.on ? " tha-tag--low" : ""}`}>{s.on ? t("turnOn") : t("turnOff")}</span>
             </li>
@@ -255,12 +270,14 @@ function Preview({ change, settled, summary, orders }: { change: PlannerChange; 
   if (change.type === "report") {
     return (
       <>
-        <p className="tha-change__sum"><IconClock aria-hidden="true" /><b>{tc(change.slot === "evening" ? "slot.evening" : "slot.briefing")}</b></p>
-        <dl className="tha-change__dl">
-          <div><dt>{tc("date")}</dt><dd>{tkWhen(change.date, locale)}</dd></div>
-          {change.time ? <div><dt>{t("clock")}</dt><dd>{change.time}</dd></div> : null}
-          {change.channels ? <div><dt>{t("channels")}</dt><dd>{change.channels.length ? change.channels.map((c) => (tc.has(`ch.${c}`) ? tc(`ch.${c}`) : humanText(c))).join(", ") : tc("skipped")}</dd></div> : null}
-        </dl>
+        <div className="tha-tick">
+          <DayTile day={change.date} />
+          <div className="tha-tick__m">
+            <b>{tc(change.slot === "evening" ? "slot.evening" : "slot.briefing")}</b>
+            {change.time ? <span><Clock3 aria-hidden="true" /><strong className="sx-num">{change.time}</strong></span> : null}
+            {change.channels ? <span><Megaphone aria-hidden="true" />{change.channels.length ? change.channels.map((c) => (tc.has(`ch.${c}`) ? tc(`ch.${c}`) : humanText(c))).join(", ") : tc("skipped")}</span> : null}
+          </div>
+        </div>
         <p className="tha-mute">{change.reset ? t("reportReset") : t("reportOnce")}</p>
       </>
     );

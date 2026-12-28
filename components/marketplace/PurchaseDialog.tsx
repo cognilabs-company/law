@@ -9,12 +9,13 @@ import { useFlowCaps } from "./order/useFlowCaps";
 import { travelIntakeReady, type TravelIntake } from "@/lib/services/serviceWorkflow";
 import "./profile1920.css";
 import "./purchaseTravel.css";
+import "@/components/ui/fresh.css";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import Modal from "@/components/admin/Modal";
 import { Notice } from "@/components/admin/AdminBits";
-import { IconAlert, IconCard, IconChat, IconCheck, IconChevronDown, IconChevronLeft, IconClock, IconClose, IconExternal, IconHourglass, IconInfo, IconPhone, IconRefresh, IconSend, IconUsers, IconVideo } from "@/components/icons";
+import { IconAlert, IconCard, IconChat, IconCheck, IconChevronLeft, IconClock, IconClose, IconExternal, IconHourglass, IconInfo, IconPhone, IconRefresh, IconSend, IconUsers, IconVideo } from "@/components/icons";
 import { ApiError, errDetail, isForbidden } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
 import { setReturnTo } from "@/lib/returnTo";
@@ -63,6 +64,8 @@ import { GuaranteeList } from "./runtime/Guarantees";
 import { UsageSteps } from "./runtime/UsageSteps";
 import { FactorList } from "./runtime/FactorList";
 import "./runtime/checkout.css";
+import "./purchaseFresh.css";
+import { CreditCard, MessagesSquare, PenLine, Sun, UserCheck, Zap } from "lucide-react";
 import ContactAdvocate from "./order/ContactAdvocate";
 import ContactGuardNote, { useContactStrip } from "@/components/ui/ContactGuardNote";
 import { findContacts } from "@/lib/contactGuard";
@@ -90,6 +93,8 @@ const NOTE_MAX = 1000;
 // the seller taking the paid order within 30 minutes, then work. No 10%
 // advance any more.
 const STEPS = ["request", "pay", "accept", "chat"] as const;
+const STEP_ICON = { request: PenLine, pay: CreditCard, accept: UserCheck, chat: MessagesSquare } as const;
+const SPEED_ICON: Partial<Record<ContactSpeed, typeof Zap>> = { asap: Zap, today: Sun };
 const STEP_OF: Record<MarketTrackPhase, number> = { pending: 1, accepting: 2, paid: 3, resolution: 2, chat: 3, completed: 4, cancelled: 1 };
 const PROVIDER_ICON = { click: IconCard, atmos: IconCard } as const;
 const URGENCY_OF: Record<ContactSpeed, PurchaseUrgency> = { asap: "today", today: "today" };
@@ -145,7 +150,6 @@ export default function PurchaseDialog({
   // Contacts never reach the seller: taken out as they are typed.
   const noteStrip = useContactStrip((v) => setNote(v.slice(0, NOTE_MAX)));
   const [channel, setChannel] = useState<PreferredChannel>("chat");
-  const [chOpen, setChOpen] = useState(false);
   const [speed, setSpeed] = useState<ContactSpeed | "">("");
   // The client's own pick; until they make one, Click when the backend has
   // it on (Click integration §1), else the first method offered.
@@ -212,7 +216,6 @@ export default function PurchaseDialog({
     setTravel({ required: false, region: "", acknowledged: false });
     setTravelTried(false);
     setChannel("chat");
-    setChOpen(false);
     setSpeed("");
     setProvider("");
     setProvErr("");
@@ -569,12 +572,14 @@ export default function PurchaseDialog({
 
   return (
     <Modal open onClose={onClose} title={t("title")} footer={footer}>
-      <div className="mk-buy" data-ai-id="marketplace.purchase-modal" data-ai-type="modal" data-ai-label={t("title")} data-ai-entity-type={pkg ? "marketplace_package" : "marketplace_service"} data-ai-entity-id={service.id}>
+      <div className="mk-buy mk-buy--x" data-ai-id="marketplace.purchase-modal" data-ai-type="modal" data-ai-label={t("title")} data-ai-entity-type={pkg ? "marketplace_package" : "marketplace_service"} data-ai-entity-id={service.id}>
         <ol className={`mk-steps lxp-steps${phase ? " mk-steps--calm" : ""}`} aria-label={t("title")}>
           {STEPS.map((s, i) => {
             const fail = failed && i === step;
+            const Icon = STEP_ICON[s];
             return (
               <li key={s} className={fail ? "is-fail" : i < step ? "is-done" : i === step ? "is-now" : ""} aria-current={i === step ? "step" : undefined}>
+                <span className="mkx-ic" aria-hidden="true">{i < step ? <IconCheck /> : fail ? <IconClose /> : <Icon />}</span>
                 <small className="lxp-steps__t">
                   <em className="lxp-steps__n">{`${i + 1}/${STEPS.length} · `}</em>
                   {t(`steps.${s}`)}
@@ -591,9 +596,8 @@ export default function PurchaseDialog({
             <span className="lxp-art lxp-ticket__art" style={ART_STYLE(auto ? "Muammo_tahlili" : "xizmatlar")} aria-hidden="true" />
           )}
           <div className="lxp-ticket__info">
-            <small>{t("seller")}</small>
-            <b>{auto ? t("autoSeller") : sellerName}</b>
-            <p>{service.title}</p>
+            <b>{service.title}</b>
+            <p>{auto ? t("autoSeller") : sellerName}</p>
             {rtDur ? (
               <DurationChip duration={rtDur} tone="ticket" start />
             ) : delivery ? (
@@ -790,12 +794,29 @@ export default function PurchaseDialog({
             <fieldset className="mk-buy__ch" data-ai-target="marketplace:purchase-contact-speed" data-ai-id="marketplace.purchase.contact-speed" data-ai-type="select" data-ai-label={t("speed")}>
               <legend>{t("speed")}</legend>
               <div className="mk-seg mk-seg--speed">
-                {CONTACT_SPEEDS.map((c) => (
+                {CONTACT_SPEEDS.map((c) => {
+                  const Icon = SPEED_ICON[c] ?? IconClock;
+                  return (
                   <button key={c} type="button" className="mk-seg__b" aria-pressed={speed === c} onClick={() => setSpeed(speed === c ? "" : c)} data-ai-id={`marketplace.purchase.contact-speed.${c}`}>
-                    <IconClock />
+                    <Icon />
                     {t(`speeds.${c}`)}
                   </button>
-                ))}
+                  );
+                })}
+              </div>
+            </fieldset>
+            <fieldset className="mk-buy__ch" data-ai-target="marketplace:purchase-channel" data-ai-id="marketplace.purchase.channel" data-ai-type="select" data-ai-label={t("channel")}>
+              <legend>{t("channel")}</legend>
+              <div className="mk-seg mk-seg--ch">
+                {PREFERRED_CHANNELS.map((c) => {
+                  const Icon = CHANNEL_ICON[c];
+                  return (
+                    <button key={c} type="button" className="mk-seg__b" aria-pressed={channel === c} onClick={() => setChannel(c)} data-ai-id={`marketplace.purchase.channel.${c}`}>
+                      <Icon />
+                      {t(`channels.${c}`)}
+                    </button>
+                  );
+                })}
               </div>
             </fieldset>
             <PriceOptions target={pkg ? "package" : "service"} targetId={service.id} lawyerUserId={pkg || auto ? undefined : sellerUserId} reload={optReload} onChange={setPrice} />
@@ -806,30 +827,7 @@ export default function PurchaseDialog({
                 {clientRules.length ? <RuleList rules={clientRules} side="client" idBase={`mkbuy-${service.id}-rl`} level={3} limit={2} /> : null}
               </div>
             ) : null}
-            <div className={`mk-buy__chx${chOpen ? " is-open" : ""}`}>
-              <button type="button" className="mk-buy__chx-t" aria-expanded={chOpen} aria-controls="mk-buy-channel" onClick={() => setChOpen((v) => !v)} data-ai-id="marketplace.purchase.channel-toggle">
-                <span className="mk-buy__chx-l">{t("channelMore")}</span>
-                <span className="mk-buy__chx-v">{t(`channels.${channel}`)}</span>
-                <IconChevronDown aria-hidden="true" className="mk-buy__chx-c" />
-              </button>
-              {chOpen ? (
-                <fieldset id="mk-buy-channel" className="mk-buy__ch" data-ai-target="marketplace:purchase-channel" data-ai-id="marketplace.purchase.channel" data-ai-type="select">
-                  <legend className="sr-only">{t("channel")}</legend>
-                  <p className="mk-buy__chx-h">{t("channelHint")}</p>
-                  <div className="mk-seg mk-seg--ch">
-                    {PREFERRED_CHANNELS.map((c) => {
-                      const Icon = CHANNEL_ICON[c];
-                      return (
-                        <button key={c} type="button" className="mk-seg__b" aria-pressed={channel === c} onClick={() => setChannel(c)} data-ai-id={`marketplace.purchase.channel.${c}`}>
-                          <Icon />
-                          {t(`channels.${c}`)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              ) : null}
-            </div>
+            {offered.length ? (
             <fieldset className="mk-pay" data-ai-id="marketplace.purchase.provider" data-ai-type="select" data-ai-label={t("providerTitle")}>
               <legend>{t("providerTitle")}</legend>
               <div className="mk-pay__opts">
@@ -855,7 +853,6 @@ export default function PurchaseDialog({
                       </span>
                       <span className="mk-pay__m">
                         <b>{providerName(pv)}</b>
-                        <small>{t(`providers.${pv}.hint`)}</small>
                       </span>
                       <span className="mk-pay__tick" aria-hidden="true">
                         <IconCheck />
@@ -865,6 +862,7 @@ export default function PurchaseDialog({
                 })}
               </div>
             </fieldset>
+            ) : null}
             <p className="mk-buy__note">{auto ? t("autoNote") : t("totalNote")}</p>
             <div ref={alertRef} className="mk-buy__alerts">
             {provErr && !refused ? (

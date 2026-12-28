@@ -156,15 +156,13 @@ export default function IntakeAttachments(props: {
   return (
     <fieldset className={`mk-att${compact ? " mk-att--compact" : ""}`}>
       <legend className={compact ? "sr-only" : undefined}>{t("title")}</legend>
-      <p className="mk-att__hint">{t("hint")}</p>
+      {compact ? null : <p className="mk-att__hint">{t("hint")}</p>}
       {refused ? null : (
       <div className="mk-att__bar">
         <button type="button" className="mk-chip mk-chip--sm" onClick={() => pick.current?.click()} disabled={files.length >= MAX_PURCHASE_FILES || !!rec}>
           <IconPaperclip aria-hidden />
           {t("addFile")}
-          <small>
-            {files.length}/{MAX_PURCHASE_FILES}
-          </small>
+          {files.length ? <small>{files.length}/{MAX_PURCHASE_FILES}</small> : null}
         </button>
         {rec ? (
           <button type="button" className="mk-chip mk-chip--sm mk-att__rec" onClick={stopVoice}>
@@ -175,9 +173,7 @@ export default function IntakeAttachments(props: {
           <button type="button" className="mk-chip mk-chip--sm" onClick={() => void startVoice()} disabled={voices.length >= MAX_PURCHASE_VOICES || uploading > 0}>
             <IconMic aria-hidden />
             {t("record")}
-            <small>
-              {voices.length}/{MAX_PURCHASE_VOICES}
-            </small>
+            {voices.length ? <small>{voices.length}/{MAX_PURCHASE_VOICES}</small> : null}
           </button>
         )}
         <input ref={pick} type="file" multiple hidden onChange={(e) => (void addFiles(e.target.files), (e.target.value = ""))} />

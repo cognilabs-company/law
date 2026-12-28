@@ -542,68 +542,13 @@ html[data-theme="dark"] .wsx-admin{
 .wsx-admin > .cx-empty,.wsx-admin > .wsx-skel{padding:28px 20px;border-radius:20px;background:var(--lx-card);border:1px solid var(--lx-line-2)}
 .wsx-asec{display:grid;gap:16px;padding:22px;border-radius:20px;background:var(--lx-card);border:1px solid var(--lx-line-2);min-width:0}
 .wsx-asec .cx-h3{margin:0}
-.wsx-asec__h{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
-.wsx-asec__h > div{display:grid;gap:4px;min-width:0}
-.wsx-arows{display:grid;gap:8px;min-width:0}
-.wsx-arow{
-  display:grid;grid-template-columns:minmax(0,2.2fr) minmax(110px,1fr) minmax(110px,1fr) minmax(120px,.9fr) 210px;gap:8px 14px;align-items:center;
-  padding:12px 14px;border-radius:14px;background:var(--lx-chip);min-width:0;
-}
-.wsx-arow--head{background:none;padding-top:0;padding-bottom:0;font-size:.78rem;font-weight:600;color:var(--lx-gray);text-transform:none}
-.wsx-arow__name{font-size:.9rem;font-weight:600;line-height:1.35;color:var(--lx-ink);overflow-wrap:anywhere;hyphens:auto}
-.wsx-arow__v{font-size:.9rem;color:var(--lx-ink);font-variant-numeric:tabular-nums}
-.wsx-arow__acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.wsx-arow__full{grid-column:1 / -1}
-.wsx-arow.is-edit{background:var(--lx-blue-tint)}
-.wsx-preview{display:grid;gap:2px;font-size:.84rem;line-height:1.5;color:var(--lx-gray);overflow-wrap:anywhere}
-.wsx-preview b{color:var(--lx-ink)}
 .wsx-switch--mini{align-items:center;gap:8px;width:auto;min-height:40px}
 .wsx-switch--mini .wsx-switch__t{font-size:.84rem}
 .wsx-atimeout{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .wsx-atimeout .wsx-field{width:220px;max-width:100%}
 .wsx-atimeout .btn{min-height:46px}
-.wsx-adirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.wsx-adir{display:grid;gap:14px;align-content:start;padding:16px;border-radius:16px;background:var(--lx-chip);min-width:0}
-.wsx-adir__h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.wsx-adir__h b{font-size:.98rem;color:var(--lx-ink)}
-/* the three numbers: labels may wrap, the boxes stay on one line */
-.wsx-adir__nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
-/* the three visit options: one row each, name wide and price narrow */
-.wsx-adir__opts{display:grid;gap:8px;margin:0;padding:0;border:0;min-width:0}
-.wsx-adir__opts > legend{padding:0;margin-bottom:8px;font-size:.88rem;font-weight:600;color:var(--lx-ink)}
-.wsx-adir__opt{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,150px);gap:8px;align-items:center;min-width:0}
-.wsx-adir__n{width:26px;height:26px;border-radius:999px;background:var(--lx-card);color:var(--lx-ink);font-size:.8rem;font-weight:700;display:grid;place-items:center}
-.wsx-adir__foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-@container wsxadm (max-width:1100px){
-  .wsx-adirs{grid-template-columns:minmax(0,1fr)}
-}
-.wsx-arow__f{display:grid;gap:4px;min-width:0}
-.wsx-arow__lbl{display:none;font-size:.78rem;font-weight:600;color:var(--lx-gray)}
-@container wsxadm (max-width:760px){
-  .wsx-arow--head{display:none}
-  .wsx-arow:not(.is-edit){display:flex;flex-wrap:wrap;gap:8px 12px}
-  .wsx-arow:not(.is-edit) > .wsx-arow__name{flex:1 1 calc(100% - 130px)}
-  .wsx-arow:not(.is-edit) > .wsx-arow__acts{order:1}
-  .wsx-arow:not(.is-edit) > :is(.wsx-arow__v,.wsx-arow__name ~ span:not(.wsx-arow__acts)){order:2;font-size:.86rem}
-  .wsx-arow:not(.is-edit) > .wsx-arow__acts + *{order:3}
-  .wsx-arow:not(.is-edit) > .wsx-arow__name + .wsx-arow__v{font-weight:600}
-  .wsx-arow.wsx-arow--head:not(.is-edit){display:none}
-  .wsx-arow.is-edit > .wsx-arow__name{grid-column:1 / -1}
-  .wsx-arow.is-edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .wsx-arow__lbl{display:block}
-  /* the buttons close the row, after its message and preview */
-  .wsx-arow.is-edit > .wsx-arow__acts{grid-column:1 / -1;justify-content:flex-start;order:9}
-}
 @container wsxadm (max-width:520px){
-  .wsx-adir__nums{grid-template-columns:minmax(0,1fr)}
-  .wsx-adir__opt{grid-template-columns:auto minmax(0,1fr) minmax(0,110px)}
   .wsx-asec{padding:16px}
-  .wsx-adir{padding:14px}
-}
-/* a phone: each option's name on its own line, its price under it */
-@container wsxadm (max-width:440px){
-  .wsx-adir__opt{grid-template-columns:auto minmax(0,1fr)}
-  .wsx-adir__opt > :last-child{grid-column:2;max-width:180px}
 }
 
 /* the operator journey's "could not send" state: the same tile as "sent",
@@ -613,7 +558,7 @@ html[data-theme="dark"] .wsx-admin{
 /* Inside a case card (itself on the chip colour) the payment choices and
    the quiet pills take the card colour, so their shapes still show. */
 :is(.wsx-case,.wsx-wdoc) .mk-pay__opt:not([aria-pressed="true"]){background:var(--lx-card)}
-:is(.wsx-case,.wsx-wdoc,.wsx-arow) .wsx-pill--gray{background:var(--lx-card)}
+:is(.wsx-case,.wsx-wdoc) .wsx-pill--gray{background:var(--lx-card)}
 html:not([data-theme="dark"]) :is(.wsx-case,.wsx-wdoc) .wsx-pill--blue{background:#E1EBFD}
 
 /* A button that cannot be pressed looks it (the site has no global rule). */

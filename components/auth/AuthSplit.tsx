@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { FileText, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 import { IconLogo, IconLogoText, IconCheck } from "../icons";
 import ThemeToggle from "../ThemeToggle";
 
@@ -26,7 +27,10 @@ function splitAccent(s: string): [string, string] {
   return m ? [m[1], m[2]] : ["", s];
 }
 
-export default function AuthSplit({ children }: { children: ReactNode }) {
+// The icons of auth.features, in its order (the sign-up page's lighter panel).
+const FEAT_ICONS = [Sparkles, ShieldCheck, FileText, Wallet];
+
+export default function AuthSplit({ children, lean }: { children: ReactNode; lean?: boolean }) {
   const t = useTranslations("auth");
   preload(BRAND_IMG, { as: "image", fetchPriority: "high", media: BRAND_MQ });
   const feats = t.raw("features") as string[];
@@ -55,14 +59,17 @@ export default function AuthSplit({ children }: { children: ReactNode }) {
               {headline}
               <span className="auth__h-acc">{accent}</span>
             </h2>
-            <p className="auth__p">{t("sub")}</p>
-            <ul className="auth__feats">
-              {feats.map((f, i) => (
-                <li key={i} style={at(i)}>
-                  <IconCheck />
-                  {f}
-                </li>
-              ))}
+            {lean ? null : <p className="auth__p">{t("sub")}</p>}
+            <ul className={`auth__feats${lean ? " auth__feats--tiles" : ""}`}>
+              {feats.map((f, i) => {
+                const Icon = lean ? (FEAT_ICONS[i] ?? IconCheck) : IconCheck;
+                return (
+                  <li key={i} style={at(i)}>
+                    {lean ? <span aria-hidden><Icon /></span> : <Icon />}
+                    {f}
+                  </li>
+                );
+              })}
             </ul>
           </div>
           {/* No client / lawyer counts or average rating here: the backend

@@ -345,7 +345,7 @@ test("registration points to the certificate; the dashboard asks for it until on
   // Verified: no nudge.
   practice = { ...PRACTICE, verification_status: "approved" };
   await page.reload();
-  await expect(page.locator(".lxs-kpis")).toBeVisible();
+  await expect(page.locator(".ah-kpis")).toBeVisible();
   await page.waitForTimeout(800);
   await expect(page.locator(".lnudge")).toHaveCount(0);
 });

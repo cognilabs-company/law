@@ -4,8 +4,8 @@ import "@/components/sos/wsos.css";
 import "@/components/portal/dash/dash1920.css";
 import "./access.css";
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
-import { Headset, PhoneCall, Timer, UserRoundCheck } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { Headset, MessageCircle, Phone, PhoneCall, Repeat2, Sun, UserRound, Users, Zap } from "lucide-react";
 import Select from "@/components/Select";
 import { ErrorState, Skeleton } from "@/components/portal/DataState";
 import StatusNote from "@/components/ui/StatusNote";
@@ -14,6 +14,8 @@ import { marketErrorCode } from "@/lib/services/marketplace";
 import { getAccessSettings, getSupportOverview, saveAccessSettings, setVoiceReception, type AccessSettings, type SupportOverview } from "@/lib/services/serviceAccessAdmin";
 import { listOperators, operatorName, type AdminUser } from "@/lib/services/users";
 import { notify } from "@/lib/toast";
+import { fmtDuration, fmtInt, fmtPct } from "@/lib/date";
+import { Face, Tile, type Tone } from "@/components/ui/fresh";
 
 // Family reviewer, help-line number, terms of service and the AI answering
 // the phone (guide 2026-12-26). Nobody is ever chosen for the administrator:
@@ -23,17 +25,11 @@ const formOf = (s: AccessSettings): Form => ({ reviewerId: s.reviewerId, phone: 
 const whole = (v: string, max: number) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= max;
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 4);
 
-function Card({ icon, title, lead, children }: { icon: ReactNode; title: string; lead: string; children: ReactNode }) {
+function Card({ icon, tone, title, aside, children }: { icon: ReactNode; tone: Tone; title: string; aside?: ReactNode; children?: ReactNode }) {
   const id = useId();
   return (
-    <section className="wsx-asec" aria-labelledby={id}>
-      <div className="wsx-asec__h">
-        <span className="wsx-duty__ic" aria-hidden="true">{icon}</span>
-        <div>
-          <h2 className="cx-h3" id={id}>{title}</h2>
-          <p className="wsx-note">{lead}</p>
-        </div>
-      </div>
+    <section className="acs-card" aria-labelledby={id}>
+      <header><Tile tone={tone}>{icon}</Tile><h2 id={id}>{title}</h2>{aside}</header>
       {children}
     </section>
   );
@@ -41,6 +37,7 @@ function Card({ icon, title, lead, children }: { icon: ReactNode; title: string;
 
 export default function ServiceAccessAdmin() {
   const t = useTranslations("svc.access");
+  const locale = useLocale();
   const uid = useId();
   const [state, setState] = useState<"loading" | "ready" | "denied" | "failed">("loading");
   const [saved, setSaved] = useState<AccessSettings | null>(null);
@@ -124,54 +121,67 @@ export default function ServiceAccessAdmin() {
       setVoiceBusy(false);
     }
   }
-  const number = (k: "cooldown" | "asap" | "day", max: number) => (
-    <label className="wsx-field">
-      <span className="wsx-field__l">{t(k)}</span>
-      <input className="wsx-input wsx-input--num" inputMode="numeric" value={f[k]} aria-invalid={bad[k] || undefined} disabled={busy} onChange={(e) => put({ [k]: digits(e.target.value) })} />
+  // A long wait is also said in hours: "720" alone has to be worked out.
+  const number = (k: "cooldown" | "asap" | "day", max: number, icon: ReactNode, tone: Tone) => (
+    <label className="acs-num" data-bad={bad[k] || undefined}>
+      <span className="acs-num__h"><Tile tone={tone} px={34}>{icon}</Tile><span>{t(k)}</span></span>
+      <span className="acs-num__v">
+        <input inputMode="numeric" value={f[k]} aria-invalid={bad[k] || undefined} disabled={busy} onChange={(e) => put({ [k]: digits(e.target.value) })} />
+        {!bad[k] && k !== "cooldown" && Number(f[k]) >= 60 ? <small>{fmtDuration(Number(f[k]) * 60, locale)}</small> : null}
+      </span>
       {bad[k] ? <span className="wsx-err" role="alert">{t("range", { max })}</span> : null}
     </label>
   );
+  const chosen = options.find((o) => o.value === f.reviewerId);
 
   return (
     <div className="wsx-admin acs" data-ai-id="admin.service-access">
-      <Card icon={<UserRoundCheck />} title={t("reviewer")} lead={t("reviewerLead")}>
-        {saved.reviewerId ? null : <StatusNote tone="warn" title={t("notAssigned")}>{t("notAssignedText")}</StatusNote>}
-        <div className="acs__grid">
-          <div className="wsx-field">
-            <span className="wsx-field__l" id={`${uid}-rev`}>{t("reviewerPick")}</span>
-            <Select labelId={`${uid}-rev`} value={f.reviewerId} onChange={(v) => put({ reviewerId: v })} options={options} search disabled={busy} />
-            {people === null ? <span className="wsx-err">{t("peopleFailed")}</span> : null}
+      <div className="acs__two">
+        <Card icon={<Users />} tone="violet" title={t("reviewer")}>
+          {saved.reviewerId ? null : <StatusNote tone="warn" title={t("notAssigned")}>{t("notAssignedText")}</StatusNote>}
+          <div className="acs-who">
+            {f.reviewerId && chosen ? <Face name={chosen.label} px={56} /> : <Tile tone="slate" px={56} className="acs-who__no"><UserRound /></Tile>}
+            <div className="wsx-field">
+              <span className="wsx-field__l" id={`${uid}-rev`}>{t("reviewerPick")}</span>
+              <Select labelId={`${uid}-rev`} value={f.reviewerId} onChange={(v) => put({ reviewerId: v })} options={options} search disabled={busy} />
+              {people === null ? <span className="wsx-err">{t("peopleFailed")}</span> : null}
+            </div>
           </div>
-          {number("cooldown", 365)}
-        </div>
-      </Card>
+          {number("cooldown", 365, <Repeat2 />, "violet")}
+        </Card>
 
-      <Card icon={<Timer />} title={t("terms")} lead={t("termsLead")}>
-        <div className="acs__grid">
-          <label className="wsx-field">
-            <span className="wsx-field__l">{t("phone")}</span>
-            <input className="wsx-input" type="tel" inputMode="tel" autoComplete="off" value={f.phone} aria-invalid={bad.phone || undefined} disabled={busy} maxLength={20} onChange={(e) => put({ phone: e.target.value })} />
+        <Card icon={<Phone />} tone="blue" title={t("terms")}>
+          <label className="acs-num is-phone" data-bad={bad.phone || undefined}>
+            <span className="acs-num__h"><span>{t("phone")}</span></span>
+            <span className="acs-num__v"><input type="tel" inputMode="tel" autoComplete="off" value={f.phone} aria-invalid={bad.phone || undefined} disabled={busy} maxLength={20} onChange={(e) => put({ phone: e.target.value })} /></span>
             {bad.phone ? <span className="wsx-err" role="alert">{t("phoneBad")}</span> : null}
           </label>
-          {number("asap", 1440)}
-          {number("day", 1440)}
-        </div>
-      </Card>
-
-      {err ? <StatusNote tone="err" title={err} /> : null}
-      <div className="acs__save">
-        <button type="button" className="btn btn--pri" disabled={!dirty || anyBad || busy} onClick={() => void save()}>{busy ? t("saving") : t("save")}</button>
-        {dirty ? <button type="button" className="btn btn--line" disabled={busy} onClick={() => (setF(formOf(saved)), setErr(""))}>{t("undo")}</button> : null}
+          <div className="acs-nums">
+            {number("asap", 1440, <Zap />, "rose")}
+            {number("day", 1440, <Sun />, "amber")}
+          </div>
+        </Card>
       </div>
 
-      <Card icon={<PhoneCall />} title={t("voice")} lead={t("voiceLead")}>
-        <button type="button" role="switch" aria-checked={saved.voiceEnabled} className="wsx-switch" disabled={voiceBusy} onClick={() => void voice(!saved.voiceEnabled)}>
-          <span className="wsx-switch__sw" aria-hidden="true" />
-          <span className="wsx-switch__m">
-            <span className="wsx-switch__t">{t("voiceSwitch")}</span>
-            <span className="wsx-switch__s">{t(saved.voiceEnabled ? "voiceIsOn" : "voiceIsOff")}</span>
-          </span>
-        </button>
+      {dirty || busy || err ? (
+        <div className="acs-save">
+          {err ? <p className="wsx-err" role="alert">{err}</p> : null}
+          <button type="button" className="btn btn--line" disabled={busy} onClick={() => (setF(formOf(saved)), setErr(""))}>{t("undo")}</button>
+          <button type="button" className="btn btn--pri" disabled={!dirty || anyBad || busy} onClick={() => void save()}>{busy ? t("saving") : t("save")}</button>
+        </div>
+      ) : null}
+
+      <Card
+        icon={<PhoneCall />}
+        tone={saved.voiceEnabled ? "green" : "slate"}
+        title={t("voice")}
+        aside={
+          <button type="button" role="switch" aria-checked={saved.voiceEnabled} aria-label={t("voiceSwitch")} className="wsx-switch acs-switch" disabled={voiceBusy} onClick={() => void voice(!saved.voiceEnabled)}>
+            <span className="acs-switch__t">{t(saved.voiceEnabled ? "voiceIsOn" : "voiceIsOff")}</span>
+            <span className="wsx-switch__sw" aria-hidden="true" />
+          </button>
+        }
+      >
         {voiceErr ? <StatusNote tone="warn" title={voiceErr} /> : null}
       </Card>
 
@@ -180,8 +190,12 @@ export default function ServiceAccessAdmin() {
   );
 }
 
+// Who has the conversation now, in the same colour everywhere on the bar.
+const STATUS_TONE: Record<string, Tone> = { ai_handling: "blue", open: "blue", new: "blue", waiting_operator: "amber", reopened: "amber", waiting_client_confirm: "amber", claimed: "violet", in_progress: "violet", transferred: "violet", resolved: "green", closed: "slate", cancelled: "rose" };
+
 function HelpNumbers() {
   const t = useTranslations("svc.access");
+  const locale = useLocale();
   const th = useTranslations("svc.help");
   const ts = useTranslations("support.status");
   const [got, setGot] = useState<SupportOverview | null>(null);
@@ -196,34 +210,41 @@ function HelpNumbers() {
     });
     return () => c.abort();
   }, [tick]);
-  const num = (n: number | null) => (n === null ? t("unknown") : String(n));
+  const num = (n: number | null) => (n === null ? t("unknown") : fmtInt(n, locale));
+  const statuses = [...(got?.statuses ?? [])].sort((a, b) => b[1] - a[1]);
+  // Codes this page has no word for are one "other" row, not several alike.
+  const reasons = Object.entries((got?.reasons ?? []).reduce<Record<string, number>>((m, [k, n]) => {
+    const key = th.has(`reason.${k}`) ? k : "other";
+    return { ...m, [key]: (m[key] ?? 0) + n };
+  }, {})).sort((a, b) => b[1] - a[1]);
+  const all = statuses.reduce((n, [, v]) => n + v, 0);
+  const top = Math.max(1, ...reasons.map(([, n]) => n));
   return (
-    <Card icon={<Headset />} title={t("numbers")} lead={t("numbersLead")}>
+    <Card icon={<Headset />} tone="teal" title={t("numbers")}>
       {failed ? (
         <ErrorState onRetry={() => (setFailed(false), setTick((n) => n + 1))} compact />
       ) : !got ? (
         <Skeleton rows={2} />
       ) : (
-        <>
-          <dl className="acs__sums">
-            <div><dt>{t("tickets")}</dt><dd>{num(got.tickets)}</dd></div>
-            <div><dt>{t("handoffs")}</dt><dd>{num(got.handoffs)}</dd></div>
+        <div className="acs-help">
+          <dl className="acs-sums">
+            <div className="t-teal"><dd>{num(got.tickets)}</dd><dt><MessageCircle aria-hidden />{t("tickets")}</dt></div>
+            <div className="t-violet"><dd>{num(got.handoffs)}</dd><dt><Headset aria-hidden />{t("handoffs")}</dt></div>
           </dl>
-          <div className="acs__lists">
-            {got.statuses.length ? (
-              <div>
-                <h3>{t("byStatus")}</h3>
-                <ul>{got.statuses.map(([k, n]) => <li key={k}><span>{ts.has(k) ? ts(k) : t("other")}</span><b>{n}</b></li>)}</ul>
-              </div>
-            ) : null}
-            {got.reasons.length ? (
-              <div>
-                <h3>{t("byReason")}</h3>
-                <ul>{got.reasons.map(([k, n]) => <li key={k}><span>{th(`reason.${th.has(`reason.${k}`) ? k : "other"}`)}</span><b>{n}</b></li>)}</ul>
-              </div>
-            ) : null}
-          </div>
-        </>
+          {statuses.length ? (
+            <div className="acs-part">
+              <h3>{t("byStatus")}</h3>
+              <span className="acs-bar" aria-hidden>{statuses.filter(([, n]) => n > 0).map(([k, n]) => <i key={k} className={`t-${STATUS_TONE[k] ?? "slate"}`} style={{ flexGrow: n }} />)}</span>
+              <ul>{statuses.map(([k, n]) => <li key={k} className={`t-${STATUS_TONE[k] ?? "slate"}`}><i aria-hidden /><span>{ts.has(k) ? ts(k) : t("other")}</span><b>{fmtInt(n, locale)}</b><small>{fmtPct(all ? (n * 100) / all : 0, locale, 0)}</small></li>)}</ul>
+            </div>
+          ) : null}
+          {reasons.length ? (
+            <div className="acs-part">
+              <h3>{t("byReason")}</h3>
+              <ul className="is-rank">{reasons.map(([k, n]) => <li key={k} className="t-violet"><u aria-hidden style={{ width: `${(n * 100) / top}%` }} /><span>{th(`reason.${k}`)}</span><b>{fmtInt(n, locale)}</b></li>)}</ul>
+            </div>
+          ) : null}
+        </div>
       )}
     </Card>
   );
