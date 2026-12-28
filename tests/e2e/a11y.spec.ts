@@ -109,7 +109,7 @@ for (const theme of THEMES) {
 
   // Sign-up past the phone step: the client's form and every advocate step,
   // resumed from a saved draft (no request leaves the browser).
-  for (const [type, idx] of [["client", 2], ["advocate", 2], ["advocate", 3], ["advocate", 4], ["advocate", 5], ["advocate", 6]] as const) {
+  for (const [type, idx] of [["client", 2], ["advocate", 2], ["advocate", 3], ["advocate", 4], ["advocate", 5], ["advocate", 6], ["client", "phone"], ["client", "method"]] as const) {
     test(`axe: sign-up step ${idx} for ${type} in ${theme} has no serious or critical issue`, async ({ page }) => {
       await setTheme(page, theme);
       await readOnly(page);
@@ -121,12 +121,24 @@ for (const theme of THEMES) {
         ([t, i]) =>
           localStorage.setItem(
             "lexgo_reg_draft",
-            JSON.stringify({ at: Date.now(), idx: i, draft: { accountType: t, phone: "+998901112233", phoneVerified: true, profile: { firstName: "Dilnoza", lastName: "Karimova" } }, agreed: {} }),
+            JSON.stringify({ at: Date.now(), ...(typeof i === "string" ? { step: i } : { idx: i }), draft: { accountType: t, phone: "+998901112233", phoneVerified: true, profile: { firstName: "Dilnoza", lastName: "Karimova" } }, agreed: {} }),
           ),
         [type, idx] as const,
       );
       await page.goto("/ru/register");
       await expect(page.locator(".rf__step")).toBeVisible({ timeout: 20000 });
+      if (typeof idx === "string") {
+        // Past the last form only with a password and the documents accepted.
+        await page.locator(".rf__step .dsel__btn").first().click();
+        await page.getByRole("option").nth(1).click();
+        await page.locator('input[type="password"]').fill("Parol12345");
+        for (const row of await page.locator(".rcons .cbx__row").all()) await row.click();
+        const next = page.getByRole("button", { name: "Продолжить", exact: true });
+        await next.click();
+        await page.locator('input[type="tel"]').waitFor();
+        if (idx === "method") await next.click();
+        await page.locator(idx === "method" ? ".rfx-ways" : 'input[type="tel"]').waitFor();
+      }
       const found = await scan(page);
       await report(`${theme}/ru/register-${type}-${idx}`, found);
       expect(found, explain(found)).toEqual([]);

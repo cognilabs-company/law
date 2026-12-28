@@ -13,7 +13,7 @@ import {
   type TemplateQuestion,
 } from "@/lib/services/backend";
 import { ApiError } from "@/lib/http";
-import { preopenTab, showBlob, closeTab } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
 import DocumentRequestPanel from "./DocumentRequestPanel";
@@ -49,7 +49,6 @@ export default function DocumentAiAssist({
   const [busy, setBusy] = useState(false);
   const [needErr, setNeedErr] = useState("");
   const [result, setResult] = useState<DocumentRequest | null>(null);
-  const [srcBusy, setSrcBusy] = useState(false);
 
   async function fetchQuestions() {
     if (busy || !need.trim()) return;
@@ -86,19 +85,9 @@ export default function DocumentAiAssist({
     }
   }
 
-  async function viewClean() {
+  function viewClean() {
     const url = sourceFile?.cleanSourceFileInlineUrl || sourceFile?.cleanSourceFileUrl;
-    if (!url || srcBusy) return;
-    const win = preopenTab();
-    setSrcBusy(true);
-    try {
-      const blob = await getServiceTemplateSourceFile(url);
-      showBlob(blob, sourceFile?.sourceFileName || t("fileGeneric"), win);
-    } catch {
-      closeTab(win);
-    } finally {
-      setSrcBusy(false);
-    }
+    if (url) viewFile({ name: sourceFile?.sourceFileName || t("fileGeneric"), load: () => getServiceTemplateSourceFile(url), mime: sourceFile?.sourceMimeType });
   }
 
   if (step === "result" && result)
@@ -133,9 +122,9 @@ export default function DocumentAiAssist({
         </div>
       </div>
       {cleanUrl ? (
-        <button type="button" className="btn btn--line btn--sm" onClick={viewClean} disabled={srcBusy} style={{ justifySelf: "start" }}>
+        <button type="button" className="btn btn--line btn--sm" onClick={viewClean} style={{ justifySelf: "start" }}>
           <IconEye />
-          {srcBusy ? t("processingShort") : t("viewSource")}
+          {t("viewSource")}
         </button>
       ) : null}
 

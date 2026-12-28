@@ -66,7 +66,11 @@ test("an operator on the case is not an advocate, and only a waiting case says n
   await expect(taken).not.toContainText("Advokat biriktirildi");
   await expect(taken).not.toContainText("ulanmagan");
   await page.goto("/uz/portal/client/sos/sos-2");
-  await expect(page.locator('[data-case="sos-2"]')).toContainText("qo‘ng‘iroq hali ulanmagan");
+  // Nobody has answered yet: said once, with the operators' number to call first.
+  const waiting = page.locator('[data-case="sos-2"]');
+  await expect(waiting).toContainText("Murojaatingiz operatorga yetdi");
+  await expect(waiting.locator('[data-ai-id="sos.op.phone"]')).toHaveAttribute("href", /^tel:/);
+  await expect(waiting.locator('a[href^="tel:"]')).toHaveCount(1);
 });
 
 test("the operator's payment shows its sum and opens a fresh payment page", async ({ page }) => {

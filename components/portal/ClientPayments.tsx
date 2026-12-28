@@ -199,7 +199,7 @@ export default function ClientPayments() {
       </div>
 
       <FilterBar
-        className="ppfilters"
+        className="ppfilters uf--row"
         fields={filterFields}
         search={{ value: q, onChange: setQ, placeholder: t("searchPh"), aiId: "payments.search.input" }}
         count={res.status === "loading" ? undefined : rows.length}

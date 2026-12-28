@@ -500,21 +500,6 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxdp__start:hover{backg
 :is(.portal.lx,.mx--standalone) .mxr--compact .mxr__av{width:30px;height:30px;font-size:.68rem}
 
 /* ── the layers the room opens (portalled to <body>) ──────────── */
-/* file preview drawer: rounded on its open side, .cx-iconbtn buttons */
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev{background:rgba(10,21,38,.5)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__panel{overflow:hidden;border-radius:24px 0 0 24px;background:var(--lx-card);box-shadow:0 30px 60px -28px rgba(10,21,38,.45)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__bar{gap:10px;padding:18px 18px 16px 24px;border-bottom-color:var(--lx-line-2)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__name b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font:700 1.02rem/1.35 var(--fd);color:var(--lx-ink)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__name small{font-size:.8rem;color:var(--lx-gray)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__btn{width:40px;height:40px;border-radius:12px;background:var(--lx-card);border:1px solid var(--lx-line);color:var(--lx-ink)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__btn:hover:not(:disabled){background:var(--lx-card);border-color:var(--lx-blue);color:var(--lx-link)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__btn svg{width:18px;height:18px}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__body{padding:20px 24px 24px;background:var(--lx-bg)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__sheet{border-radius:16px}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__text{padding:18px 20px;border-radius:16px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line-2);color:var(--lx-ink)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__note{border-radius:12px;background:var(--lx-warn-bg);color:var(--lx-warn)}
-:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__fbi{border-radius:14px;background:var(--lx-blue-tint);color:var(--lx-link)}
-@media (max-width:760px){:is(html:has(.portal.lx),html:has(.mx--standalone)) .sprev__panel{border-radius:0}}
 /* image viewer: the name wraps, 40px r12 buttons */
 :is(html:has(.portal.lx),html:has(.mx--standalone)) .slight{background:rgba(10,21,38,.86)}
 :is(html:has(.portal.lx),html:has(.mx--standalone)) .slight__bar{height:auto;min-height:64px;padding:12px 16px}
@@ -588,15 +573,15 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxdp__start:hover{backg
   .portal.lx .ntl .uf-card .uf-fld--search > label{display:none}
   /* a select is one white field: its name, then its value */
   .portal.lx .ntl .uf-card .uf-fld:not(.uf-fld--search){
-    flex-direction:row;align-items:center;gap:6px;min-height:56px;padding:0 4px 0 16px;
-    background:var(--lx-card);border:1px solid var(--lx-line);border-radius:12px;
+    flex-direction:row;align-items:center;gap:6px;min-height:var(--uf-h);padding:0 4px 0 16px;
+    background:var(--lx-card);border:1px solid var(--lx-line);border-radius:var(--uf-r);
   }
   .portal.lx .ntl .uf-card .uf-fld:not(.uf-fld--search):focus-within{border-color:var(--lx-blue)}
   .portal.lx .ntl .uf-card .uf-fld:not(.uf-fld--search) .uf-fld__l{flex:none;gap:8px;font-size:.9rem;font-weight:500;color:var(--lx-gray);white-space:nowrap}
   .portal.lx .ntl .uf-card .uf-fld:not(.uf-fld--search) .uf-fld__l svg{width:18px;height:18px;color:var(--lx-gray2)}
   .portal.lx .ntl .uf-card .uf-fld:not(.uf-fld--search) > :not(.uf-fld__l){flex:1 1 auto;min-width:0}
   .portal.lx .ntl .uf-card .uf-fld:not(.uf-fld--search) .dsel__btn{
-    min-height:54px;padding:0 10px 0 2px;border:0;background:none;box-shadow:none;font-size:.95rem;font-weight:600;color:var(--lx-ink);
+    min-height:calc(var(--uf-h) - 2px);padding:0 10px 0 2px;border:0;background:none;box-shadow:none;font-size:.95rem;font-weight:600;color:var(--lx-ink);
   }
   .portal.lx .ntl .uf-card .uf-fld:not(.uf-fld--search) .dsel__val{white-space:normal;overflow:visible;text-overflow:clip}
 }
@@ -609,7 +594,7 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxdp__start:hover{backg
 .portal.lx .ntl .dsel > .sr-only{display:none!important}
 .portal.lx .ntl .uf-search > svg{left:16px;width:20px;height:20px;color:var(--lx-gray2)}
 .portal.lx .ntl .uf-search input{
-  min-height:56px;padding-left:46px;border-radius:12px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);
+  min-height:var(--uf-h);padding-left:46px;border-radius:var(--uf-r);background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);
   font-size:.98rem;font-weight:500;color:var(--lx-ink);
 }
 .portal.lx .ntl .uf-search input:hover{background:var(--lx-card);box-shadow:inset 0 0 0 1px #C7D6EC}
@@ -622,7 +607,7 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxdp__start:hover{backg
 @media (max-width:900px){
   /* the phone bar: the search field and a white "Filtrlar" button */
   .portal.lx .ntl .uf-bar{gap:8px}
-  .portal.lx .ntl .uf-toggle{min-height:56px;padding:0 16px;border-radius:12px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);font-weight:600;color:var(--lx-ink)}
+  .portal.lx .ntl .uf-toggle{min-height:var(--uf-h);padding:0 16px;border-radius:var(--uf-r);background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);font-weight:600;color:var(--lx-ink)}
   .portal.lx .ntl .uf-toggle svg{color:var(--lx-ink)}
   .portal.lx .ntl .uf-toggle__n{background:var(--lx-blue)}
   /* "Filtrlar" stays a word on a 320px phone too (the search keeps "Qidirish") */
@@ -634,8 +619,8 @@ html[data-theme="dark"] :is(.portal.lx,.mx--standalone) .mxdp__start:hover{backg
   .portal.lx .ntl .uf-card__head button{width:40px;height:40px;border-radius:12px;background:var(--lx-chip);color:var(--lx-ink)}
   .portal.lx .ntl .uf-card.is-open .uf-fld__l{font-size:.86rem;font-weight:600;color:var(--lx-ink)}
   .portal.lx .ntl .uf-card.is-open .uf-fld__l svg{color:var(--lx-gray2)}
-  .portal.lx .ntl .uf-card.is-open .dsel__btn{min-height:52px;border-radius:12px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);border:0}
-  .portal.lx .ntl .uf-card__apply{border-radius:12px}
+  .portal.lx .ntl .uf-card.is-open .dsel__btn{min-height:var(--uf-h);border-radius:var(--uf-r);background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);border:0}
+  .portal.lx .ntl .uf-card__apply{border-radius:var(--uf-r)}
 }
 /* the rows */
 .portal.lx .ntl .ntlist{display:grid;gap:12px;margin-top:20px}

@@ -36,6 +36,7 @@ import Toaster from "@/components/Toaster";
 import RoleNavHost, { RoleRouteGuard } from "@/components/RoleNavHost";
 import DeletionPendingHost from "@/components/account/DeletionPendingHost";
 import ConfirmHost from "@/components/ui/ConfirmDialog";
+import FileViewerHost from "@/components/files/FileViewerHost";
 import StepUpHost from "@/components/auth/StepUpHost";
 import GuideHost from "@/components/guide/GuideHost";
 import OnboardingHost from "@/components/onboarding/OnboardingHost";
@@ -157,6 +158,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <NavProgress />
             <Toaster />
             <ConfirmHost />
+            <FileViewerHost />
             <StepUpHost />
             <ChromeGate>
               <GuideHost />

@@ -2,45 +2,38 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { formatUzSubscriber, uzSubscriber, isValidUzPhone } from "@/lib/phone";
-import { REGISTER_OTP_METHODS, type OtpDeliveryMethod } from "@/lib/otpDelivery";
-import OtpMethodPicker from "@/components/auth/OtpMethodPicker";
-import { IconArrowRight } from "../icons";
 
+/** The number the code will go to: one field. The page's own footer button
+    submits this form (formId). */
 export default function PhoneStep({
   phone,
   onChange,
-  method,
-  onMethod,
-  onSent,
+  formId,
+  onDone,
 }: {
   phone: string;
   onChange: (v: string) => void;
-  /** Where the sign-up code (and every later one) will be delivered. */
-  method: OtpDeliveryMethod;
-  onMethod: (m: OtpDeliveryMethod) => void;
-  onSent: () => void;
+  formId: string;
+  onDone: () => void;
 }) {
   const t = useTranslations("register.phone");
-  const tm = useTranslations("otpDelivery");
-  const [err, setErr] = useState<string | null>(null);
-
-  function submit() {
-    if (!isValidUzPhone(phone)) {
-      setErr(t("invalid"));
-      return;
-    }
-    setErr(null);
-    onSent();
-  }
+  const [bad, setBad] = useState(false);
 
   return (
     <div className="rf__step">
       <span className="rfx-art" aria-hidden />
       <h1 className="rf__title">{t("title")}</h1>
-
-      <div className="cform rfx-form rfx-form--one">
+      <form
+        id={formId}
+        className="cform rfx-form rfx-form--one"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isValidUzPhone(phone)) onDone();
+          else setBad(true);
+        }}
+      >
         <div>
           <label htmlFor="rf-phone" className="sr-only">{t("label")}</label>
           <div className="phonf">
@@ -53,36 +46,18 @@ export default function PhoneStep({
               onChange={(e) => {
                 const d = uzSubscriber(e.target.value);
                 onChange(d ? "+998" + d : "");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submit();
+                setBad(false);
               }}
               placeholder="90 123 45 67"
               autoComplete="tel"
+              autoFocus
+              aria-invalid={bad || undefined}
+              aria-describedby={bad ? "rf-phone-err" : undefined}
             />
           </div>
         </div>
-        {err ? <p className="rf__err" role="alert">{err}</p> : null}
-        <OtpMethodPicker
-          name="rf-otp-method"
-          legend={tm("pickerLabel")}
-          methods={REGISTER_OTP_METHODS}
-          value={method}
-          onChange={onMethod}
-          compact
-        />
-        <button className="btn btn--grad btn--full btn--lg" type="button" onClick={submit}>
-          {t("continue")}
-          <IconArrowRight />
-        </button>
-      </div>
-
-      <p className="rf__alt">
-        {t("haveAccount")}{" "}
-        <Link href="/login" className="rf__link">
-          {t("login")}
-        </Link>
-      </p>
+        {bad ? <p id="rf-phone-err" className="rf__err" role="alert">{t("invalid")}</p> : null}
+      </form>
     </div>
   );
 }

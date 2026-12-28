@@ -34,6 +34,7 @@ import { endMeeting, getCall } from "@/lib/services/backend";
 import { docFileName, getDocFile, type FileKind } from "@/lib/services/sosDocWork";
 import { fetchAndDeliver } from "@/lib/download";
 import { followCase, readyMicrophone } from "@/lib/sosCall";
+import OperatorReach from "./OperatorReach";
 import SosContact from "./SosContact";
 import TrialPill from "./TrialPill";
 import { useDocWork } from "./useDocWork";
@@ -194,6 +195,7 @@ function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: bo
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
+  const reaching = stage === "ringing" || stage === "waiting";
   const paying = stage === "pay";
   const verifying = paying && (checking || pay?.status === "paid" || it.paymentStatus === "paid");
 
@@ -236,7 +238,7 @@ function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: bo
           {it.createdAt ? <span>{t("op.opened", { time: shortDateTime(it.createdAt, locale) })}</span> : null}
           {it.operator ? <span><Headset aria-hidden />{t("op.operatorName", { name: it.operator })}</span> : null}
         </span>
-        <span className="wsx-case__s">{call === "unknown" ? head.note : t(`op.call.${call}`)}</span>
+        {reaching ? <OperatorReach /> : <span className="wsx-case__s">{call === "unknown" ? head.note : t(`op.call.${call}`)}</span>}
         {paying && pay && pay.amount > 0 ? (
           <span className="wsx-case__sum">
             {t("doc.price")}: <b>{sum(t, pay.amount)}</b>
@@ -261,7 +263,7 @@ function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: bo
             {t("att.openRoom")}
           </Link>
         ) : null}
-        {needsOperator(stage) && call !== "live" ? (
+        {needsOperator(stage) && !reaching && call !== "live" ? (
           <a className={`btn btn--sm ${it.roomId ? "btn--line" : "btn--pri"}`} href={hotlineTel}>
             <Phone />
             {t("common.callOperator")}

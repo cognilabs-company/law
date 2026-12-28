@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { createFolder, deleteFile, deleteFolder, getWorkspaceFileBlob, getWorkspaceTree, updateFile, updateFolder, uploadWorkspaceFile, type WorkspaceFile, type WorkspaceFolder } from "@/lib/services/backend";
-import { closeTab, preopenTab, saveBlob, showBlob } from "@/lib/download";
+import { saveBlob } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { dateOnly } from "@/lib/date";
 import { IconAlert, IconChevronRight, IconClock, IconDownload, IconEdit, IconEye, IconFileText, IconFolder, IconFolderPlus, IconGrid, IconHome, IconImage, IconList, IconStarRate, IconTrash, IconUpload } from "@/components/icons";
 import { App, Btn, Dialog, Empty, Field, Input, Loading, Progress, Search, Seg, Select, Tool, Toolbar, useConfirm, useHost, useOs, useToast } from "../kit/kit";
@@ -134,15 +135,9 @@ export default function FilesApp(_props: NativeProps) {
     }
     if (ok) say(d("uploaded", { n: ok }));
   }
-  async function open(x: Item) {
+  function open(x: Item) {
     if (x.kind === "folder") return go(x.id);
-    const tab = preopenTab();
-    try {
-      showBlob(await getWorkspaceFileBlob(x.id), x.name, tab);
-    } catch {
-      closeTab(tab);
-      say(d("openFailed"), "err");
-    }
+    viewFile({ name: x.name, load: () => getWorkspaceFileBlob(x.id) });
   }
   async function download(x: Item) {
     try {

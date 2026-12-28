@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBackend } from "./mock";
-import { AGREEMENT, atLastStep, LAWYER_OFFER, OFFER, PRIVACY, registrationDocs, served, STANDARDS } from "./registration-docs";
+import { AGREEMENT, atLastStep, LAWYER_OFFER, OFFER, PRIVACY, registrationDocs, served, STANDARDS, toMethod } from "./registration-docs";
 
 // Registration contract, 26 December 2026: each role reads and accepts its own
 // documents before the code is asked for: a client two, an advocate three, a
@@ -10,7 +10,9 @@ const START = "POST /auth/register/start";
 const VERIFY = "POST /auth/register/verify";
 const started = { verification_id: "v-1", expires_at: new Date(Date.now() + 300_000).toISOString(), delivery_method: "sms" };
 const list = (page: Page) => page.locator(".rcons");
-const code = (page: Page) => page.getByRole("button", { name: "Kod olish" });
+const goOn = (page: Page) => page.getByRole("button", { name: "Davom etish", exact: true });
+// The code is asked for two steps after the documents.
+const code = async (page: Page) => (await toMethod(page), page.getByRole("button", { name: "Kod olish" }));
 type Body = { role: string; include_standards?: boolean; consent_accepted: boolean; accepted_consents: unknown[]; otp_delivery_method: string };
 
 async function open(page: Page, type: "client" | "advocate" | "lawyer", path = "/uz/register") {
@@ -34,11 +36,11 @@ test("client: two own documents, both unticked; one is not enough, two go with t
   await expect(list(page)).not.toContainText(AGREEMENT.title);
   for (const i of [0, 1]) await expect(list(page).getByRole("checkbox").nth(i)).not.toBeChecked();
   await tick(page, 0);
-  await code(page).dispatchEvent("click");
+  await goOn(page).dispatchEvent("click");
   await expect(page.locator(".rf__missing")).toContainText("Hujjatlarga rozilik");
   expect(starts).toHaveLength(0);
   await tick(page, 1);
-  await code(page).evaluate((b: HTMLButtonElement) => (b.click(), b.click(), b.click()));
+  await (await code(page)).evaluate((b: HTMLButtonElement) => (b.click(), b.click(), b.click()));
   await expect(page.locator(".otp__box").first()).toBeVisible();
   expect(starts).toHaveLength(1);
   expect(starts[0]).toMatchObject({
@@ -116,7 +118,7 @@ test("documents that cannot be loaded block the code: a retry, no stand-in list"
   await expect(list(page).getByRole("alert")).toContainText("Hujjatlarni yuklab bo'lmadi.", { timeout: 30_000 });
   await expect(list(page).getByRole("checkbox")).toHaveCount(0);
   await page.locator('input[type="password"]').fill("Parol12345");
-  await code(page).dispatchEvent("click");
+  await goOn(page).dispatchEvent("click");
   expect(starts).toHaveLength(0);
   down = false;
   await list(page).getByRole("button", { name: "Qayta urinish" }).click();
@@ -161,17 +163,17 @@ test("advocate: the agreement, the Standards and privacy, each with its own box"
   await tick(page, 0);
   await tick(page, 2);
   // Two of three: the Standards are asked for by name of the block.
-  await code(page).dispatchEvent("click");
+  await goOn(page).dispatchEvent("click");
   await expect(page.locator(".rf__missing")).toContainText("Hujjatlarga rozilik");
   await tick(page, 1);
   // Resumed without its password: asked for on its own step, ticks kept.
-  await code(page).dispatchEvent("click");
+  await goOn(page).dispatchEvent("click");
   await expect(page.locator(".rf__missing")).toContainText("Parol");
   expect(starts).toHaveLength(0);
   await page.locator('input[type="password"]').fill("Parol12345");
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Davom etish" }).click();
+  for (let i = 0; i < 4; i++) await goOn(page).click();
   for (const i of [0, 1, 2]) await expect(list(page).getByRole("checkbox").nth(i)).toBeChecked();
-  await code(page).click();
+  await (await code(page)).click();
   await expect(page.locator(".otp__box").first()).toBeVisible();
   expect(starts[0]).toMatchObject({ role: "advokat", include_standards: true, consent_accepted: true, accepted_consents: [AGREEMENT, STANDARDS, PRIVACY].map((d) => ({ document_id: d.id, version: "1.0" })) });
 });
@@ -195,7 +197,7 @@ test("legal specialist: the server's one document, never the advocate's", async 
   await expect(list(page)).toContainText(LAWYER_OFFER.title);
   await expect(list(page)).not.toContainText(AGREEMENT.title);
   await tick(page, 0);
-  await code(page).click();
+  await (await code(page)).click();
   await expect(page.locator(".otp__box").first()).toBeVisible();
   expect(starts[0]).toMatchObject({ role: "yurist", consent_accepted: true, accepted_consents: [{ document_id: LAWYER_OFFER.id, version: "1.0" }] });
   expect(starts[0]).not.toHaveProperty("include_standards");
@@ -213,7 +215,7 @@ test("a version changed while the code was on its way: the code is dropped, the 
   await open(page, "client");
   await tick(page, 0);
   await tick(page, 1);
-  await code(page).click();
+  await (await code(page)).click();
   await page.locator(".otp__box").first().fill("123456");
   await page.getByRole("button", { name: "Tasdiqlash va yakunlash" }).click();
   await expect(list(page).getByRole("alert")).toContainText("Hujjatlar yangilandi.");
@@ -221,11 +223,11 @@ test("a version changed while the code was on its way: the code is dropped, the 
   await expect(page.getByRole("dialog", { name: OFFER.title })).toContainText("Versiya 1.2");
   await page.keyboard.press("Escape");
   for (const i of [0, 1]) await expect(list(page).getByRole("checkbox").nth(i)).not.toBeChecked();
-  await code(page).dispatchEvent("click");
+  await goOn(page).dispatchEvent("click");
   expect(starts).toHaveLength(1);
   await tick(page, 0);
   await tick(page, 1);
-  await code(page).click();
+  await (await code(page)).click();
   await expect(page.locator(".otp__box").first()).toHaveValue("");
   expect(starts).toHaveLength(2);
   expect(starts[1].accepted_consents).toEqual([{ document_id: OFFER.id, version: "1.2" }, { document_id: PRIVACY.id, version: "1.0" }]);
@@ -241,7 +243,7 @@ test("the server refuses the pair at the start: fresh texts, nothing accepted fo
   await tick(page, 0);
   await tick(page, 1);
   const before = asked;
-  await code(page).click();
+  await (await code(page)).click();
   await expect(list(page).getByRole("alert")).toContainText("Hujjatlar yangilandi.");
   await expect(list(page).getByRole("checkbox")).toHaveCount(2);
   for (const i of [0, 1]) await expect(list(page).getByRole("checkbox").nth(i)).not.toBeChecked();
@@ -259,7 +261,7 @@ test("verified: the pair is not sent again after sign-up", async ({ page }) => {
   await open(page, "client");
   await tick(page, 0);
   await tick(page, 1);
-  await code(page).click();
+  await (await code(page)).click();
   await page.locator(".otp__box").first().fill("123456");
   await page.getByRole("button", { name: "Tasdiqlash va yakunlash" }).click();
   await expect(page.getByRole("heading", { name: "Hisobingiz tayyor!" })).toBeVisible();

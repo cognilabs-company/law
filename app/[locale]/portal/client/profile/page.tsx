@@ -29,6 +29,7 @@ import { notify } from "@/lib/toast";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import FieldError from "@/components/ui/FieldError";
 import Tabs, { type TabItem } from "@/components/ui/Tabs";
+import type { Tone } from "@/components/ui/fresh";
 import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
 import {
@@ -78,6 +79,8 @@ const TAB_ICON: Record<ProfileTab, typeof IconUser> = {
   security: IconShieldCheck,
   notifications: IconBell,
 };
+
+const TAB_TONE: Record<ProfileTab, Tone> = { personal: "blue", payments: "green", complaints: "rose", security: "violet", notifications: "amber" };
 
 const TAB_REVEAL: Record<ProfileTab, RegExp> = {
   personal: /^profile[.:](family|identity)/,
@@ -153,31 +156,41 @@ function ClientProfile() {
   };
   const items: TabItem<ProfileTab>[] = PROFILE_TABS.map((k) => {
     const Icon = TAB_ICON[k];
-    return { key: k, label: t(`tabs.${k}`), icon: <Icon />, panel: panels[k], lazy: true };
+    return { key: k, label: t(`tabs.${k}`), hint: t(`tabHint.${k}`), tone: TAB_TONE[k], icon: <Icon />, panel: panels[k], lazy: true };
   });
 
   return (
     <div className="cprofile">
-      <ProfileHead
-        loading={prof.status === "loading"}
-        failed={prof.status === "error"}
-        onRetry={reload}
-        name={name}
-        phone={p?.phone || session?.phone || ""}
-        email={email}
-        avatarUrl={avatarUrl}
-        lexgoId={session?.lexgoId || ""}
-        sub={p?.subscription}
-        onEdit={() => setEditOpen(true)}
-        onVerify={() => {
-          pick("personal");
-          // The identity card opens its form on this address, now or on mount.
-          window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#myid`);
-          window.dispatchEvent(new Event("hashchange"));
-        }}
+      <Tabs<ProfileTab>
+        variant="side"
+        start={
+          <ProfileHead
+            loading={prof.status === "loading"}
+            failed={prof.status === "error"}
+            onRetry={reload}
+            name={name}
+            phone={p?.phone || session?.phone || ""}
+            email={email}
+            avatarUrl={avatarUrl}
+            lexgoId={session?.lexgoId || ""}
+            sub={p?.subscription}
+            onEdit={() => setEditOpen(true)}
+            onVerify={() => {
+              pick("personal");
+              // The identity card opens its form on this address, now or on mount.
+              window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#myid`);
+              window.dispatchEvent(new Event("hashchange"));
+            }}
+          />
+        }
+        items={items}
+        value={tab}
+        onChange={pick}
+        label={t("tabsLabel")}
+        aiId="profile"
+        className="cprofile__tabs"
+        reveal={TAB_REVEAL}
       />
-
-      <Tabs<ProfileTab> items={items} value={tab} onChange={pick} label={t("tabsLabel")} aiId="profile" className="cprofile__tabs" reveal={TAB_REVEAL} />
 
       <EditModal
         open={editOpen}

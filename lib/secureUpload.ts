@@ -11,6 +11,7 @@ const MB = 1024 * 1024;
 export const SECURE_UPLOAD_EXTS: readonly string[] = ["pdf", "doc", "docx", "xls", "xlsx", "odt", "rtf", "txt", "jpg", "jpeg", "png", "heic", "webp", "mp3", "m4a", "ogg", "wav", "webm", "mp4", "mov", "zip"];
 
 // For a file input's accept list.
+export const secureUploadAllowed = (name: string): boolean => SECURE_UPLOAD_EXTS.includes(extOf(name));
 export const SECURE_UPLOAD_ACCEPT = SECURE_UPLOAD_EXTS.map((x) => `.${x}`).join(",");
 
 const extOf = (name: string) => /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "";

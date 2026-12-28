@@ -5,7 +5,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Contract } from "@/lib/api";
 import { getContractFile } from "@/lib/services/backend";
-import { base64Blob, closeTab, extFromMime, mimeFromName, preopenTab, saveBlob, showBlob } from "@/lib/download";
+import { base64Blob, extFromMime, mimeFromName, saveBlob } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { isCodeLike } from "@/lib/http";
 import { IconFileText, IconDownload, IconExternal } from "./icons";
 
@@ -14,7 +15,7 @@ import { IconFileText, IconDownload, IconExternal } from "./icons";
 // with the bearer token as a blob (the authed file route is never used as a
 // plain link).
 // The contract's file — the inlined copy or GET /contracts/{id}/file —
-// opened in a tab or saved; the web card and the desktop's both use it.
+// opened in the viewer or saved; the web card and the desktop's both use it.
 export function useContractFile(c: Contract) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -29,18 +30,16 @@ export function useContractFile(c: Contract) {
     const inline = base64Blob(c.fileBase64, c.mimeType || mimeFromName(name));
     if (inline) {
       if (download) saveBlob(inline, name);
-      else showBlob(inline, name, preopenTab());
+      else viewFile({ name, load: inline });
       return;
     }
     if (!c.id) return;
-    const win = download ? null : preopenTab();
+    const id = c.id;
+    if (!download) return viewFile({ name, load: () => getContractFile(id), mime: c.mimeType });
     setBusy(true);
     try {
-      const blob = await getContractFile(c.id);
-      if (download) saveBlob(blob, name);
-      else showBlob(blob, name, win);
+      saveBlob(await getContractFile(id), name);
     } catch {
-      closeTab(win);
       setFailed(true);
     } finally {
       setBusy(false);

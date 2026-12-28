@@ -5,7 +5,7 @@ import "./registerFresh.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { isReferralShape, readReferral, referralFromUrl, validateReferral } from "@/lib/referral";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
 import { mustVerify } from "@/lib/identity";
 import { myIdProfilePath } from "@/lib/myid";
@@ -38,6 +38,7 @@ import { IconLogo, IconLogoText, IconChevronLeft, IconArrowRight, IconCheck, Ico
 import StepTrack from "./StepTrack";
 import PriceField from "./PriceField";
 import PhoneStep from "./PhoneStep";
+import MethodStep from "./MethodStep";
 import AccountTypeCards from "./AccountTypeCards";
 import PhotoUpload from "./PhotoUpload";
 import ProfilePreview from "./ProfilePreview";
@@ -71,19 +72,31 @@ const STEPS_BY_TYPE: Record<AccountType, string[]> = {
 // T1A-02 / S-38: every step is saved so a half-finished sign-up resumes where
 // it stopped (24 h). The password is never stored, nor what was agreed to.
 const DRAFT_KEY = "lexgo_reg_draft";
-type SavedDraft = { at: number; idx: number; draft: Omit<RegistrationDraft, "password"> };
+const PHONE_FORM = "rf-phone-form";
+type SavedDraft = { at: number; step?: string; idx?: number; draft: Omit<RegistrationDraft, "password"> };
 // The documents asked at sign-up are the role's own (contract, 26 December
 // 2026): a client's two, an advocate's three, a legal specialist's one.
 const DOC_ROLE: Record<AccountType, RegistrationRole> = { client: "client", advocate: "advokat", lawyer: "yurist" };
 // A language change draws the page anew: what was ticked for this phone and
 // role crosses it here, in memory only, and a reload forgets it.
-let held: { phone: string; type: AccountType; ticks: RegistrationTick[] } | null = null;
+// The password crosses it the same way, so nothing typed is asked twice.
+let held: { phone: string; type: AccountType; ticks: RegistrationTick[]; password: string } | null = null;
 function readSavedDraft(): SavedDraft | null {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
     const s = raw ? (JSON.parse(raw) as SavedDraft) : null;
     return s && s.draft?.accountType && Date.now() - s.at < 24 * 3600 * 1000 ? s : null;
   } catch { return null; }
+}
+const stepsOf = (type: AccountType | null) => ["type", ...(type ? [...STEPS_BY_TYPE[type], "phone", "method", "verify"] : [])];
+// Where a saved sign-up goes on. A form is resumed at its own page; past it
+// only with the password still in memory. Drafts saved before the steps were
+// put in this order (2026-12-29) carry a number: 2 was the form's first page.
+function resumeAt(s: SavedDraft, password: string): number {
+  const forms = STEPS_BY_TYPE[s.draft.accountType!];
+  const all = stepsOf(s.draft.accountType);
+  const at = s.step ? (s.step === "verify" ? all.indexOf("method") : all.indexOf(s.step)) : (s.idx ?? 2) - 1;
+  return Math.max(0, Math.min(at, password ? all.indexOf("method") : forms.length));
 }
 export function clearRegDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } }
 const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -132,6 +145,8 @@ export default function RegisterFlow() {
     track("phone_entered");
   }, [phoneOk]);
   const [idx, setIdx] = useState(0);
+  // The way the steps slide.
+  const [backward, setBackward] = useState(false);
   const [creating, setCreating] = useState(false);
   const [missing, setMissing] = useState<string[]>([]); // shown in red when a gated button is tapped
 
@@ -194,9 +209,11 @@ export default function RegisterFlow() {
     const s = readSavedDraft();
     if (!s) return;
     const h = setTimeout(() => {
-      setDraft((d) => ({ ...d, ...s.draft, profile: { ...emptyProfile(), ...(s.draft.profile || {}) }, otpDeliveryMethod: registerOtpMethod(s.draft.otpDeliveryMethod), password: "" }));
-      if (held && held.phone === s.draft.phone && held.type === s.draft.accountType) setTicks(held.ticks);
-      setIdx(Math.max(2, Math.min(s.idx, 2 + (STEPS_BY_TYPE[s.draft.accountType!] || []).length - 1)));
+      const kept = held && held.phone === s.draft.phone && held.type === s.draft.accountType ? held : null;
+      const password = kept?.password ?? "";
+      setDraft((d) => ({ ...d, ...s.draft, profile: { ...emptyProfile(), ...(s.draft.profile || {}) }, otpDeliveryMethod: registerOtpMethod(s.draft.otpDeliveryMethod), password }));
+      if (kept) setTicks(kept.ticks);
+      setIdx(resumeAt(s, password));
     }, 0);
     return () => clearTimeout(h);
   }, []);
@@ -204,17 +221,15 @@ export default function RegisterFlow() {
     if (!draft.accountType || draft.phoneVerified) return;
     const { password: _pw, ...rest } = draft;
     void _pw;
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), idx, draft: rest } satisfies SavedDraft)); } catch { /* ignore */ }
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), step: stepsOf(draft.accountType)[idx], draft: rest } satisfies SavedDraft)); } catch { /* ignore */ }
   }, [draft, idx]);
   useEffect(() => {
-    if (draft.accountType) held = { phone: draft.phone, type: draft.accountType, ticks };
-  }, [ticks, draft.phone, draft.accountType]);
+    if (draft.accountType) held = { phone: draft.phone, type: draft.accountType, ticks, password: draft.password };
+  }, [ticks, draft.phone, draft.accountType, draft.password]);
 
-  const steps = useMemo(
-    () => ["phone", "type", ...(draft.accountType ? [...STEPS_BY_TYPE[draft.accountType], "verify"] : [])],
-    [draft.accountType],
-  );
+  const steps = useMemo(() => stepsOf(draft.accountType), [draft.accountType]);
   const step = steps[idx];
+  const forms = draft.accountType ? STEPS_BY_TYPE[draft.accountType].length : 0;
 
   const p = draft.profile;
   // The details a code is issued for; any change (the channel and the
@@ -350,11 +365,13 @@ export default function RegisterFlow() {
   );
 
   function next() {
+    setBackward(false);
     setMissing([]);
     setStartErr(null);
     setIdx((i) => Math.min(i + 1, steps.length - 1));
   }
   function back() {
+    setBackward(true);
     setMissing([]);
     setStartErr(null);
     setIdx((i) => Math.max(i - 1, 0));
@@ -365,7 +382,8 @@ export default function RegisterFlow() {
     if (m.length) {
       setMissing(m);
       // The only thing left is asked on an earlier step: back to its field.
-      if (step === "review" && consentsOk) setIdx(2);
+      if (step === "review" && consentsOk) setIdx(1);
+      if (step === "method") setIdx(consentsOk ? 1 : forms);
       return;
     }
     setMissing([]);
@@ -373,6 +391,8 @@ export default function RegisterFlow() {
   }
   function chooseType(type: AccountType) {
     setMissing([]);
+    setStartErr(null);
+    setBackward(false);
     // Agreed to for one role is never carried over to another.
     if (type !== draft.accountType) {
       setTicks([]);
@@ -386,7 +406,7 @@ export default function RegisterFlow() {
         stats: type === "advocate" ? ZERO_STATS : d.profile.stats,
       },
     }));
-    setIdx(2);
+    setIdx(1);
   }
 
   // Keep only the newest verification: a new code supersedes the old one, so
@@ -417,14 +437,15 @@ export default function RegisterFlow() {
     setTicks([]);
     setDocsChanged(fault === "again");
     regDocs.reload();
-    setIdx(steps.length - 2);
+    setBackward(true);
+    setIdx(forms);
     setTimeout(() => document.querySelector(".consent")?.scrollIntoView({ block: "center" }), 0);
   }
 
   // One request at a time, whatever the taps: state alone is a render late.
   const asking = useRef(false);
 
-  // Last profile step → request the OTP, then advance to the verify step.
+  // "How to send it" → request the OTP, then advance to the verify step.
   // `via` = the user picked another channel after the chosen one failed.
   async function startReg(via?: OtpDeliveryMethod) {
     if (!draft.accountType || starting || asking.current) return;
@@ -463,18 +484,23 @@ export default function RegisterFlow() {
         otp.cooldown(retryAfterSec(e, OTP_RESEND_SEC));
         setStartErr({ msg: errDetail(e) || tc("rateLimited"), wait: true });
       } else if (e instanceof ApiError && e.status === 409) {
+        // Said beside the number itself.
         setStartErr({ msg: t("verify.phoneExists"), login: true });
+        setBackward(true);
+        setIdx(steps.indexOf("phone"));
       } else if (e instanceof ApiError && (e.code === "referral_code_invalid" || /referral/i.test(e.code ?? ""))) {
         // §5.2: an unknown code is refused at registration — the field says so.
         const code = (d.referralCode ?? "").trim();
         if (code) setRefCheck({ code, state: "invalid", name: "" });
         setStartErr({ msg: t("fields.referralInvalid") });
+        setBackward(true);
+        setIdx(1);
       } else if (errorCode(e) === "region_invalid") {
         // The list has changed since it was picked: back to the step that asks it.
         setProfile({ region: "" });
         setRegionRefused(true);
-        const at = steps.findIndex((s) => s === "clientInfo" || s === "lawyerBasic" || s === "personal");
-        if (at >= 0) setIdx(at);
+        setBackward(true);
+        setIdx(1);
       } else if (channelDown(e)) {
         setStartErr({ msg: tm("unavailable", { method: methodName(d.otpDeliveryMethod) }), channel: d.otpDeliveryMethod });
       } else {
@@ -614,6 +640,8 @@ export default function RegisterFlow() {
   }));
 
   const pwOk = draft.password.length >= 8;
+  // The role's last form page: its documents are agreed to there.
+  const lastForm = !!draft.accountType && idx === forms;
   // Required-field labels still missing on the current step (empty = ready).
   function missingFields(): string[] {
     const m: string[] = [];
@@ -651,19 +679,16 @@ export default function RegisterFlow() {
         if (!(p.hourlyPrice && p.hourlyPrice > 0)) m.push(t("advocate.pricing.price"));
         break;
     }
-    // Last profile step (lastProfileStep is declared below).
-    if (draft.accountType && idx === steps.length - 2 && !consentsOk) m.push(tl("consent.missing"));
+    // Asked under the role's last form; the code is not requested without it.
+    if ((lastForm || step === "method") && !consentsOk) m.push(tl("consent.missing"));
     // A resumed sign-up comes without the password (it is never stored).
-    if (step === "review") needPw();
+    if (step === "review" || step === "method") needPw();
     return m;
   }
-  const canContinue = () => missingFields().length === 0;
-
-  // The last profile step is right before "verify".
-  const lastProfileStep = !!draft.accountType && idx === steps.length - 2;
+  const canContinue = () => (step === "phone" ? phoneOk : missingFields().length === 0);
   // The channels the verify step can switch the code to.
   const otherMethods = REGISTER_OTP_METHODS.filter((m) => m !== (sentVia || draft.otpDeliveryMethod));
-  const showFooter = !["phone", "type", "verify"].includes(step);
+  const showFooter = !["type", "verify"].includes(step);
 
   // Account created and signed in → last onboarding screen (Telegram bot),
   // then the portal. Skippable.
@@ -789,16 +814,34 @@ export default function RegisterFlow() {
             <IconLogoText />
           </span>
         </div>
-        <StepTrack steps={steps} idx={idx} label={draft.accountType ? t("progress", { n: idx + 1, total: steps.length }) : undefined} />
+        <StepTrack
+          stage={step === "type" || step === "phone" || step === "method" || step === "verify" ? step : "details"}
+          part={{ n: idx, of: forms }}
+        />
 
-        <div className="rf__body">
+        <div className="rf__body" data-back={backward || undefined}>
           {step === "phone" ? (
             <PhoneStep
               phone={draft.phone}
-              onChange={(v) => setDraft((d) => ({ ...d, phone: v }))}
+              onChange={(v) => {
+                setStartErr(null);
+                setDraft((d) => ({ ...d, phone: v }));
+              }}
+              formId={PHONE_FORM}
+              onDone={next}
+            />
+          ) : null}
+
+          {step === "method" ? (
+            <MethodStep
+              phone={draft.phone}
               method={draft.otpDeliveryMethod}
-              onMethod={(m) => setDraft((d) => ({ ...d, otpDeliveryMethod: m }))}
-              onSent={next}
+              onMethod={(m) => {
+                setStartErr((e) => (e?.wait ? e : null));
+                setDraft((d) => ({ ...d, otpDeliveryMethod: m }));
+              }}
+              onEditPhone={back}
+              disabled={starting}
             />
           ) : null}
 
@@ -904,12 +947,14 @@ export default function RegisterFlow() {
 
           {step === "type" ? (
             <div className="rf__step">
-              <button type="button" className="rf__back" onClick={back}>
-                <IconChevronLeft />
-                {t("back")}
-              </button>
               <h1 className="rf__title">{t("type.title")}</h1>
-              <AccountTypeCards onChoose={chooseType} />
+              <AccountTypeCards value={draft.accountType} onChoose={chooseType} />
+              <p className="rf__alt">
+                {t("phone.haveAccount")}{" "}
+                <Link href="/login" className="rf__link">
+                  {t("phone.login")}
+                </Link>
+              </p>
             </div>
           ) : null}
 
@@ -1070,7 +1115,7 @@ export default function RegisterFlow() {
             </div>
           ) : null}
 
-          {lastProfileStep && docRole ? (
+          {lastForm && docRole ? (
             <RegistrationConsents
               // Another role's or language's texts start with no reader open.
               key={`${docRole}:${lang}`}
@@ -1115,7 +1160,7 @@ export default function RegisterFlow() {
                 <IconChevronLeft />
                 {t("back")}
               </button>
-              {lastProfileStep ? (
+              {step === "method" ? (
                 <button
                   type="button"
                   className={`btn btn--grad btn--lg${canContinue() ? "" : " btn--gated"}`}
@@ -1131,11 +1176,15 @@ export default function RegisterFlow() {
                   {starting ? null : <IconArrowRight />}
                 </button>
               ) : (
+                // Its own element on the phone step: one press must not both open
+                // that step and, turned into a submit button, send its form.
                 <button
-                  type="button"
+                  key={step === "phone" ? "send" : "next"}
+                  type={step === "phone" ? "submit" : "button"}
+                  form={step === "phone" ? PHONE_FORM : undefined}
                   className={`btn btn--grad btn--lg${canContinue() ? "" : " btn--gated"}`}
                   aria-disabled={!canContinue()}
-                  onClick={() => tryAdvance(next)}
+                  onClick={step === "phone" ? undefined : () => tryAdvance(next)}
                 >
                   {t("continue")}
                   <IconArrowRight />

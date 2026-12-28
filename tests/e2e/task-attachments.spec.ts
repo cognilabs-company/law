@@ -102,7 +102,7 @@ test("no attachments: the empty line", async ({ page }) => {
   await expect(page.locator(".ttk-att").first()).toContainText("Вложений нет.");
 });
 
-test("a file without preview_supported is download only; a previewable PDF opens inline, downloads from download_url", async ({ page, context }) => {
+test("a file without preview_supported is download only; a previewable PDF opens inline, downloads from download_url", async ({ page }) => {
   const NOPREVIEW = { ...IMG("i3", "skan.png"), preview_supported: false };
   const PDFV = { ...PDF, id: "d2", file_name: "shartnoma.pdf", preview_supported: true, inline_url: "/task-management/2/attachments/d2/file?disposition=inline", preview_url: "/task-management/2/attachments/d2/file?disposition=inline&from=preview_url", download_url: "/task-management/2/attachments/d2/file?disposition=attachment" };
   const hits: string[] = [];
@@ -125,16 +125,15 @@ test("a file without preview_supported is download only; a previewable PDF opens
   await expect(att.getByRole("button", { name: "talablar.pdf — открыть для просмотра" })).toHaveCount(0);
   expect(hits).toEqual([]);
 
-  // The previewable PDF opens in a new tab, read with the token from
-  // inline_url (preferred over preview_url). Headless Chromium has no PDF
-  // viewer, so the tab itself is not inspected.
-  const popup = context.waitForEvent("page");
+  // The previewable PDF opens in the shared viewer, read with the token from
+  // inline_url (preferred over preview_url).
   await att.getByRole("button", { name: "shartnoma.pdf — открыть для просмотра" }).click();
-  const tab = await popup;
+  const viewer = page.getByRole("dialog", { name: "shartnoma.pdf" });
+  await expect(viewer).toBeVisible();
   await expect.poll(() => hits.at(-1)).toMatch(/d2\/file\?disposition=inline$/);
   expect(auth.at(-1)).toBe("Bearer test-token");
-  await expect(att.locator(".ttk-att__file").filter({ hasText: "shartnoma.pdf" })).not.toContainText("Не удалось открыть");
-  if (!tab.isClosed()) await tab.close();
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
 
   // Download is always download_url.
   await att.getByRole("button", { name: "shartnoma.pdf — скачать" }).click();

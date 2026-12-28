@@ -186,7 +186,7 @@ function Doc({ roomId, msg, name }: { roomId: string; msg: ChatMsg; name: string
       <button type="button" className="dxm-doc__dl" onClick={() => void save()} disabled={busy || msg.pending} aria-label={t("attachDownload")} title={t("attachDownload")}>
         {busy ? <Spinner small /> : <IconDownload />}
       </button>
-      {prev && msg.file ? <ChatFilePreview file={msg.file} size={fmtSize(msg.file.size || 0)} onClose={() => setPrev(false)} /> : null}
+      {prev && msg.file ? <ChatFilePreview file={msg.file} onClose={() => setPrev(false)} /> : null}
     </span>
   );
 }

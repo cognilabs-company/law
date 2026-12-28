@@ -2,19 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { uploadWorkspaceFile } from "@/lib/services/backend";
+import { getWorkspaceFileBlob, uploadWorkspaceFile } from "@/lib/services/backend";
 import { isForbidden } from "@/lib/http";
 import { MAX_PURCHASE_FILES, MAX_PURCHASE_VOICES, type PurchaseAttachment, type PurchaseVoice } from "@/lib/services/marketplace";
-import { IconClose, IconMic, IconPaperclip, IconRecord } from "@/components/icons";
+import { IconClose, IconEye, IconMic, IconPaperclip, IconRecord } from "@/components/icons";
+import FileRules from "@/components/files/FileRules";
+import { ATTACH_ACCEPT, attachAllowed } from "@/lib/attachRules";
+import { viewFile } from "@/lib/viewFile";
 
-const MAX_FILE_MB = 25;
-const MAX_VOICE_SECONDS = 300;
+export const MAX_FILE_MB = 25;
+export const MAX_VOICE_SECONDS = 300;
 
 // What a client sends with a purchase request (2026-10-18): files and voice
 // messages, each uploaded to their workspace first and then sent by id, so
 // they reach the order with it. Up to 20 files and 10 voice messages; a
 // voice message is recorded here, in the browser, and can be listened to
 // before it is sent.
+// The names the files came with: a title is sent without its extension, and
+// the viewer needs it.
+const nameOf = new Map<string, string>();
+export const seeAttachment = (f: PurchaseAttachment) => viewFile({ name: nameOf.get(f.fileId) ?? f.title, load: () => getWorkspaceFileBlob(f.fileId) });
+
 export type Voice = PurchaseVoice & { url: string };
 export type IntakeModel = {
   uploading: number;
@@ -43,6 +51,7 @@ export function useIntakeAttachments({
   onBusy: (busy: boolean) => void;
 }): IntakeModel {
   const t = useTranslations("marketplace.purchase.intake");
+  const tr = useTranslations("fileRules");
   const [uploading, setUploading] = useState(0);
   const [err, setErr] = useState("");
   const [rec, setRec] = useState<{ started: number; secs: number } | null>(null);
@@ -76,6 +85,10 @@ export function useIntakeAttachments({
     if (list.length > room) setErr(t("tooManyFiles", { n: MAX_PURCHASE_FILES }));
     const added: PurchaseAttachment[] = [];
     for (const f of chosen) {
+      if (!attachAllowed(f.name)) {
+        setErr(tr("wrongKind", { name: f.name }));
+        continue;
+      }
       if (f.size > MAX_FILE_MB * 1024 * 1024) {
         setErr(t("tooBig", { name: f.name, mb: MAX_FILE_MB }));
         continue;
@@ -83,6 +96,7 @@ export function useIntakeAttachments({
       setUploading((n) => n + 1);
       try {
         const up = await uploadWorkspaceFile(f);
+        if (up.id) nameOf.set(up.id, f.name);
         if (up.id) added.push({ fileId: up.id, title: f.name.replace(/\.[^.]+$/, "") || f.name });
       } catch (e) {
         setErr(t("uploadError", { name: f.name }));
@@ -150,6 +164,7 @@ export default function IntakeAttachments(props: {
 }) {
   const { files, voices, onFiles, onVoices, compact = false } = props;
   const t = useTranslations("marketplace.purchase.intake");
+  const tp = useTranslations("portal.client.newDoc");
   const pick = useRef<HTMLInputElement>(null);
   const { uploading, err, rec, refused, addFiles, startVoice, stopVoice } = useIntakeAttachments(props);
 
@@ -176,9 +191,10 @@ export default function IntakeAttachments(props: {
             {voices.length ? <small>{voices.length}/{MAX_PURCHASE_VOICES}</small> : null}
           </button>
         )}
-        <input ref={pick} type="file" multiple hidden onChange={(e) => (void addFiles(e.target.files), (e.target.value = ""))} />
+        <input ref={pick} type="file" multiple hidden accept={ATTACH_ACCEPT} onChange={(e) => (void addFiles(e.target.files), (e.target.value = ""))} />
       </div>
       )}
+      {refused ? null : <FileRules mb={MAX_FILE_MB} files={MAX_PURCHASE_FILES} voiceMin={MAX_VOICE_SECONDS / 60} />}
       {uploading ? <p className="mk-att__up">{t("uploading", { n: uploading })}</p> : null}
       {err ? <p className="mk-att__err" role="alert">{err}</p> : null}
       {files.length || voices.length ? (
@@ -187,6 +203,10 @@ export default function IntakeAttachments(props: {
             <li key={f.fileId}>
               <IconPaperclip aria-hidden />
               <span>{f.title}</span>
+              <button type="button" className="mk-att__see" onClick={() => seeAttachment(f)} aria-label={`${tp("previewShow")}: ${f.title}`}>
+                <IconEye aria-hidden />
+                {tp("previewShow")}
+              </button>
               <button type="button" onClick={() => onFiles(files.filter((_, k) => k !== i))} aria-label={t("remove", { name: f.title })}>
                 <IconClose />
               </button>

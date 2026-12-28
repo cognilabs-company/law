@@ -38,7 +38,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: CI ? `npx next build && npx next start -p ${PORT}` : `npx next dev -p ${PORT}`,
+    command: CI ? `node scripts/copy-pdfjs.mjs && npx next build && npx next start -p ${PORT}` : `npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}/ru`,
     // A closed port instead of the real API: requests the mock cannot catch
     // (usage statistics sent while a page closes, direct sockets) fail here

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import Image from "next/image";
 import { getRegisterRequestDetail, getProofDocumentBlob, registerRequestFourStepState, type RegisterRequestDetail as Detail, type ProofDocument, type RegisterFourStep } from "@/lib/services/backend";
 import Modal from "@/components/admin/Modal";
 import { useReload } from "@/components/admin/AdminBits";
@@ -13,6 +12,7 @@ import { dateTimeFull } from "@/lib/date";
 import { regionLabel } from "@/lib/labels";
 
 import { humanText } from "@/lib/humanText";
+import { viewFile } from "@/lib/viewFile";
 const fmt = (v: string | undefined, locale: string) => {
   if (!v) return "";
   const d = new Date(v);
@@ -43,61 +43,18 @@ function FourStepVerification({ detail }: { detail: Detail }) {
   );
 }
 
-// Inline preview of an uploaded proof document — fetched as a blob (the file
-// needs the admin's bearer token) and shown in this same modal, never a new
-// browser tab. Fetched lazily, only once the admin expands this row.
+// An uploaded proof document: fetched with the admin's token once opened, and
+// shown in the shared file viewer.
 function ProofDocPreview({ doc }: { doc: ProofDocument }) {
   const t = useTranslations("admin.registerRequests");
-  const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState("");
-  const [mime, setMime] = useState("");
-  const [err, setErr] = useState<{ error: unknown } | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  function load() {
-    setLoading(true);
-    setErr(null);
-    return getProofDocumentBlob(doc.id)
-      .then((blob) => {
-        setUrl(URL.createObjectURL(blob));
-        setMime(blob.type);
-      })
-      .catch((error: unknown) => setErr({ error }))
-      .finally(() => setLoading(false));
-  }
-
-  function toggle() {
-    if (open) {
-      setOpen(false);
-      return;
-    }
-    setOpen(true);
-    if (url || loading) return;
-    void load();
-  }
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   const name = doc.kind && t.has(`docKind.${doc.kind}`) ? t(`docKind.${doc.kind}`) : t("detail.document");
-
   return (
     <div className="dkv__doc">
-      <button type="button" className="dkv__doc-h" onClick={toggle}>
+      <button type="button" className="dkv__doc-h" onClick={() => viewFile({ name, load: () => getProofDocumentBlob(doc.id) })}>
         <IconFileText />
         <span>{name}</span>
-        {open ? <IconClose /> : <IconEye />}
+        <IconEye />
       </button>
-      {open ? (
-        loading ? (
-          <Skeleton rows={1} />
-        ) : err ? (
-          <ErrorState compact title={t("detail.fileError")} error={err.error} onRetry={load} />
-        ) : url ? (
-          mime.startsWith("image/") ? (
-            <Image src={url} alt={name} width={1200} height={900} unoptimized className="dkv__doc-img" />
-          ) : (
-            <iframe src={url} title={name} className="dkv__doc-frame" />
-          )
-        ) : null
-      ) : null}
     </div>
   );
 }

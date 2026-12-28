@@ -30,7 +30,8 @@ import {
 } from "@/lib/services/backend";
 import { ApiError, isProviderUnavailable, logApiError } from "@/lib/http";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
-import { base64Blob, closeTab, extFromMime, mimeFromName, preopenTab, saveBlob, showBlob } from "@/lib/download";
+import { base64Blob, extFromMime, mimeFromName, saveBlob } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { normalizeAnswers } from "@/lib/docTemplate";
 import { ctorPromptAsked, markCtorPromptAsked } from "@/lib/docCtorPrompt";
 import ContractSign from "./ContractSign";
@@ -202,22 +203,9 @@ function stageFor(r: DocumentRequest): Stage {
   return "pending";
 }
 
-// The generated file — PDF or DOCX, whichever the template produces — either
-// opened in the pre-opened tab or saved straight to disk.
-function deliverFile(blob: Blob, fileName: string, download: boolean, win: Window | null) {
-  if (download) {
-    closeTab(win);
-    saveBlob(blob, fileName);
-  } else {
-    showBlob(blob, fileName, win);
-  }
-}
-
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-// No browser has a native DOCX viewer — pointing a tab's location at a
-// blob: URL of one just forces a save dialog despite the "open" intent,
-// indistinguishable from a download to whoever clicked it. A PDF renders
-// fine the same way, so only DOCX needs the inline-viewer detour.
+// A generated DOCX opens in the guarded document viewer (DocTemplateViewer);
+// everything else in the shared file viewer.
 function isDocxFile(blob: Blob, fileName: string): boolean {
   return blob.type === DOCX_MIME || /\.docx$/i.test(fileName);
 }
@@ -692,15 +680,11 @@ export default function DocumentRequestPanel({
   // once and retry; 402 = unpaid → back to the pay step.
   async function getFile(download: boolean) {
     if (pdfBusy) return;
-    const win = download ? null : preopenTab();
     setPdfBusy(true);
     function deliver(blob: Blob, name: string) {
-      if (!download && isDocxFile(blob, name)) {
-        closeTab(win);
-        setViewerFile({ blob, name });
-        return;
-      }
-      deliverFile(blob, name, download, win);
+      if (download) saveBlob(blob, name);
+      else if (isDocxFile(blob, name)) setViewerFile({ blob, name });
+      else viewFile({ name, load: blob });
     }
     try {
       let blob: Blob;
@@ -720,7 +704,6 @@ export default function DocumentRequestPanel({
         const name = req.contractFile?.fileName || `lexgo-${req.id}.${extFromMime(inline.type) || "pdf"}`;
         deliver(inline, name);
       } else {
-        closeTab(win);
         const g = planGateOf(e);
         if (g) {
           setPlanGate(g);
