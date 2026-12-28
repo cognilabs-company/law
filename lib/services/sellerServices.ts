@@ -1,3 +1,4 @@
+import { isMyIdRequired } from "@/lib/identity";
 import { http, asDict, asStr, asNum, asArr, ApiError, contactBlockedOf, errDetail, isOffline } from "@/lib/http";
 import { serviceTravelOf, travelPayload, type ServiceTravel } from "./serviceWorkflow";
 import { uzs, uzsOpt } from "@/lib/money";
@@ -593,6 +594,9 @@ export function serviceErrorOf(e: unknown, locale = "uz"): ServiceError {
     return out("invalid", { detail: text || firstFieldError(e) });
   }
   if (e.status === 400 && Array.isArray(detail.advokat_only_services)) return out("advocateOnly");
+  // Waits for the seller's MyID check: said by MyIdRequiredHost, and the
+  // actions stay for afterwards.
+  if (isMyIdRequired(e)) return out("unknown");
   if (e.status === 403) return out(detail.account_status ? "pendingAccount" : "forbidden", { detail: text });
   if (e.status === 404) return out("notFound", { detail: text });
   if (e.status === 409) return out("inactivePromo", { detail: text });

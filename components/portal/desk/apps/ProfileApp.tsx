@@ -26,6 +26,10 @@ import type { NativeProps } from "../native";
 import "./profile.css";
 
 import { humanText } from "@/lib/humanText";
+import { isMyIdRequired, isNameLocked } from "@/lib/identity";
+import LockedName from "@/components/identity/LockedName";
+import MyIdGate from "@/components/identity/MyIdGate";
+import VerifiedBadge from "@/components/identity/VerifiedBadge";
 // The profile as a desktop program, the way a computer's settings are:
 // the sections on the side (account, professional, hours, security,
 // notifications), each a page of grouped rows. Edits are kept in a draft
@@ -42,7 +46,10 @@ export default function ProfileApp({ route }: NativeProps) {
   const t = useTranslations("portal.advocate.profile");
   const d = useTranslations("portal.desk.profile");
   const os = useOs();
-  const { session, update } = useAuth();
+  const { session, update, identity, refreshIdentity } = useAuth();
+  const tid = useTranslations("myid.badge");
+  // A name MyID confirmed is shown, never edited or sent.
+  const nameFixed = identity.status === "ready" && identity.data.verified;
   const isAdvocate = session?.role !== "lawyer";
   const tw = useTranslations("wsos");
   // The web page keeps duty on its "work" tab; a link to either opens it here.
@@ -67,7 +74,8 @@ export default function ProfileApp({ route }: NativeProps) {
         if (!alive || !p) return setFailed(true);
         const full = acc?.name || p.name || "";
         const parts = full.trim().split(/\s+/);
-        const base: Draft = { ...p, name: full, firstName: p.firstName ?? parts[0] ?? "", lastName: p.lastName ?? parts[1] ?? "", middleName: p.middleName ?? parts.slice(2).join(" "), email: acc?.email || p.email, photo: acc?.avatarUrl || p.photo, practiceAreas: p.practiceAreas ?? [], languages: p.languages ?? [], services: p.services ?? [], workHistory: p.workHistory ?? [], workDays: ["mon", "tue", "wed", "thu", "fri", "sat"], workFrom: "09:00", workTo: "19:00" };
+        const official = acc?.firstName && acc.lastName ? acc : null;
+        const base: Draft = { ...p, name: full, firstName: official?.firstName ?? p.firstName ?? parts[0] ?? "", lastName: official?.lastName ?? p.lastName ?? parts[1] ?? "", middleName: official?.middleName ?? p.middleName ?? parts.slice(2).join(" "), email: acc?.email || p.email, photo: acc?.avatarUrl || p.photo, practiceAreas: p.practiceAreas ?? [], languages: p.languages ?? [], services: p.services ?? [], workHistory: p.workHistory ?? [], workDays: ["mon", "tue", "wed", "thu", "fri", "sat"], workFrom: "09:00", workTo: "19:00" };
         setSaved(base);
         setDraft(base);
         setVacation(readVacation(uid));
@@ -93,29 +101,40 @@ export default function ProfileApp({ route }: NativeProps) {
     setDraft((x) => {
       if (!x) return x;
       const n = { ...x, ...p };
+      if (nameFixed || !("firstName" in p || "lastName" in p || "middleName" in p)) return n;
       return { ...n, name: `${n.firstName ?? ""} ${n.lastName ?? ""} ${n.middleName ?? ""}`.replace(/\s+/g, " ").trim() };
     });
   const pct = draft ? Math.max(session?.completeness ?? 0, scoreCompleteness(isAdvocate ? "advocate" : "lawyer", draft)) : 0;
 
   async function save() {
     if (!draft || !saved || busy) return;
-    if (!draft.firstName?.trim() || !draft.lastName?.trim()) return say(d("nameNeeded"), "err");
+    if (!nameFixed && (!draft.firstName?.trim() || !draft.lastName?.trim())) return say(d("nameNeeded"), "err");
     const won = (draft.stats?.fullyWonCases || 0) + (draft.stats?.partiallyWonCases || 0);
     if ((draft.stats?.totalCases ?? 0) < won) return say(t("statsError"), "err");
     if (findContacts(draft.bio ?? "").length) return say(tcg("title"), "err");
     setBusy(true);
     try {
       await upsertMyLawyer(draft, isAdvocate ? "advokat" : "yurist");
-      if (draft.name !== saved.name || draft.email !== saved.email) await updateClientProfile({ ...(draft.name !== saved.name ? { name: draft.name } : {}), ...(draft.email !== saved.email ? { email: draft.email || "" } : {}) });
+      const renamed = !nameFixed && draft.name !== saved.name;
+      if (renamed || draft.email !== saved.email) await updateClientProfile({ ...(renamed ? { name: draft.name } : {}), ...(draft.email !== saved.email ? { email: draft.email || "" } : {}) });
       if (draft.workDays.join() !== saved.workDays.join() || draft.workFrom !== saved.workFrom || draft.workTo !== saved.workTo) await putMyAvailability({ weekly: weeklyFrom(draft.workDays, draft.workFrom, draft.workTo), deadlines }).catch(() => undefined);
       writeVacation(uid, vacation);
       setSaved(draft);
       update({ completeness: pct, profile: draft, ...(draft.name ? { name: draft.name } : {}) });
       say(t("saved"));
     } catch (e) {
+      if (isNameLocked(e)) {
+        // MyID confirmed the name meanwhile: the official one takes its
+        // place, the rest of the draft stays and can be saved.
+        const [acc] = await Promise.all([getClientProfile().catch(() => null), refreshIdentity()]);
+        const official = { name: acc?.name || saved.name, firstName: acc?.firstName || saved.firstName, lastName: acc?.lastName || saved.lastName, middleName: acc?.firstName ? acc.middleName : saved.middleName };
+        setDraft((x) => (x ? { ...x, ...official } : x));
+        setSaved((x) => (x ? { ...x, ...official } : x));
+        return say(tid("nameLocked"), "err");
+      }
       const cb = contactBlockedOf(e);
       if (cb) setBioRefused({ message: cb.message, preview: cb.filteredPreview });
-      say(cb ? tcg("title") : errorCode(e) === "region_invalid" ? tc("apiErrors.region_invalid") : t("saveError"), "err");
+      say(cb ? tcg("title") : isMyIdRequired(e) ? tc("apiErrors.myid_verification_required") : errorCode(e) === "region_invalid" ? tc("apiErrors.region_invalid") : t("saveError"), "err");
     } finally {
       setBusy(false);
     }
@@ -140,12 +159,14 @@ export default function ProfileApp({ route }: NativeProps) {
       <div className="dxq dx-scroll">
         {sec === "security" ? (
           <Security say={say} />
-        ) : sec === "duty" ? (
+        ) : sec === "notes" ? (
+          <Notes />
+        ) : (
+          <MyIdGate desk>
+            {sec === "duty" ? (
           <div className="dx-sosfill">
             <DutySettingsCard role={isAdvocate ? "advocate" : "lawyer"} />
           </div>
-        ) : sec === "notes" ? (
-          <Notes />
         ) : failed ? (
           <Empty icon={<IconUser />} title={t("emptyTitle")} text={t("emptyText")} />
         ) : !draft ? (
@@ -162,12 +183,10 @@ export default function ProfileApp({ route }: NativeProps) {
             isAdvocate={isAdvocate}
             bioRefused={bioRefused}
           />
-        ) : sec === "hours" ? (
-          <Hours draft={draft} set={set} vacation={vacation} setVacation={setVacation} deadlines={deadlines} />
-        ) : sec === "security" ? (
-          <Security say={say} />
         ) : (
-          <Notes />
+          <Hours draft={draft} set={set} vacation={vacation} setVacation={setVacation} deadlines={deadlines} />
+        )}
+          </MyIdGate>
         )}
       </div>
       {toast}
@@ -188,7 +207,8 @@ function Account({ draft, set, pct }: { draft: Draft; set: (p: Partial<Draft>) =
   const tr = useTranslations("register.fields");
   const regionOpts = useRegionOptions();
   const d = useTranslations("portal.desk.profile");
-  const { session } = useAuth();
+  const { session, identity } = useAuth();
+  const fixed = identity.status === "ready" && identity.data.verified;
   const [vbusy, setVbusy] = useState(false);
   const [vmsg, setVmsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [verified, setVerified] = useState(false);
@@ -233,8 +253,9 @@ function Account({ draft, set, pct }: { draft: Draft; set: (p: Partial<Draft>) =
           )}
         </SettingRow>
       </Group>
-      <Group title={tf("personal")}>
+      <Group title={tf("personal")} end={<VerifiedBadge />}>
         <div className="dxq-form">
+          {fixed ? <LockedName name={draft.name} firstName={draft.firstName} lastName={draft.lastName} middleName={draft.middleName} /> : <>
           <Field label={tr("lastName")}>
             <Input value={draft.lastName ?? ""} onChange={(v) => set({ lastName: v })} placeholder={tr("lastNamePh")} />
           </Field>
@@ -244,6 +265,7 @@ function Account({ draft, set, pct }: { draft: Draft; set: (p: Partial<Draft>) =
           <Field label={tr("middleName")}>
             <Input value={draft.middleName ?? ""} onChange={(v) => set({ middleName: v })} placeholder={tr("middleNamePh")} />
           </Field>
+          </>}
           <Field label={tr("email")}>
             <Input type="email" value={draft.email ?? ""} onChange={(v) => set({ email: v })} placeholder={tr("emailPh")} />
           </Field>

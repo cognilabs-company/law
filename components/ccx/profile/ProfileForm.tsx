@@ -4,6 +4,8 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { updateClientProfile } from "@/lib/services/backend";
 import { notify } from "@/lib/toast";
+import { isNameLocked } from "@/lib/identity";
+import { useAuth } from "@/lib/auth";
 import PhotoUpload from "@/components/register/PhotoUpload";
 import { prettyPhone } from "../now/feed";
 import { IcCheck } from "../icons";
@@ -17,6 +19,10 @@ export default function ProfileForm({ initial, phone, onSaved }: { initial: Prof
   const tc = useTranslations("common");
   const tp = useTranslations("admin.ccx.panel");
   const uid = useId();
+  // A name MyID confirmed is shown, never edited or sent.
+  const { identity, refreshIdentity } = useAuth();
+  const tid = useTranslations("myid.badge");
+  const fixed = identity.status === "ready" && identity.data.verified;
   const [name, setName] = useState(initial.name);
   const [email, setEmail] = useState(initial.email);
   const [photo, setPhoto] = useState(initial.photo);
@@ -30,7 +36,7 @@ export default function ProfileForm({ initial, phone, onSaved }: { initial: Prof
     const n = name.trim();
     const m = email.trim();
     const next = {
-      name: !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined,
+      name: fixed ? undefined : !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined,
       email: m && !EMAIL.test(m) ? t("errors.emailInvalid") : undefined,
     };
     if (next.name || next.email) {
@@ -40,10 +46,16 @@ export default function ProfileForm({ initial, phone, onSaved }: { initial: Prof
     setBusy(true);
     setErrs({});
     try {
-      await updateClientProfile({ name: n, email: m, ...(photo !== initial.photo ? { avatar_url: photo } : {}) });
+      await updateClientProfile({ ...(fixed ? {} : { name: n }), email: m, ...(photo !== initial.photo ? { avatar_url: photo } : {}) });
       notify.success(t("saved"), { id: "staff-profile-edit" });
-      onSaved({ name: n, email: m, photo });
+      onSaved({ name: fixed ? initial.name : n, email: m, photo });
     } catch (err) {
+      if (isNameLocked(err)) {
+        await refreshIdentity();
+        setName(initial.name);
+        notify.info(tid("nameLocked"), { id: "staff-profile-edit" });
+        return;
+      }
       notify.error(t("saveFailed"), { id: "staff-profile-edit", error: err });
     } finally {
       setBusy(false);
@@ -72,6 +84,8 @@ export default function ProfileForm({ initial, phone, onSaved }: { initial: Prof
           <input
             id={`${uid}-name`}
             value={name}
+            readOnly={fixed}
+            title={fixed ? tid("locked") : undefined}
             maxLength={80}
             autoComplete="name"
             required

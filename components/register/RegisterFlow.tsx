@@ -7,6 +7,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { isReferralShape, readReferral, referralFromUrl, validateReferral } from "@/lib/referral";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
+import { mustVerify } from "@/lib/identity";
+import { myIdProfilePath } from "@/lib/myid";
+import Modal from "@/components/admin/Modal";
 import FieldError from "@/components/ui/FieldError";
 import { ApiError, errDetail, errorCode, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import { type RegisterStartResult, type RegistrationConsentRef, type RegistrationRole } from "@/lib/services/backend";
@@ -104,11 +107,13 @@ export default function RegisterFlow() {
   const tm = useTranslations("otpDelivery");
   const methodName = useOtpMethodName();
   const router = useRouter();
-  const { startRegistration, register, session, ready } = useAuth();
+  const { startRegistration, register, session, ready, identity } = useAuth();
 
-  // Already signed in → registration is off-limits until logout.
+  // Already signed in → registration is off-limits until logout. The account
+  // this very form has just created still has its last screen to show.
+  const signingUp = useRef(false);
   useEffect(() => {
-    if (ready && session) router.replace(`/portal/${session.role}`);
+    if (ready && session && !signingUp.current) router.replace(`/portal/${session.role}`);
   }, [ready, session, router]);
 
   const [draft, setDraft] = useState<RegistrationDraft>(emptyDraft());
@@ -166,6 +171,10 @@ export default function RegisterFlow() {
   // Skippable; TelegramLinkCard needs a live session, which register() has
   // just created by the time this shows.
   const [tgOfferRole, setTgOfferRole] = useState<string | null>(null);
+  // The optional MyID question is asked once, right after a client signs up.
+  const [myIdSkipped, setMyIdSkipped] = useState(false);
+  const tid = useTranslations("myid.offer");
+  const tgate = useTranslations("myid.gate");
 
   // The role's own documents, and what was ticked of them:
   // in memory only, for the exact text shown.
@@ -529,6 +538,7 @@ export default function RegisterFlow() {
     setVerifyErr(null);
     setOtpNote(null);
     setCreating(true);
+    signingUp.current = true;
     try {
       const s = await register(draft, verificationId, code);
       track("otp_succeeded", { properties: { account_type: draft.accountType ?? "client" } });
@@ -554,6 +564,7 @@ export default function RegisterFlow() {
       setCreating(false);
       setTgOfferRole(s.role);
     } catch (e) {
+      signingUp.current = false;
       setVerifying(false);
       setCreating(false);
       const fault = consentFault(errorCode(e));
@@ -670,6 +681,10 @@ export default function RegisterFlow() {
     ) : null;
 
   if (tgOfferRole) {
+    const me = identity.status === "ready" ? identity.data : null;
+    const must = mustVerify(me);
+    // The form only: the camera opens in MyID, after the person's own tap.
+    const toMyId = () => router.push(`${myIdProfilePath(locale, tgOfferRole).slice(locale.length + 1)}#myid`);
     return (
       <div className="rf rfx">
         <div className="rf__bg" />
@@ -681,20 +696,55 @@ export default function RegisterFlow() {
             <h1 className="rf__title">{t("done.title")}</h1>
             <p className="rf__sub">{t("done.telegramLead")}</p>
           </div>
+          {must ? (
+            <div className="rf__benefit rf__tenure rf__next" role="note">
+              <b>
+                <IconShieldCheck aria-hidden="true" />
+                {tgate("title")}
+              </b>
+              <p>{tgate("text")}</p>
+            </div>
+          ) : null}
           {advNext}
           <div style={{ marginTop: 8 }}>
             <TelegramLinkCard />
           </div>
+          {must ? (
+            <button className="btn btn--grad btn--full btn--lg" type="button" onClick={toMyId} style={{ marginTop: 18 }} data-ai-id="register.myid">
+              {tgate("start")}
+              <IconArrowRight />
+            </button>
+          ) : null}
           <button
-            className="btn btn--grad btn--full btn--lg"
+            className={`btn ${must ? "btn--line" : "btn--grad"} btn--full btn--lg`}
             type="button"
             onClick={() => router.replace(`/portal/${tgOfferRole}`)}
-            style={{ marginTop: 18 }}
+            style={{ marginTop: must ? 10 : 18 }}
           >
             {t("done.toPortal")}
             <IconArrowRight />
           </button>
         </div>
+        <Modal
+          open={me?.action === "optional" && !me.verified && !myIdSkipped}
+          onClose={() => setMyIdSkipped(true)}
+          title={tid("title")}
+          icon={<IconShieldCheck />}
+          size="sm"
+          initialFocus="title"
+          footer={
+            <>
+              <button type="button" className="btn btn--line" onClick={() => setMyIdSkipped(true)}>
+                {tid("later")}
+              </button>
+              <button type="button" className="btn btn--pri" onClick={toMyId} data-ai-id="register.myid">
+                {tid("yes")}
+              </button>
+            </>
+          }
+        >
+          <p>{tid("text")}</p>
+        </Modal>
       </div>
     );
   }

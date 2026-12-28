@@ -16,6 +16,7 @@ import { enableMyPackage, listMyPackages, setMyPackageStatus, type SellerPackage
 import { IconAlert, IconBriefcase, IconCheck, IconEdit, IconEye, IconEyeOff, IconMegaphone, IconPackage, IconPause, IconPlay, IconPlus, IconPower, IconRefresh, IconSearch, IconShieldCheck, IconTrash } from "@/components/icons";
 import { App, Banner, Btn, Check, Dialog, Empty, Field, Input, Loading, Search, Select, Sidebar, Tag, TextArea, Toggle, Tool, Toolbar, useConfirm, useHost, useOs, useToast, type NavSection, type Tone } from "../kit/kit";
 import type { NativeProps } from "../native";
+import MyIdGate from "@/components/identity/MyIdGate";
 import PromoteDialog from "./promote/PromoteDialog";
 import "./services.css";
 import PriceLimits from "@/components/services/PriceLimits";
@@ -35,7 +36,11 @@ const som = (n: number) => fmtUzs(n);
 
 export default function ServicesApp(_props: NativeProps) {
   void _props;
-  return <ServicesBoard scope={ME} />;
+  return (
+    <MyIdGate desk>
+      <ServicesBoard scope={ME} />
+    </MyIdGate>
+  );
 }
 
 // The same board for another seller: an organization owner managing a

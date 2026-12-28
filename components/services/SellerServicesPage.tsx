@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth";
+import MyIdGate from "@/components/identity/MyIdGate";
 import { useUrlTab } from "@/lib/useUrlTab";
 import type { ServiceScope } from "@/lib/services/sellerServices";
 import { IconBriefcase, IconClock, IconPackage } from "@/components/icons";
@@ -60,7 +61,16 @@ function SellerTabs({ role, fallback }: { role: "lawyer" | "advocate"; fallback:
   );
 }
 
+// Services and prices are part of the professional setup: after MyID.
 export default function SellerServicesPage({ role }: { role: "lawyer" | "advocate" }) {
+  return (
+    <MyIdGate>
+      <SellerServices role={role} />
+    </MyIdGate>
+  );
+}
+
+function SellerServices({ role }: { role: "lawyer" | "advocate" }) {
   const { session } = useAuth();
   const fallback = role === "lawyer" ? <LegacyServicePicker /> : <PendingLock role={role} />;
   if (session?.accountStatus === "pending") return fallback;

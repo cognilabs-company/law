@@ -22,7 +22,7 @@ import WorkPrefs from "./WorkPrefs";
 import { ProfileHead, RolesCard, ShiftTiles } from "./parts";
 
 import { humanText } from "@/lib/humanText";
-const EMPTY: ClientProfile = { name: "", phone: "", email: "", avatarUrl: "" };
+const EMPTY: ClientProfile = { name: "", phone: "", email: "", avatarUrl: "", firstName: "", lastName: "", middleName: "" };
 
 export default function CcxProfile() {
   const t = useTranslations("admin.profile");

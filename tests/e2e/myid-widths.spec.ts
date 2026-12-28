@@ -98,6 +98,21 @@ for (const lang of ["uz", "ru", "en"]) {
     await expect(page.locator(".idv__ok--test")).toBeVisible();
     await sweep(page, "advocate-dev", '[data-ai-target="profile:identity"]', bad);
 
+    // The verified badge, its details and the required step (2026-12-29).
+    const ok = { identity_verified: true, identity_provider: "myid", identity_verified_at: "2026-12-28T09:30:00Z", myid_action: "none" };
+    const name = { name: "NAMUNALIYEVA DILNOZA ANVARJON QIZI", first_name: "DILNOZA", last_name: "NAMUNALIYEVA", middle_name: "ANVARJON QIZI" };
+    const mine = (x: object) => ({ id: ADVOCATE_S.id, name: name.name, phone: ADVOCATE_S.phone, role: "advokat", roles: ["advokat"], permissions: ["orders.manage"], account_status: "active", ...x });
+    const base = { ...mocksFor("advocate"), "/lawyers/me": { lawyer_name: ADVOCATE_S.name, region: "tashkent", languages: ["uz"], specializations: [] }, "/clients/me": { ...name, ...ok }, "/identity/me": [] };
+    await mockBackend(page, await signIn(page, ADVOCATE_S, { ...base, "/auth/me": mine(ok), "/identity/profile": { ...ok, profile: { ...name, birth_date: "1990-01-01", citizenship: "O‘ZBEKISTON RESPUBLIKASI", gender: "female", pinfl_masked: "4**********123", document: { pass_data_masked: "AB*****67", issued_by: "TOSHKENT SHAHAR YUNUSOBOD TUMANI IIB", issued_date: "2020-02-01" }, registration: { region: "TOSHKENT SHAHRI", address: "NAVOIY KO‘CHASI, 12-UY, 45-XONADON" } } } }));
+    await page.goto(`/${lang}/portal/advocate/profile`, { waitUntil: "networkidle" });
+    await sweep(page, "badge", ".cprof", bad);
+    await page.locator(".cprof .idb").click();
+    await expect(page.locator(".idd__part").nth(2)).toBeVisible();
+    await sweep(page, "details", ".idd", bad);
+    await mockBackend(page, await signIn(page, ADVOCATE_S, { ...base, "/auth/me": mine({ identity_verified: false, myid_action: "required" }) }));
+    await page.goto(`/${lang}/portal/advocate/profile`, { waitUntil: "networkidle" });
+    await sweep(page, "gate", ".idg", bad);
+
     expect(bad, bad.join("\n")).toEqual([]);
   });
 }

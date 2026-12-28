@@ -7,6 +7,7 @@ import { getClientProfile, updateClientProfile } from "@/lib/services/backend";
 import { useResourceOne } from "@/lib/useResource";
 import { useUrlTab } from "@/lib/useUrlTab";
 import { notify } from "@/lib/toast";
+import { isNameLocked } from "@/lib/identity";
 import Tabs, { type TabItem } from "@/components/ui/Tabs";
 import Modal from "@/components/admin/Modal";
 import FieldError from "@/components/ui/FieldError";
@@ -187,6 +188,10 @@ function StaffEditModal({
   const t = useTranslations("admin.profile");
   const tc = useTranslations("common");
   const uid = useId();
+  // A name MyID confirmed is shown, never edited or sent.
+  const { identity, refreshIdentity } = useAuth();
+  const tid = useTranslations("myid.badge");
+  const fixed = identity.status === "ready" && identity.data.verified;
   const [name, setName] = useState(initial.name);
   const [email, setEmail] = useState(initial.email);
   const [photo, setPhoto] = useState(initial.photo);
@@ -207,7 +212,7 @@ function StaffEditModal({
     const n = name.trim();
     const m = email.trim();
     const next = {
-      name: !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined,
+      name: fixed ? undefined : !n ? tc("required") : n.length < 2 ? t("errors.nameShort") : undefined,
       email: m && !EMAIL.test(m) ? t("errors.emailInvalid") : undefined,
     };
     if (next.name || next.email) {
@@ -217,11 +222,17 @@ function StaffEditModal({
     setBusy(true);
     setErrs({});
     try {
-      await updateClientProfile({ name: n, email: m, ...(photo !== initial.photo ? { avatar_url: photo } : {}) });
+      await updateClientProfile({ ...(fixed ? {} : { name: n }), email: m, ...(photo !== initial.photo ? { avatar_url: photo } : {}) });
       notify.success(t("saved"), { id: "staff-profile-edit" });
-      onSaved({ name: n, email: m });
+      onSaved({ name: fixed ? initial.name : n, email: m });
       onClose();
     } catch (err) {
+      if (isNameLocked(err)) {
+        await refreshIdentity();
+        setName(initial.name);
+        notify.info(tid("nameLocked"), { id: "staff-profile-edit" });
+        return;
+      }
       notify.error(t("saveFailed"), { id: "staff-profile-edit", error: err });
     } finally {
       setBusy(false);
@@ -237,6 +248,8 @@ function StaffEditModal({
           <input
             id={`${uid}-name`}
             value={name}
+            readOnly={fixed}
+            title={fixed ? tid("locked") : undefined}
             maxLength={80}
             onChange={(e) => {
               setName(e.target.value);
