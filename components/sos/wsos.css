@@ -504,6 +504,12 @@ html[data-theme="dark"] .wsx-work{border-color:var(--lx-line)}
 /* ── the incoming SOS offer card (any advocate page) ── */
 .wsx-offers{position:fixed;right:20px;bottom:20px;z-index:70;display:grid;gap:12px;width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain}
 .wsx-offer{display:grid;gap:12px;padding:18px;border-radius:20px;background:var(--lx-card, #fff);border:1px solid var(--lx-err, #D93B30);box-shadow:0 24px 48px -24px rgba(10,21,38,.5),inset 0 0 0 1px var(--lx-err, #D93B30);color:var(--lx-ink, var(--ink))}
+.wsx-offer--due{border-color:#7C5CE0;box-shadow:0 24px 48px -24px rgba(10,21,38,.5),inset 0 0 0 1px #7C5CE0;animation:wsx-due .35s cubic-bezier(.2,.8,.2,1)}
+.wsx-offer--due .wsx-offer__ic{background:#6B45D6}
+.wsx-offer > .fx-pill{justify-self:start}
+.wsx-offer--due > .btn{justify-content:center;min-height:46px}
+@keyframes wsx-due{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.wsx-offer--due{animation:none}}
 .wsx-offer__head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
 .wsx-offer__ic{width:40px;height:40px;border-radius:12px;background:#D93B30;color:#fff;display:grid;place-items:center}
 .wsx-offer__ic svg{width:20px;height:20px}

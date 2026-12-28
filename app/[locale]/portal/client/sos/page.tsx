@@ -32,6 +32,8 @@ import ClientCaseHistory, { type ClosedCase } from "@/components/sos/ClientCaseH
 import ConsentCards, { useConsents } from "@/components/sos/ConsentCards";
 import UrgentDocOrder from "@/components/sos/UrgentDocOrder";
 import AttendanceStart from "@/components/sos/AttendanceStart";
+import AttendanceOver from "@/components/sos/AttendanceOver";
+import { SOS_CHANGED } from "@/components/sos/OfferActions";
 import { forgetCase, pendingCase } from "@/components/sos/pending";
 import { WsxSkeleton } from "@/components/sos/WsxState";
 
@@ -48,6 +50,11 @@ const MISSED_MS = 2 * 3600 * 1000;
 type Load<T> = { state: "loading" | "ready" | "missing"; data: T | null };
 const PAYING = ["payment_pending", "attendance_payment"];
 const artStyle = (src: string) => ({ "--art": `url(${src})` }) as CSSProperties;
+
+function toFlow(block: ScrollLogicalPosition) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.requestAnimationFrame(() => document.getElementById("wsx-flow")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block }));
+}
 
 export default function ClientSos() {
   const { hotline, hotlineTel } = useHotline();
@@ -92,12 +99,17 @@ export default function ClientSos() {
       throw e;
     }
   }, []);
+  // The visit case seen open here: when the advocate closes it, the client who
+  // was told to wait for the decision reads it in the same place.
+  const [watched, setWatched] = useState("");
   const loadAtt = useCallback(async (signal?: AbortSignal) => {
     try {
       const a = await getAttendance(signal);
       setAtt({ state: "ready", data: a });
       // The call this client made goes on to the next advocate: so do they.
       syncFollowed(a.items);
+      const live = a.items.find((x) => isLiveAttendance(x.status));
+      if (live) setWatched(live.uid);
       return a;
     } catch (e) {
       if (isAborted(e)) throw e;
@@ -182,10 +194,13 @@ export default function ClientSos() {
     };
     const off = subscribeUserEvents((ev) => isSosEvent(ev) && again());
     const offSync = onUserSocketResync(again);
+    // The call this client was in is over (IncomingCallWatcher).
+    window.addEventListener(SOS_CHANGED, again);
     return () => {
       window.clearTimeout(soon);
       off();
       offSync();
+      window.removeEventListener(SOS_CHANGED, again);
     };
   }, [loadAll]);
   // An advocate is being asked, or is on the line: seconds matter.
@@ -211,9 +226,13 @@ export default function ClientSos() {
   function show(f: Flow, doc = "") {
     pickFlow(f);
     setOpenDoc(doc);
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.requestAnimationFrame(() => document.getElementById("wsx-flow")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest" }));
+    toFlow("nearest");
   }
+  const over = liveAtt.length ? null : (attItems.find((a) => a.uid === watched && a.status === "completed") ?? null);
+  const overId = over?.uid ?? "";
+  useEffect(() => {
+    if (overId) toFlow("start");
+  }, [overId]);
   const cards = { providers, checking, onChanged: loadAll };
   const wait = (
     <div className="lx-card wsx-flow">
@@ -289,6 +308,8 @@ export default function ClientSos() {
                 wait
               ) : liveAtt.length ? (
                 <ClientCaseCards {...cards} docs={[]} att={liveAtt} sos={[]} />
+              ) : over ? (
+                <AttendanceOver id={over.uid} trial={over.trial} onNew={() => setWatched("")} />
               ) : (
                 <AttendanceStart
                   catalog={att.data?.catalog ?? []}
@@ -297,7 +318,11 @@ export default function ClientSos() {
                   unavailable={att.state === "missing"}
                   missed={missed}
                   onReload={async () => (await loadAtt()).catalog}
-                  onStarted={loadAll}
+                  onStarted={async () => {
+                    await loadAll();
+                    // The long form gives way to a short card: keep it in view.
+                    toFlow("start");
+                  }}
                 />
               )
             ) : docs.state === "loading" ? (

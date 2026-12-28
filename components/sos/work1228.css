@@ -1,6 +1,6 @@
 /* ═══ The advocate's SOS work (redesign 2026-12-28) ═══
    Offers on top, then one job at a time: the list left, the job right. */
-.swk,.swk-offer{--c-card:var(--lx-card,var(--dk-surface,#fff));--c-line:var(--lx-line,var(--border,#DCE4F0));--c-chip:var(--lx-chip,var(--dk-surface-2,#F2F6FC));--c-ink:var(--lx-ink,var(--ink,#0A1526));--c-gray:var(--lx-gray,var(--gray,#52637A));--c-blue:var(--lx-blue,#1460DC);--c-link:var(--lx-link,#1257C9)}
+.swk,.swk-offer,.swk-dlg{--c-card:var(--lx-card,var(--dk-surface,#fff));--c-line:var(--lx-line,var(--border,#DCE4F0));--c-chip:var(--lx-chip,var(--dk-surface-2,#F2F6FC));--c-ink:var(--lx-ink,var(--ink,#0A1526));--c-gray:var(--lx-gray,var(--gray,#52637A));--c-blue:var(--lx-blue,#1460DC);--c-link:var(--lx-link,#1257C9)}
 .wsx-work.swk{gap:16px;padding:0;border:0;border-radius:0;background:none;color:var(--c-ink)}
 .swk-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .swk-head h2{margin:0 auto 0 0;font-family:var(--fd);font-size:1.5rem;font-weight:800;letter-spacing:-.025em;line-height:1.2;color:var(--c-ink)}
@@ -109,6 +109,13 @@
 .swk-decide__a{display:flex;flex-wrap:wrap;gap:10px}
 .swk-decide__a .btn{flex:1 1 180px}
 
+/* the decision asked when the call ends (SosDecision) */
+.swk-dlg{display:grid;gap:14px;min-width:0}
+.swk-dlg > .fx-pill{justify-self:start}
+.swk-dlg__say{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.swk-dlg__say small{display:block;margin-bottom:2px;font-size:.79rem;font-weight:600;color:var(--c-gray)}
+.swk-dlg__say span > span{display:block;max-height:9.4em;overflow:auto;font-size:.94rem;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;color:var(--c-ink)}
+
 .swk-hist summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font-size:.94rem;font-weight:600;color:var(--c-ink)}
 .swk-hist summary::-webkit-details-marker{display:none}
 .swk-hist summary > svg{width:18px;height:18px;color:var(--c-gray);transition:transform .2s}
@@ -143,6 +150,9 @@
   .swk-desk .swk-bar{margin:0 -12px;padding:10px 12px}
   .swk-state{flex:1 1 100%}
   .swk-bar .btn{flex:1 1 0;padding-inline:10px;font-size:.88rem;white-space:normal;line-height:1.2}
+}
+@container wsxwork (max-width:420px){
+  .swk-bar .btn--pri{flex:1 1 100%;order:1;gap:6px;padding-inline:8px;font-size:.84rem}
 }
 @media (max-width:640px){
   .swk-offer{grid-template-columns:auto minmax(0,1fr)}
