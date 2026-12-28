@@ -54,7 +54,7 @@ export function CasePanel({ order, intake, calls, role, label, aim }: { order: s
   return (
     <section className="lx-card lxp-main tha-case" aria-labelledby="tha-case-h">
       <div className="tha-case__h">
-        <Tile tone={data.enabled ? "blue" : "slate"} solid={data.enabled} px={52}><BriefcaseBusiness /></Tile>
+        <Tile tone={data.enabled ? "blue" : "slate"} solid={!!data.enabled} px={52}><BriefcaseBusiness /></Tile>
         <div className="tha-head__t">
           <h2 id="tha-case-h"><span className="sr-only">{t("title")}: </span><CaseName text={label} /></h2>
           <small>{data.enabled ? t("on") : t("off")}</small>

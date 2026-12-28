@@ -40,7 +40,7 @@ export default function ClientCaseHistory({ items }: { items: ClosedCase[] }) {
           return (
             <li key={r.id}>
               <Link className="wsx-histrow" href={caseHref(r.id)} data-case={r.id} data-status={r.status}>
-                <Tile tone={head.tone === "ok" ? "green" : head.tone === "err" ? "rose" : "slate"} px={46}><Ic /></Tile>
+                <Tile tone={head.tone === "ok" ? "green" : "slate"} px={46}><Ic /></Tile>
                 <span className="wsx-case__m">
                   <span className="wsx-case__top">
                     <b className="wsx-case__t">{head.title}</b>

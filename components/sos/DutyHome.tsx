@@ -136,7 +136,7 @@ export default function DutyHome({ role, openApp }: { role: ProRole; openApp?: (
   const working = queue.cases.filter((c) => !FINISHED.includes(c.status));
   const setup = block === "areas" || block === "pending" || block === "rejected";
   const [Icon, tone] = LOOK[block || "active"] ?? LOOK.off;
-  const text = next || (block === "active" || !block || block === "off" ? "" : t(`dutyHome.text.${block}`));
+  const text = next || (!block || block === "off" ? "" : t(`dutyHome.text.${block}`));
   return (
     <section className={`dty-home t-${tone}`} aria-labelledby="dty-home-h" data-ai-id="home.duty" data-duty={block || "active"}>
       <div className="dty-home__top">

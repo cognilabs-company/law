@@ -443,7 +443,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const homes = menus.map(({ d, items }) => ({ space: d, href: items[0].href }));
   // A section's own project (apps/<name>): its menus, the page its people
   // start on, and whether this account has any work there.
-  const ownMenus = APP ? menus.filter((m) => APPS[APP].spaces.includes(m.d)) : [];
+  const own = APP && APPS[APP].spaces;
+  const ownMenus = own ? menus.filter((m) => own.includes(m.d)) : [];
   const appHome = ownMenus[0]?.items[0]?.href ?? "";
   // No page of the section so far: the person stays until the role policy and
   // the studio roles have answered, then is told.
