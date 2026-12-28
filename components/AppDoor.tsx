@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { APP, publicOrigin } from "@/lib/spaces";
@@ -12,7 +13,11 @@ import { IconShieldCheck } from "@/components/icons";
 export default function AppDoor() {
   const t = useTranslations("ws.space");
   const td = useTranslations("ws.reports.spaces");
-  const { session, logout } = useAuth();
+  const { session, logout, refreshPermissions } = useAuth();
+  // Rights given since the sign-in, or missing from its answer, open the page.
+  useEffect(() => {
+    void refreshPermissions();
+  }, [refreshPermissions]);
   return (
     <div className="portal portal--redirect">
       <section className="app-door" role="alert" data-app-door={APP}>
