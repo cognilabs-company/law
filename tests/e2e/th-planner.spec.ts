@@ -483,7 +483,7 @@ test("a learned style is edited only after the page says it becomes the person's
 
 test("alerts speak the page's language, not the server's", async ({ page }) => {
   await open(page, ADVOCATE_S, pro(), "/ru/portal/advocate/agent");
-  const alert = page.locator(".tha-alert").filter({ hasText: "Проверьте просроченную задачу" });
+  const alert = page.locator(".tha-alert").filter({ hasText: "Задача просрочена" });
   await expect(alert).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".tha-queue")).not.toContainText("Kechikkan vazifani");
+  await expect(page.locator(".tha-queue")).not.toContainText("Vazifa kechikkan");
 });

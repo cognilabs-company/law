@@ -121,7 +121,7 @@ export function InboxDrawer({ inbox, orders, onOpen }: { inbox: ReturnType<typeo
         }}
       >
         <IconInbox aria-hidden="true" />
-        {t("open")}
+        <span className="tha-inbox-btn__t">{t("open")}</span>
         {waiting ? <span className="tha-badge" aria-label={t("badge", { n: waiting })}>{waiting}</span> : null}
       </button>
       {open ? (

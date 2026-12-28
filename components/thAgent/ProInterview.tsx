@@ -8,6 +8,8 @@ import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
 import { IconAlert, IconCheck, IconCircleCheck, IconCircleX, IconClock, IconEdit, IconHourglass, IconPhone, IconRefresh, IconSparkle, IconUser } from "@/components/icons";
+import { ChevronDown, Hourglass, Lightbulb, MessageSquareText, MessagesSquare } from "lucide-react";
+import { Tile, type Tone } from "@/components/ui/fresh";
 import { errKey, intakeEligible, root, type ErrKey } from "./model";
 import {
   EDIT_MAX,
@@ -234,14 +236,16 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
 
   return (
     <section className="thai-intake thai-pro" aria-busy={busy} aria-labelledby={`thai-h-${order}`}>
-      <b className="thai-intake__t" id={`thai-h-${order}`}><IconSparkle aria-hidden="true" />{t("title")}</b>
-      <p className="thai-pro__state" role="status">
-        <StateIcon state={iv.state} />
-        <span>{known ? t(`state.${iv.state}`) : t("state.unknown")}</span>
-        {iv.kind && t.has(`kind.${iv.kind}`) ? <span className="tha-tag">{t(`kind.${iv.kind}`)}</span> : null}
-      </p>
+      <header className="thai-pro__h">
+        <Tile tone={TONE[iv.state] ?? "teal"} solid={iv.state === "review" || iv.state === "requested"} px={46}><StateIcon state={iv.state} /></Tile>
+        <div className="thai-pro__state">
+          <h3 id={`thai-h-${order}`}>{t("title")}{iv.kind && t.has(`kind.${iv.kind}`) ? <span className="fx-pill t-violet">{t(`kind.${iv.kind}`)}</span> : null}</h3>
+          <p role="status">{known ? t(`state.${iv.state}`) : t("state.unknown")}</p>
+        </div>
+        <button type="button" className="tha-ico tha-ico--quiet" aria-label={t("refresh")} title={t("refresh")} disabled={busy} onClick={q.reload}><IconRefresh aria-hidden="true" /></button>
+      </header>
       {c ? (
-        <p className="thai-intake__call" role="status">
+        <p className={`thai-intake__call ${callLive(c) ? "t-green" : retryPending(c) ? "t-amber" : "t-slate"}`} role="status">
           <IconPhone aria-hidden="true" />
           {t.has(`call.${c.state}`) ? t(`call.${c.state}`) : t("call.other")}
           {retryPending(c) ? ` · ${t("retryAt", { at: tkWhen(new Date(toMs(c.retry_at)).toISOString(), locale) })}` : ""}
@@ -258,10 +262,10 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
       <div className={steps.length && words ? "thai-pro__cols" : "thai-pro__one"}>
       {words ? (
       <div className="thai-pro__said">
-      {steps.length ? <h4>{t("clientSaid")}</h4> : null}
+      {steps.length ? <h4><MessageSquareText aria-hidden="true" />{t("clientSaid")}</h4> : null}
       {iv.answers?.length ? (
         <details open={steps.length > 0} className="thai-intake__ans">
-          <summary>{t("answers", { n: iv.answers.length })}</summary>
+          <summary><MessagesSquare aria-hidden="true" />{t("answers", { n: iv.answers.length })}<ChevronDown aria-hidden="true" /></summary>
           {iv.answers.map(({ question, text }, i) => (
             <div key={i}>
               <b>{question}</b>
@@ -274,7 +278,7 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
         <ul className="thai-log" aria-label={t("recent")}>
           {lines.map((l, i) => (
             <li key={i} className={l.mine ? "is-client" : ""}>
-              <small>{l.mine ? t("client") : t("agent")}</small>
+              <small className="sr-only">{l.mine ? t("client") : t("agent")}</small>
               <span>{l.text}</span>
             </li>
           ))}
@@ -285,7 +289,7 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
       ) : null}
       {steps.length ? (
         <div className="thai-pro__plan">
-          <h4>{t("strategy")}</h4>
+          <h4><Lightbulb aria-hidden="true" />{t("strategy")}</h4>
           <ol>{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           <small>{t("strategyNote")}</small>
         </div>
@@ -294,7 +298,7 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
 
       {iv.state === "review" && !locked ? (
         <div className="thai-pro__pending">
-          <h4>{t("pendingReply")}</h4>
+          <h4><Hourglass aria-hidden="true" />{t("pendingReply")}</h4>
           <ReviewBox iv={iv} busy={busy} act={act} />
         </div>
       ) : null}
@@ -333,13 +337,14 @@ export function ProInterview({ order, label, status, calls = true }: { order: st
         {has("cancel_call") && !inRoom ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void act("cancel_call")}>{callLive(c) ? t("a.cancel_call") : t("a.cancel_retry")}</button> : null}
         {has("finish") ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void confirmThen("finish", "finish", "primary")}><IconCheck aria-hidden="true" />{t("a.finish")}</button> : null}
         {has("takeover") && iv.state !== "review" ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void confirmThen("takeover", "takeover")}><IconUser aria-hidden="true" />{t("a.takeover")}</button> : null}
-        <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={q.reload}><IconRefresh aria-hidden="true" />{t("refresh")}</button>
       </div>
       {error ? <p className="tha-warn" role="alert">{te(error)}</p> : q.error ? <p className="tha-warn" role="alert">{t("old")}</p> : null}
       {live.error === "mic" && live.order === order ? <p className="tha-warn" role="alert">{t("micDenied")}</p> : null}
     </section>
   );
 }
+
+const TONE: Record<string, Tone> = { review: "amber", requested: "amber", completed: "green", refused: "slate", declined: "slate", human: "blue", unavailable: "blue" };
 
 function StateIcon({ state }: { state: string }) {
   if (state === "review" || state === "requested") return <IconAlert aria-hidden="true" />;
@@ -427,11 +432,13 @@ export function ReviewBox({ iv, busy, act }: { iv: Interview; busy: boolean; act
               {t("a.approve")}
             </button>
             <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => setEditing(true)}><IconEdit aria-hidden="true" />{t("a.edit")}</button>
-            <button type="button" className="btn btn--line btn--sm" disabled={busy || !draft.trim()} onClick={() => void delegate()}>{t("a.delegate")}</button>
           </>
         )}
-        <button type="button" className="btn btn--line btn--sm thai-intake__no" disabled={busy} onClick={() => void reject()}>{t("a.reject")}</button>
-        <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => void takeover()}><IconUser aria-hidden="true" />{t("a.takeover")}</button>
+      </div>
+      <div className="thai-rev__more">
+        {editing ? null : <button type="button" className="thai-quiet" disabled={busy || !draft.trim()} onClick={() => void delegate()}><IconSparkle aria-hidden="true" />{t("a.delegate")}</button>}
+        <button type="button" className="thai-quiet" disabled={busy} onClick={() => void takeover()}><IconUser aria-hidden="true" />{t("a.takeover")}</button>
+        <button type="button" className="thai-quiet thai-quiet--no" disabled={busy} onClick={() => void reject()}><IconCircleX aria-hidden="true" />{t("a.reject")}</button>
       </div>
     </div>
   );

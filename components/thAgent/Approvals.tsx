@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/portal/DataState";
 import { IconArrowRight, IconCircleCheck, IconClipboardCheck, IconRefresh } from "@/components/icons";
 import type { BackendOrder } from "@/lib/services/backend";
 import { errKey, orderOf, useData, write, type Decision, type ErrKey } from "./model";
+import { CalendarClock, FileText, Hourglass, ListChecks, MessageSquareText, ShieldQuestion, type LucideIcon } from "lucide-react";
+import { Tile, type Tone } from "@/components/ui/fresh";
 import { CaseName, Head, Lines, Wait } from "./bits";
 import { orderLabel, type useInbox } from "./Inbox";
 import { ReviewBox, proAct, useInterview } from "./ProInterview";
@@ -16,6 +18,8 @@ import { PLANNER, failedWhy, outcomeOf, pingDesk, tk, tkWhen, useDesk } from "./
 
 const EDIT_MIN = 10;
 
+const LOOK: Record<string, [LucideIcon, Tone]> = { "agent.client_message.send": [MessageSquareText, "blue"], [PLANNER]: [CalendarClock, "violet"], "agent.task.apply_changes": [ListChecks, "teal"], "agent.document.package": [FileText, "amber"] };
+
 // Reviewed sends (contract "Reviewed sends and spoken decisions"): an edit is
 // saved first and does not send anything; the refreshed draft, with its new
 // hash, has to be reviewed again before approval. A 409 reloads the latest
@@ -24,7 +28,6 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
   const t = useTranslations("thAgent.approvals");
   const te = useTranslations("thAgent.err");
   const tc = useTranslations("thAgent.change");
-  const locale = useLocale();
   const original = item.client_message?.body_text ?? "";
   const [draft, setDraft] = useState(original);
   const [busy, setBusy] = useState(false);
@@ -72,7 +75,6 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
       <div className="tha-review__meta">
         <span className="tha-tag">{kind}</span>
         {item.risk && t.has(`risk.${item.risk}`) ? <span className={`tha-tag tha-tag--${item.risk}`}>{t(`risk.${item.risk}`)}</span> : null}
-        {item.expires_at ? <small>{t("expires", { at: tkWhen(item.expires_at, locale) })}</small> : null}
       </div>
       {item.client_message ? (
         <label className="tha-field tha-field--block">
@@ -86,18 +88,17 @@ function Review({ item, reload }: { item: Decision; reload: () => void }) {
         <Lines data={item.payload} empty={t("noPreview")} />
       )}
       {late ? <p className="tha-warn" role="alert">{t("late")}</p> : <p className="tha-mute">{edited ? t("editFirst") : item.client_message ? t("notSentYet") : t("notDoneYet")}</p>}
-      <div className="tha-row">
-        <button type="button" className="btn btn--line btn--sm tha-danger" disabled={busy || late} onClick={() => void submit("reject")}>{t("reject")}</button>
-        <span className="tha-row__grow" />
+      <div className="tha-review__a">
+        <button type="button" className="btn btn--line tha-danger" disabled={busy || late} onClick={() => void submit("reject")}>{t("reject")}</button>
         {edited ? (
           <>
-            <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => setDraft(original)}>{t("undo")}</button>
-            <button type="button" className="btn btn--pri btn--sm" disabled={busy || late || short} onClick={() => void submit("edit")}>{t("saveEdit")}</button>
+            <button type="button" className="btn btn--line" disabled={busy} onClick={() => setDraft(original)}>{t("undo")}</button>
+            <button type="button" className="btn btn--pri" disabled={busy || late || short} onClick={() => void submit("edit")}>{t("saveEdit")}</button>
           </>
         ) : (
           <button
             type="button"
-            className="btn btn--pri btn--sm"
+            className="btn btn--pri"
             disabled={busy || late || !item.payload_hash || (item.action_type === "agent.client_message.send" && !item.client_message)}
             onClick={() => void submit("approve")}
           >
@@ -211,7 +212,7 @@ function InterviewReviews({ inbox, orders, order }: { inbox: ReturnType<typeof u
   if (!items.length) return null;
   return (
     <section className="lx-card lxp-main" aria-labelledby="tha-ivr-h">
-      <Head id="tha-ivr-h" icon={<IconClipboardCheck />} title={t("reviewTitle")} lead={t("reviewLead")} />
+      <Head id="tha-ivr-h" tone="rose" icon={<IconClipboardCheck />} title={t("reviewTitle")} />
       <ul className="tha-appr">
         {items.map((i) => (
           <InterviewReview key={i.order_id} order={i.order_id} label={orderLabel(orders?.find((o) => o.id === i.order_id), ta("orders.untitled"))} done={inbox.reload} />
@@ -230,6 +231,11 @@ export function Approvals({ inbox, orders, order }: { inbox: ReturnType<typeof u
   );
 }
 
+function Kind({ type }: { type: string }) {
+  const [Icon, tone] = LOOK[type] ?? [ShieldQuestion, "slate" as Tone];
+  return <Tile tone={tone} px={44}><Icon /></Tile>;
+}
+
 function AgentApprovals({ orders, order }: { orders?: BackendOrder[]; order: string }) {
   const t = useTranslations("thAgent.approvals");
   // Re-read on focus too: what another tab has settled leaves this list.
@@ -239,13 +245,13 @@ function AgentApprovals({ orders, order }: { orders?: BackendOrder[]; order: str
   const refresh = useRef<HTMLButtonElement>(null);
   const items = byOrder([...(q.data?.items ?? [])].sort(ownFirst(order, orderOf)));
   const ta = useTranslations("thAgent");
+  const locale = useLocale();
   const caseOf = (id?: string | null) => (id ? orders?.find((o) => o.id === id) : undefined);
   return (
     <section className="lx-card lxp-main tha-approvals" aria-labelledby="tha-appr-h">
-      <Head id="tha-appr-h" icon={<IconClipboardCheck />} title={t("title")} lead={t("lead")}>
-        <button ref={refresh} type="button" className="btn btn--line btn--sm" onClick={q.reload}>
+      <Head id="tha-appr-h" icon={<IconClipboardCheck />} title={t("title")}>
+        <button ref={refresh} type="button" className="tha-ico" aria-label={t("refresh")} title={t("refresh")} onClick={q.reload}>
           <IconRefresh aria-hidden="true" />
-          {t("refresh")}
         </button>
       </Head>
       {q.data && q.error ? <p className="tha-mute" role="status">{t("old")}</p> : null}
@@ -258,10 +264,12 @@ function AgentApprovals({ orders, order }: { orders?: BackendOrder[]; order: str
           {items.map((a) => (
             <li key={a.id} className={`tha-appr__i${open === a.id ? " is-open" : ""}`}>
               <button type="button" className="tha-appr__open" aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? "" : a.id)}>
+                <Kind type={a.action_type} />
                 <span className="tha-appr__t">
                   <span>{a.summary || t("untitled")}</span>
                   {caseOf(orderOf(a)) ? <small><CaseName text={orderLabel(caseOf(orderOf(a)), ta("orders.untitled"))} /></small> : null}
                 </span>
+                {a.expires_at ? <span className="fx-pill t-amber tha-appr__x"><Hourglass aria-hidden="true" />{tkWhen(a.expires_at, locale)}</span> : null}
                 <IconArrowRight aria-hidden="true" />
               </button>
               {open === a.id && a.action_type === PLANNER ? (

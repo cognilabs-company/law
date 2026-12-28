@@ -1,53 +1,89 @@
-/* TH AI Agent in-app call (guide 2026-12-21): the client's ring card and the
-   compact call bar that stays across cabinet pages. Shell tokens (--lx-*),
-   with fallbacks for pages outside the cabinet shell. */
-.thc-ring,.thc-bar{position:fixed;z-index:1200;box-sizing:border-box;color:var(--lx-ink,#0B1F45);background:var(--lx-card,#fff);border:1px solid var(--lx-line-2,#DCE6F5);box-shadow:0 18px 48px rgba(11,31,69,.18);font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
-.thc-ring{right:24px;bottom:24px;width:min(400px,calc(100vw - 24px));display:grid;gap:12px;padding:16px 18px;border-radius:18px}
-.thc-ring--inline{position:static;width:auto;box-shadow:none;border-color:var(--lx-blue,#1668F0)}
-.thc-ring__h{display:flex;align-items:center;gap:12px;min-width:0}
-.thc-ring__ic{width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--lx-blue,#1668F0);color:#fff}
-.thc-ring__ic svg{width:20px;height:20px}
-@media (prefers-reduced-motion:no-preference){.thc-ring__ic{animation:thc-ring 1.2s ease-in-out infinite}}
-@keyframes thc-ring{50%{box-shadow:0 0 0 8px var(--lx-blue-tint,#EEF4FF)}}
-.thc-ring__t{display:grid;gap:2px;min-width:0}
-.thc-ring__t b{font-size:.98rem;font-weight:700}
-.thc-ring__t small,.thc-note{color:var(--lx-gray,#5B6B86);font-size:.8rem}
-.thc-note{margin:0}
-.thc-ring .btn:disabled,.thc-bar .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
-@media (max-width:900px),(pointer:coarse),(max-height:480px){.thc-acts .btn{min-height:40px;min-width:40px}}
-.thc-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.thc-acts .btn svg{width:15px;height:15px;flex:none}
-.thc-err{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:10px;background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00);font-size:.84rem}
-.thc-err svg{width:15px;height:15px;flex:none;margin-top:2px}
-.thc-bar{left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:10px 12px 10px 16px;border-radius:16px}
-.thc-bar__dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--lx-gray,#5B6B86)}
-.thc-bar.is-connected .thc-bar__dot{background:var(--lx-ok,#12805C);box-shadow:0 0 0 4px var(--lx-ok-bg,#E6F6EF)}
-.thc-bar.is-connecting .thc-bar__dot{background:var(--lx-blue,#1668F0)}
-.thc-bar.is-failed .thc-bar__dot{background:var(--lx-err,#B42328)}
+/* TH AI Agent in-app call (redesign 2026-12-28): the client's incoming call
+   and the call bar that stays across cabinet pages. A call is dark in both
+   themes, so it is never taken for one more card of the page. */
+.thc-ring,.thc-bar{position:fixed;z-index:1200;box-sizing:border-box;color:#fff;background:#0B1D42;border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px -12px rgba(5,14,36,.6);font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
+.thc-ring{right:24px;bottom:24px;width:min(380px,calc(100vw - 24px));display:grid;gap:18px;padding:22px 20px 18px;border-radius:30px;background:radial-gradient(130% 90% at 50% -10%,#1C4FB4 0,#0E2A63 46%,#0B1D42 100%)}
+.thc-ring--inline{position:static;width:auto;max-width:460px;box-shadow:none;justify-self:center;width:100%}
+.thc-ring__h{display:grid;justify-items:center;gap:14px;text-align:center;min-width:0}
+.thc-ava{position:relative;display:grid;place-items:center;border-radius:50%}
+.thc-ava .fx-ring{color:#fff}
+.thc-ava .fx-ring circle:first-child{stroke:rgba(255,255,255,.2)}
+.thc-ava .fx-ring circle:last-child{stroke:#7CD9A8}
+.thc-ava .fx-ring > span{width:54px;height:54px;border-radius:50%;background:conic-gradient(from 210deg,#1460DC,#2BC4D4,#4C9BFF,#0B2D7A,#1460DC)}
+.thc-ava::before,.thc-ava::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px rgba(124,217,168,.55);opacity:0}
+.thc-ring__t{display:grid;gap:3px;min-width:0}
+.thc-ring__t b{font-family:var(--fd);font-size:1.18rem;font-weight:700;letter-spacing:-.015em;line-height:1.3}
+.thc-ring__t small{font-size:.86rem;color:#C9D8F5;font-variant-numeric:tabular-nums}
+.thc-note{margin:0;font-size:.8rem;line-height:1.45;text-align:center;color:#C9D8F5}
+.thc-ok{padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28);transition:box-shadow .2s,background .2s}
+.thc-ok.is-on{box-shadow:inset 0 0 0 1.5px #7CD9A8;background:rgba(124,217,168,.14)}
+.thc-ok .cbx__tx,.thc-ok label.cbx__row{color:#fff}
+.thc-ok .cbx{--cbx-bg:#1A3569}
+.thc-ok .cbx__box{border-color:#fff}
+.thc-ok :is(.cbx__box::before,.cbx__box::after){background:#7CD9A8}
+.thc-ok .cbx__box::before,.thc-ok .cbx__box::after{background:#7CD9A8}
+.thc-ok input.cbx__in:checked + .cbx__row .cbx__box{border-color:#7CD9A8}
+.thc-ok input.cbx__in:focus-visible + .cbx__row .cbx__box{outline-color:#fff}
+.thc-err{display:flex;align-items:flex-start;gap:9px;margin:0;padding:10px 13px;border-radius:14px;background:#FFF1D6;color:#7A3F00;font-size:.86rem}
+.thc-err svg{width:16px;height:16px;flex:none;margin-top:2px}
+.thc-keys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thc-key{display:grid;justify-items:center;gap:8px;padding:4px;border:0;border-radius:20px;background:none;color:#fff;font:inherit;font-size:.86rem;font-weight:600;cursor:pointer}
+.thc-key > i{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:#C9302C;transition:transform .2s,background .2s}
+.thc-key > i > svg{width:25px;height:25px}
+.thc-key--no > i > svg,.thc-end > svg{transform:rotate(135deg)}
+.thc-key--yes > i{background:#0A7D55}
+.thc-key:hover:not(:disabled) > i{transform:scale(1.07)}
+.thc-key:disabled{cursor:not-allowed;color:#AFC1E4}
+.thc-key:disabled > i{background:rgba(255,255,255,.16)}
+.thc-key:focus-visible,.thc-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+.thc-acts{display:flex;align-items:center;gap:8px}
+.thc-btn{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;transition:background .2s}
+.thc-btn:hover{background:rgba(255,255,255,.26)}
+.thc-btn[aria-pressed="true"]{background:#fff;color:#0B1D42}
+.thc-btn svg{width:20px;height:20px}
+.thc-btn.thc-end{background:#C9302C}
+.thc-btn.thc-end:hover{background:#B02420}
+.thc-bar{left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(720px,calc(100vw - 24px));display:flex;align-items:center;gap:12px 16px;padding:9px 10px 9px 20px;border-radius:34px}
 .thc-bar__t{display:grid;gap:4px;min-width:0;flex:1 1 180px}
-.thc-bar__t b{font-weight:700}
-.thc-bar__t small{display:flex;flex-wrap:wrap;gap:6px;color:var(--lx-gray,#5B6B86);font-size:.8rem}
-.thc-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--lx-chip,#F1F5FB);color:var(--lx-ink,#0B1F45);font-size:.76rem;font-weight:600}
-.thc-chip svg{width:13px;height:13px;flex:none}
-.thc-chip--ok{background:var(--lx-ok-bg,#E6F6EF);color:var(--lx-ok,#12805C)}
-.thc-chip--warn{background:var(--lx-warn-bg,#FFF6E0);color:var(--lx-warn,#8A5A00)}
+.thc-bar__t b{font-weight:700;line-height:1.35}
+.thc-bar__t small{display:flex;flex-wrap:wrap;gap:4px 12px;color:#C9D8F5;font-size:.82rem}
+.thc-chip{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.thc-chip svg{width:14px;height:14px;flex:none}
+.thc-chip--ok{color:#8FE3B6}
+.thc-chip--warn{color:#FFD08A}
+.thc-wave{flex:none;display:flex;align-items:center;gap:3px;height:26px}
+.thc-wave i{width:4px;height:8px;border-radius:4px;background:#8CA0BA}
+.thc-bar.is-connected .thc-wave i{background:#7CD9A8}
+.thc-bar.is-connecting .thc-wave i{background:#8DBBFF}
+.thc-bar.is-failed .thc-wave i{background:#FF9A92}
+.thc-wave.is-on i{height:24px}
+.thc-bar .tha-nb{white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){
+  .thc-ring:not(.thc-ring--inline){animation:thc-up .35s cubic-bezier(.2,.8,.3,1)}
+  .thc-ava::before,.thc-ava::after{animation:thc-out 1.8s ease-out infinite}
+  .thc-ava::after{animation-delay:.9s}
+  .thc-ava .fx-ring > span{animation:thc-shake 1.4s ease-in-out infinite}
+  .thc-key--yes:not(:disabled) > i{animation:thc-hop 1.1s ease-in-out infinite}
+  .thc-wave.is-on i,.thc-bar.is-connecting .thc-wave i{animation:thc-wave 1s ease-in-out infinite}
+  .thc-wave i:nth-child(2){animation-delay:.15s!important}.thc-wave i:nth-child(3){animation-delay:.3s!important}.thc-wave i:nth-child(4){animation-delay:.45s!important}
+}
+@keyframes thc-up{from{opacity:0;transform:translateY(24px)}}
+@keyframes thc-out{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes thc-shake{0%,45%,100%{transform:none}8%,24%{transform:rotate(-10deg)}16%,32%{transform:rotate(10deg)}}
+@keyframes thc-hop{0%,100%{transform:none}50%{transform:translateY(-5px)}}
+@keyframes thc-wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+
 /* the last lines and buttons of the page can always be scrolled clear of it */
 /* (a page that is one panel scrolls inside that panel, so the room goes there) */
-body:has(.thc-bar){--thc-room:124px}
-@media (max-width:640px){body:has(.thc-bar){--thc-room:236px}}
+body:has(.thc-bar){--thc-room:112px}
+@media (max-width:640px){body:has(.thc-bar){--thc-room:170px}}
 body:has(.thc-bar) .pbody:not(:has(> .pbody__in > .ppanel:only-child)){padding-bottom:var(--thc-room)!important}
 body:has(.thc-bar) .pbody__in > .ppanel:only-child{padding-bottom:var(--thc-room)!important}
-.thc-end{background:#B42328!important;border-color:#B42328!important;color:#fff!important;box-shadow:none!important}
 @media (max-width:640px){
-  .thc-ring{right:12px;left:12px;bottom:12px;width:auto}
-  .thc-bar{left:12px;right:12px;transform:none;width:auto;bottom:12px}
-  .thc-acts .btn{white-space:normal;text-align:center}
-  .thc-bar .thc-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-  .thc-bar .thc-acts > *{justify-content:center;min-width:0}
-  .thc-bar .thc-acts > :last-child:nth-child(odd){grid-column:1/-1}
+  .thc-ring:not(.thc-ring--inline){right:12px;left:12px;bottom:12px;width:auto}
+  .thc-bar{left:12px;right:12px;transform:none;width:auto;bottom:12px;flex-wrap:wrap;border-radius:28px;padding:12px 14px}
+  .thc-bar .thc-acts{flex:1 1 auto;justify-content:flex-end}
 }
-/* a half-width button keeps each word whole */
-@media (max-width:380px){.thc-bar{padding-inline:12px}.thc-bar .thc-acts .btn{padding-inline:6px;gap:5px;font-size:.8rem;overflow-wrap:normal}}
-.thc-bar .tha-nb{white-space:nowrap}
 /* The robot stands where the bar's last button is: it waits until the call ends. */
 .portal:has(.thc-bar) :is(.robot-edge-zone,.ains__launch){display:none}

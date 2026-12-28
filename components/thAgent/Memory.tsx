@@ -5,12 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import type { BackendOrder } from "@/lib/services/backend";
-import CheckBox from "@/components/CheckBox";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/portal/DataState";
 import { IconBriefcase, IconEdit, IconLayers, IconLightbulb, IconPlus, IconSparkle, IconTrash } from "@/components/icons";
+import { Share2 } from "lucide-react";
 import { errKey, errText, root, useData, useHold, write, type CaseCard, type Note } from "./model";
-import { Head, Wait, useAim, type Aim } from "./bits";
+import { Head, Pick, Wait, useAim, type Aim } from "./bits";
 import { orderLabel } from "./Inbox";
 import { tkWhen } from "./plan";
 
@@ -70,13 +70,13 @@ function Item({ item, order, reload }: { item: Note; order: string; reload: () =
   }
   const source = isStyle(item) ? (t.has(`source.${item.source}`) ? t(`source.${item.source}`) : t("source.style")) : t(`source.${item.source === "auto" ? "auto" : "manual"}`);
   return (
-    <li className="tha-note" data-aim={`note:${item.id}`} tabIndex={-1}>
+    <li className={`tha-note ${isStyle(item) || item.source === "auto" ? "t-violet" : "t-amber"}`} data-aim={`note:${item.id}`} tabIndex={-1}>
       <small>{[source, tkWhen(item.updated_at, locale)].filter(Boolean).join(" · ")}</small>
       <textarea data-unsaved={dirty} maxLength={MAX} rows={2} aria-label={t("noteLabel")} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} />
       {order ? (
-        <CheckBox checked={share} disabled={busy} hint={share ? t("shareHintOn") : t("shareHint")} onChange={async (v) => (!v || wasShared || (await consent())) && setShare(v)}>
+        <Pick on={share} disabled={busy} icon={<Share2 aria-hidden="true" />} title={share ? t("shareHintOn") : t("shareHint")} onChange={async (v) => (!v || wasShared || (await consent())) && setShare(v)}>
           {t("share")}
-        </CheckBox>
+        </Pick>
       ) : null}
       <div className="tha-row">
         {dirty ? (
@@ -85,9 +85,8 @@ function Item({ item, order, reload }: { item: Note; order: string; reload: () =
             <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={() => { setText(item.text); setShare(wasShared); }}>{t("undo")}</button>
           </>
         ) : null}
-        <button type="button" className="btn btn--line btn--sm tha-danger" disabled={busy} onClick={() => void remove()}>
+        <button type="button" className="tha-ico tha-ico--quiet tha-note__rm" aria-label={t("delete")} title={t("delete")} disabled={busy} onClick={() => void remove()}>
           <IconTrash aria-hidden="true" />
-          {t("delete")}
         </button>
       </div>
     </li>
@@ -136,13 +135,13 @@ export function Memory({ order, orders, autoMemory, aim, onSource }: { order: st
   return (
     <>
       <section className="lx-card lxp-main tha-memory" aria-labelledby="tha-mem-h">
-        <Head id="tha-mem-h" icon={order ? <IconBriefcase /> : <IconLightbulb />} title={order ? t("caseTitle") : t("ownTitle")} lead={order ? t("caseLead") : t("ownLead")} />
+        <Head id="tha-mem-h" tone="amber" icon={order ? <IconBriefcase /> : <IconLightbulb />} title={order ? t("caseTitle") : t("ownTitle")} />
         <div className="tha-new">
           <textarea data-unsaved={!!text.trim()} maxLength={MAX} rows={3} aria-label={t("newLabel")} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder={t("placeholder")} />
           {order ? (
-            <CheckBox checked={share} disabled={busy} hint={t("shareHint")} onChange={async (v) => (!v || (await consent())) && setShare(v)}>
+            <Pick on={share} disabled={busy} icon={<Share2 aria-hidden="true" />} title={t("shareHint")} onChange={async (v) => (!v || (await consent())) && setShare(v)}>
               {t("share")}
-            </CheckBox>
+            </Pick>
           ) : null}
           <div className="tha-row">
             <small className="tha-row__grow tha-mute">{t("hint", { n: text.length, max: MAX })}</small>
@@ -158,7 +157,7 @@ export function Memory({ order, orders, autoMemory, aim, onSource }: { order: st
       {order ? <Related order={order} orders={orders} onSource={onSource} /> : null}
       {!order && q.data ? (
         <section className="lx-card lxp-main tha-styles" aria-labelledby="tha-style-h">
-          <Head id="tha-style-h" icon={<IconSparkle />} title={t("styleTitle")} lead={t("styleLead")} />
+          <Head id="tha-style-h" tone="violet" icon={<IconSparkle />} title={t("styleTitle")} />
           {styles.length ? list(styles) : <p className="tha-mute">{autoMemory ? t("styleEmpty") : t("styleOff")}</p>}
         </section>
       ) : null}
@@ -176,7 +175,7 @@ function Related({ order, orders, onSource }: { order: string; orders?: BackendO
   const rows = (q.data?.related_notes ?? []).filter((n) => n.order_id !== order).slice(0, 8);
   return (
     <section className="lx-card lxp-main tha-related" aria-labelledby="tha-rel-h">
-      <Head id="tha-rel-h" icon={<IconLayers />} title={t("relatedTitle")} lead={t("relatedLead")} />
+      <Head id="tha-rel-h" tone="teal" icon={<IconLayers />} title={t("relatedTitle")} />
       {!q.data ? (
         <Wait {...q} rows={2} />
       ) : !rows.length ? (
@@ -186,7 +185,7 @@ function Related({ order, orders, onSource }: { order: string; orders?: BackendO
           {rows.map((n) => {
             const from = n.order_id ? orders?.find((o) => o.id === n.order_id) : undefined;
             return (
-              <li key={n.id} className="tha-note">
+              <li key={n.id} className="tha-note t-teal">
                 <small>{t("from", { order: from ? orderLabel(from, ta("orders.untitled")) : n.order_title || t("otherCase") })}{n.updated_at ? ` · ${tkWhen(n.updated_at, locale)}` : ""}</small>
                 <p className="tha-note__t">{n.text}</p>
                 {from ? (

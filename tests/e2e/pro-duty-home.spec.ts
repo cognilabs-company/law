@@ -79,7 +79,7 @@ test("home: an SOS offer and SOS work stand before the routine work", async ({ p
   await expect(card.locator('[data-sos="sos-9"]')).toContainText("Prokuror nomiga shikoyat", { timeout: 15_000 });
   await expect(card.locator('[data-ai-id="home.sos"]')).toContainText("1 ta");
   const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
-  expect(await top('[data-ai-id="home.duty"]')).toBeLessThan(await top(".lxs-kpis"));
+  expect(await top('[data-ai-id="home.duty"]')).toBeLessThan(await top(".ah-kpis"));
   // The same offer is not drawn twice while it is in sight here.
   await expect(page.locator(".wsx-offers")).toBeHidden();
 });

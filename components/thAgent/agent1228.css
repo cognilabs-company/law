@@ -1,0 +1,334 @@
+/* ═══ TH AI Agent (redesign 2026-12-28) ═══
+   The conversation in the middle, the day beside it. Read after thAgent.css. */
+.tha-app{gap:16px}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .lx-card{border-radius:24px}
+.portal.lx .tha .lxp-main{padding:20px!important;gap:16px}
+.tha :is(button,a,input,textarea):focus-visible{outline:3px solid var(--lx-blue);outline-offset:2px}
+
+/* one row: the parts and the case */
+.tha-app .tha-bar{padding:0!important;gap:10px}
+.tha-app .tha-bar__top{gap:12px;justify-content:space-between}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs{flex:1 1 auto;min-width:0}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .segs.utabs{display:inline-flex;gap:4px;padding:5px;border-radius:18px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line)}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg{min-height:42px;padding:0 13px;border-radius:14px;color:var(--lx-gray);transition:background .2s,color .2s}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg:not([aria-selected="true"]):hover{background:var(--lx-chip);color:var(--lx-ink)}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg[aria-selected="true"]{background:var(--lx-blue);color:#fff;box-shadow:none}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg__ic{display:inline-flex}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg svg{display:block;width:18px;height:18px}
+.tha-bar__r{display:flex;align-items:center;gap:10px;flex:1 1 300px;max-width:460px;min-width:0}
+.tha-bar__r .tha-orders{flex:1 1 auto}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-inbox-btn{position:relative;min-height:50px;border-radius:16px;overflow:visible}
+:is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-inbox-btn svg{width:19px;height:19px}
+.tha-app .tha-bar__scope{justify-self:start;border-radius:999px;padding:7px 14px}
+
+/* the stage: the plan is a rail on wide screens, a line above on phones */
+.tha-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-items:start}
+.tha-work{gap:16px}
+@media (min-width:1180px){
+  .tha-stage:has(> .tha-plan:not(.is-folded)){grid-template-columns:minmax(0,1fr) minmax(320px,380px)}
+  .tha-stage > .tha-plan:not(.is-folded){grid-column:2;grid-row:1}
+  .tha-stage:has(> .tha-plan:not(.is-folded)) > .tha-work{grid-column:1;grid-row:1}
+}
+.tha-plan__cols,.tha-plan .tha-day{min-width:0}
+.portal.lx .tha .tha-plan{padding:16px!important;display:grid;gap:14px}
+.portal.lx .tha .tha-plan.is-folded{padding:10px 14px!important}
+.tha-plan__top{position:relative;display:flex;align-items:center;gap:12px;min-width:0}
+.tha-plan__t{flex:1 1 auto;min-width:0}
+.tha-plan__t h2{margin:0;font-family:var(--fd);font-size:1.06rem;font-weight:700;letter-spacing:-.01em;color:var(--lx-ink)}
+.tha-plan__t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.84rem;color:var(--lx-gray)}
+.tha-plan__t small b{color:var(--lx-ink)}
+.tha-plan__fold{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--lx-chip);color:var(--lx-ink);cursor:pointer}
+.tha-plan__fold svg{width:18px;height:18px}
+.tha-plan.is-folded .tha-plan__fold::after{content:"";position:absolute;inset:-10px -14px}
+.tha-plan__cols{grid-template-columns:minmax(0,1fr)!important;gap:16px}
+@media (min-width:700px) and (max-width:1179px){.tha-plan__cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr)!important;gap:20px}}
+.tha-queue__g{gap:6px}
+.tha-queue__g ul{gap:6px}
+.tha-queue{gap:6px}
+.tha-app .tha-alert{gap:11px;padding:9px 12px 9px 9px;border:0;border-radius:16px;background:var(--t-bg);transition:transform .2s,box-shadow .2s}
+.tha-app button.tha-alert:hover{transform:translateX(3px)}
+.tha-app .tha-alert .fx-tile:not(.fx-tile--solid){background:var(--lx-card)}
+.tha-app .tha-alert__t b{font-size:.89rem;line-height:1.3}
+.tha-app .tha-alert__t small{gap:0 8px;font-size:.79rem;line-height:1.35;color:var(--lx-ink);opacity:.86}
+.tha-app .tha-alert > svg{color:var(--t-ink)}
+.tha-queue__more{justify-self:center;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--lx-link);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+.tha-queue__more:hover{background:var(--lx-chip)}
+.tha-queue__more svg{width:15px;height:15px;transition:transform .2s}
+.tha-queue__more[aria-expanded="true"] svg{transform:rotate(180deg)}
+.tha-calm{display:flex;align-items:center;gap:10px;margin:0;padding:12px 14px;border-radius:16px;background:var(--lx-chip);color:var(--lx-gray);font-size:.88rem}
+.tha-calm svg{flex:none;width:18px;height:18px;color:var(--lx-ok)}
+.tha-app .tha-day__bar{gap:8px;flex-wrap:nowrap}
+.tha-app .tha-day__pick{flex:1 1 130px;width:auto;min-width:0}
+.tha-app .tha-day__facts{gap:6px}
+.tha-app .tha-day__facts .fx-pill{white-space:normal}
+
+/* the day, hour by hour */
+.tha-hours{position:relative;margin:4px 0;min-width:0}
+.tha-hours > span{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--lx-line);font-size:.74rem;font-variant-numeric:tabular-nums;color:var(--lx-gray)}
+.tha-hours > span:empty{border-top-style:dotted;opacity:.6}
+.tha-hours > span:not(:empty){line-height:1.5}
+.tha-hours__now{position:absolute;z-index:0;left:38px;right:0;height:2px;border-radius:2px;background:#C9302C;pointer-events:none}
+.tha-hours__now::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:inherit}
+.tha-app .tha-line{position:absolute;z-index:1;inset:0 0 0 44px;display:block}
+.tha-app .tha-line li{position:absolute;display:block;padding:0;border:0;border-radius:12px;background:var(--dk-tint-blue,#E8F1FF);box-shadow:inset 4px 0 0 var(--lx-blue);overflow:hidden}
+.tha-app .tha-line li.is-clash{background:var(--dk-tint-err,#FFE9E7);box-shadow:inset 4px 0 0 #C9302C}
+.tha-line li > :is(button,div){display:flex;flex-direction:column;justify-content:flex-start;gap:2px;width:100%;height:100%;padding:5px 8px 5px 13px;border:0;border-radius:inherit;background:none;color:var(--lx-ink);font:inherit;text-align:left}
+.tha-line li > button{cursor:pointer}
+.tha-line li > button:hover b{text-decoration:underline}
+.tha-app .tha-line li b{flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n,1);overflow:hidden;font-size:.85rem;font-weight:600;line-height:1.3;word-break:break-word}
+.tha-app .tha-line .tha-line__at{flex:none;width:auto;display:block;line-height:1.3;font-size:.77rem;font-weight:700;color:var(--lx-blue-ink);white-space:nowrap}
+.tha-app .tha-line .is-clash .tha-line__at{color:var(--dk-txt-err,#AB2420)}
+.tha-line__o{flex:none;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.77rem;color:var(--lx-gray)}
+.tha-app .tha-dues{gap:2px;padding-top:10px;border-top:1px solid var(--lx-line)}
+.tha-app .tha-due{gap:11px;padding:7px 8px;border:0;border-radius:12px;background:none}
+.tha-app .tha-due:hover{background:var(--lx-chip)}
+.tha-due > i{flex:none;width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--lx-gray)}
+.tha-due.is-late > i{box-shadow:inset 0 0 0 2px var(--lx-err)}
+.tha-app .tha-due__t b{font-size:.88rem;line-height:1.3}
+.tha-app .tha-due.is-late small{color:var(--lx-err);font-weight:600}
+
+/* ── conversation ── */
+.portal.lx .tha .tha-chat{display:flex;flex-direction:column;gap:0!important;padding:0!important;height:clamp(500px,calc(100dvh - 158px),900px);overflow:hidden}
+.tha-chat > *{flex:none}
+.tha-chat__h{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--lx-line)}
+.tha-chat__h h2{flex:1 1 auto;min-width:0;margin:0;font-family:var(--fd);font-size:1.02rem;font-weight:700;line-height:1.3;color:var(--lx-ink);overflow-wrap:anywhere}
+.tha-orb{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:conic-gradient(from 210deg,#1460DC,#2BC4D4,#4C9BFF,#0B2D7A,#1460DC);color:#fff}
+.tha-orb svg{width:19px;height:19px}
+.tha-chat__new{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:var(--lx-chip);color:var(--lx-ink);cursor:pointer}
+.tha-chat__new:disabled{opacity:.45;cursor:default}
+.tha-chat__new svg{width:18px;height:18px}
+.tha-app .tha-log{flex:1 1 auto;min-height:0;max-height:none;padding:18px;gap:10px;overscroll-behavior:contain}
+.tha-log > *{width:100%;max-width:min(100%,820px);margin-inline:auto;box-sizing:border-box}
+.tha-app .tha-empty{align-self:center;min-height:100%;align-content:safe center;gap:22px;padding:12px}
+.tha-app .tha-empty > b{font-family:var(--fd);font-size:1.62rem;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.tha-app .tha-starters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:560px;margin:0}
+.tha-app .tha-chip{display:grid;align-content:space-between;gap:16px;min-height:104px;padding:14px 16px;border:0;border-radius:20px;background:var(--lx-chip);font-size:.93rem;font-weight:600;line-height:1.35;transition:background .2s,transform .2s}
+.tha-chip > svg{width:22px;height:22px;color:var(--lx-link)}
+.tha-app .tha-chip:hover:not(:disabled){background:var(--lx-blue-tint);transform:translateY(-3px)}
+.tha-app .tha-msg{width:fit-content;max-width:min(82%,640px);padding:11px 16px;border-radius:20px;animation:fx-in .28s cubic-bezier(.2,.8,.3,1)}
+.tha-app .tha-msg--agent{margin-left:max(0px,calc((100% - 820px)/2));margin-right:auto;border-top-left-radius:6px}
+.tha-app .tha-msg--me{margin-right:max(0px,calc((100% - 820px)/2));margin-left:auto;border-bottom-right-radius:6px}
+.tha-app .tha-msg:is(.tha-msg--system,.tha-msg--approval){margin-inline:auto}
+.tha-think{display:flex;gap:6px;margin-block:0;padding:10px 4px}
+.tha-think i{width:9px;height:9px;border-radius:50%;background:var(--lx-blue);animation:tha-hop 1s ease-in-out infinite}
+.tha-think i:nth-child(2){animation-delay:.14s}.tha-think i:nth-child(3){animation-delay:.28s}
+@keyframes tha-hop{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-5px)}}
+.tha-app .tha-compose{align-items:flex-end;gap:6px;margin:0 16px;padding:6px;border-radius:24px;background:var(--lx-chip);box-shadow:inset 0 0 0 1px var(--lx-line)}
+.tha-compose:focus-within{box-shadow:inset 0 0 0 2px var(--lx-blue)}
+.tha-app .tha-compose textarea,.tha-app .tha-compose textarea:focus{min-height:46px;padding:11px 12px;border-radius:18px;background:none;box-shadow:none;outline:0;resize:none}
+.tha .tha-ico{border-radius:50%;transition:background .2s,color .2s}
+.tha .tha-ico:not(:disabled,.tha-ico--pri):hover{background:var(--lx-blue-tint);color:var(--lx-blue-ink)}
+.tha-ico--quiet{width:42px;height:42px;border-color:transparent;background:none;color:var(--lx-gray)}
+.tha-app .tha-opts{gap:8px;padding:10px 16px 0}
+.tha-chat > :last-child{margin-bottom:16px!important}
+.tha-pick{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:7px 14px;border:0;border-radius:999px;background:var(--lx-chip);color:var(--lx-gray);font:inherit;font-size:.85rem;font-weight:600;line-height:1.3;text-align:left;cursor:pointer;transition:background .2s,color .2s}
+.tha-pick svg{flex:none;width:17px;height:17px}
+.tha-pick:hover:not(:disabled){color:var(--lx-ink)}
+.tha-pick[aria-checked="true"]{background:var(--lx-blue-tint);color:var(--lx-blue-ink);box-shadow:inset 0 0 0 1.5px var(--lx-blue)}
+.tha-pick[aria-invalid]{box-shadow:inset 0 0 0 1.5px var(--lx-err)}
+.tha-pick:disabled{opacity:.55;cursor:default}
+.tha-picks{display:flex;flex-wrap:wrap;gap:8px}
+.tha-app :is(.tha-ring,.tha-voice){border-radius:20px;padding:12px 16px}
+.tha-chat > :is(.tha-ring,.tha-voice){margin:12px 16px 0}
+.tha-ring__ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0A7D55;color:#fff}
+.tha-ring__ic svg{width:20px;height:20px}
+@media (prefers-reduced-motion:no-preference){.tha-ring__ic{animation:tha-shake 1.2s ease-in-out infinite}.tha-orb.is-busy{animation:tha-spin 1.6s linear infinite}}
+@keyframes tha-shake{0%,50%,100%{transform:none}10%,30%{transform:rotate(-12deg)}20%,40%{transform:rotate(12deg)}}
+@keyframes tha-spin{to{rotate:360deg}}
+.tha-wave{display:flex;align-items:center;gap:3px;height:26px}
+.tha-wave i{width:4px;height:6px;border-radius:4px;background:var(--lx-blue)}
+.tha-wave.is-on i{height:22px;animation:tha-bar 1s ease-in-out infinite}
+.tha-wave i:nth-child(2){animation-delay:.15s}.tha-wave i:nth-child(3){animation-delay:.3s}.tha-wave i:nth-child(4){animation-delay:.45s}.tha-wave i:nth-child(5){animation-delay:.6s}
+@keyframes tha-bar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+/* ── a decision, as a ticket ── */
+.tha-app .tha-change{gap:14px;padding:16px;border:1.5px solid var(--lx-blue);border-radius:22px;max-width:560px}
+.tha-log > .tha-change{margin-left:max(0px,calc((100% - 820px)/2));animation:fx-in .3s cubic-bezier(.2,.8,.3,1)}
+.tha-app .tha-change__h b{color:var(--lx-link);font-weight:700}
+.tha-app .tha-change__x{width:36px;height:36px;border-radius:50%}
+.tha-tick{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;min-width:0}
+.tha-date{display:grid;justify-items:center;align-content:center;min-width:84px;padding:0 10px 10px;border-radius:18px;background:var(--lx-blue-tint);color:var(--lx-blue-ink);overflow:hidden}
+.tha-date small{font-size:.8rem;font-weight:600;line-height:1.3}
+.tha-date small:first-child{width:calc(100% + 20px);margin-bottom:6px;padding:4px 0;background:var(--lx-blue);color:#fff;text-align:center}
+.tha-date b{font-family:var(--fd);font-size:2.1rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.tha-tick__m{display:grid;gap:5px;min-width:0}
+.tha-tick__m > b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-family:var(--fd);font-size:1.12rem;font-weight:700;letter-spacing:-.01em;line-height:1.3;color:var(--lx-ink);overflow-wrap:anywhere}
+.tha-tick__m > span:not(.sr-only){display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;font-size:.9rem;color:var(--lx-gray)}
+.tha-tick__m strong{white-space:nowrap;color:var(--lx-ink);font-size:1rem}
+.tha-tick__m svg{flex:none;width:16px;height:16px}
+.tha-tick__m small{font-size:.84rem}
+.tha-change__note{margin:0;font-size:.82rem;line-height:1.45;color:var(--lx-gray)}
+.tha-app .tha-decide{max-width:none;gap:10px;padding-top:14px;border-top:2px dashed var(--lx-line)}
+.tha-app :is(.tha-decide,.tha-review__a,.tha-save,.tha-add) .btn{min-height:46px!important;padding:8px 20px;border-radius:15px!important;font-size:.93rem;justify-content:center}
+.tha-warn--ic{display:flex;gap:10px}
+.tha-warn--ic svg{flex:none;width:18px;height:18px;margin-top:1px}
+.tha .tha-warn{border-radius:14px}
+
+/* ── heads and panels ── */
+.tha-head,.tha-case__h{display:flex;align-items:center;gap:14px;min-width:0}
+.tha-head__t{flex:1 1 auto;min-width:0}
+.tha-head__t h2{margin:0;font-family:var(--fd);font-size:1.14rem;font-weight:700;letter-spacing:-.015em;line-height:1.3;color:var(--lx-ink);overflow-wrap:anywhere}
+.tha-head__t small{font-size:.84rem;color:var(--lx-gray)}
+.tha-case__mode{flex:0 1 300px;min-width:0}
+.tha-case__mode .dsel__val{white-space:normal;line-height:1.25;font-size:.88rem}
+.tha-app .tha-brief{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.tha-app .tha-brief__s{padding:16px;border:0;border-radius:20px;background:color-mix(in srgb,var(--t-bg) 55%,var(--lx-card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 16%,var(--lx-line))}
+.tha-app .tha-brief__s h3{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:.96rem;color:var(--lx-ink)}
+.tha-app .tha-brief .tha-lines{list-style:none;padding:0;gap:9px}
+.tha-app .tha-brief__s:not(.tha-brief__s--summary) .tha-lines li{position:relative;padding-left:18px}
+.tha-app .tha-brief__s:not(.tha-brief__s--summary) .tha-lines li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--t)}
+.tha-brief__s--summary .tha-lines{font-size:.98rem}
+
+/* memory: notes on coloured paper */
+.tha-app .tha-new{border:0;background:var(--lx-chip);border-radius:20px;padding:12px}
+.tha-app .tha-new textarea,.tha-app .tha-new input{background:var(--lx-card)}
+.tha-app .tha-notes{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.tha-app .tha-note{align-content:start;grid-template-rows:auto 1fr auto auto;padding:14px 14px 10px;border:0;border-radius:6px 20px 20px 20px;background:var(--t-bg);color:var(--lx-ink)}
+.tha-app .tha-note small{color:var(--t-ink);font-weight:600}
+.tha-app .tha-note textarea{padding:4px 0;border-radius:8px;background:none;font-size:.96rem}
+.tha-app .tha-note textarea:focus{padding-inline:8px;background:var(--lx-card)}
+.tha-app .tha-note .tha-pick{background:var(--lx-card)}
+.tha-note .tha-row{min-height:42px}
+.tha-note__rm{margin-left:auto}
+.tha-note__rm:not(:disabled):hover{color:var(--lx-err)!important}
+
+/* tasks */
+.tha-add{display:grid;grid-template-columns:minmax(0,1fr) 170px 130px auto;gap:10px;padding:10px;border-radius:20px;background:var(--lx-chip)}
+.tha-app .tha-add > input{background:var(--lx-card);min-height:46px}
+.tha-add .tha-pick{grid-column:1 / -1;justify-self:start;background:var(--lx-card)}
+.tha-app .tha-list{gap:4px}
+.tha-app .tha-item{flex-wrap:nowrap;gap:14px;padding:9px 10px;border:0;border-radius:16px}
+.tha-app .tha-item:hover{background:var(--lx-chip)}
+.tha-app .tha-item--edit{padding:0}
+.tha-tickbox{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:2px solid var(--lx-gray);border-radius:10px;background:none;color:transparent;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.tha-tickbox svg{width:17px;height:17px}
+button.tha-tickbox:hover{border-color:#0A7D55;color:#0A7D55}
+.tha-tickbox.is-on{background:#0A7D55;border-color:#0A7D55;color:#fff}
+span.tha-tickbox{cursor:default}
+span.tha-tickbox:not(.is-on){color:var(--lx-gray)}
+.tha-item.is-late .tha-item__t small{color:var(--lx-err);font-weight:600}
+
+/* approvals */
+.tha-app .tha-appr__i{border-radius:20px;transition:border-color .2s}
+.tha-app .tha-appr__open{gap:14px;padding:12px 16px 12px 12px}
+.tha-app .tha-appr__t > span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35}
+.tha-app .is-open .tha-appr__t > span{-webkit-line-clamp:unset}
+.tha-app .tha-appr__x svg,.tha-app .tha-appr__i.is-open .tha-appr__x svg{width:14px;height:14px;color:inherit;transform:none}
+.tha-app .tha-review textarea{padding:16px;border-radius:6px 20px 20px 20px;min-height:150px}
+.tha-review__a{display:flex;flex-wrap:wrap;gap:10px}
+.tha-review__a .btn{flex:1 1 150px}
+.tha-app .tha-review .tha-change{padding:0;border:0}
+.tha-review .tha-change__h{display:none}
+
+/* report and hours */
+.tha-app .tha-sub{display:flex;align-items:center;gap:8px;margin:0;font-size:1rem}
+.tha-sub svg{width:18px;height:18px;color:var(--lx-link)}
+.tha-app .tha-slots,.tha-hrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;min-width:0}
+.tha-app .tha-slot{gap:14px;padding:16px;border:0;border-radius:20px;background:var(--lx-chip)}
+.tha-app .tha-slot .tha-pick{background:var(--lx-card)}
+.tha-app .tha-slot .tha-pick[aria-checked="true"]{background:var(--lx-blue-tint)}
+.tha-slot__h{display:flex;align-items:center;gap:12px}
+.tha-slot__h b{flex:1 1 auto;font-family:var(--fd);font-size:1.04rem;font-weight:700;color:var(--lx-ink)}
+.tha-slot__t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.tha-slot:is(.tha-slots *):not(.is-on) :is(.tha-slot__t,.tha-picks){opacity:.62}
+.tha-sw,.tha-rule > i{position:relative;flex:none;width:54px;height:32px;padding:0;border:0;border-radius:999px;background:#8494A9;cursor:pointer;transition:background .2s}
+.tha-sw > i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.tha-rule > i::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.tha-sw[aria-checked="true"],.tha-rule[aria-checked="true"] > i{background:#0A7D55}
+.tha-sw[aria-checked="true"] > i,.tha-rule[aria-checked="true"] > i::after{transform:translateX(22px)}
+.tha-app .tha-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.tha-days button{min-height:44px;padding:0;border:0;border-radius:14px;background:var(--lx-card);color:var(--lx-ink);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background .2s,color .2s}
+.tha-days button[aria-pressed="true"]{background:var(--lx-blue);color:#fff}
+.tha-span{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:8px;align-items:end}
+.tha-span > svg{width:18px;height:18px;margin-bottom:15px;color:var(--lx-gray)}
+.tha-save{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0!important;border:0!important}
+.tha-save small{font-size:.86rem;color:var(--lx-gray)}
+.tha-save:not(.is-dirty):has(> small:empty){display:none}
+.tha-save.is-dirty{position:sticky;bottom:10px;z-index:3;padding:10px 10px 10px 18px!important;border-radius:20px;background:var(--lx-card);box-shadow:0 0 0 1px var(--lx-line),0 20px 40px -20px rgba(11,31,69,.5);animation:fx-in .25s cubic-bezier(.2,.8,.3,1)}
+.tha-save.is-dirty small{color:var(--lx-warn);font-weight:600}
+
+.tha-quiet{display:grid;align-content:center}
+.tha-quiet .tha-span > svg{color:var(--t-violet-ink,var(--lx-link))}
+.tha-app .tha-slot .fx-tile:not(.fx-tile--solid){background:var(--lx-card)}
+
+/* settings */
+.tha-rule{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px 10px 10px;border:0;border-radius:18px;background:var(--lx-chip);color:var(--lx-ink);font:inherit;text-align:left;cursor:pointer;transition:background .2s}
+.tha-rule:hover{background:var(--lx-blue-tint)}
+.tha-rule > span:not(.fx-tile){display:grid;gap:2px;min-width:0}
+.tha-rule b{font-size:.94rem;font-weight:600;line-height:1.35}
+.tha-rule small{font-size:.81rem;line-height:1.4;color:var(--lx-gray)}
+.tha-rule--big{padding:16px 18px 16px 16px;border-radius:22px}
+.tha-rule--big[aria-checked="true"]{background:var(--lx-blue-tint)}
+.tha-rule--big b{font-family:var(--fd);font-size:1.16rem;font-weight:700}
+.tha-app .tha-rules{gap:10px}
+.tha-more summary{display:flex;align-items:center;gap:8px;min-height:42px;cursor:pointer;list-style:none;font-size:.9rem;font-weight:600;color:var(--lx-link)}
+.tha-more summary::-webkit-details-marker{display:none}
+.tha-more summary svg{width:16px;height:16px;transition:transform .2s}
+.tha-more[open] summary svg{transform:rotate(180deg)}
+.tha-steps{list-style:none;counter-reset:s;padding:0!important;gap:12px!important}
+.tha-steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center}
+.tha-steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--lx-blue-tint);color:var(--lx-blue-ink);font-weight:700}
+
+@media (max-width:1179px){.portal.lx .tha .tha-chat{height:clamp(440px,calc(100dvh - 236px),900px)}}
+@media (max-width:1700px) and (min-width:701px){
+  .tha-add{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto}
+  .tha-app .tha-add > input{grid-column:1 / -1}
+}
+@media (max-width:1500px){
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg:not([aria-selected="true"]) .seg__t{font-size:.82rem}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg{padding:0 10px}
+}
+@media (max-width:1560px){
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-inbox-btn__t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-inbox-btn{width:50px;padding:0;justify-content:center}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-inbox-btn .tha-badge{position:absolute;top:-6px;right:-6px}
+}
+@media (max-width:900px){.portal.lx .tha .tha-chat{height:clamp(440px,calc(100dvh - 306px),900px)}}
+/* up to a tablet only the open part says its name; the others are their icons */
+@media (max-width:900px){
+  .tha-bar__r{order:-1;flex:1 1 100%}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs{flex:1 1 100%}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .segs.utabs{display:flex;flex-wrap:nowrap;width:100%;gap:1px}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg{flex:1 1 0;min-width:0;display:grid;justify-items:center;align-content:center;min-height:44px;padding:0}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg .seg__t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg[aria-selected="true"]{flex:0 0 auto;display:inline-flex;gap:6px;padding:0 11px}
+  :is(.portal.lx.lx--pro.lx--pro.lx--pro,[data-desk-embed]) .tha-app .tha-tabs .seg[aria-selected="true"] .seg__t{position:static;width:auto;height:auto;clip-path:none;font-size:.84rem}
+  .tha-bar__r{max-width:none}
+}
+@media (max-width:700px){
+  .tha-app{gap:12px}
+  .tha-stage{gap:12px}
+  .tha-app .tha-bar__top{gap:10px}
+  .portal.lx .tha .lxp-main:not(.tha-chat){padding:14px!important}
+  .portal.lx .tha .tha-chat{height:clamp(420px,calc(100dvh - 296px),760px)}
+  .tha-chat__h{padding:10px 12px}
+  .tha-app .tha-log{padding:14px 12px}
+  .tha-app .tha-compose{margin-inline:10px}
+  .tha-app .tha-opts{padding-inline:10px}
+  .tha-app .tha-empty > b{font-size:1.36rem}
+  .tha-app .tha-chip{min-height:92px;padding:12px 14px;font-size:.88rem;gap:10px}
+  .tha-app .tha-msg{max-width:90%}
+  .tha-tick{gap:14px}
+  .tha-date{min-width:72px}
+  .tha-case__h{flex-wrap:wrap}
+  .tha-case__h .tha-head__t{flex:1 1 0}
+  .tha-app .tha-decide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tha-app .tha-decide .btn{padding-inline:8px}
+  .tha-tick__m > span:not(.sr-only):has(> span){flex-wrap:nowrap;align-items:flex-start}
+  .tha-tick__m svg{margin-top:3px}
+  .tha-save{flex-wrap:wrap}
+  .tha-save .btn{flex:1 1 100%}
+  .tha-save.is-dirty{padding:12px 14px!important}
+  .tha-save.is-dirty .btn{flex:1 1 100%}
+  .tha-case__mode{order:3;flex:1 1 100%}
+  .tha-add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .tha-add > :is(input,.btn){grid-column:1 / -1}
+  .tha-app .tha-appr__x{display:none}
+}
+@media (prefers-reduced-motion:reduce){.tha-think i,.tha-wave.is-on i,.tha-app .tha-msg,.tha-change{animation:none}}
+/* windows of the desktop view have no page padding of their own cards */
+html[data-desk-embed] .tha .lxp-main{padding:20px;display:grid;gap:16px}
+html[data-desk-embed] .tha .tha-chat{display:flex;flex-direction:column;gap:0;padding:0;height:clamp(420px,calc(100dvh - 130px),900px);overflow:hidden}
+html[data-desk-embed] .tha .tha-plan{padding:16px;display:grid;gap:14px}
+html[data-desk-embed] .tha .lx-card{background:var(--lx-card);border:1px solid var(--lx-line)}
+@media (max-width:380px){.tha-app .tha-empty{gap:14px;padding:4px}.tha-app .tha-empty > b{font-size:1.22rem}.tha-app .tha-chip{min-height:78px;padding:11px 12px}}

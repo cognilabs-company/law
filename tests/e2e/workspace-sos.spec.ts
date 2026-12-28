@@ -469,7 +469,8 @@ test("legal specialist: no SOS switches, only civil and economic", async ({ page
   await page.goto("/uz/portal/lawyer/profile?tab=work");
   await hideDev(page);
   const card = page.locator('[data-ai-id="profile.duty"]');
-  await expect(card).toContainText("Fuqarolik, iqtisodiy yoki ikkalasi");
+  await expect(card.locator('[data-direction="civil"]')).toBeVisible();
+  await expect(card.locator('[data-direction="economic"]')).toBeVisible();
   await expect(card.locator('[data-ai-id="profile.duty.sos"]')).toHaveCount(0);
   await expect(card.locator('[data-direction="criminal"]')).toHaveCount(0);
 });

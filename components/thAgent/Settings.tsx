@@ -5,11 +5,11 @@ import { useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { useAuth } from "@/lib/auth";
 import { notify } from "@/lib/toast";
-import CheckBox from "@/components/CheckBox";
-import { IconExternal, IconRefresh, IconSend, IconSliders } from "@/components/icons";
+import { IconExternal, IconRefresh, IconSend } from "@/components/icons";
+import { AudioLines, BellRing, Bot, BrainCircuit, ChevronDown, ClipboardPen, Headphones, MonitorPlay, PhoneOutgoing, Unplug, type LucideIcon } from "lucide-react";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
-import { RULES, errKey, errText, profileBody, root, write, type Profile } from "./model";
-import { Head } from "./bits";
+import { RULES, errKey, errText, profileBody, root, write, type Profile, type RuleKey } from "./model";
+import { Head, Rule } from "./bits";
 import { tk } from "./plan";
 
 export function Settings({ value, reload }: { value: Profile; reload: () => void }) {
@@ -20,6 +20,10 @@ export function Settings({ value, reload }: { value: Profile; reload: () => void
     </>
   );
 }
+
+const ICON: Record<RuleKey, LucideIcon> = { intake: ClipboardPen, client_calls: PhoneOutgoing, screen_guidance: MonitorPlay, auto_memory: BrainCircuit, voice_approvals: AudioLines, copilot: Headphones, reminders: BellRing };
+// Said only where the switch reaches somebody else or needs one more step.
+const HINTED: readonly RuleKey[] = ["client_calls", "copilot", "voice_approvals"];
 
 // The agent's name and capabilities (PUT sends only the four writable
 // fields, every returned flag kept).
@@ -48,29 +52,31 @@ function Rights({ value, reload }: { value: Profile; reload: () => void }) {
   }
   return (
     <section className="lx-card lxp-main tha-settings" aria-labelledby="tha-set-h" data-unsaved={dirty}>
-      <Head id="tha-set-h" icon={<IconSliders />} title={t("title")} lead={t("lead")} />
-      <CheckBox checked={p.enabled} onChange={(enabled) => set({ ...p, enabled })} hint={t("enabledHint")}>
-        {t("enabled")}
-      </CheckBox>
+      <h2 id="tha-set-h" className="sr-only">{t("title")}</h2>
+      <Rule big on={p.enabled} onChange={(enabled) => set({ ...p, enabled })} icon={<Bot />}>{t("enabled")}</Rule>
       <label className="tha-field tha-field--block">
         <span>{t("name")}</span>
         <input className="input" value={p.display_name} placeholder={own || t("namePh")} maxLength={90} onChange={(e) => set({ ...p, display_name: e.target.value })} />
-        <small className="tha-mute">{t("nameHint")}</small>
       </label>
       <h3 className="tha-sub">{t("rules")}</h3>
       <div className="tha-rules">
         {RULES.map((k) => (
-          <CheckBox key={k} checked={!!p.permissions?.[k]} onChange={(v) => set({ ...p, permissions: { ...p.permissions, [k]: v } })} hint={t(`ruleHint.${k}`)}>
+          <Rule key={k} on={!!p.permissions?.[k]} onChange={(v) => set({ ...p, permissions: { ...p.permissions, [k]: v } })} icon={<RuleIcon k={k} />} hint={HINTED.includes(k) ? t(`ruleHint.${k}`) : undefined}>
             {t(`rule.${k}`)}
-          </CheckBox>
+          </Rule>
         ))}
       </div>
-      <div className="tha-row tha-save">
-        {dirty ? <small className="tha-row__grow tha-mute">{t("unsaved")}</small> : <span className="tha-row__grow" />}
-        <button type="button" className="btn btn--pri btn--sm" disabled={busy || !dirty} onClick={() => void save()}>{t("save")}</button>
+      <div className={`tha-save${dirty ? " is-dirty" : ""}`}>
+        <small>{dirty ? t("unsaved") : ""}</small>
+        <button type="button" className="btn btn--pri" disabled={busy || !dirty} onClick={() => void save()}>{t("save")}</button>
       </div>
     </section>
   );
+}
+
+function RuleIcon({ k }: { k: RuleKey }) {
+  const Icon = ICON[k];
+  return <Icon />;
 }
 
 const COMMANDS = ["yordam", "bugun", "ertaga", "nazorat", "vazifalar", "tasdiqlar", "hisobot", "kechki hisobot", "ruxsatlarim", "yangi"] as const;
@@ -129,22 +135,23 @@ function Telegram({ value, reload }: { value: Profile; reload: () => void }) {
 
   return (
     <section className="lx-card lxp-main tha-tg" aria-labelledby="tha-tg-h">
-      <Head id="tha-tg-h" icon={<IconSend />} title={t("tgTitle")} lead={linked ? t("tgLinked") : t("tgLead")} />
+      <Head id="tha-tg-h" icon={<IconSend />} title={t("tgTitle")} lead={linked ? t("tgLinked") : undefined}>
+        {linked ? <button type="button" className="tha-ico tha-ico--quiet" aria-label={t("tgUnlink")} title={t("tgUnlink")} disabled={busy} onClick={() => void unlink()}><Unplug aria-hidden="true" /></button> : null}
+      </Head>
       {linked ? (
         <>
           <p className="tha-mute">{t("tgUse")}</p>
-          <dl className="tha-cmds">
-            {COMMANDS.map((c) => (
-              <div key={c}>
-                <dt>/agent {c}</dt>
-                <dd>{t(`cmd.${c.replace(" ", "_")}`)}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="tha-mute">{t("tgInApp")}</p>
-          <div className="tha-row">
-            <button type="button" className="btn btn--line btn--sm tha-danger" disabled={busy} onClick={() => void unlink()}>{t("tgUnlink")}</button>
-          </div>
+          <details className="tha-more">
+            <summary>{t("cmd.yordam")}<ChevronDown aria-hidden="true" /></summary>
+            <dl className="tha-cmds">
+              {COMMANDS.map((c) => (
+                <div key={c}>
+                  <dt>/agent {c}</dt>
+                  <dd>{t(`cmd.${c.replace(" ", "_")}`)}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
         </>
       ) : value.telegram_available ? (
         <>

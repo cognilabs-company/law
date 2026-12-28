@@ -1,10 +1,11 @@
 "use client";
 
 import "./wsos.css";
-import "@/components/portal/dash/dash1920.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import "./work1228.css";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, ChevronDown, CircleCheck, Clock, CloudOff, FileText, Gavel, Headset, Info, MapPin, MessageSquareText, Navigation, RefreshCw, RotateCcw, Siren } from "lucide-react";
+import { ArrowLeft, Banknote, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff, FileText, Gavel, Headset, Info, MapPin, MessageSquareText, Navigation, Quote, RefreshCw, RotateCcw, Save, SendHorizontal, Siren, UserCheck, type LucideIcon } from "lucide-react";
+import { Ring, Tile, type Tone } from "@/components/ui/fresh";
 import { Link } from "@/i18n/navigation";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { shortDateTime } from "@/lib/date";
@@ -67,6 +68,7 @@ export default function SosWorkPanel() {
   // Set once the first read has come back (well or not): until then the
   // panel shows its skeleton, after it never again.
   const [ready, setReady] = useState(false);
+  const [picked, setPicked] = useState("");
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const [d, a, p, q] = await Promise.allSettled([getUrgentDocs(signal), getAttendance(signal), getPractice(signal), getProSos(signal)]);
@@ -139,42 +141,41 @@ export default function SosWorkPanel() {
       setBusy(false);
     }
   }
-  const dutyTone = !practice ? "" : !practice.onDuty ? "gray" : practice.active === false ? "warn" : "ok";
+  const dutyTone: Tone = !practice?.onDuty ? "slate" : practice.active === false ? "amber" : "green";
   const dutyText = !practice ? "" : !practice.onDuty ? t("pro.offNow") : practice.active === false ? t("pro.inactiveNow") : t("pro.activeNow");
-
   const nextDuty = practice ? nextShiftText(t, practice, locale, new Date()) : "";
 
+  // One job at a time: what runs out first is on top and open.
+  const jobs: Job[] = [
+    ...calls.map((c): Job => ({ key: c.sosId, kind: "call", title: c.title || situation(t, c.kind), sub: isDirection(c.direction) ? t(`dir.${c.direction}`) : "", status: c.status, from: c.createdAt, until: "", el: <CallWork it={c} onChanged={load} /> })),
+    ...workDocs.map((d): Job => ({ key: d.key, kind: "doc", title: docTitle(t, d.code, d.title), sub: d.client, status: d.status, from: d.createdAt, until: d.deadlineAt, el: <DocWork it={d} onChanged={load} /> })),
+    ...workAtt.map((a): Job => ({ key: a.uid, kind: "visit", title: t("att.title"), sub: a.client || (isDirection(a.direction) ? t(`dir.${a.direction}`) : ""), status: a.status, from: a.createdAt, until: a.holdUntil, el: <VisitWork it={a} onChanged={load} /> })),
+  ].sort((x, y) => (x.until || "9").localeCompare(y.until || "9"));
+  const current = jobs.find((j) => j.key === picked) ?? jobs[0];
+  const many = jobs.length > 1;
+
   return (
-    <section className="wsx-work lx-card" aria-labelledby="wsx-work-h" data-ai-id="sos.work">
-      <div className="wsx-work__head">
-        <div className="wsx-work__hm">
-          <h2 className="cx-h3" id="wsx-work-h">{t("work.title")}</h2>
-          <p className="wsx-lead">{t("work.lead")}</p>
-        </div>
-        <div className="wsx-work__duty">
+    <section className="wsx-work swk" aria-labelledby="wsx-work-h" data-ai-id="sos.work">
+      <div className="swk-head">
+        <h2 id="wsx-work-h">{t("work.title")}</h2>
+        <Link className={`swk-duty t-${practice ? dutyTone : "slate"}`} href="/portal/advocate/profile?tab=work#duty" title={t("pro.settings")}>
           {practice ? (
-            <span className={`wsx-pill wsx-pill--${dutyTone}`} data-ai-id="sos.work.duty">
-              <CalendarClock aria-hidden />
-              {dutyText}
-            </span>
-          ) : null}
-          {nextDuty ? <span className="wsx-note">{nextDuty}</span> : null}
-          <Link className="cx-link" href="/portal/advocate/profile?tab=work#duty">{t("pro.settings")}</Link>
-          <button
-            type="button"
-            className="btn btn--line btn--sm"
-            aria-label={t("common.refresh")}
-            title={t("common.refresh")}
-            disabled={busy}
-            onClick={refresh}
-            data-ai-id="sos.work.refresh"
-          >
-            <RefreshCw className={busy ? "wsx-spin" : undefined} />
-          </button>
-        </div>
+            <>
+              <i className={practice.onDuty && practice.active !== false ? "fx-live" : undefined} aria-hidden />
+              <span><span data-ai-id="sos.work.duty">{dutyText}</span>{nextDuty ? <small>{nextDuty}</small> : null}</span>
+              <span className="sr-only">{t("pro.settings")}</span>
+            </>
+          ) : (
+            <span>{t("pro.settings")}</span>
+          )}
+          <ChevronRight aria-hidden />
+        </Link>
+        <button type="button" className="swk-ib" aria-label={t("common.refresh")} title={t("common.refresh")} disabled={busy} onClick={refresh} data-ai-id="sos.work.refresh">
+          <RefreshCw className={busy ? "wsx-spin" : undefined} />
+        </button>
       </div>
       {practice && practice.role === "advocate" && !practice.sos ? (
-        <p className="wsx-info" data-ai-id="sos.work.sos-off">
+        <p className="swk-info t-blue" data-ai-id="sos.work.sos-off">
           <Info aria-hidden />
           <span>{t("work.sosOff")}</span>
         </p>
@@ -182,7 +183,7 @@ export default function SosWorkPanel() {
 
       {loading ? <WsxSkeleton label={t("common.loading")} /> : null}
       {failAll ? (
-        <WsxEmpty icon={<CloudOff />} tone="err" title={t("work.loadFail")} text={failed?.offline ? t("common.offline") : t("common.retryHint")} className="wsx-work__empty" aiId="sos.work.failed">
+        <WsxEmpty icon={<CloudOff />} tone="err" title={t("work.loadFail")} text={failed?.offline ? t("common.offline") : t("common.retryHint")} className="swk-empty" aiId="sos.work.failed">
           <button type="button" className="btn btn--line btn--sm" onClick={refresh} disabled={busy} data-ai-id="sos.work.retry">
             <RotateCcw className={busy ? "wsx-spin" : undefined} />
             {t("common.retry")}
@@ -198,62 +199,132 @@ export default function SosWorkPanel() {
           </button>
         </div>
       ) : null}
-      {nothing ? <WsxEmpty icon={<Siren />} title={t("work.empty")} text={t("work.emptyHint")} className="wsx-work__empty" /> : null}
+      {nothing ? <WsxEmpty icon={<Siren />} title={t("work.empty")} text={t("work.emptyHint")} className="swk-empty" /> : null}
 
       {offers.length ? (
-        <div className="wsx-work__group">
-          <h3 className="wsx-field__l">{t("work.offers")}</h3>
+        <div className="swk-offers fx-in" role="group" aria-label={t("work.offers")}>
           {offers.map((o) => (
             <OfferRow key={o.id} {...o} onDone={() => void load()} />
           ))}
         </div>
       ) : null}
 
-      {calls.length ? (
-        <div className="wsx-work__group">
-          <h3 className="wsx-field__l">{t("work.calls")}</h3>
-          {calls.map((c) => (
-            <CallWork key={c.sosId} it={c} onChanged={load} />
-          ))}
-        </div>
-      ) : null}
-
-      {workDocs.length ? (
-        <div className="wsx-work__group">
-          <h3 className="wsx-field__l">{t("work.docs")}</h3>
-          {workDocs.map((d) => (
-            <DocWork key={d.key} it={d} onChanged={load} />
-          ))}
-        </div>
-      ) : null}
-
-      {workAtt.length ? (
-        <div className="wsx-work__group">
-          <h3 className="wsx-field__l">{t("work.visits")}</h3>
-          {workAtt.map((a) => (
-            <VisitWork key={a.uid} it={a} onChanged={load} />
-          ))}
+      {current ? (
+        <div className={`swk-split${many ? " is-many" : ""}${picked && many ? " is-picked" : ""}`}>
+          {many ? (
+            <ul className="swk-rail fx-in">
+              {jobs.map((j) => (
+                <li key={j.key}><JobRow j={j} on={j.key === current.key} onPick={() => setPicked(j.key)} /></li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="swk-stage">
+            {many ? <button type="button" className="swk-back" onClick={() => setPicked("")}><ArrowLeft aria-hidden />{t("common.back")}</button> : null}
+            {/* Every job stays mounted: a text being written is not lost by looking at another one. */}
+            {jobs.map((j) => <div key={j.key} hidden={j.key !== current.key}>{j.el}</div>)}
+          </div>
         </div>
       ) : null}
 
       {history.length ? (
-        <details className="wsx-work__hist">
-          <summary className="wsx-field__l">
-            {t("work.history")} <span className="cx-count">{history.length}</span>
-            <ChevronDown className="wsx-work__chev" aria-hidden />
+        <details className="swk-hist">
+          <summary>
+            {t("work.history")} <span className="fx-pill t-slate">{history.length}</span>
+            <ChevronDown aria-hidden />
           </summary>
           <ul>
             {history.map((h) => (
               <li key={h.id}>
-                <span>{h.title}</span>
-                <span className="wsx-pill wsx-pill--gray">{t(`work.status.${statusKey(h.status)}`)}</span>
-                {h.at ? <span className="wsx-note">{shortDateTime(h.at, locale)}</span> : null}
+                <Tile tone={h.status === "completed" ? "green" : "slate"} px={34}>{h.status === "completed" ? <Check /> : <ChevronRight />}</Tile>
+                <span><b>{h.title}</b><small>{t(`work.status.${statusKey(h.status)}`)}{h.at ? ` · ${shortDateTime(h.at, locale)}` : ""}</small></span>
               </li>
             ))}
           </ul>
         </details>
       ) : null}
     </section>
+  );
+}
+
+type JobKind = "call" | "doc" | "visit";
+type Job = { key: string; kind: JobKind; title: string; sub: string; status: string; from: string; until: string; el: ReactNode };
+const JOB: Record<JobKind, [LucideIcon, Tone]> = { call: [Siren, "rose"], doc: [FileText, "blue"], visit: [Gavel, "violet"] };
+const statusTone = (s: string): Tone => (s === "assigned" || s === "consulting" ? "blue" : s === "on_the_way" || s === "arrived" ? "green" : "amber");
+
+/** What is left until a server time, as a share of the whole span. */
+function useLeft(from: string, until: string) {
+  const now = useNow(!!until);
+  const left = until ? secondsLeft(until, now) : Number.NaN;
+  const span = (new Date(until).getTime() - new Date(from).getTime()) / 1000;
+  return { left, share: Number.isFinite(left) ? left / (span > 0 ? Math.max(span, left) : Math.max(left, 3600)) : 0 };
+}
+/** 1:20:05 is too long for a ring: hours alone, then minutes and seconds. */
+const ringText = (s: number) => (s >= 36_000 ? `${Math.floor(s / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}` : fmtCountdown(s));
+
+function JobRow({ j, on, onPick }: { j: Job; on: boolean; onPick: () => void }) {
+  const t = useTranslations("wsos");
+  const { left, share } = useLeft(j.from, j.until);
+  const [Icon, tone] = JOB[j.kind];
+  return (
+    <button type="button" className="swk-row" aria-current={on || undefined} onClick={onPick}>
+      <Tile tone={tone} solid={on} px={42}><Icon /></Tile>
+      <span className="swk-row__t"><b>{j.title}</b><small>{[j.sub, t(`work.status.${statusKey(j.status)}`)].filter(Boolean).join(" · ")}</small></span>
+      {left > 0 ? <Ring value={share} tone={left < 900 ? "rose" : tone} px={42} width={10}><span className="swk-clock">{ringText(left)}</span></Ring> : <ChevronRight className="swk-row__go" aria-hidden />}
+    </button>
+  );
+}
+
+// The top of a job: what it is, whose it is, where it stands, how long is left.
+function JobHead({ kind, title, meta, status, from, until, timer }: { kind: JobKind; title: string; meta: string[]; status: string; from: string; until: string; timer: (left: number) => string }) {
+  const t = useTranslations("wsos");
+  const { left, share } = useLeft(from, until);
+  const [Icon, tone] = JOB[kind];
+  const late = left < (kind === "doc" ? 900 : 120);
+  return (
+    <header className="swk-jh">
+      <Tile tone={tone} solid px={54}><Icon /></Tile>
+      <div className="swk-jh__m">
+        <h3>{title}</h3>
+        <p>{meta.filter(Boolean).map((m) => <span key={m}>{m}</span>)}</p>
+        <span className={`fx-pill t-${statusTone(status)}`}>{t(`work.status.${statusKey(status)}`)}</span>
+      </div>
+      {left > 0 ? (
+        <div className="swk-jh__time" role="timer">
+          <Ring value={share} tone={late ? "rose" : tone} px={74} width={8}><span className="swk-clock">{ringText(left)}</span></Ring>
+          <small>{timer(left)}</small>
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+// The client's own words: three lines, the rest on a press.
+function Situation({ text }: { text: string }) {
+  const t = useTranslations("wsos");
+  const [full, setFull] = useState(false);
+  if (!text) return null;
+  return (
+    <button type="button" className={`swk-say${full ? " is-full" : ""}`} aria-expanded={full} onClick={() => setFull((v) => !v)}>
+      <Quote aria-hidden />
+      <span><small>{t("work.situation")}</small><span>{text}</span></span>
+    </button>
+  );
+}
+
+function Place({ text }: { text: string }) {
+  const t = useTranslations("wsos");
+  return text ? <p className="swk-place"><Tile tone="teal" px={38}><MapPin /></Tile><span><small>{t("att.destination")}</small><b>{text}</b></span></p> : null;
+}
+
+const WAY: [string, LucideIcon][] = [["assigned", UserCheck], ["on_the_way", Navigation], ["arrived", MapPin], ["completed", CircleCheck]];
+function Way({ status }: { status: string }) {
+  const t = useTranslations("wsos");
+  const at = WAY.findIndex(([s]) => s === status);
+  if (at < 0) return null;
+  return (
+    <ol className="swk-way">
+      {WAY.map(([s, Icon], i) => <li key={s} className={i < at ? "is-done" : i === at ? "is-now" : undefined} aria-current={i === at ? "step" : undefined}><i aria-hidden>{i < at ? <Check /> : <Icon />}</i><span>{t(`work.status.${s}`)}</span></li>)}
+    </ol>
   );
 }
 
@@ -274,22 +345,21 @@ export function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind:
     return () => window.clearTimeout(id);
   }, [expired]);
   return (
-    <article className="wsx-case wsx-case--offer" data-sos={sosId}>
-      <span className="wsx-case__ic" aria-hidden>{kind === "doc" ? <FileText /> : <Gavel />}</span>
-      <div className="wsx-case__m">
-        <div className="wsx-case__top">
-          <b className="wsx-case__t">{title}</b>
-          <span className="wsx-pill wsx-pill--red">{t("work.status.lawyer_offered")}</span>
-        </div>
-        {text ? <span className="wsx-case__s">{text}</span> : null}
-        {Number.isFinite(left) ? (
-          <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer">
-            <Clock aria-hidden />
-            {expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}
-          </span>
-        ) : null}
+    <article className="swk-offer" data-sos={sosId}>
+      {Number.isFinite(left) ? (
+        <span className="swk-offer__time wsx-hold" role="timer">
+          <Ring value={left / 60} tone="rose" px={64} width={8}><span className="swk-clock" aria-hidden>{fmtCountdown(left)}</span></Ring>
+          <span className="sr-only">{expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}</span>
+        </span>
+      ) : (
+        <Tile tone="rose" solid px={52}>{kind === "doc" ? <FileText /> : <Gavel />}</Tile>
+      )}
+      <div className="swk-offer__m">
+        <small>{kind === "doc" ? <FileText aria-hidden /> : <Gavel aria-hidden />}{expired ? t("offer.expired") : t("offer.title")}</small>
+        <b>{title}</b>
+        {text ? <span>{text}</span> : null}
       </div>
-      <div className="wsx-case__acts">
+      <div className="swk-offer__a">
         <OfferActions sosId={sosId} expired={expired} onDone={onDone} />
       </div>
     </article>
@@ -324,7 +394,7 @@ function StepButton({ sosId, status, onChanged }: { sosId: string; status: strin
     }
   }
   return (
-    <button type="button" className="btn btn--pri btn--sm wsx-self" onClick={() => void go()} disabled={busy} aria-busy={busy} data-ai-id="sos.work.step">
+    <button type="button" className="btn btn--pri swk-go" onClick={() => void go()} disabled={busy} aria-busy={busy} data-ai-id="sos.work.step">
       {next === "on_the_way" ? <Navigation /> : next === "arrived" ? <MapPin /> : <CircleCheck />}
       {t(`work.step.${next}`)}
     </button>
@@ -336,24 +406,12 @@ function CallWork({ it, onChanged }: { it: ProSosCase; onChanged: () => Promise<
   const t = useTranslations("wsos");
   const locale = useLocale();
   return (
-    <article className="wsx-wdoc" data-case={it.sosId}>
-      <div className="wsx-case__top">
-        <span className="wsx-case__ic" aria-hidden><Siren /></span>
-        <b className="wsx-case__t">{it.title || situation(t, it.kind)}</b>
-        <span className="wsx-pill wsx-pill--ok">{t(`work.status.${statusKey(it.status)}`)}</span>
-      </div>
-      <span className="wsx-case__meta">
-        {isDirection(it.direction) ? <span>{t(`dir.${it.direction}`)}</span> : null}
-        {it.createdAt ? <span>{shortDateTime(it.createdAt, locale)}</span> : null}
-      </span>
-      {it.description ? (
-        <div className="wsx-wdoc__sit">
-          <span className="wsx-field__l">{t("work.situation")}</span>
-          <p>{it.description}</p>
-        </div>
-      ) : null}
-      {it.destination ? <span className="wsx-case__dest"><MapPin aria-hidden /><span><b>{t("att.destination")}:</b> {it.destination}</span></span> : null}
-      <StepButton sosId={it.sosId} status={it.status} onChanged={onChanged} />
+    <article className="swk-job" data-case={it.sosId}>
+      <JobHead kind="call" title={it.title || situation(t, it.kind)} meta={[isDirection(it.direction) ? t(`dir.${it.direction}`) : "", it.createdAt ? shortDateTime(it.createdAt, locale) : ""]} status={it.status} from="" until="" timer={() => ""} />
+      <Way status={it.status} />
+      <Situation text={it.description} />
+      <Place text={it.destination} />
+      <div className="swk-bar"><StepButton sosId={it.sosId} status={it.status} onChanged={onChanged} /></div>
     </article>
   );
 }
@@ -374,8 +432,6 @@ function DocWork({ it, onChanged }: { it: UrgentDocItem; onChanged: () => Promis
   const [note, setNote] = useState("");
   const [locked, setLocked] = useState(false);
   const lock = useRef(false);
-  const now = useNow(!!it.deadlineAt);
-  const left = it.deadlineAt ? secondsLeft(it.deadlineAt, now) : Number.NaN;
   // A newer revision from the server (another device saved) is taken in
   // when nothing is being typed over it.
   const [seenRev, setSeenRev] = useState(it.revision);
@@ -424,51 +480,34 @@ function DocWork({ it, onChanged }: { it: UrgentDocItem; onChanged: () => Promis
   }
 
   return (
-    <article className="wsx-wdoc" data-case={it.key}>
-      <div className="wsx-case__top">
-        <span className="wsx-case__ic" aria-hidden><FileText /></span>
-        <b className="wsx-case__t">{docTitle(t, it.code, it.title)}</b>
-        <span className={`wsx-pill wsx-pill--${it.status === "assigned" ? "blue" : "warn"}`}>{t(`work.status.${statusKey(it.status)}`)}</span>
-      </div>
-      <span className="wsx-case__meta">
-        {it.client ? <span>{t("work.client", { name: it.client })}</span> : null}
-        {it.deadlineAt ? (
-          <span className={left < 900 ? "is-late" : ""}>
-            <Clock aria-hidden />
-            {t("work.deadline", { time: shortDateTime(it.deadlineAt, locale) })}
-            {Number.isFinite(left) && left > 0 ? ` · ${t("common.left", { t: fmtCountdown(left) })}` : ""}
-          </span>
-        ) : null}
-      </span>
-      {it.description ? (
-        <div className="wsx-wdoc__sit">
-          <span className="wsx-field__l">{t("work.situation")}</span>
-          <p>{it.description}</p>
-        </div>
-      ) : null}
+    <article className="swk-job" data-case={it.key}>
+      <JobHead kind="doc" title={docTitle(t, it.code, it.title)} meta={[it.client]} status={it.status} from={it.createdAt} until={it.deadlineAt} timer={() => t("work.deadline", { time: shortDateTime(it.deadlineAt, locale) })} />
+      <Situation text={it.description} />
       {it.status === "assigned" ? (
-        <label className="wsx-field">
-          <span className="wsx-field__l">{t("work.editor")}</span>
-          <textarea className="wsx-input wsx-input--area wsx-wdoc__ed" rows={12} value={text} onChange={(e) => setText(e.target.value)} disabled={!editable || busy} data-ai-id="sos.work.editor" />
-          <span className="wsx-field__foot">
-            <span className="wsx-note" aria-live="polite" data-ai-id="sos.work.saved">
-              {locked ? t("work.locked") : dirty ? t("common.unsaved") : savedAt ? t("work.savedAt", { time: shortDateTime(savedAt, locale) }) : t("work.draftHidden")}
+        <div className="swk-desk">
+          <label className="swk-paper">
+            <span className="sr-only">{t("work.editor")}</span>
+            <textarea rows={14} value={text} onChange={(e) => setText(e.target.value)} disabled={!editable || busy} placeholder={t("work.editor")} data-ai-id="sos.work.editor" />
+          </label>
+          {note ? <p className="wsx-err" role="alert">{note}</p> : null}
+          <div className="swk-bar">
+            <span className={`swk-state${dirty ? " is-dirty" : ""}`}>
+              <span aria-live="polite" data-ai-id="sos.work.saved">
+                {locked ? t("work.locked") : dirty ? t("common.unsaved") : savedAt ? t("work.savedAt", { time: shortDateTime(savedAt, locale) }) : t("work.draftHidden")}
+              </span>
+              {text.length > DOC_TEXT_MAX * 0.8 ? <small className="sx-num">{fmtUzs(text.length)} / {fmtUzs(DOC_TEXT_MAX)}</small> : null}
             </span>
-            <span className="wsx-count">{fmtUzs(text.length)} / {fmtUzs(DOC_TEXT_MAX)}</span>
-          </span>
-        </label>
-      ) : null}
-      {note ? <p className="wsx-err" role="alert">{note}</p> : null}
-      {it.status === "assigned" ? (
-        <div className="wsx-wdoc__acts">
-          <button type="button" className="btn btn--line btn--sm" onClick={() => save(false)} disabled={!editable || busy || !dirty} data-ai-id="sos.work.save">
-            {busy ? t("common.saving") : t("work.saveDraft")}
-          </button>
-          <button type="button" className="btn btn--pri btn--sm" onClick={() => save(true)} disabled={!editable || busy} data-ai-id="sos.work.deliver">
-            {t("work.deliver")}
-          </button>
+            <button type="button" className="btn btn--line" onClick={() => save(false)} disabled={!editable || busy || !dirty} data-ai-id="sos.work.save">
+              <Save aria-hidden />
+              {busy ? t("common.saving") : t("work.saveDraft")}
+            </button>
+            <button type="button" className="btn btn--pri" onClick={() => save(true)} disabled={!editable || busy} data-ai-id="sos.work.deliver">
+              <SendHorizontal aria-hidden />
+              {t("work.deliver")}
+            </button>
+          </div>
         </div>
-      ) : null}
+      ) : note ? <p className="wsx-err" role="alert">{note}</p> : null}
     </article>
   );
 }
@@ -483,9 +522,8 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const lock = useRef(false);
-  const now = useNow(!!it.holdUntil);
-  const hold = it.holdUntil ? secondsLeft(it.holdUntil, now) : Number.NaN;
   const consulting = it.status === "consulting";
+  const held = it.status === "attendance_hold" || it.status === "attendance_payment";
   // The item may say outright whether a decision is allowed; when it does
   // not, the server's answer decides.
   const blocked = consulting && it.canDecide === false;
@@ -526,62 +564,47 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
   }
 
   return (
-    <article className="wsx-wdoc" data-case={it.uid}>
-      <div className="wsx-case__top">
-        <span className="wsx-case__ic" aria-hidden><Gavel /></span>
-        <b className="wsx-case__t">{t("att.title")}</b>
-        <span className={`wsx-pill wsx-pill--${consulting ? "blue" : it.status === "attendance_hold" || it.status === "attendance_payment" ? "warn" : "ok"}`}>{t(`work.status.${statusKey(it.status)}`)}</span>
-      </div>
-      <span className="wsx-case__meta">
-        {it.direction ? <span>{isDirection(it.direction) ? t(`dir.${it.direction}`) : it.direction}</span> : null}
-        {it.client ? <span>{t("work.client", { name: it.client })}</span> : null}
-        {it.createdAt ? <span>{shortDateTime(it.createdAt, locale)}</span> : null}
-      </span>
-      {it.description ? (
-        <div className="wsx-wdoc__sit">
-          <span className="wsx-field__l">{t("work.situation")}</span>
-          <p>{it.description}</p>
-        </div>
-      ) : null}
-      {it.destination && !consulting ? (
-        <span className="wsx-case__dest"><MapPin aria-hidden /><span><b>{t("att.destination")}:</b> {it.destination}</span></span>
-      ) : null}
-      {(it.status === "attendance_hold" || it.status === "attendance_payment") && Number.isFinite(hold) ? (
-        <span className={`wsx-hold${hold < 120 ? " is-late" : ""}`} role="timer"><Clock aria-hidden />{t("work.holdLeft", { t: fmtCountdown(hold) })}</span>
-      ) : null}
-      {it.roomId && ["consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived"].includes(it.status) ? (
-        <Link className="btn btn--line btn--sm wsx-self" href={`/portal/chat/${it.roomId}`}>
-          <MessageSquareText />
-          {it.activeCallId ? t("att.backToCall") : t("att.openRoom")}
-        </Link>
-      ) : null}
-      <StepButton sosId={it.sosId || it.uid} status={it.status} onChanged={onChanged} />
-      {canSupportAttendance(it, "advocate") ? (
-        <button type="button" className="btn btn--line btn--sm wsx-self" onClick={() => void askHelp()} disabled={busy} data-ai-id="sos.work.support">
-          <Headset />
-          {t("att.support")}
-        </button>
-      ) : null}
+    <article className="swk-job" data-case={it.uid}>
+      <JobHead kind="visit" title={t("att.title")} meta={[it.client, it.direction ? (isDirection(it.direction) ? t(`dir.${it.direction}`) : it.direction) : "", it.createdAt ? shortDateTime(it.createdAt, locale) : ""]} status={it.status} from={it.createdAt} until={held ? it.holdUntil : ""} timer={(left) => t("work.holdLeft", { t: fmtCountdown(left) })} />
+      <Way status={it.status} />
+      <Situation text={it.description} />
+      {!consulting ? <Place text={it.destination} /> : null}
       {consulting ? (
-        <div className="wsx-decide">
-          <span className="wsx-field__l">{t("work.decisionTitle")}</span>
-          <p className="wsx-note">{t("work.decisionWait")}</p>
-          <label className="wsx-field">
-            <span className="wsx-field__l">{t("work.destLabel")}</span>
-            <input className="wsx-input" value={dest} maxLength={DEST_MAX} onChange={(e) => setDest(e.target.value)} disabled={busy || blocked} placeholder={t("att.destPh")} data-ai-id="sos.work.destination" />
-            <span className="wsx-field__hint">{t("work.destHint")}</span>
+        <div className="swk-decide">
+          <h4>{t("work.decisionTitle")}</h4>
+          <p>{t("work.decisionWait")}</p>
+          <label>
+            <span>{t("work.destLabel")}</span>
+            <span className="swk-in"><MapPin aria-hidden /><input value={dest} maxLength={DEST_MAX} onChange={(e) => setDest(e.target.value)} disabled={busy || blocked} placeholder={t("att.destPh")} data-ai-id="sos.work.destination" /></span>
           </label>
           {note ? <p className="wsx-err" role="alert">{note}</p> : null}
-          <div className="wsx-wdoc__acts">
-            <button type="button" className="btn btn--line btn--sm" onClick={() => decide("finish")} disabled={busy || blocked} data-ai-id="sos.work.finish">
-              {t("work.finish")}
-            </button>
-            <button type="button" className="btn btn--pri btn--sm" onClick={() => decide("offer")} disabled={busy || blocked} data-ai-id="sos.work.offer">
+          <div className="swk-decide__a">
+            <button type="button" className="btn btn--pri" onClick={() => decide("offer")} disabled={busy || blocked} data-ai-id="sos.work.offer">
+              <Banknote aria-hidden />
               {t("work.offerVisit")}
+            </button>
+            <button type="button" className="btn btn--line" onClick={() => decide("finish")} disabled={busy || blocked} data-ai-id="sos.work.finish">
+              <CircleCheck aria-hidden />
+              {t("work.finish")}
             </button>
           </div>
         </div>
       ) : null}
+      <div className="swk-bar">
+        {canSupportAttendance(it, "advocate") ? (
+          <button type="button" className="btn btn--line" onClick={() => void askHelp()} disabled={busy} data-ai-id="sos.work.support">
+            <Headset aria-hidden />
+            {t("att.support")}
+          </button>
+        ) : null}
+        {it.roomId && ["consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived"].includes(it.status) ? (
+          <Link className={`btn ${consulting ? "btn--pri" : "btn--line"}`} href={`/portal/chat/${it.roomId}`}>
+            <MessageSquareText aria-hidden />
+            {it.activeCallId ? t("att.backToCall") : t("att.openRoom")}
+          </Link>
+        ) : null}
+        <StepButton sosId={it.sosId || it.uid} status={it.status} onChanged={onChanged} />
+      </div>
     </article>
   );
 }

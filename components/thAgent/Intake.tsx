@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { http } from "@/lib/http";
 import { useAuth } from "@/lib/auth";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { IconPhone, IconRefresh, IconSparkle } from "@/components/icons";
+import { ArrowRight, ArrowUp, Check, ChevronDown, Hourglass, MessageSquareText, MessagesSquare, UserRound, X, type LucideIcon } from "lucide-react";
+import { Tile, type Tone } from "@/components/ui/fresh";
 import { errKey, intakeEligible, root, type ErrKey } from "./model";
 import { ANSWER_MAX, ALERT_EVENT, callLive, clientActions, clientView, isInterviewState, recentLines, ringFromInterview, serial, type ClientAction, type Interview } from "./interview";
 import { reconcileCall, showRing, useLive } from "./liveCall";
@@ -42,6 +44,7 @@ function ClientInterview({ order }: { order: string }) {
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState("");
   const [tick, setTick] = useState(0);
+  const boxId = useId();
   const once = useSameTickGuard();
   const live = useLive();
   const me = useAuth().session?.id;
@@ -130,9 +133,9 @@ function ClientInterview({ order }: { order: string }) {
   if (hidden) return null;
   if (warning && !item) {
     return (
-      <section className="thai-intake" aria-label={t("title")}>
-        <b className="thai-intake__t"><IconSparkle aria-hidden="true" />{t("title")}</b>
-        <p role="alert">{te(warning === "generic" ? "load" : warning)}</p>
+      <section className="thai-intake thai-cl" aria-label={t("title")}>
+        <Top title={t("title")} />
+        <p className="thai-intake__warn" role="alert">{te(warning === "generic" ? "load" : warning)}</p>
         <div className="thai-intake__acts">
           <button type="button" className="btn btn--line btn--sm" onClick={refresh}><IconRefresh aria-hidden="true" />{t("refresh")}</button>
         </div>
@@ -144,29 +147,25 @@ function ClientInterview({ order }: { order: string }) {
   if (!item || item.order_id !== order || item.state === "unavailable" || item.state === "requested" || item.state === "refused") return null;
   const state = item.state;
   const can = clientActions(item);
-  const lines = recentLines(item, (id) => id === me, 4);
+  // The question being asked stands on its own below the talk, never twice.
+  const lines = recentLines(item, (id) => id === me, 4).filter((l) => l.mine || l.text !== item.question?.trim());
   const ring = live.ring?.order_id === order ? live.ring : null;
   const inRoom = live.order === order && (live.phase === "connected" || live.phase === "connecting");
   // A call this page is not in: it was reloaded, or answered elsewhere.
   const away = !inRoom && !ring && callLive(item.app_call) && item.app_call?.state !== "ringing" && (live.callId !== item.app_call?.id || !!live.error);
   const stateKey = isInterviewState(state) ? `state.${state}` : "state.unknown";
+  const said = t.has(stateKey) ? t(stateKey) : "";
+  const asking = state === "active" && !!item.question;
+  const End = END[state];
   return (
-    <section className="thai-intake" aria-busy={busy} aria-label={t("title")}>
-      <b className="thai-intake__t"><IconSparkle aria-hidden="true" />{t("title")}</b>
-      {state === "pending" ? (
-        <>
-          <p>{item.disclosure || t("state.pendingClient")}</p>
-          <p className="thai-intake__hint">{t("textFirst")}</p>
-        </>
-      ) : (
-        <p role="status">{t.has(stateKey) ? t(stateKey) : ""}</p>
-      )}
+    <section className={`thai-intake thai-cl is-${isInterviewState(state) ? state : "unknown"}`} aria-busy={busy} aria-label={t("title")}>
+      <Top title={t("title")} done={state === "pending" ? undefined : item.answers?.length ?? 0} next={asking || state === "processing" || state === "review"} busy={state === "processing"} />
       {ring && !inRoom ? <RingCard key={ring.call_id} ring={ring} inline /> : null}
-      {inRoom ? <p className="thai-intake__call" role="status"><IconPhone aria-hidden="true" />{t("inCall")}</p> : null}
-      {away ? <p className="thai-intake__call" role="status"><IconPhone aria-hidden="true" />{t(item.app_call?.state === "human" ? "callHuman" : "callAway")}</p> : null}
+      {inRoom ? <p className="thai-intake__call t-green" role="status"><IconPhone aria-hidden="true" />{t("inCall")}</p> : null}
+      {away ? <p className="thai-intake__call t-blue" role="status"><IconPhone aria-hidden="true" />{t(item.app_call?.state === "human" ? "callHuman" : "callAway")}</p> : null}
       {item.answers?.length ? (
         <details className="thai-intake__ans">
-          <summary>{t("answers", { n: item.answers.length })}</summary>
+          <summary><MessagesSquare aria-hidden="true" />{t("answers", { n: item.answers.length })}<ChevronDown aria-hidden="true" /></summary>
           {item.answers.map(({ question, text: a }, i) => (
             <div key={i}>
               <b>{question}</b>
@@ -179,33 +178,75 @@ function ClientInterview({ order }: { order: string }) {
         <ul className="thai-log" aria-label={t("recent")}>
           {lines.map((l, i) => (
             <li key={i} className={l.mine ? "is-client" : ""}>
-              <small>{l.mine ? t("you") : t("agent")}</small>
+              <small className="sr-only">{l.mine ? t("you") : t("agent")}</small>
               <span>{l.text}</span>
             </li>
           ))}
         </ul>
       ) : null}
-      {item.last_reply && state !== "pending" ? (
+      {item.last_reply && state !== "pending" && item.last_reply.trim() !== item.question?.trim() ? (
         <p className="thai-intake__reply">
-          <small>{t("agent")}</small>
+          <small className="sr-only">{t("agent")}</small>
           <span>{item.last_reply}</span>
         </p>
       ) : null}
-      {state === "active" && item.question ? (
-        <label className="thai-intake__q">
-          <span>{item.question}</span>
-          <textarea value={text} rows={3} maxLength={ANSWER_MAX} disabled={busy || inRoom} onChange={(e) => (setText(e.target.value), setFailure(""))} placeholder={t("answerPh")} />
-          <small className="thai-intake__count">{t("count", { n: text.length, max: ANSWER_MAX })}</small>
-        </label>
+      {state === "pending" ? (
+        <div className="thai-ask">
+          <p>{item.disclosure || t("state.pendingClient")}</p>
+          <p className="thai-ask__how"><MessageSquareText aria-hidden="true" />{t("textFirst")}</p>
+        </div>
+      ) : asking ? (
+        <p className="sr-only" role="status">{said}</p>
+      ) : (
+        <p className="thai-now" role="status">
+          {End ? <Tile tone={End.tone} px={38}><End.icon /></Tile> : <span className="thai-think" aria-hidden="true"><i /><i /><i /></span>}
+          <span>{said}</span>
+        </p>
+      )}
+      {asking ? (
+        <div className="thai-q">
+          <label className="thai-q__t" htmlFor={boxId}>{item.question}</label>
+          <div className="thai-q__box">
+            <textarea id={boxId} value={text} rows={2} maxLength={ANSWER_MAX} disabled={busy || inRoom} onChange={(e) => (setText(e.target.value), setFailure(""))} placeholder={t("answerPh")} />
+            {can.includes("reply") ? <button type="button" className="thai-q__go" aria-label={t("send")} title={t("send")} disabled={off || inRoom || !text.trim()} onClick={() => void act("reply")}><ArrowUp aria-hidden="true" /></button> : null}
+          </div>
+          {text.length > ANSWER_MAX * 0.8 ? <small className="thai-intake__count">{t("count", { n: text.length, max: ANSWER_MAX })}</small> : null}
+        </div>
       ) : null}
       {warning || failure ? <p className="thai-intake__warn" role="alert">{te(failure || (warning === "generic" ? "load" : warning || "load"))}</p> : null}
-      <div className="thai-intake__acts">
-        {warning ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={refresh}><IconRefresh aria-hidden="true" />{t("refresh")}</button> : null}
-        {can.includes("consent") ? <button type="button" className="btn btn--pri btn--sm" disabled={off} onClick={() => void act("consent")}>{t("consent")}</button> : null}
-        {can.includes("reply") && item.question ? <button type="button" className="btn btn--pri btn--sm" disabled={off || inRoom || !text.trim()} onClick={() => void act("reply")}>{t("send")}</button> : null}
-        {can.includes("human") ? <button type="button" className="btn btn--line btn--sm" disabled={off} onClick={() => void act("human")}>{t("human")}</button> : null}
-        {can.includes("decline") ? <button type="button" className="btn btn--line btn--sm thai-intake__no" disabled={off} onClick={() => void act("decline")}>{t("decline")}</button> : null}
-      </div>
+      {warning || can.includes("consent") || can.includes("human") || can.includes("decline") ? (
+        <div className="thai-intake__acts">
+          {warning ? <button type="button" className="btn btn--line btn--sm" disabled={busy} onClick={refresh}><IconRefresh aria-hidden="true" />{t("refresh")}</button> : null}
+          {can.includes("consent") ? <button type="button" className="btn btn--pri thai-go" disabled={off} onClick={() => void act("consent")}>{t("consent")}<ArrowRight aria-hidden="true" /></button> : null}
+          {can.includes("human") ? <button type="button" className="thai-quiet" disabled={off} onClick={() => void act("human")}><UserRound aria-hidden="true" />{t("human")}</button> : null}
+          {can.includes("decline") ? <button type="button" className="thai-quiet thai-quiet--no" disabled={off} onClick={() => void act("decline")}>{t("decline")}</button> : null}
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+const END: Record<string, { tone: Tone; icon: LucideIcon } | undefined> = {
+  completed: { tone: "green", icon: Check },
+  human: { tone: "blue", icon: UserRound },
+  review: { tone: "amber", icon: Hourglass },
+  declined: { tone: "slate", icon: X },
+  unknown: { tone: "slate", icon: Hourglass },
+};
+
+// Who is asking, and how far the talk has come: a bar for each answer given
+// and one for the question on screen. How many are left is not known.
+function Top({ title, done, next, busy }: { title: string; done?: number; next?: boolean; busy?: boolean }) {
+  return (
+    <header className="thai-top">
+      <span className={`thai-orb${busy ? " is-busy" : ""}`} aria-hidden="true"><IconSparkle /></span>
+      <b className="thai-intake__t">{title}</b>
+      {done !== undefined && (done || next) ? (
+        <span className="thai-steps" aria-hidden="true">
+          {Array.from({ length: Math.min(done, 12) }, (_, i) => <i key={i} className="is-done" />)}
+          {next ? <i className="is-now" /> : null}
+        </span>
+      ) : null}
+    </header>
   );
 }
