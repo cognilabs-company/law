@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
-import { otherOrigin, spaceOfHost, SPACE_BASE, toAddress, toPage } from "./lib/spaces";
+import { APP, APPS, otherOrigin, spaceOfHost, SPACE_BASE, toAddress, toPage } from "./lib/spaces";
 
 const intl = createMiddleware(routing);
 
 export default function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
-  const own = spaceOfHost(host);
-  // A department's own host opens on the department.
+  // A department's own host, or its own project, opens on the department.
+  const own = APP ? APPS[APP].spaces[0] : spaceOfHost(host);
   const home = own && /^\/(?:uz|ru|en)?\/?$/.test(pathname) ? `/${pathname.replace(/\//g, "") || routing.defaultLocale}${SPACE_BASE[own]}` : "";
   const address = home || toAddress(pathname);
   const origin = otherOrigin(address, host);

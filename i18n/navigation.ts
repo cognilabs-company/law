@@ -4,7 +4,7 @@ import { createNavigation } from "next-intl/navigation";
 import NavPendingSignal from "@/components/NavPendingSignal";
 import SpaceLink from "@/components/SpaceLink";
 import { isSamePage, startNavPending } from "@/lib/navProgress";
-import { SPACE_HOSTS, toAddress, toElsewhere, toPage } from "@/lib/spaces";
+import { APP, SPACE_HOSTS, toAddress, toElsewhere, toPage } from "@/lib/spaces";
 import { routing } from "./routing";
 
 // Locale-aware navigation helpers. Always import Link/useRouter/usePathname
@@ -26,7 +26,7 @@ export const usePathname = (): string => toPage(nav.usePathname());
 export const useAddress = (): string => nav.usePathname();
 
 // Another space's page once that space has a host of its own: the full URL.
-const HOSTED = Object.keys(SPACE_HOSTS.at).length > 0;
+const HOSTED = !!APP || Object.keys(SPACE_HOSTS.at).length > 0;
 const elsewhere = (href: unknown, locale: string): string => (HOSTED ? toElsewhere(href, locale) : "");
 
 // Link and router.push/replace also switch on the navigation pending state

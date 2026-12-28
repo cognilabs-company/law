@@ -65,7 +65,8 @@ import { useFamilyReviewer } from "@/lib/useFamilyReviewer";
 import { isDutyDesk } from "@/lib/ccx/duty";
 import { navPath } from "@/lib/roleNav";
 import CcxViewLoading from "../ccx/ViewLoading";
-import { DEPARTMENTS, departmentOf, REPORTS_AT, toAddress, type Department } from "@/lib/spaces";
+import { APP, APPS, DEPARTMENTS, departmentOf, isHere, REPORTS_AT, toAddress, type Department } from "@/lib/spaces";
+import AppDoor from "@/components/AppDoor";
 
 const AiSystemAssistant = dynamic(() => import("../portal/AiSystemAssistant"), { ssr: false });
 const RopShell = dynamic(() => import("../crm/rop/RopShell"), { ssr: false, loading: () => <div className="portal portal--redirect" aria-busy="true"><span className="rf__spinner" /></div> });
@@ -381,7 +382,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const ropAccount = !ccOperator && isRopAccount(roles);
   const ropPath = pathname === "/admin/crm" || pathname.startsWith("/admin/crm/") || pathname === "/admin/reports" || pathname === "/admin/profile";
   useEffect(() => {
-    if (ready && ropAccount && !ropPath) router.replace("/admin/crm");
+    if (ready && ropAccount && !ropPath && isHere("/admin/crm")) router.replace("/admin/crm");
   }, [ready, ropAccount, ropPath, router]);
   useEffect(() => {
     if (!ccOperator) return;
@@ -440,7 +441,17 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   ];
   const menus = DEPARTMENTS.map((d) => ({ d, items: menuOf(d) })).filter((m) => m.items.length);
   const homes = menus.map(({ d, items }) => ({ space: d, href: items[0].href }));
-  const dept = departmentOf(address) || "admin";
+  // A section's own project (apps/<name>): its menus, the page its people
+  // start on, and whether this account has any work there.
+  const ownMenus = APP ? menus.filter((m) => APPS[APP].spaces.includes(m.d)) : [];
+  const appHome = ownMenus[0]?.items[0]?.href ?? "";
+  // No page of the section so far: the person stays until the role policy and
+  // the studio roles have answered, then is told.
+  const noWork = !!APP && !!session && !isBootstrap && !ownMenus.length;
+  const shutOut = noWork && ready && !studioPending && roleNav.state.status !== "loading";
+  const at = departmentOf(address) || "admin";
+  // A page borrowed from another department keeps the section's own menu.
+  const dept: Department = APP && !APPS[APP].spaces.includes(at) ? (ownMenus[0]?.d ?? at) : at;
   const nameOf = (key: string) => (key.startsWith("space:") ? tr(`spaces.${key.slice(6)}`) : t(`nav.${key}`));
   const section = (d: Department): MenuSection => ({ id: d, label: tr(`spaces.${d}`), items: menus.find((m) => m.d === d)?.items ?? [], fold: false });
   const administration = (): MenuSection[] => [
@@ -472,8 +483,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         ? "/developer/ai-rules"
         : "";
   useEffect(() => {
-    if (ready && moveTo) router.replace(moveTo + window.location.search);
-  }, [ready, moveTo, router]);
+    if (ready && moveTo && !noWork) router.replace((isHere(moveTo) ? moveTo : appHome) + window.location.search);
+  }, [ready, moveTo, router, noWork, appHome]);
   // The bootstrap page (needs the bootstrap key) serves first-time setup:
   // signed-out users, non-staff and full admins. Limited staff (sales,
   // call-center…) must not open it by URL.
@@ -489,8 +500,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     if (!session) return;
     hadSession.current = true;
     if (isStudioPath && studioPending) return;
+    if (noWork) return;
     if (!adminAccess && !studioUser && !isBootstrap) {
-      router.replace(`/portal/${session.role}`);
+      router.replace(APP && appHome ? appHome : `/portal/${session.role}`);
       return;
     }
     // Anyone but superadmin on a page their permissions don't cover → send to
@@ -512,15 +524,20 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           return;
         }
         const landing = policyLanding(roleNav.state, session);
+        if (APP && !(landing && isHere(landing)) && appHome) {
+          router.replace(appHome);
+          return;
+        }
         const landingOk = !!landing && (!navPath(landing).startsWith("/admin") || visibleNav.some((n) => onItem(navPath(landing), n)));
         router.replace(landingOk ? landing : (visibleNav.find((n) => startsOn(n, perms)) ?? visibleNav.find((n) => !n.hidden))?.href.replace(/^\/admin\/reports$/, reportsIn.length ? REPORTS_AT[reportsIn[0]] : "$&") ?? `/portal/${session.role}`);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, session, router, isBootstrap, bootstrapOk, pathname, studioUser, studioPending, isStudioPath, roleNav.state]);
+  }, [ready, session, router, isBootstrap, bootstrapOk, pathname, studioUser, studioPending, isStudioPath, roleNav.state, noWork, appHome]);
 
   const placeholder = <div className="portal portal--redirect" aria-busy="true"><span className="rf__spinner" /></div>;
   if (!ready) return placeholder;
+  if (shutOut) return <AppDoor />;
   if (!allowed) return placeholder;
   // A page this account's permissions don't cover must not mount (its data
   // calls would only answer 403) while the effect above redirects away.

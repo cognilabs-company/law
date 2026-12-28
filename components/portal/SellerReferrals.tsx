@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/spaces";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getMyReferral } from "@/lib/services/backend";
@@ -23,7 +24,7 @@ export default function SellerReferrals() {
   const r = res.data;
   // Only ever the account's own code: a failed request shows an error, never a made-up code.
   const code = r?.code || "";
-  const link = r ? r.link || (code && typeof window !== "undefined" ? `${window.location.origin}/register?ref=${code}` : "") : "";
+  const link = r ? r.link || (code && typeof window !== "undefined" ? `${publicOrigin()}/register?ref=${code}` : "") : "";
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const qrSrc = useQrSrc(r?.qrUrl ?? "");
   const [qrBroken, setQrBroken] = useState(false);

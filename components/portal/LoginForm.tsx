@@ -7,6 +7,7 @@ import { readReferral } from "@/lib/referral";
 import { mayReturnTo, returnDepartment, takeReturnTo } from "@/lib/returnTo";
 import { useAuth, hasAdminAccess, type Session } from "@/lib/auth";
 import { stateHidesPath } from "@/lib/roleNav";
+import { APP, APPS, isHere } from "@/lib/spaces";
 import { hasInternalAccess } from "@/lib/services/internalHrm";
 import { ApiError, errDetail, isAccountClosed, isOffline, isOtpExpired, isRateLimited, retryAfterSec } from "@/lib/http";
 import type { TwoFactorChallenge } from "@/lib/services/backend";
@@ -20,7 +21,7 @@ import { OtpCountdown, OtpResendButton } from "@/components/auth/OtpStatus";
 import CodeSlots, { type CodeSlotsStatus } from "../CodeSlots";
 import { IconCheck, IconLogo, IconLogoText } from "../icons";
 import PasswordInput from "../PasswordInput";
-import { restrictedLanding, useRoleNavState } from "../RoleNavHost";
+import { restrictedLanding as landingOf, useRoleNavState } from "../RoleNavHost";
 
 // Success exit: the form fades and lifts (.plogin__c--leave in globals.css)
 // for this long before the router moves on.
@@ -34,10 +35,16 @@ const serverFailed = (e: unknown) => e instanceof ApiError && e.status >= 500 &&
 // 503 from login/resend = the Telegram (or SMS) code channel is not connected.
 const channelDown = (e: unknown) => e instanceof ApiError && e.status === 503;
 // Staff (admin, sales, call-center…) land in the admin panel, everyone else in their portal.
-const homeFor = (s: Session) => (hasAdminAccess(s) ? "/admin" : `/portal/${s.role}`);
+// A section's own project opens on the section; its shell turns away an account
+// that has no work there.
+const homeFor = (s: Session) => APP ? APPS[APP].home : (hasAdminAccess(s) ? "/admin" : `/portal/${s.role}`);
 const exitFor = (s: Session) => {
   const next = takeReturnTo();
   return next && mayReturnTo(next, { role: s.role, staff: hasAdminAccess(s), internal: hasInternalAccess(s) }) ? next : homeFor(s);
+};
+const restrictedLanding = (...a: Parameters<typeof landingOf>) => {
+  const to = landingOf(...a);
+  return isHere(to) ? to : "";
 };
 const NID = "login";
 const never = () => () => {};

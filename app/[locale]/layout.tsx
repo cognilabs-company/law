@@ -42,6 +42,7 @@ import OnboardingHost from "@/components/onboarding/OnboardingHost";
 import AiRuntimeHost from "@/components/guide/AiRuntimeHost";
 import CopilotHost from "@/components/copilot/CopilotHost";
 import { THEME_SCRIPT } from "@/lib/themeScript";
+import { APP, SPACE_HOSTS } from "@/lib/spaces";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
@@ -80,6 +81,12 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  // A section's own project is a work tool: its own name, and no search engine.
+  if (APP) {
+    const name = `${APP === "pro" ? (await getTranslations({ locale, namespace: "ws.space" }))("pro") : (await getTranslations({ locale, namespace: "ws.reports.spaces" }))(APP)} · Tezkor Himoya`;
+    const own = SPACE_HOSTS.at[APP] || (host ? `https://${host}` : SPACE_HOSTS.main);
+    return { ...(own ? { metadataBase: new URL(own) } : {}), title: { default: name, template: `%s · ${name}` }, robots: { index: false, follow: false } };
+  }
   return {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || (host ? `https://${host}` : "https://www.tezkorhimoya.uz")),
     title: { default: t("title"), template: t("titleTemplate") },
