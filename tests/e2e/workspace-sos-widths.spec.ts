@@ -128,7 +128,7 @@ for (const locale of LOCALES) {
     await expect(page.locator('[data-code="expert"]')).toBeVisible();
     const found = await sweep(page, `${locale} prices`, '[data-ai-id="admin.sos-prices"]', BTN);
     await page.locator('[data-ai-id="admin.sos-prices.edit.expert"]').click();
-    found.push(...(await sweep(page, `${locale} price edit`, '[data-code="expert"]', BTN)));
+    found.push(...(await sweep(page, `${locale} price edit`, ".amodal__c", BTN)));
     expect(found).toEqual([]);
   });
 }

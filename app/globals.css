@@ -15974,32 +15974,10 @@ html[data-theme="dark"] .aov-t-mute,html[data-theme="dark"] .aov-ic--mute{--c:#4
 @keyframes aov-draw{from{stroke-dasharray:0 100}}
 @keyframes aov-shine{to{background-position:-200% 0}}
 
-.aov-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
-.aov-top__t{min-width:0;max-width:62ch}
-.aov-top__t h2{margin:0;font-family:var(--fd);font-size:1.5rem;line-height:1.2;letter-spacing:-.025em;color:var(--ink);text-wrap:balance}
-.aov-top__t p{margin:4px 0 0;font-size:.88rem;line-height:1.5;color:var(--gray)}
-.aov-top__meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.aov-asof{font-size:.8rem;font-weight:600;color:var(--gray)}
-.aov-top__msg{flex-basis:100%;margin:0;font-size:.82rem;color:var(--gray)}
-
 .aov-ic{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
 .aov-ic svg{width:18px;height:18px}
 
 .aov-attn{background:var(--dk-surface, #fff);border-radius:var(--rl);box-shadow:inset 0 0 0 1.5px var(--line);padding:16px 16px 10px}
-.aov-attn__h{margin:0 4px 10px;font-family:var(--fd);font-size:1rem;letter-spacing:-.015em;color:var(--ink)}
-.aov-attn__list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));margin:0;padding:0;list-style:none}
-.aov-attn__list li{min-width:0;border-left:1px solid var(--line)}
-.aov-attn__list li:first-child{border-left:0}
-.aov-attn__item{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-areas:"ic n" "t t" "s s";align-items:center;gap:4px 10px;width:100%;height:100%;padding:10px 14px 12px;border:0;border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color .18s ease}
-.aov-attn__item:hover{background:var(--b50)}
-.aov-attn__item:disabled{cursor:default}
-.aov-attn__item .aov-ic{grid-area:ic}
-.aov-attn__n{grid-area:n;font-family:var(--fd);font-size:1.7rem;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--c, var(--ink))}
-.aov-attn__t{grid-area:t;margin-top:6px;font-size:.86rem;font-weight:700;color:var(--ink)}
-.aov-attn__item small{grid-area:s;font-size:.78rem;color:var(--gray)}
-.aov-attn__go{position:absolute;top:14px;right:12px;width:16px;height:16px;color:var(--gray2);opacity:0;transform:translateX(-4px);transition:opacity .18s ease,transform .18s ease}
-.aov-attn__item:hover .aov-attn__go,.aov-attn__item:focus-visible .aov-attn__go{opacity:1;transform:none}
-.aov-attn li.is-calm .aov-attn__n{color:var(--gray)}
 .aov-attn__wait{display:block;width:42px;height:24px;border-radius:6px;background:linear-gradient(90deg,var(--b50) 25%,var(--line) 50%,var(--b50) 75%);background-size:200% 100%;animation:aov-shine 1.2s linear infinite}
 
 .aov-grid{display:grid;gap:16px;min-width:0}
@@ -16012,17 +15990,12 @@ html[data-theme="dark"] .aov-t-mute,html[data-theme="dark"] .aov-ic--mute{--c:#4
 .aov-more{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:6px 10px;border:0;border-radius:9px;background:none;font:inherit;font-size:.8rem;font-weight:700;color:var(--dk-acc, var(--b600));cursor:pointer;white-space:nowrap;transition:background-color .18s ease}
 .aov-more:hover{background:var(--b50)}
 .aov-more svg{width:14px;height:14px}
-
-.aov-big{display:block;font-family:var(--fd);font-size:2.35rem;font-weight:800;line-height:1.05;letter-spacing:-.035em;color:var(--ink)}
-.aov-mid{font-family:var(--fd);font-size:2rem;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--ink)}
-.aov-rev__head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .aov-delta{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
 .aov-delta svg{width:14px;height:14px}
 .aov-delta small{font-weight:500;opacity:.85}
 .aov-delta.is-up{background:var(--dk-tint-ok, #E6F7F0);color:var(--dk-txt-ok, #00764F)}
 .aov-delta.is-down{background:var(--dk-tint-err, #FDECEC);color:var(--dk-txt-err, #B42328)}
 .aov-delta.is-down svg{transform:scaleY(-1)}
-.aov-rev__chart{min-width:0}
 
 .aov-flow,.aov-sub{display:grid;gap:8px}
 .aov-flow__h,.aov-sub__h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;font-size:.8rem;font-weight:700;color:var(--gray)}
@@ -16060,43 +16033,13 @@ html[data-theme="dark"] .aov-t-mute,html[data-theme="dark"] .aov-ic--mute{--c:#4
 .aov-stick small{font-size:.78rem;color:var(--gray)}
 .aov-meter{display:block;height:8px;border-radius:999px;background:var(--dk-surface-2, #EEF3FA);overflow:hidden}
 .aov-meter>span{display:block;height:100%;border-radius:inherit;background:var(--c);transform-origin:left center;animation:aov-grow .8s cubic-bezier(.16,1,.3,1) both}
-
-.aov-conv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
-.aov-conv__stage{display:grid;gap:4px;min-width:0}
-.aov-conv__stage:last-child{text-align:right}
-.aov-conv__stage b{font-family:var(--fd);font-size:2rem;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--ink)}
-.aov-conv__stage>span{font-size:.8rem;font-weight:600;color:var(--gray)}
-.aov-conv__arrow{display:grid;justify-items:center;gap:4px;color:var(--c, #006A96);--c:#006A96}
-html[data-theme="dark"] .aov-conv__arrow{--c:#38C6F4}
-.aov-conv__arrow span{padding:3px 10px;border-radius:999px;font-size:.84rem;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
-.aov-conv__arrow svg{width:22px;height:22px}
 .aov-note{margin:0;font-size:.82rem;line-height:1.5;color:var(--gray)}
 .aov-note b{color:var(--ink)}
-
-.aov-orders__head{display:flex;align-items:baseline;gap:8px}
-.aov-orders__head>span{font-size:.84rem;font-weight:600;color:var(--gray)}
 .aov-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
 .aov-chips>*{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--dk-surface-2, #F5F8FC);font:inherit;font-size:.8rem;color:var(--gray)}
 .aov-chips b{font-weight:800;color:var(--ink)}
 .aov-chips button,.aov-chips a{cursor:pointer;transition:border-color .18s ease}
 .aov-chips button:hover,.aov-chips a:hover{border-color:var(--b400)}
-
-.aov-gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.aov-gauge{display:grid;align-content:start;justify-items:center;margin:0;text-align:center}
-.aov-gauge svg{width:100%;max-width:120px;height:auto;overflow:visible}
-.aov-gauge path{fill:none;stroke-width:9;stroke-linecap:round}
-.aov-gauge__track{stroke:var(--dk-surface-2, #EEF3FA)}
-.aov-gauge__arc{stroke:var(--c);animation:aov-draw 1s cubic-bezier(.16,1,.3,1) both}
-.aov-gauge__v{margin-top:-26px;font-family:var(--fd);font-size:1.3rem;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
-.aov-gauge figcaption{display:grid;gap:1px;margin-top:6px;font-size:.78rem;font-weight:700;color:var(--ink)}
-.aov-gauge figcaption small{font-size:.75rem;font-weight:500;color:var(--gray)}
-
-.aov-rank{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-.aov-rank li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:baseline}
-.aov-rank .aov-meter,.aov-rank small{grid-column:1/-1}
-.aov-rank__n{overflow:hidden;font-size:.88rem;font-weight:700;color:var(--ink);text-overflow:ellipsis;white-space:nowrap}
-.aov-rank b{font-family:var(--fd);font-size:.95rem;color:var(--ink)}
-.aov-rank small{font-size:.76rem;color:var(--gray)}
 .aov-test{display:flex;align-items:flex-start;gap:8px;margin:0;padding:9px 12px;border-radius:12px;background:var(--dk-surface-2, #F5F8FC);font-size:.78rem;line-height:1.45;color:var(--gray)}
 .aov-test svg{flex:none;width:15px;height:15px;margin-top:1px}
 
@@ -16130,18 +16073,11 @@ html[data-theme="dark"] .aov-conv__arrow{--c:#38C6F4}
 }
 @media (max-width:760px){
   .aov-grid--3,.aov-grid--2{grid-template-columns:minmax(0,1fr)}
-  .aov-attn__list{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .aov-attn__list li{border-left:0;border-top:1px solid var(--line)}
-  .aov-attn__list li:nth-child(-n+2){border-top:0}
-  .aov-attn__list li:nth-child(2n){border-left:1px solid var(--line)}
-  .aov-attn__n{font-size:1.45rem}
-  .aov-big{font-size:2rem}
   .aov-panel{padding:16px}
 }
 @media (max-width:440px){
   .aov-people{grid-template-columns:minmax(0,1fr);justify-items:center}
   .aov-people .aov-legend{width:100%}
-  .aov-attn__item{padding:10px 8px 12px}
 }
 
 /* ── Admin sidebar: search + collapsible groups (components/admin/AdminShell.tsx) ── */

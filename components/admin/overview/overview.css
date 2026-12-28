@@ -1,0 +1,151 @@
+/* ═══ Administrator's home (2026-12-28 redesign) ═══
+   What waits comes first as toned tiles, money as the one dark card, the way
+   from a lead to a payment as a shape. Small pieces shared with the drill-down
+   (legend, donut, segment bar) stay in globals.css as .aov-*. */
+.ovw{gap:18px;container:ovw / inline-size}
+.ovw-h{margin:0 0 12px;font-family:var(--fd);font-size:1.05rem;font-weight:700;letter-spacing:-.015em;color:var(--ink)}
+
+.ovw-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 20px}
+.ovw-top__t h2{margin:0;font-family:var(--fd);font-size:clamp(1.3rem,2.4cqi,1.75rem);line-height:1.2;letter-spacing:-.03em;color:var(--ink)}
+.ovw-top__t p{margin:4px 0 0;font-size:.82rem;color:var(--gray)}
+.ovw-top__msg{grid-column:1/-1;margin:0;font-size:.84rem;color:var(--gray)}
+.ovw-top__f{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.ovw-top .dashf{margin:0}
+.ovw-again{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--dk-acc,var(--b600));cursor:pointer;transition:box-shadow .2s,transform .2s}
+.ovw-again:hover{box-shadow:inset 0 0 0 1.5px var(--b400)}
+.ovw-again svg{width:18px;height:18px;transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.ovw-again:hover svg{transform:rotate(120deg)}
+.ovw-again:disabled svg{animation:ovw-spin 1s linear infinite}
+@keyframes ovw-spin{to{transform:rotate(360deg)}}
+@media (min-width:901px){
+  .ovw-top .uf{align-items:flex-end;gap:8px}
+  .ovw-top .uf-card{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:0;background:none;box-shadow:none;border-radius:0}
+  .ovw-top .uf-fld{width:auto;flex:none}
+  .ovw-top .uf-fld__l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ovw-top :is(.dsel__btn,.mpick__btn){min-height:44px;padding-block:8px;border-radius:999px;background:var(--dk-surface,#fff)}
+  .ovw-top .dsel{width:190px}
+  .ovw-top .mpick{width:180px}
+  .ovw-top .uf-chosen{display:none}
+}
+
+/* what waits */
+.ovw-attn__list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:0;padding:0;list-style:none}
+.ovw-attn__list > li{min-width:0}
+.ovw-attn__item{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;width:100%;height:100%;padding:18px;border:0;border-radius:24px;background:var(--t-bg);color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer;overflow:hidden}
+.ovw-attn__item::after{content:"";position:absolute;right:-34px;top:-34px;width:112px;height:112px;border-radius:50%;background:var(--t);opacity:.09;transition:transform .4s cubic-bezier(.2,.8,.3,1)}
+.ovw-attn__item:hover::after{transform:scale(1.35)}
+.ovw-attn__item:disabled{cursor:default}
+.ovw-attn__n{font-family:var(--fd);font-size:2.3rem;font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--t-ink)}
+.ovw-attn__t{grid-column:1/-1;display:grid;gap:3px;font-size:.96rem;font-weight:700;line-height:1.3}
+.ovw-attn__t small{font-size:.84rem;font-weight:500;color:var(--dk-gray,#46566D)}
+.ovw-attn__go{position:absolute;z-index:1;right:16px;top:16px;width:18px;height:18px;color:var(--t-ink);transition:transform .2s}
+.ovw-attn__item:hover .ovw-attn__go{transform:translateX(3px)}
+.ovw-calm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
+.ovw-attn.is-calm .ovw-calm{margin:0;padding:12px 18px;border-radius:20px;background:var(--dk-tint-ok,#E0F6EC)}
+.ovw-calm__h{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;font-weight:700;color:var(--dk-txt-ok,#006B47)}
+.ovw-calm__h svg{width:20px;height:20px}
+.ovw-calm ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.ovw-calm__i{display:inline-flex;align-items:center;min-height:34px;padding:5px 13px;border:0;border-radius:999px;background:var(--dk-surface,#fff);box-shadow:inset 0 0 0 1px var(--line);color:var(--dk-gray,#46566D);font:inherit;font-size:.82rem;font-weight:600;text-decoration:none;cursor:pointer;transition:color .2s,box-shadow .2s}
+.ovw-calm__i:hover{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--b400)}
+
+/* panels */
+.ovw .aov-grid{gap:18px}
+.ovw .aov-panel{padding:20px 22px 22px;border-radius:26px;gap:18px}
+.ovw .aov-panel__h h3{display:flex;align-items:center;gap:9px;font-size:1.08rem}
+.ovw-count{padding:2px 10px;border-radius:999px;background:var(--dk-tint-warn,#FFF1D6);color:var(--dk-txt-warn,#8A4700);font-size:.84rem;font-weight:700}
+.ovw .aov-more{padding:9px;border-radius:50%;font-size:0;gap:0;color:var(--dk-acc,var(--b600));background:var(--b50)}
+.ovw .aov-more svg{width:17px;height:17px;transition:transform .2s}
+.ovw .aov-more:hover svg{transform:translateX(2px)}
+.ovw .aov-legend{gap:7px}
+
+/* money: the one dark card. The shared chart reads its colours from tokens. */
+.ovw .aov-panel.ovw-rev{--ink:#fff;--gray:#B9CDEB;--gray2:#B9CDEB;--line:rgba(255,255,255,.18);--b600:#8CC4FF;--b50:rgba(255,255,255,.12);--dk-acc:#CFE4FF;--dk-surface:#123A86;--dk-surface-2:rgba(255,255,255,.14);--focus:#fff;
+  position:relative;overflow:hidden;background:radial-gradient(120% 130% at 100% 0,#1C6DE4 0,transparent 52%),linear-gradient(150deg,#0A1C42,#123B8C 78%);color:#fff;box-shadow:0 26px 50px -34px rgba(11,45,120,.9)}
+.ovw-rev::before{content:"";position:absolute;right:-70px;top:-90px;width:300px;height:300px;border-radius:50%;border:44px solid rgba(255,255,255,.05);pointer-events:none}
+.ovw-rev > *{position:relative}
+.ovw-rev .fx-tile{background:rgba(255,255,255,.16);color:#fff}
+.ovw-rev__head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.ovw-big{font-family:var(--fd);font-size:clamp(2.1rem,5cqi,3.3rem);font-weight:800;line-height:1.02;letter-spacing:-.045em}
+.ovw-rev .aov-delta.is-up{background:rgba(74,222,159,.2);color:#9FF3CC}
+.ovw-rev .aov-delta.is-down{background:rgba(255,148,148,.22);color:#FFD0D0}
+.ovw-rev__chart{flex:1;display:grid;align-content:end;min-height:0;margin-top:auto}
+.ovw-rev__chart:empty{display:none}
+.ovw-rev .lchart__svg{height:clamp(130px,18cqi,210px)}
+.ovw-rev .aov-legend{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px 24px}
+.ovw-rev .aov-legend i.aov-t-ok,.ovw-rev .aov-seg .aov-t-ok{--c:#4ADE9F}
+.ovw-rev .aov-legend i.aov-t-warn,.ovw-rev .aov-seg .aov-t-warn{--c:#FFC766}
+.ovw-rev .aov-facts{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.ovw-rev .aov-facts dd{color:#fff;font-size:1rem;white-space:nowrap}
+.ovw-rev:not(:has(.lchart)) .ovw-rev__head{margin-block:auto}
+
+.ovw .aov-people{flex:1;align-content:center;grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px}
+.ovw .aov-people .aov-legend{width:100%}
+/* no income and nothing else to draw: the money card is a band as tall as its
+   number, and the people card takes the whole width beside no empty block */
+.ovw .aov-grid--hero:has(.ovw-rev__head):not(:has(.ovw-rev :is(.lchart,.aov-flow,.aov-facts))){grid-template-columns:minmax(0,1fr)}
+.ovw .aov-grid--hero:has(.ovw-rev__head):not(:has(.ovw-rev :is(.lchart,.aov-flow,.aov-facts))) .ovw-rev{gap:12px}
+@container ovw (min-width:640px){
+  .ovw .aov-grid--hero:has(.ovw-rev__head):not(:has(.ovw-rev :is(.lchart,.aov-flow,.aov-facts))) .aov-people{grid-template-columns:auto minmax(0,1fr);gap:40px}
+}
+.ovw .aov-donut{width:172px}
+.ovw .aov-donut__c b{font-size:1.85rem}
+
+/* from a lead to a payment */
+.ovw-fun{--fun-a:#0B7C8C;--fun-b:#5FD9E4;display:grid;gap:12px}
+html[data-theme="dark"] .ovw-fun{--fun-a:#1A8FA1;--fun-b:#7FE6F0}
+.ovw-fun svg{width:100%;height:112px;overflow:visible}
+.ovw-fun path{transform-origin:left;animation:ovw-open .7s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ovw-open{from{transform:scaleX(0);opacity:.2}}
+.ovw-fun ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;list-style:none}
+.ovw-fun li{position:relative;display:grid;gap:3px;align-content:start;padding-right:8px;font-size:.84rem;font-weight:600;color:var(--gray)}
+.ovw-fun li b{font-family:var(--fd);font-size:1.5rem;font-weight:800;line-height:1.05;letter-spacing:-.03em;color:var(--ink)}
+.ovw-fun em{position:absolute;left:0;top:-88px;transform:translateX(-62%);padding:4px 11px;border-radius:999px;background:var(--dk-surface,#fff);box-shadow:var(--s2);color:var(--fx-teal-ink,#075F6C);font-style:normal;font-size:.86rem;font-weight:800}
+
+.ovw-stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto minmax(96px,1fr) auto;gap:7px 4px;margin:0;padding:0;list-style:none;flex:1}
+.ovw-stages li{display:grid;grid-row:span 3;grid-template-rows:subgrid;justify-items:center;text-align:center;min-width:0}
+.ovw-stages b{font-family:var(--fd);font-size:1.12rem;font-weight:800;color:var(--ink)}
+.ovw-stages i{position:relative;width:100%;max-width:52px;border-radius:14px;background:var(--dk-surface-2,#F0F4FA);overflow:hidden}
+.ovw-stages u{position:absolute;inset:auto 0 0;border-radius:14px;background:var(--c);transform-origin:bottom;animation:ovw-rise .7s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ovw-rise{from{transform:scaleY(0)}}
+.ovw-stages span{font-size:.72rem;font-weight:600;line-height:1.3;letter-spacing:-.015em;color:var(--gray)}
+.ovw-stages .is-zero b{color:var(--gray)}
+
+.ovw-q{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px;flex:1}
+.ovw-q .fx-ring small{font:600 .76rem/1.2 var(--fb);color:var(--gray)}
+.ovw-q__v{font-size:1.9rem;letter-spacing:-.03em;color:var(--ink)}
+.ovw-q__l{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.ovw-q__l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:baseline;font-size:.86rem;font-weight:600;color:var(--gray)}
+.ovw-q__l b{font-family:var(--fd);font-size:1.05rem;color:var(--ink)}
+.ovw-q__l .aov-meter{grid-column:1/-1}
+
+/* the longest bar is the best channel, the names stand on them */
+.ovw-rank{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.ovw-rank li{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:9px 16px;border-radius:16px;background:var(--dk-surface-2,#F6F9FD);overflow:hidden}
+.ovw-rank i{position:absolute;inset:0 auto 0 0;border-radius:16px;background:var(--dk-tint-blue,#DCE9FF);transform-origin:left;animation:aov-grow .8s cubic-bezier(.16,1,.3,1) both}
+.ovw-rank li > :not(i){position:relative}
+.ovw-rank span{display:grid;gap:1px;min-width:0}
+.ovw-rank span b{font-size:.94rem;color:var(--ink);overflow-wrap:anywhere}
+.ovw-rank small{font-size:.8rem;color:var(--dk-gray,#46566D)}
+.ovw-rank em{flex:none;font:800 1.02rem/1.2 var(--fd);letter-spacing:-.02em;color:var(--ink)}
+
+.ovw .aov-feed li{grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}
+.ovw .aov-feed .fx-tile{grid-row:span 2}
+.ovw .aov-empty{display:grid;place-items:center;min-height:110px;border-radius:18px;background:var(--dk-surface-2,#F6F9FD);text-align:center;padding:16px}
+
+@media (max-width:900px){
+  .ovw-top{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+}
+@media (max-width:640px){
+  .ovw-attn__list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ovw-attn__list > li:last-child:nth-child(odd){grid-column:1/-1}
+  .ovw-attn__item{padding:14px;gap:10px;border-radius:20px}
+  .ovw-attn__item .fx-tile{--sz:38px!important}
+  .ovw-attn__n{font-size:1.75rem}
+  .ovw-attn__t{font-size:.88rem}
+  .ovw-attn__go{display:none}
+  .ovw .aov-panel{padding:18px 16px;border-radius:22px}
+  .ovw-top .uf-toggle{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}
+  .ovw-top .uf-toggle > span:not(.uf-toggle__n){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ovw-q{gap:16px}
+}
+@media (prefers-reduced-motion:reduce){.ovw-fun path,.ovw-stages u,.ovw-rank i{animation:none}}

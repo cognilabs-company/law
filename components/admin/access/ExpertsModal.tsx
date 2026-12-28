@@ -7,8 +7,9 @@ import Modal from "@/components/admin/Modal";
 import CheckBox from "@/components/CheckBox";
 import { ErrorState, Skeleton } from "@/components/portal/DataState";
 import StatusNote from "@/components/ui/StatusNote";
-import { IconChevronLeft, IconChevronRight, IconFileText, IconSearch } from "@/components/icons";
-import { dateOnly } from "@/lib/date";
+import { ArrowLeft, Award, ChevronRight, FileText, Search } from "lucide-react";
+import { Face, Ring } from "@/components/ui/fresh";
+import { dateOnly, fmtNum } from "@/lib/date";
 import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { lookupSellers, type ConvOption } from "@/lib/services/crm";
 import { downloadExperienceEvidence, listExperienceQueue, type ExperienceItem } from "@/lib/services/experience";
@@ -17,6 +18,24 @@ import { decideExpert, getExpertState, type ExpertState } from "@/lib/services/s
 import { notify } from "@/lib/toast";
 
 type Service = { id: string; name: string };
+const NEED = 7;
+const YEAR = 365.25 * 864e5;
+type Span = [number, number];
+const spanOf = (r: ExperienceItem, now: number): Span | null => {
+  const a = Date.parse(r.startedAt);
+  const b = r.endedAt ? Date.parse(r.endedAt) : now;
+  return Number.isFinite(a) && Number.isFinite(b) && b > a ? [a, b] : null;
+};
+// Years the ticked records cover; two jobs at once are counted once.
+const yearsOf = (spans: Span[]) => {
+  let sum = 0;
+  let end = -Infinity;
+  for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0])) {
+    if (b > end) sum += b - Math.max(a, end);
+    end = Math.max(end, b);
+  }
+  return sum / YEAR;
+};
 
 // Who is an expert in one service (guide 2026-12-26 §5). The administrator
 // picks a specialist who offers it and the approved work records that prove
@@ -28,7 +47,7 @@ export default function ExpertsModal({ service, onClose }: { service: Service; o
   return (
     <Modal open onClose={onClose} title={t("title")} size="lg">
       <div className="xpt" data-ai-id="admin.service.experts">
-        <p className="wsx-note"><b>{service.name}</b><br />{t("lead")}</p>
+        <p className="acs-of">{service.name}</p>
         {who ? <One key={who.id} service={service} who={who} onBack={() => setWho(null)} /> : <Pick service={service} onPick={setWho} />}
       </div>
     </Modal>
@@ -73,7 +92,7 @@ function Pick({ service, onPick }: { service: Service; onPick: (w: ConvOption) =
   return (
     <>
       <label className="xpt__q">
-        <IconSearch aria-hidden="true" />
+        <Search aria-hidden="true" />
         <span className="sr-only">{t("search")}</span>
         <input type="search" value={q} maxLength={80} placeholder={t("search")} onChange={(e) => setQ(e.target.value)} />
       </label>
@@ -86,8 +105,9 @@ function Pick({ service, onPick }: { service: Service; onPick: (w: ConvOption) =
           {list.items.map((w) => (
             <li key={w.id}>
               <button type="button" className="xpt__who" onClick={() => onPick(w)}>
+                <Face name={w.title} px={42} />
                 <span><b>{w.title}</b>{w.sub ? <small>{w.sub}</small> : null}</span>
-                <IconChevronRight aria-hidden="true" />
+                <ChevronRight aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -112,6 +132,7 @@ function One({ service, who, onBack }: { service: Service; who: ConvOption; onBa
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState<"" | "approve" | "revoke">("");
   const [err, setErr] = useState("");
+  const [now] = useState(() => Date.now());
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -160,11 +181,18 @@ function One({ service, who, onBack }: { service: Service; who: ConvOption; onBa
   }
 
   const given = state?.status === "approved";
+  const spans = (records ?? []).map((r) => ({ id: r.id, at: spanOf(r, now) }));
+  const from = Math.min(now - NEED * YEAR, ...spans.flatMap((s) => (s.at ? [s.at[0]] : [])));
+  const years = yearsOf(spans.flatMap((s) => (s.at && ids.includes(s.id) ? [s.at] : [])));
   return (
     <>
       <div className="xpt__h">
-        <button type="button" className="btn btn--line btn--sm" onClick={onBack} disabled={!!busy}><IconChevronLeft aria-hidden="true" />{t("back")}</button>
-        <h3>{who.title}</h3>
+        <button type="button" className="xpt__back" onClick={onBack} disabled={!!busy} aria-label={t("back")} title={t("back")}><ArrowLeft aria-hidden="true" /></button>
+        <Face name={who.title} px={52} badge={given ? <Award /> : undefined} badgeTone={state?.evidenceValid ? "green" : "amber"} />
+        <div>
+          <h3>{who.title}</h3>
+          {state ? <span className={`fx-pill t-${given ? (state.evidenceValid ? "green" : "amber") : state.status === "revoked" ? "rose" : "slate"}`}>{t(`state.${state.status}`)}</span> : null}
+        </div>
       </div>
       {failed ? (
         <ErrorState onRetry={() => (setFailed(false), void load())} compact />
@@ -172,35 +200,42 @@ function One({ service, who, onBack }: { service: Service; who: ConvOption; onBa
         <Skeleton rows={4} />
       ) : (
         <>
-          <StatusNote tone={given ? (state.evidenceValid ? "ok" : "warn") : "neutral"} title={t(`state.${state.status}`)}>
-            <span className="xpt__facts">
+          {given || state.status === "revoked" || state.reason ? (
+            <p className="xpt__facts">
               {given || state.status === "revoked" ? <span>{t(state.evidenceValid ? "valid" : "invalid")}</span> : null}
               {state.reason ? <span>{t("why", { text: state.reason })}</span> : null}
               {state.reviewedAt ? <span>{t("when", { date: dateOnly(state.reviewedAt, locale) })}</span> : null}
-            </span>
-          </StatusNote>
+            </p>
+          ) : null}
           <fieldset className="xpt__rec">
             <legend>{t("records")}</legend>
             {records === null ? (
               <StatusNote tone="warn" title={t("noAccess")} />
             ) : records.length ? (
               <>
-                <p className="wsx-note">{t("recordsHint")}</p>
-                {records.map((r) => (
-                  <div key={r.id} className="xpt__r">
+                <div className="xpt__sum">
+                  <Ring value={years / NEED} tone={years >= NEED ? "green" : "amber"} px={104} width={10}>{fmtNum(years, locale, 1)}</Ring>
+                  <p><b>{t("years", { n: NEED })}</b><span>{t("recordsHint")}</span></p>
+                </div>
+                {records.map((r) => {
+                  const s = spanOf(r, now);
+                  return (
+                  <div key={r.id} className="xpt__r" data-on={ids.includes(r.id) || undefined}>
                     <CheckBox checked={ids.includes(r.id)} disabled={!!busy} onChange={(on) => (setErr(""), setIds((x) => (on ? [...x, r.id] : x.filter((y) => y !== r.id))))}>
                       <b>{r.workplace || r.positions.map((p) => p.title).filter(Boolean).join(", ")}</b>
                       <small>
                         {[r.workplace ? r.positions.map((p) => p.title).filter(Boolean).join(", ") : "", r.startedAt ? `${dateOnly(r.startedAt, locale)} – ${r.endedAt ? dateOnly(r.endedAt, locale) : t("now")}` : ""].filter(Boolean).join(" · ")}
                       </small>
                     </CheckBox>
+                    {s ? <span className="xpt__line" aria-hidden><i style={{ left: `${((s[0] - from) * 100) / (now - from)}%`, width: `${((s[1] - s[0]) * 100) / (now - from)}%` }} /></span> : null}
                     {r.evidence.map((ev) => (
-                      <button key={ev.id} type="button" className="xpt__file" onClick={() => void downloadExperienceEvidence(ev).catch((e) => (logApiError("experts.file", e), setErr(t("errors.failed"))))}>
-                        <IconFileText aria-hidden="true" />{t("file", { name: ev.fileName })}
+                      <button key={ev.id} type="button" className="xpt__file" aria-label={t("file", { name: ev.fileName })} onClick={() => void downloadExperienceEvidence(ev).catch((e) => (logApiError("experts.file", e), setErr(t("errors.failed"))))}>
+                        <FileText aria-hidden="true" />{ev.fileName}
                       </button>
                     ))}
                   </div>
-                ))}
+                  );
+                })}
               </>
             ) : (
               <StatusNote tone="neutral" title={t("noRecords")} />

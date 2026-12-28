@@ -1,0 +1,90 @@
+/* ═══ TH AI conversations (marketing) ═══ a messenger that is only read */
+.mki-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;min-width:0}
+.mki-top > .btn{margin-left:auto;min-height:44px;border-radius:999px}
+.mki-chans.ws-chans{align-items:center;gap:6px}
+.mki-chans.ws-chans li{gap:9px;min-height:40px;padding:5px 14px 5px 6px;border-color:var(--lx-line)}
+.mki-chans.ws-chans li:not([data-on]){padding:0;min-height:0;border:0;background:none}
+.mki-chans li:not([data-on]) .fx-tile{background:none;box-shadow:inset 0 0 0 1.5px var(--lx-line);color:var(--lx-gray2)}
+.mki-chans .fx-tile > svg{width:52%;height:52%;color:inherit}
+.mki-chans [data-on] + li:not([data-on]){margin-left:4px}
+
+.mki-desk{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;border-radius:26px;background:var(--lx-card);border:1px solid var(--lx-line);overflow:hidden}
+.mki-desk:not(.is-open) .mki-talk,.mki-desk.is-open .mki-list{display:none}
+.mki-list{min-width:0;padding:10px}
+.mki-list > ul{list-style:none;display:grid;gap:2px;margin:0;padding:0}
+.mki-list > :not(ul){margin-top:10px}
+.mki-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;width:100%;padding:12px;border:0;border-radius:18px;background:none;color:var(--lx-ink);font:inherit;text-align:left;cursor:pointer;transition:background .18s}
+.mki-row:hover{background:var(--lx-chip)}
+.mki-row:focus-visible{outline:3px solid var(--lx-blue);outline-offset:-3px}
+.mki-row__i{position:relative}
+.mki-row__i > i{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lx-blue);color:#fff;box-shadow:0 0 0 2.5px var(--lx-card)}
+.mki-row__i[data-by="person"] > i{background:#B25E00}
+.mki-row__i > i svg{width:13px;height:13px}
+.mki-row__m{display:grid;gap:3px;min-width:0}
+.mki-row__m > *{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mki-row__m b{font-size:.94rem;font-weight:600;line-height:1.35}
+.mki-row__m > span{font-size:.84rem;line-height:1.35;color:var(--lx-gray)}
+.mki-row__m em{font-style:normal;font-weight:600}
+.mki-row > time{align-self:start;padding-top:3px;font-size:.76rem;color:var(--lx-gray2);white-space:nowrap}
+
+.mki-talk{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+.mki-talk > header{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 18px;border-bottom:1px solid var(--lx-line-2)}
+.mki-talk > header > div{display:flex;flex:1;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-width:0}
+.mki-talk h3{margin:0;font-family:var(--fd);font-size:1.02rem;font-weight:700;letter-spacing:-.01em;color:var(--lx-ink)}
+.mki-back{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-4px -2px -4px -8px;border:0;border-radius:50%;background:none;color:var(--lx-link);cursor:pointer}
+.mki-back svg{width:20px;height:20px}
+.mki-talk__b{min-height:0;padding:20px 18px 26px;background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--lx-gray2) 20%,transparent) 1px,transparent 1.4px) 0 0 / 22px 22px,var(--lx-chip)}
+.mki-talk__b:focus-visible{outline:3px solid var(--lx-blue);outline-offset:-3px}
+.mki-talk ul{list-style:none;display:grid;gap:14px;max-width:920px;margin:0 auto;padding:0}
+.mki-talk li{display:grid;gap:5px;justify-items:start;min-width:0}
+.mki-talk li[data-more]{margin-top:-9px}
+.mki-talk li[data-more] > b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mki-talk li > b{margin-inline:14px;font-size:.78rem;font-weight:600;color:var(--lx-gray)}
+.mki-talk li > p{max-width:min(86%,560px);margin:0;padding:11px 15px;border-radius:6px 20px 20px 20px;background:var(--lx-card);box-shadow:0 1px 2px rgba(11,31,69,.08);color:var(--lx-ink);font-size:.93rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.mki-talk li > p > time{float:right;margin:.55em 0 0 12px;font-size:.72rem;line-height:1.2;opacity:.8}
+.mki-talk li:not([data-from="client"]){justify-items:end}
+.mki-talk li[data-from="ai"] > p{border-radius:20px 6px 20px 20px;background:linear-gradient(150deg,#1D6BEF,#1355CB);color:#fff}
+.mki-talk li[data-from="operator"] > p{border-radius:20px 6px 20px 20px;background:var(--dk-tint-warn,#FFF1D6)}
+html[data-theme="dark"] .mki-talk li[data-from="operator"] > p{background:#3A2F1C}
+.mki-day{justify-self:center;margin:4px 0 6px;padding:4px 12px;border-radius:999px;background:var(--lx-card);font-size:.76rem;font-weight:600;color:var(--lx-gray)}
+
+/* how the AI speaks */
+.mki-rules{display:flex;flex-wrap:wrap;gap:16px;min-width:0}
+.mki-rule{display:grid;flex:1 1 340px;align-content:start;gap:14px;min-width:0;padding:20px;border-radius:24px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);color:var(--lx-ink)}
+.mki-rule:has(.ws-diff){flex-basis:100%}
+.mki-rule[data-state="pending"]{box-shadow:inset 0 0 0 2px color-mix(in srgb,#F5A93B 55%,var(--lx-card))}
+.mki-rule:is([data-state="old"],[data-state="rejected"]) .fx-tile{filter:grayscale(1)}
+.mki-rule__h{display:flex;align-items:center;gap:12px}
+.mki-rule__h h3{flex:1;min-width:0;margin:0;font-family:var(--fd);font-size:1.02rem;font-weight:700}
+.mki-rule .ws-note{font-size:.93rem;line-height:1.6}
+.mki-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px}
+.mki-pick button{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:0;border-radius:18px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:inherit;font:inherit;cursor:pointer;transition:box-shadow .18s}
+.mki-pick b{min-width:0;font-size:.86rem;font-weight:600;line-height:1.25}
+.mki-pick [data-off] .fx-tile{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--gray)}
+.mki-pick button:hover{box-shadow:inset 0 0 0 1.5px var(--b400)}
+.mki-pick [aria-checked="true"],.mki-pick [aria-checked="true"]:hover{box-shadow:inset 0 0 0 2.5px var(--dk-acc,var(--b600))}
+.mki-pick button:focus-visible{outline:3px solid var(--dk-acc,var(--b600));outline-offset:2px}
+.mki-off{margin:0;padding:10px 14px;border-radius:14px;background:var(--dk-tint-warn,#FFF1D6);color:var(--dk-txt-warn,#8A4700);font-size:.86rem;line-height:1.45}
+
+@container wsxadm (min-width:800px){
+  .mki-desk{grid-template-columns:minmax(300px,380px) minmax(0,1fr);height:clamp(460px,calc(100dvh - 236px),900px)}
+  .mki-desk.mki-desk :is(.mki-list,.mki-talk){display:grid}
+  .mki-desk .mki-list{align-content:start;overflow-y:auto;scrollbar-width:thin;border-right:1px solid var(--lx-line-2)}
+  .mki-row[aria-current]{background:var(--lx-blue-tint)}
+  .mki-talk__b{overflow-y:auto;scrollbar-width:thin}
+  .mki-back{display:none}
+}
+@container wsxadm (max-width:799px){
+  .mki-talk__b{min-height:52dvh}
+  /* an open conversation has the screen to itself */
+  .mki-top:has(~ .mki-desk.is-open){display:none}
+  .mki-top{gap:12px 10px}
+  .mki-top > .segs{flex:1 1 100%}
+  .mki-chans.ws-chans{gap:4px}
+  .mki-chans.ws-chans li[data-on]{padding:0;min-height:0;border:0;background:none}
+  .mki-chans [data-on] b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mki-chans .fx-tile.fx-tile{--sz:30px!important}
+}
+@container wsxadm (max-width:560px){
+  .mki-top > .btn{flex:1 1 140px;padding-inline:12px}
+}

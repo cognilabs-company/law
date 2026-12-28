@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/admin/overview/overview.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -30,7 +31,8 @@ import LineChart from "@/components/admin/LineChart";
 import { ErrorState } from "@/components/portal/DataState";
 import StatDrillModal, { type Drill, type DrillSection, type DrillRow } from "@/components/admin/StatDrillModal";
 import DashFilterBar, { useDashFilter } from "@/components/admin/DashFilterBar";
-import { CountUp, Donut, Gauge, Legend, Meter, SegmentBar, type Slice, type Tone } from "@/components/admin/overview/viz";
+import { CountUp, Donut, Funnel, Legend, Meter, SegmentBar, StageBars, type Slice, type Tone } from "@/components/admin/overview/viz";
+import { Ring, Tile, type Tone as Hue } from "@/components/ui/fresh";
 import {
   IconAlert,
   IconArrowRight,
@@ -40,7 +42,6 @@ import {
   IconCoins,
   IconFlag,
   IconHourglass,
-  IconInfo,
   IconPackage,
   IconRefresh,
   IconShieldCheck,
@@ -94,14 +95,16 @@ const ORDER_GROUPS: { key: string; tone: Tone; statuses: string[] }[] = [
 const groupOf = (status: string) => ORDER_GROUPS.find((g) => g.statuses.includes(status))?.key ?? "work";
 const DONE_TASK = new Set(["done", "completed", "closed", "cancelled", "archived"]);
 
-type PanelProps = { id: string; ai: string; Icon: typeof IconAlert; tone: Tone; title: string; action?: () => void; state: string; className?: string; text: { more: string; failed: string; retry: string }; onRetry: () => void; children: ReactNode };
+const HUE: Record<Tone, Hue> = { blue: "blue", violet: "violet", cyan: "teal", ok: "green", warn: "amber", err: "rose", mute: "slate" };
 
-function Panel({ id, ai, Icon, tone, title, action, state, className, text, onRetry, children }: PanelProps) {
+type PanelProps = { id: string; ai: string; Icon: typeof IconAlert; tone: Tone; title: string; count?: string; action?: () => void; state: string; className?: string; text: { more: string; failed: string; retry: string }; onRetry: () => void; children: ReactNode };
+
+function Panel({ id, ai, Icon, tone, title, count, action, state, className, text, onRetry, children }: PanelProps) {
   return (
     <section className={`aov-panel${className ? ` ${className}` : ""}`} aria-labelledby={`aov-${id}`} data-ai-id={`admin.dashboard.${ai}`} data-ai-type="section" data-ai-label={title}>
       <header className="aov-panel__h">
-        <span className={`aov-ic aov-ic--${tone}`} aria-hidden="true"><Icon /></span>
-        <h3 id={`aov-${id}`}>{title}</h3>
+        <Tile tone={HUE[tone]} px={40}><Icon /></Tile>
+        <h3 id={`aov-${id}`}>{title}{count ? <span className="ovw-count">{count}</span> : null}</h3>
         {action && state === "ready" ? (
           <button type="button" className="aov-more" onClick={action} aria-label={`${text.more}: ${title}`} data-ai-id={`admin.dashboard.${ai}.details`}>
             {text.more}
@@ -121,6 +124,18 @@ function Panel({ id, ai, Icon, tone, title, action, state, className, text, onRe
         children
       )}
     </section>
+  );
+}
+
+type Attn = { key: string; Icon: typeof IconAlert; tone: Tone; n: number | null; title: string; sub: string; from: { status: string }; href?: string; show?: (n: number) => string };
+
+// A waiting queue opens its own page, or the list behind its number.
+function AttnLink({ a, className, onOpen, children }: { a: Attn; className: string; onOpen: (key: string) => void; children: ReactNode }) {
+  const ai = `admin.dashboard.attention.${a.key}`;
+  return a.href ? (
+    <Link href={a.href} className={className} data-ai-id={ai}>{children}</Link>
+  ) : (
+    <button type="button" className={className} onClick={() => onOpen(a.key)} disabled={a.n === null} data-ai-id={ai}>{children}</button>
   );
 }
 
@@ -322,14 +337,16 @@ export default function AdminOverview() {
   const pendingCount = stat("pending_count") ?? 0;
   const unpaid = (payouts.data ?? []).filter((p) => p.status !== "paid");
   const flags = q?.flagged.length ?? 0;
-  type Attn = { key: string; Icon: typeof IconAlert; tone: Tone; n: number | null; title: string; sub: string; href?: string; show?: (n: number) => string };
   const attention: Attn[] = [
-    { key: "payments", Icon: IconHourglass, tone: "warn", n: dash.status === "ready" ? pendingCount : null, title: tb("attn.payments"), sub: moneyShort(stat("pending_amount")) },
-    ...(seeRegs ? [{ key: "sellers", Icon: IconUserPlus, tone: "violet" as Tone, n: regs.status === "ready" ? regs.data?.length ?? 0 : null, title: tb("attn.sellers"), sub: tb("attn.sellersSub"), href: "/admin/register-requests" }] : []),
-    ...(seePayouts ? [{ key: "payouts", Icon: IconCoins, tone: "blue" as Tone, n: payouts.status === "ready" ? unpaid.length : null, title: tb("attn.payouts"), sub: moneyShort(unpaid.reduce((s, p) => s + p.sellerShare, 0)), href: "/admin/payouts" }] : []),
-    { key: "tasks", Icon: IconClipboardList, tone: "err", n: dash.status === "ready" ? overdue.length : null, title: tb("attn.tasks"), sub: tb("attn.tasksSub", { n: num(tasks.filter((x) => !DONE_TASK.has(x.status)).length) }) },
-    { key: "quality", Icon: IconFlag, tone: "err", n: qual.status === "ready" ? Math.round(q?.complaintRate ?? 0) + flags : null, show: () => pct(q?.complaintRate), title: tb("attn.quality"), sub: tb("attn.qualitySub", { n: num(flags), resolved: pct(q?.resolvedPct) }) },
+    { key: "payments", Icon: IconHourglass, tone: "warn", n: dash.status === "ready" ? pendingCount : null, from: dash, title: tb("attn.payments"), sub: moneyShort(stat("pending_amount")) },
+    ...(seeRegs ? [{ key: "sellers", Icon: IconUserPlus, tone: "violet" as Tone, n: regs.status === "ready" ? regs.data?.length ?? 0 : null, from: regs, title: tb("attn.sellers"), sub: tb("attn.sellersSub"), href: "/admin/register-requests" }] : []),
+    ...(seePayouts ? [{ key: "payouts", Icon: IconCoins, tone: "blue" as Tone, n: payouts.status === "ready" ? unpaid.length : null, from: payouts, title: tb("attn.payouts"), sub: moneyShort(unpaid.reduce((s, p) => s + p.sellerShare, 0)), href: "/admin/payouts" }] : []),
+    { key: "tasks", Icon: IconClipboardList, tone: "err", n: dash.status === "ready" ? overdue.length : null, from: dash, title: tb("attn.tasks"), sub: tb("attn.tasksSub", { n: num(tasks.filter((x) => !DONE_TASK.has(x.status)).length) }) },
+    { key: "quality", Icon: IconFlag, tone: "err", n: qual.status === "ready" ? Math.round(q?.complaintRate ?? 0) + flags : null, show: () => pct(q?.complaintRate), from: qual, title: tb("attn.quality"), sub: tb("attn.qualitySub", { n: num(flags), resolved: pct(q?.resolvedPct) }) },
   ];
+  // What waits stands out; empty queues share one line.
+  const busyAttn = attention.filter((a) => a.n !== 0);
+  const calmAttn = attention.filter((a) => a.n === 0);
   const failed = (r: { status: string }) => r.status === "error";
   const openAttn = (key: string) => {
     if (key === "payments") drillPayments("pending");
@@ -377,6 +394,12 @@ export default function AdminOverview() {
     { key: "ltv", label: td("drill.ltv"), value: moneyShort(c?.ltv), show: Boolean(c?.ltv) },
   ].filter((x) => x.show).slice(0, 4);
 
+  const quality: { label: string; value?: number; tone: Tone }[] = [
+    { label: tc("sla"), value: q?.responseSlaPct, tone: "blue" },
+    { label: tc("resolved"), value: q?.resolvedPct, tone: "ok" },
+    { label: tc("complaints"), value: q?.complaintRate, tone: "err" },
+  ];
+
   const activity = {
     tasks: { rows: [...overdue, ...tasks.filter((x) => !overdue.includes(x))], drill: () => drillTasks(), n: tasks.length },
     reviews: { rows: d?.lists.reviews ?? [], drill: drillReviews, n: d?.lists.reviews.length ?? 0 },
@@ -391,60 +414,56 @@ export default function AdminOverview() {
   const panelText = { more: td("drill.details"), failed: tb("failed"), retry: tb("retry") };
 
   return (
-    <div className="aov">
-      <div className="aov-top">
-        <div className="aov-top__t">
+    <div className="aov ovw">
+      <div className="ovw-top">
+        <div className="ovw-top__t">
           <h2>{t("hi", { name: session?.name ?? "" })}</h2>
+          {asOf ? <p>{tb("asOf", { time: shortDateTime(asOf, locale) })}</p> : null}
         </div>
-        <div className="aov-top__meta">
-          {asOf ? <span className="aov-asof">{tb("asOf", { time: shortDateTime(asOf, locale) })}</span> : null}
-          <button type="button" className="btn btn--line btn--sm" onClick={retry} disabled={!loaded} data-ai-id="admin.dashboard.refresh">
-            <IconRefresh />
-            {tb("refresh")}
+        <div className="ovw-top__f">
+          <DashFilterBar value={filter} onChange={setFilter} />
+          <button type="button" className="ovw-again" onClick={retry} disabled={!loaded} aria-label={tb("refresh")} title={tb("refresh")} data-ai-id="admin.dashboard.refresh">
+            <IconRefresh aria-hidden="true" />
           </button>
         </div>
-        {stale ? <p className="aov-top__msg">{td("staleHint")}</p> : null}
+        {isFiltered(filter) || stale || allEmpty ? <p className="ovw-top__msg" role="status">{stale ? td("staleHint") : allEmpty ? td("noData") : td("filter.regionNote")}</p> : null}
       </div>
 
-      <DashFilterBar value={filter} onChange={setFilter} note={isFiltered(filter) ? td("filter.regionNote") : undefined} />
-      {allEmpty ? (
-        <p className="bhnote" role="status"><IconInfo />{td("noData")}</p>
-      ) : null}
-
-      <section className="aov-attn" aria-labelledby="aov-attn" data-ai-target="overview:kpis" data-ai-id="admin.dashboard.kpis" data-ai-type="section" data-ai-label={tb("attention")}>
-        <h3 id="aov-attn" className="aov-attn__h">{tb("attention")}</h3>
-        <ul className="aov-attn__list">
-          {attention.map((a) => {
-            const calm = a.n === 0;
-            const body = (
-              <>
-                <span className={`aov-ic aov-ic--${calm ? "ok" : a.tone}`} aria-hidden="true">{calm ? <IconCircleCheck /> : <a.Icon />}</span>
-                <span className="aov-attn__n">{a.n === null ? (failed(a.key === "sellers" ? regs : a.key === "payouts" ? payouts : a.key === "quality" ? qual : dash) ? DASH : <i className="aov-attn__wait" />) : a.show ? a.show(a.n) : <CountUp value={a.n} format={num} />}</span>
-                <span className="aov-attn__t">{a.title}</span>
-                {a.n === null ? null : <small>{calm ? tb("attn.clear") : a.sub}</small>}
-                <IconArrowRight className="aov-attn__go" aria-hidden="true" />
-              </>
-            );
-            return (
-              <li key={a.key} className={calm ? "is-calm" : `is-${a.tone}`}>
-                {a.href ? (
-                  <Link href={a.href} className="aov-attn__item" data-ai-id={`admin.dashboard.attention.${a.key}`}>{body}</Link>
-                ) : (
-                  <button type="button" className="aov-attn__item" onClick={() => openAttn(a.key)} disabled={a.n === null} data-ai-id={`admin.dashboard.attention.${a.key}`}>{body}</button>
-                )}
+      <section className={`ovw-attn${busyAttn.length ? "" : " is-calm"}`} aria-labelledby="aov-attn" data-ai-target="overview:kpis" data-ai-id="admin.dashboard.kpis" data-ai-type="section" data-ai-label={tb("attention")}>
+        <h3 id="aov-attn" className={busyAttn.length ? "ovw-h" : "sr-only"}>{tb("attention")}</h3>
+        {busyAttn.length ? (
+          <ul className="ovw-attn__list fx-in">
+            {busyAttn.map((a) => (
+              <li key={a.key} className={`t-${HUE[a.tone]}`}>
+                <AttnLink a={a} className="ovw-attn__item fx-lift" onOpen={openAttn}>
+                  <Tile tone={HUE[a.tone]} solid px={44}><a.Icon /></Tile>
+                  <span className="ovw-attn__n">{a.n === null ? (failed(a.from) ? DASH : <i className="aov-attn__wait" />) : a.show ? a.show(a.n) : <CountUp value={a.n} format={num} />}</span>
+                  <span className="ovw-attn__t">{a.title}{a.n === null ? null : <small>{a.sub}</small>}</span>
+                  <IconArrowRight className="ovw-attn__go" aria-hidden="true" />
+                </AttnLink>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        ) : null}
+        {calmAttn.length ? (
+          <div className="ovw-calm">
+            <span className="ovw-calm__h"><IconCircleCheck aria-hidden="true" />{tb("attn.clear")}</span>
+            <ul>
+              {calmAttn.map((a) => (
+                <li key={a.key}><AttnLink a={a} className="ovw-calm__i" onOpen={openAttn}>{a.title}</AttnLink></li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       {allFailed ? (
         <div className="ppanel"><ErrorState onRetry={retry} /></div>
       ) : (<>
       <div className="aov-grid aov-grid--hero" data-ai-target="overview:charts">
-        <Panel text={panelText} onRetry={retry} id="revenue" ai="revenue" Icon={IconTrendingUp} tone="blue" title={tc("revenue")} action={drillRevenue} state={ceo.status} className="aov-rev">
-          <div className="aov-rev__head">
-            <b className="aov-big"><CountUp value={c?.revenue ?? 0} format={(n) => (n ? `${short(n)} ${som}` : `0 ${som}`)} /></b>
+        <Panel text={panelText} onRetry={retry} id="revenue" ai="revenue" Icon={IconTrendingUp} tone="blue" title={tc("revenue")} action={drillRevenue} state={ceo.status} className="ovw-rev">
+          <div className="ovw-rev__head">
+            <b className="ovw-big"><CountUp value={c?.revenue ?? 0} format={(n) => (n ? `${short(n)} ${som}` : `0 ${som}`)} /></b>
             {c?.revenueDeltaPct ? (
               <span className={`aov-delta ${c.revenueDeltaPct > 0 ? "is-up" : "is-down"}`}>
                 <IconTrendingUp aria-hidden="true" />
@@ -453,8 +472,8 @@ export default function AdminOverview() {
               </span>
             ) : null}
           </div>
-          <div className="aov-rev__chart">
-            {trend.length ? <LineChart points={trend} format={(v) => `${fmtUzs(v)} ${som}`} controls={false} /> : <p className="aov-empty">{t("empty")}</p>}
+          <div className="ovw-rev__chart">
+            {trend.length > 1 ? <LineChart points={trend} format={(v) => `${fmtUzs(v)} ${som}`} controls={false} /> : null}
           </div>
           {paidAmt + pendAmt > 0 ? (
             <div className="aov-flow">
@@ -479,7 +498,7 @@ export default function AdminOverview() {
           ) : null}
         </Panel>
 
-        <Panel text={panelText} onRetry={retry} id="users" ai="users" Icon={IconUsers} tone="violet" title={tc("users")} action={drillUsers} state={dash.status}>
+        <Panel text={panelText} onRetry={retry} id="users" className="ovw-users" ai="users" Icon={IconUsers} tone="violet" title={tc("users")} action={drillUsers} state={dash.status}>
           <div className="aov-people">
             <Donut slices={people} center={<CountUp value={usersTotal} format={num} />} sub={tb("people.total")} label={people.map((p) => `${p.label}: ${num(p.value)}`).join(", ")} />
             <Legend slices={people} format={num} />
@@ -499,21 +518,15 @@ export default function AdminOverview() {
 
       <div className="aov-grid aov-grid--3" data-ai-id="admin.dashboard.payments" data-ai-label={tc("payments")}>
         <Panel text={panelText} onRetry={retry} id="conv" ai="conversion" Icon={IconTarget} tone="cyan" title={tc("conversion")} action={drillConversion} state={ceo.status}>
-          <div className="aov-conv">
-            <div className="aov-conv__stage">
-              <b><CountUp value={leadsN} format={num} /></b>
-              <span>{label("stage", "leads")}</span>
-            </div>
-            <div className="aov-conv__arrow" role="img" aria-label={tb("convLabel", { pct: pct(c?.conversionPct) })}>
-              <span>{pct(c?.conversionPct)}</span>
-              <IconArrowRight aria-hidden="true" />
-            </div>
-            <div className="aov-conv__stage">
-              <b><CountUp value={ordersN} format={num} /></b>
-              <span>{label("stage", "orders")}</span>
-            </div>
-          </div>
-          <p className="aov-note">{tb("paidPayments", { n: num(paidN) })}</p>
+          <Funnel
+            label={tb("convLabel", { pct: pct(c?.conversionPct) })}
+            stages={[
+              { key: "leads", label: label("stage", "leads"), value: leadsN },
+              { key: "orders", label: label("stage", "orders"), value: ordersN, note: pct(c?.conversionPct) },
+              { key: "paid", label: label("stage", "paid"), value: paidN },
+            ]}
+            format={num}
+          />
           {temps.some((x) => x.value) ? (
             <div className="aov-sub">
               <div className="aov-sub__h">
@@ -526,19 +539,8 @@ export default function AdminOverview() {
           ) : null}
         </Panel>
 
-        <Panel text={panelText} onRetry={retry} id="orders" ai="orders" Icon={IconPackage} tone="warn" title={tc("ordersByStatus")} action={drillOrders} state={dash.status}>
-          {ordersTotal ? (
-            <>
-              <div className="aov-orders__head">
-                <b className="aov-mid"><CountUp value={ordersTotal} format={num} /></b>
-                <span>{tb("ordersTotal")}</span>
-              </div>
-              <SegmentBar slices={orderGroups} label={tc("ordersByStatus")} />
-              <Legend slices={orderGroups} format={num} />
-            </>
-          ) : (
-            <p className="aov-empty">{t("empty")}</p>
-          )}
+        <Panel text={panelText} onRetry={retry} id="orders" ai="orders" Icon={IconPackage} tone="warn" title={tc("ordersByStatus")} count={ordersTotal ? num(ordersTotal) : undefined} action={drillOrders} state={dash.status}>
+          <StageBars slices={orderGroups} format={num} label={`${num(ordersTotal)} ${tb("ordersTotal")}`} />
           <div className="aov-chips">
             <button type="button" onClick={drillCases}>
               {t("metrics.cases")} <b>{num(total("cases"))}</b>
@@ -556,27 +558,30 @@ export default function AdminOverview() {
         </Panel>
 
         <Panel text={panelText} onRetry={retry} id="quality" ai="quality" Icon={IconShieldCheck} tone="ok" title={tc("quality")} action={drillQuality} state={qual.status}>
-          <div className="aov-gauges">
-            <Gauge pct={((q?.avgRating ?? 0) / 5) * 100} tone="ok" value={q?.avgRating ? fmtRating(q.avgRating, locale) : DASH} label={tc("rating")} note={tb("of5")} />
-            <Gauge pct={q?.responseSlaPct ?? 0} tone="blue" value={pct(q?.responseSlaPct)} label={tc("sla")} />
-            <Gauge pct={q?.complaintRate ?? 0} tone="err" value={pct(q?.complaintRate)} label={tc("complaints")} note={tb("lowerBetter")} />
+          <div className="ovw-q">
+            <Ring value={(q?.avgRating ?? 0) / 5} tone="green" px={124} width={9}>
+              <b className="ovw-q__v">{q?.avgRating ? fmtRating(q.avgRating, locale) : DASH}</b>
+              <small>{tb("of5")}</small>
+              <span className="sr-only">{tc("rating")}</span>
+            </Ring>
+            <ul className="ovw-q__l">
+              {quality.map((x) => (
+                <li key={x.label}><span>{x.label}</span><b>{pct(x.value)}</b><Meter pct={x.value ?? 0} tone={x.tone} /></li>
+              ))}
+            </ul>
           </div>
-          <p className="aov-note">
-            {tc("resolved")}: <b>{pct(q?.resolvedPct)}</b> · {tb("flags", { n: num(flags) })}
-          </p>
         </Panel>
       </div>
 
       <div className="aov-grid aov-grid--2">
         <Panel text={panelText} onRetry={retry} id="channels" ai="channels" Icon={IconChartBar} tone="blue" title={tb("channels")} action={drillRevenue} state={ceo.status}>
           {realChannels.length ? (
-            <ol className="aov-rank">
+            <ol className="ovw-rank fx-in">
               {realChannels.slice(0, 5).map((ch) => (
                 <li key={ch.name}>
-                  <span className="aov-rank__n" title={leadSourceInfo(tsrc, ch.name).title || undefined}>{leadSourceLabel(tsrc, ch.name)}</span>
-                  <b>{moneyShort(ch.revenue)}</b>
-                  <Meter pct={(ch.revenue / realSum) * 100} tone="blue" />
-                  <small>{tb("channelSub", { leads: ch.leads, payments: ch.payments, share: Math.round((ch.revenue / realSum) * 100) })}</small>
+                  <i style={{ width: `${(ch.revenue / realChannels[0].revenue) * 100}%` }} aria-hidden="true" />
+                  <span title={leadSourceInfo(tsrc, ch.name).title || undefined}><b>{leadSourceLabel(tsrc, ch.name)}</b><small>{tb("channelSub", { leads: ch.leads, payments: ch.payments, share: Math.round((ch.revenue / realSum) * 100) })}</small></span>
+                  <em>{moneyShort(ch.revenue)}</em>
                 </li>
               ))}
             </ol>
@@ -603,11 +608,12 @@ export default function AdminOverview() {
           </div>
           <div id="aov-tabpanel" role="tabpanel" aria-labelledby={`aov-tab-${tab}`}>
             {activity[tab].rows.length ? (
-              <ul className="aov-feed">
+              <ul className="aov-feed fx-in">
                 {activity[tab].rows.slice(0, 5).map((x) => {
                   const late = tab === "tasks" && overdue.includes(x);
                   return (
                     <li key={x.id} className={late ? "is-late" : undefined}>
+                      <Tile tone={late ? "rose" : tab === "tasks" ? "blue" : tab === "reviews" ? "amber" : "violet"} px={38}>{tab === "tasks" ? <IconClipboardList /> : tab === "reviews" ? <IconStar /> : <IconUsers />}</Tile>
                       <span className="aov-feed__t">{x.title || x.meta || tcm("untitled")}</span>
                       <span className="aov-feed__s">
                         {late ? <em>{tb("late")}</em> : x.status ? <em>{label("status", x.status)}</em> : null}

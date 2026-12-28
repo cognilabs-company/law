@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { FileText, Handshake, Lock, PenLine, Plug, ScrollText, Stamp } from "lucide-react";
 import Segmented from "@/components/ui/Segmented";
 import Select from "@/components/Select";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
@@ -9,16 +10,29 @@ import { useLeaveGuard } from "@/components/admin/studio/sx/editor/useLeaveGuard
 import { fmtDateTime } from "@/lib/date";
 import { ApiError, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
+import { Tile, type Tone } from "@/components/ui/fresh";
 import DocumentTools, { LoadText } from "./DocumentTools";
-import { BODY_MAX, getDocs, MOVE_TO, movesOf, saveDoc, sideBySide, TITLE_MAX, type DocMove, type DocState, type DocVersion, type InternalDoc } from "@/lib/services/workspaceDocuments";
+import { BODY_MAX, getDocs, MOVE_TO, movesOf, saveDoc, sideBySide, TITLE_MAX, type DocKind, type DocMove, type DocState, type DocVersion, type InternalDoc } from "@/lib/services/workspaceDocuments";
 
 export const STATE_TONE = { draft: "gray", review: "warn", published: "ok", archived: "gray" } as const;
+const KIND_LOOK: Record<DocKind, { tone: Tone; Icon: typeof FileText }> = {
+  offer: { tone: "blue", Icon: ScrollText },
+  contract: { tone: "violet", Icon: Handshake },
+  application: { tone: "amber", Icon: Stamp },
+  integration: { tone: "teal", Icon: Plug },
+  other: { tone: "slate", Icon: FileText },
+};
+/** A sheet with a folded corner, in the colour of its kind. */
+export function DocIcon({ kind, px }: { kind: DocKind; px?: number }) {
+  const { tone, Icon } = KIND_LOOK[kind];
+  return <Tile tone={tone} px={px} className="idoc-icon"><Icon /></Tile>;
+}
 const MAIN: DocMove[] = ["submit", "publish", "reopen"];
 
 // One text: written as a draft, read by the reviewer unchanged, published.
 // Every save is a new version; two people's edits are shown to each other
 // instead of one silently replacing the other.
-export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: { doc: InternalDoc; legal: boolean; publish: boolean; onSaved: (d: InternalDoc) => void; onDirty: (v: boolean) => void }) {
+export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty, back }: { doc: InternalDoc; legal: boolean; publish: boolean; onSaved: (d: InternalDoc) => void; onDirty: (v: boolean) => void; back?: ReactNode }) {
   const t = useTranslations("ws.docs");
   const locale = useLocale();
   const uid = useId();
@@ -95,7 +109,8 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
   if (theirs) {
     const canKeep = theirs.status === "draft";
     return (
-      <section className="wsx-asec" aria-label={t("conflict")}>
+      <section className="idoc-sheet is-conflict" aria-label={t("conflict")}>
+        {back}
         <div className="wsx-warn" role="alert">
           <b>{t("conflict")}</b>
           <span>{t(canKeep ? "conflictText" : "conflictLocked", { name: theirs.author || "—", state: t(`states.${theirs.status}`) })}</span>
@@ -111,47 +126,48 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
 
   const moves = movesOf(doc.status, legal, publish);
   return (
-    <section className="wsx-asec" data-unsaved={dirty} aria-label={doc.title}>
-      <div className="ws-doc__h">
-        <div className="ws-doc__t">
-          <h2 className="cx-h3">{doc.title}</h2>
-          <p className="wsx-note">{[t(`kinds.${doc.kind}`), t("version", { n: doc.revision }), doc.author, doc.at ? fmtDateTime(doc.at, locale) : ""].filter(Boolean).join(" · ")}</p>
+    <section className="idoc-sheet" data-unsaved={dirty} aria-label={doc.title}>
+      <header className="idoc-head">
+        {back}
+        <DocIcon kind={doc.kind} px={46} />
+        <div>
+          <h2>{doc.title}</h2>
+          <p>{[t(`kinds.${doc.kind}`), t("version", { n: doc.revision }), doc.author, doc.at ? fmtDateTime(doc.at, locale) : ""].filter(Boolean).join(" · ")}</p>
         </div>
-        <span className={`wsx-pill wsx-pill--${STATE_TONE[doc.status]}`}>{t(`states.${doc.status}`)}</span>
-      </div>
+        <span className={`wsx-pill wsx-pill--${STATE_TONE[doc.status]}`}>{doc.status === "draft" ? <PenLine aria-hidden /> : <Lock aria-hidden />}{t(`states.${doc.status}`)}</span>
+      </header>
+      <div className="idoc-bar">
       <Segmented value={view} onChange={setView} label={t("views")} options={[{ value: "text", label: t("text") }, ...(editable ? [{ value: "preview" as const, label: t("preview") }] : []), ...(older.length ? [{ value: "compare" as const, label: t("compare") }] : []), { value: "history", label: t("history", { n: doc.versions.length }) }]} />
 
       {view === "text" || view === "preview" ? (
-        <div className="ws-doc__tools" role="group" aria-label={t("text")}>
+        <div className="idoc-tools" role="group" aria-label={t("text")}>
           <DocumentTools title={title.trim() || doc.title} note={[t(`kinds.${doc.kind}`), t(`states.${doc.status}`), t("version", { n: doc.revision })].join(" · ")} body={editable ? body.trim() : doc.body} />
           {editable && view === "text" ? <LoadText filled={!!body.trim()} disabled={!!busy} onText={setBody} /> : null}
         </div>
       ) : null}
+      </div>
       {view === "text" ? (
         editable ? (
-          <div className="ws-form">
-            <div className="wsx-field">
-              <label className="wsx-field__l" htmlFor={`${uid}t`}>{t("name")}</label>
-              <input id={`${uid}t`} className="wsx-input" value={title} maxLength={TITLE_MAX} disabled={!!busy} onChange={(e) => setTitle(e.target.value)} />
-            </div>
-            <div className="wsx-field">
-              <label className="wsx-field__l" htmlFor={`${uid}b`}>{t("text")}</label>
-              <textarea id={`${uid}b`} className="wsx-input wsx-input--area ws-text" rows={18} value={body} maxLength={BODY_MAX} disabled={!!busy} onChange={(e) => setBody(e.target.value)} />
+          <div className="idoc-desk">
+            <div className="idoc-page">
+              <label className="sr-only" htmlFor={`${uid}t`}>{t("name")}</label>
+              <input id={`${uid}t`} className="idoc-page__t" placeholder={t("name")} value={title} maxLength={TITLE_MAX} disabled={!!busy} onChange={(e) => setTitle(e.target.value)} />
+              <label className="sr-only" htmlFor={`${uid}b`}>{t("text")}</label>
+              <textarea id={`${uid}b`} className="idoc-page__b" placeholder={t("text")} rows={18} value={body} maxLength={BODY_MAX} disabled={!!busy} onChange={(e) => setBody(e.target.value)} />
             </div>
           </div>
         ) : (
-          <>
-            {legal && doc.status !== "draft" ? <p className="wsx-note">{t(`locked.${doc.status}`)}</p> : null}
-            <article className="ws-paper">{doc.body}</article>
-          </>
+          <div className="idoc-desk"><article className="ws-paper idoc-page">{doc.body}</article></div>
         )
       ) : null}
       {/* The draft as its readers will see it, unsaved words included. */}
       {view === "preview" ? (
-        <article className="ws-paper" aria-label={t("preview")}>
-          <h3>{title.trim() || doc.title}</h3>
-          {body.trim() || t("noBody")}
-        </article>
+        <div className="idoc-desk">
+          <article className="ws-paper idoc-page" aria-label={t("preview")}>
+            <h3>{title.trim() || doc.title}</h3>
+            {body.trim() || t("noBody")}
+          </article>
+        </div>
       ) : null}
       {view === "compare" && picked ? (
         <div className="ws-form">
@@ -160,7 +176,7 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
         </div>
       ) : null}
       {view === "history" ? (
-        <ol className="ws-vers">
+        <ol className="ws-vers idoc-vers">
           {doc.versions.map((v) => (
             <li key={v.revision}>
               <div>
@@ -180,11 +196,11 @@ export default function DocumentDesk({ doc, legal, publish, onSaved, onDirty }: 
 
       {err ? <p className="wsx-err" role="alert">{err}</p> : null}
       {moves.length || editable ? (
-        <div className="ws-doc__acts">
-          {dirty ? <span className="wsx-note">{t("unsaved")}</span> : null}
-          {moves.filter((m) => !MAIN.includes(m)).map((m) => <button key={m} type="button" className="btn btn--line btn--sm" disabled={!!busy || dirty} onClick={() => void move(m)}>{t(`moves.${m}`)}</button>)}
-          {editable ? <button type="button" className="btn btn--line btn--sm" disabled={!!busy || !dirty || empty} onClick={() => void put("save", "draft", mine, t("saved"))}>{t(busy === "save" ? "saving" : "save")}</button> : null}
+        <div className="ws-doc__acts idoc-acts">
           {moves.filter((m) => MAIN.includes(m)).map((m) => <button key={m} type="button" className="btn btn--pri btn--sm" disabled={!!busy || empty} onClick={() => void move(m)}>{t(`moves.${m}`)}</button>)}
+          {editable ? <button type="button" className="btn btn--line btn--sm" disabled={!!busy || !dirty || empty} onClick={() => void put("save", "draft", mine, t("saved"))}>{t(busy === "save" ? "saving" : "save")}</button> : null}
+          {moves.filter((m) => !MAIN.includes(m)).map((m) => <button key={m} type="button" className="btn btn--line btn--sm" disabled={!!busy || dirty} onClick={() => void move(m)}>{t(`moves.${m}`)}</button>)}
+          {dirty ? <span className="wsx-note">{t("unsaved")}</span> : null}
         </div>
       ) : null}
     </section>

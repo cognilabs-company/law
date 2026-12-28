@@ -2,22 +2,23 @@
 
 import "@/components/sos/wsos.css";
 import "./workspace.css";
-import { useEffect, useState } from "react";
+import "./marketingInbox.css";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CircleCheck, CircleDashed, CloudOff, MessagesSquare, PenLine, RotateCcw } from "lucide-react";
+import { ArrowLeft, Bot, CloudOff, Headset, MessagesSquare, PenLine, RotateCcw } from "lucide-react";
 import Modal from "@/components/admin/Modal";
-import Select from "@/components/Select";
 import Segmented from "@/components/ui/Segmented";
 import ListPager, { PAGE_STEP } from "@/components/ui/ListPager";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { WsxEmpty, WsxSkeleton } from "@/components/sos/WsxState";
-import { fmtDateTime } from "@/lib/date";
+import { dateOnly, fmtAge, timeOnly } from "@/lib/date";
 import { ApiError, isAborted, logApiError } from "@/lib/http";
 import { notify } from "@/lib/toast";
 import { useCan } from "@/lib/useCan";
 import { getSpaces } from "@/lib/services/workspaceReports";
 import { CHANNELS, decidePolicy, getInbox, inForce, POLICY_MAX, submitPolicy, type Inbox, type InboxThread, type Policy } from "@/lib/services/workspaceInbox";
 import { Compare } from "./DocumentDesk";
+import ChannelIcon from "./ChannelIcon";
 
 const TONE = { pending: "warn", approved: "ok", rejected: "gray" } as const;
 type Space = "marketing" | "developer";
@@ -37,6 +38,7 @@ export default function MarketingInbox({ only = "" }: { only?: string }) {
   const [tab, setTab] = useState<"chats" | "rules">("chats");
   const [writing, setWriting] = useState(false);
   const [count, setCount] = useState(PAGE_STEP);
+  const [openId, setOpenId] = useState("");
   const reload = () => setTries((n) => n + 1);
 
   useEffect(() => {
@@ -74,41 +76,51 @@ export default function MarketingInbox({ only = "" }: { only?: string }) {
   const write = can("workspace.marketing") ? <button type="button" className="btn btn--pri btn--sm" onClick={() => setWriting(true)}><PenLine />{t("write")}</button> : null;
 
   const channel = (k: string) => (t.has(`channels.${k}`) ? t(`channels.${k}`) : t("channels.other"));
-  const off = here ? here.inbox.channels.filter((c) => !c.connected) : [];
+  // Connected first; the rest stay as dim marks.
+  const chans = here ? [...here.inbox.channels].sort((a, b) => Number(b.connected) - Number(a.connected)) : [];
+  const talk = threads.find((x) => x.id === openId);
 
   return (
     <div className="wsx-admin ws" data-ai-id="admin.marketingInbox">
-      <header className="wsx-ahead">
-        <h2 className="sr-only">{t("title")}</h2>
-        <p className="wsx-lead">{t("lead")}</p>
-        {here && write ? <div className="ws-head__acts">{write}</div> : null}
-      </header>
+      <h2 className="sr-only">{t("title")}</h2>
+      {here ? (
+        <header className="mki-top">
+          {review ? null : <Segmented value={tab} onChange={setTab} label={t("title")} options={[{ value: "chats", label: t("chats"), count: threads.length }, { value: "rules", label: t("rules"), count: policies.length }]} />}
+          {chans.length ? (
+            <ul className="ws-chans mki-chans" aria-label={t("channelsLabel")}>
+              {chans.map((c) => (
+                <li key={c.channel} data-on={c.connected || undefined} title={`${channel(c.channel)}: ${t(c.connected ? "on" : "off").toLowerCase()}`}>
+                  <ChannelIcon channel={c.channel} px={c.connected ? 28 : 34} />
+                  {c.connected ? <b>{channel(c.channel)}</b> : <span className="sr-only">{channel(c.channel)}: {t("off")}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {write}
+        </header>
+      ) : null}
       {spaces && spaces.length > 1 ? <Segmented value={space || null} options={spaces.map((s) => ({ value: s, label: t(`spaces.${s}`) }))} onChange={(s) => { setFailed(""); setSpace(s); }} label={t("spacesLabel")} /> : null}
       {failed ? <WsxEmpty icon={<CloudOff />} tone="err" title={t(failed === "denied" ? "denied" : "failed")}>{failed === "denied" ? null : <button type="button" className="btn btn--line btn--sm" onClick={() => { setFailed(""); reload(); }}><RotateCcw />{t("retry")}</button>}</WsxEmpty> : null}
       {!here && !failed ? <WsxSkeleton label={t("loading")} rows={3} /> : null}
-      {here && here.inbox.channels.length ? (
-        <ul className="ws-chans" aria-label={t("channelsLabel")}>
-          {here.inbox.channels.filter((c) => c.connected).map((c) => (
-            <li key={c.channel} data-on><CircleCheck aria-hidden /><b>{channel(c.channel)}</b></li>
-          ))}
-          {off.length ? <li className="ws-chans__off"><CircleDashed aria-hidden /><span>{t("off")}: {off.map((c) => channel(c.channel)).join(", ")}</span></li> : null}
-        </ul>
-      ) : null}
-      {here && !review ? <Segmented value={tab} onChange={setTab} label={t("title")} options={[{ value: "chats", label: t("chats"), count: threads.length }, { value: "rules", label: t("rules"), count: policies.length }]} /> : null}
-
       {here && view === "chats" ? (
         threads.length ? (
-          <>
-            {threads.slice(0, count).map((x, i) => <Thread key={x.id} x={x} n={i + 1} />)}
-            <ListPager count={Math.min(count, threads.length)} total={threads.length} onMore={() => setCount(count + PAGE_STEP)} onLess={() => setCount(PAGE_STEP)} />
-          </>
+          <div className={`mki-desk${talk ? " is-open" : ""}`}>
+            <div className="mki-list">
+              <ul>
+                {threads.slice(0, count).map((x, i) => <ThreadRow key={x.id} x={x} n={i + 1} current={(talk ?? threads[0]).id === x.id} onOpen={() => setOpenId(x.id)} />)}
+              </ul>
+              <ListPager count={Math.min(count, threads.length)} total={threads.length} onMore={() => setCount(count + PAGE_STEP)} onLess={() => setCount(PAGE_STEP)} />
+            </div>
+            {/* A wide screen always has a conversation open; a phone opens one from the list. */}
+            <Talk key={(talk ?? threads[0]).id} x={talk ?? threads[0]} onBack={() => setOpenId("")} />
+          </div>
         ) : (
           <WsxEmpty icon={<MessagesSquare />} title={t("noChats")} text={t("noChatsText")} />
         )
       ) : null}
       {here && view === "rules" ? (
         policies.length ? (
-          policies.map((p) => <Rule key={p.id} p={p} now={inForce(policies, p.channel)} review={review} onDone={reload} />)
+          <div className="mki-rules fx-in">{[...policies].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending")).map((p) => <Rule key={p.id} p={p} now={inForce(policies, p.channel)} review={review} onDone={reload} />)}</div>
         ) : (
           <WsxEmpty icon={<PenLine />} title={t("noRules")} text={t(review ? "noRulesReview" : "noRulesText")} />
         )
@@ -123,29 +135,70 @@ function useChannel() {
   return (c: string) => (t.has(c) ? t(c) : t("other"));
 }
 
-function Thread({ x, n }: { x: InboxThread; n: number }) {
+const lastOf = (x: InboxThread) => x.messages[x.messages.length - 1];
+
+// What the client came with names the conversation; no name or number is known here.
+function ThreadRow({ x, n, current, onOpen }: { x: InboxThread; n: number; current: boolean; onOpen: () => void }) {
   const t = useTranslations("ws.inbox");
   const locale = useLocale();
   const channel = useChannel();
+  const last = lastOf(x);
+  const asked = x.messages.find((m) => m.from === "client");
   return (
-    <section className="wsx-asec" data-thread={n}>
-      <div className="ws-doc__h">
-        <h2 className="cx-h3">{t("chatN", { n })}</h2>
-        <span className="ws-row__pills"><span className="wsx-pill wsx-pill--gray">{channel(x.channel)}</span><span className={`wsx-pill wsx-pill--${x.paused ? "warn" : "blue"}`}>{t(x.paused ? "byPerson" : "byAi")}</span></span>
+    <li>
+      <button type="button" className="mki-row" data-thread={n} aria-current={current || undefined} onClick={onOpen}>
+        <span className="mki-row__i" data-by={x.paused ? "person" : "ai"}>
+          <ChannelIcon channel={x.channel} px={46} />
+          <i aria-hidden>{x.paused ? <Headset /> : <Bot />}</i>
+        </span>
+        <span className="mki-row__m">
+          <b>{asked?.text || t("chatN", { n })}</b>
+          <span>{last ? <><em>{t(`from.${last.from}`)}:</em> {last.text}</> : t("noMessages")}</span>
+          <span className="sr-only">{channel(x.channel)}. {t(x.paused ? "byPerson" : "byAi")}</span>
+        </span>
+        {last?.at ? <time dateTime={last.at}>{fmtAge(last.at, locale)}</time> : null}
+      </button>
+    </li>
+  );
+}
+
+function Talk({ x, onBack }: { x: InboxThread; onBack: () => void }) {
+  const t = useTranslations("ws.inbox");
+  const locale = useLocale();
+  const channel = useChannel();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, []);
+  const day = (at: string) => (at ? dateOnly(at, locale) : "");
+  return (
+    <section className="mki-talk" aria-label={t("chats")}>
+      <header>
+        <button type="button" className="mki-back" onClick={onBack} aria-label={t("back")}><ArrowLeft /></button>
+        <ChannelIcon channel={x.channel} px={40} />
+        <div>
+          <h3>{channel(x.channel)}</h3>
+          <span className={`fx-pill t-${x.paused ? "amber" : "blue"}`}>{x.paused ? <Headset aria-hidden /> : <Bot aria-hidden />}{t(x.paused ? "byPerson" : "byAi")}</span>
+        </div>
+      </header>
+      <div className="mki-talk__b" ref={box} tabIndex={0} role="group" aria-label={t("chats")}>
+        {x.messages.length ? (
+          <ul>
+            {x.messages.map((m, i) => {
+              const before = x.messages[i - 1];
+              return (
+                <li key={i} data-from={m.from} data-more={before?.from === m.from || undefined}>
+                  {day(m.at) && day(m.at) !== day(before?.at ?? "") ? <time className="mki-day" dateTime={m.at}>{day(m.at)}</time> : null}
+                  <b>{t(`from.${m.from}`)}</b>
+                  <p>{m.text}{m.at ? <time dateTime={m.at}>{timeOnly(m.at, locale)}</time> : null}</p>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="wsx-note">{t("noMessages")}</p>
+        )}
       </div>
-      {x.messages.length ? (
-        <ul className="ws-msgs">
-          {x.messages.map((m, i) => (
-            <li key={i} data-from={m.from}>
-              <b>{t(`from.${m.from}`)}</b>
-              <p>{m.text}</p>
-              {m.at ? <small>{fmtDateTime(m.at, locale)}</small> : null}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="wsx-note">{t("noMessages")}</p>
-      )}
     </section>
   );
 }
@@ -175,13 +228,13 @@ function Rule({ p, now, review, onDone }: { p: Policy; now: Policy | null; revie
     }
   }
   return (
-    <section className="wsx-asec" data-policy={p.id}>
-      <div className="ws-doc__h">
-        <h2 className="cx-h3">{channel(p.channel)}</h2>
+    <section className="mki-rule" data-policy={p.id} data-state={p.status === "approved" && now?.id !== p.id ? "old" : p.status}>
+      <div className="mki-rule__h">
+        <ChannelIcon channel={p.channel} />
+        <h3>{channel(p.channel)}</h3>
         <span className={`wsx-pill wsx-pill--${TONE[p.status]}`}>{t(p.status === "approved" && now?.id !== p.id ? "replaced" : `status.${p.status}`)}</span>
       </div>
       {waiting && now ? <Compare a={{ name: t("nowText"), title: "", body: now.text }} b={{ name: t("newText"), title: "", body: p.text }} /> : <p className="ws-note">{p.text}</p>}
-      {waiting && now ? <p className="wsx-note">{t("until")}</p> : null}
       {err ? <p className="wsx-err" role="alert">{err}</p> : null}
       {review && waiting ? (
         <div className="ws-doc__acts">
@@ -221,7 +274,6 @@ function NewRule({ connected, current, onClose, onSaved }: { connected: string[]
       open
       onClose={onClose}
       title={t("write")}
-      description={t("writeText")}
       busy={busy}
       dirty={touched}
       footer={
@@ -232,11 +284,15 @@ function NewRule({ connected, current, onClose, onSaved }: { connected: string[]
       }
     >
       <div className="ws-form">
-        <div className="wsx-field">
-          <span className="wsx-field__l">{t("channel")}</span>
-          <Select value={at} onChange={(v) => { if (!touched) setText(current(v)); setAt(v); }} ariaLabel={t("channel")} options={CHANNELS.map((c) => ({ value: c, label: channel(c), hint: connected.includes(c) ? undefined : t("off") }))} />
-          {connected.includes(at) ? null : <span className="wsx-field__hint">{t("offHint")}</span>}
+        <div className="mki-pick" role="radiogroup" aria-label={t("channel")}>
+          {CHANNELS.map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={at === c} data-off={!connected.includes(c) || undefined} onClick={() => { if (!touched) setText(current(c)); setAt(c); }}>
+              <ChannelIcon channel={c} px={40} />
+              <b>{channel(c)}</b>
+            </button>
+          ))}
         </div>
+        {connected.includes(at) ? null : <p className="mki-off">{t("offHint")}</p>}
         <label className="wsx-field">
           <span className="wsx-field__l">{t("ruleText")}</span>
           <textarea className="wsx-input wsx-input--area ws-text" rows={9} maxLength={POLICY_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("rulePh")} />

@@ -26,7 +26,7 @@ export function LoadText({ filled, disabled, onText }: { filled: boolean; disabl
   }
   return (
     <>
-      <button type="button" className="btn btn--line btn--sm" disabled={disabled} onClick={() => pick.current?.click()} data-ai-id="admin.documents.load"><FileUp aria-hidden />{t("load")}</button>
+      <button type="button" className="btn btn--line btn--sm" disabled={disabled} onClick={() => pick.current?.click()} data-ai-id="admin.documents.load"><FileUp aria-hidden /><span>{t("load")}</span></button>
       <input
         ref={pick}
         type="file"
@@ -56,9 +56,9 @@ export default function DocumentTools({ title, note, body }: { title: string; no
   }
   return (
     <>
-      <button type="button" className="btn btn--line btn--sm" disabled={off} onClick={() => void copy()}><Copy aria-hidden />{t("copy")}</button>
-      <button type="button" className="btn btn--line btn--sm" disabled={off} onClick={() => saveText(title, body)}><Download aria-hidden />{t("save")}</button>
-      <button type="button" className="btn btn--line btn--sm" disabled={off} onClick={() => printText(title, note, body)}><Printer aria-hidden />{t("print")}</button>
+      <button type="button" className="btn btn--line btn--sm" disabled={off} title={t("copy")} onClick={() => void copy()}><Copy aria-hidden /><span>{t("copy")}</span></button>
+      <button type="button" className="btn btn--line btn--sm" disabled={off} title={t("save")} onClick={() => saveText(title, body)}><Download aria-hidden /><span>{t("save")}</span></button>
+      <button type="button" className="btn btn--line btn--sm" disabled={off} title={t("print")} onClick={() => printText(title, note, body)}><Printer aria-hidden /><span>{t("print")}</span></button>
     </>
   );
 }
