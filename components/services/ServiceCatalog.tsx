@@ -1,7 +1,9 @@
 "use client";
 
 import "./services.css";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import "./shop.css";
+import "@/components/ui/fresh.css";
+import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { IconArrowRight, IconBriefcase, IconClose, IconFileText, IconSearch } from "@/components/icons";
 import Select from "@/components/Select";
@@ -10,6 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { categoryTitleName } from "@/lib/categoryNames";
 import { LEGAL_AREAS, areaByKey, inArea } from "@/lib/legalAreas";
 import { fmtUzs } from "@/lib/money";
+import { categoryArt } from "@/components/marketplace/categoryArt";
 import { setReturnTo } from "@/lib/returnTo";
 import { matchesSearch } from "@/lib/searchText";
 import { getAllServices, type BackendService } from "@/lib/services/backend";
@@ -23,6 +26,7 @@ import { useResource } from "@/lib/useResource";
 
 export const orderHref = (serviceId: string): string => `/portal/client/services/order/${encodeURIComponent(serviceId)}`;
 const PAGE = 24;
+const art = (src: string) => ({ "--img": `url(${src})` }) as CSSProperties;
 
 export default function ServiceCatalog({ initialQuery = "", initialArea = "", heading = "h2", onOrder, onDocument }: { initialQuery?: string; initialArea?: string; heading?: "h1" | "h2"; onOrder?: (s: BackendService) => void; onDocument?: (s: BackendService) => void }) {
   const t = useTranslations("svc.catalog");
@@ -94,12 +98,9 @@ export default function ServiceCatalog({ initialQuery = "", initialArea = "", he
 
   return (
     <section className="svclist" aria-label={t("title")} data-ai-id="services.catalog">
-      <div className="svcat__top">
-        <div>
-          <H className="svcat__h">{t("title")}</H>
-          <p className="svcat__l">{t("lead")}</p>
-        </div>
-        <div className="svcat__find" role="search" data-ai-target="services:search">
+      <div className="sg-top">
+        <H className={heading === "h2" ? "sr-only" : undefined}>{t("title")}</H>
+        <div role="search" data-ai-target="services:search">
           <label className="svcat__q">
             <IconSearch aria-hidden="true" />
             <input ref={phRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ph} aria-label={t("searchPh")} data-ai-id="services.catalog.search" />
@@ -109,21 +110,29 @@ export default function ServiceCatalog({ initialQuery = "", initialArea = "", he
               </button>
             ) : null}
           </label>
-          <Select value={cat} onChange={setCat} ariaLabel={t("category")} options={[{ value: "", label: t("allCategories") }, ...cats]} />
         </div>
-        <ul className="svcat__areas" aria-label={t("areas")} data-ai-target="services:areas">
+        <ul className="sg-areas" aria-label={t("areas")} data-ai-target="services:areas">
           {LEGAL_AREAS.map((a) => (
             <li key={a.key}>
-              <button type="button" className="svcat__area" aria-pressed={area === a.key} onClick={() => setArea(area === a.key ? "" : a.key)}>
+              <button type="button" className="sg-area" aria-pressed={area === a.key} onClick={() => setArea(area === a.key ? "" : a.key)}>
+                <i style={art(a.image)} aria-hidden="true" />
                 {ta(`${a.key}.t`)}
               </button>
             </li>
           ))}
         </ul>
       </div>
+      <div className="sg-bar">
+        <p className="svcat__n" role="status">{hits.length ? t("count", { n: hits.length }) : null}</p>
+        {cats.length > 1 ? (
+          <div className="sg-bar__cat">
+            <Select value={cat} onChange={setCat} ariaLabel={t("category")} options={[{ value: "", label: t("allCategories") }, ...cats]} />
+          </div>
+        ) : null}
+      </div>
 
       {list.status === "loading" ? (
-        <div className="svcat__grid" role="status" aria-busy="true" aria-label={t("loading")}>
+        <div className="svcat__grid sg-grid" role="status" aria-busy="true" aria-label={t("loading")}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="svcat__ghost" aria-hidden="true" />
           ))}
@@ -144,16 +153,15 @@ export default function ServiceCatalog({ initialQuery = "", initialArea = "", he
         </div>
       ) : (
         <>
-          <p className="svcat__n" role="status">{t("count", { n: hits.length })}</p>
-          <ul className="svcat__grid" data-ai-target="services:list">
+          <ul className="svcat__grid sg-grid fx-in" data-ai-target="services:list">
             {hits.slice(0, shown).map(({ s, cat: c }) => {
               const mine = bought.get(s.id);
               return (
                 <li key={s.id}>
-                  <article className="svcat__card" data-service={s.id}>
-                    {c ? <span className="svcat__cat">{c}</span> : null}
+                  <article className="svcat__card sg-card" data-service={s.id}>
+                    <i className="sg-card__i" style={art(categoryArt([c, s.categoryTitle ?? ""].filter(Boolean), s.name))} aria-hidden="true" />
+                    <div className="sg-card__b">
                     <h3 className="svcat__t">{s.name}</h3>
-                    {s.description && s.description !== s.name ? <p className="svcat__d">{s.description}</p> : null}
                     {mine && client ? (
                       <Link href={mine.href} className="svcat__own">
                         <IconBriefcase aria-hidden="true" />
@@ -173,14 +181,14 @@ export default function ServiceCatalog({ initialQuery = "", initialArea = "", he
                         </Link>
                       )
                     ) : null}
-                    <div className="svcat__f">
-                      <span className="svcat__p">{s.price ? t("price", { price: fmtUzs(s.price) }) : t("priceLater")}</span>
+                    <div className="sg-card__f">
+                      <span className={`svcat__p${s.price ? "" : " is-later"}`}>{s.price ? t("price", { price: fmtUzs(s.price) }) : t("priceLater")}</span>
                       {canOrder ? (
-                        <button type="button" className="btn btn--pri btn--sm" onClick={() => choose(s)} aria-label={t("chooseAria", { name: s.name })}>
-                          {t("choose")}
+                        <button type="button" className="sg-card__go" onClick={() => choose(s)} aria-label={t("chooseAria", { name: s.name })}>
                           <IconArrowRight aria-hidden="true" />
                         </button>
                       ) : null}
+                    </div>
                     </div>
                   </article>
                 </li>

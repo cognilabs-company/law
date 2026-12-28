@@ -199,8 +199,8 @@ test("family: an invitation, a relative with a proof, every state apart, and lea
     "POST /family/m1/decision": () => ((members = members.map((m) => (m.id === "m1" ? { ...m, status: "removed", covered: false } : m))), {}),
   }, "/uz/portal/client/subscription?tab=family");
   const fam = page.locator('[data-ai-id="profile.family"]');
-  await expect(fam).toContainText("Tarifingizdan foydalanmoqda");
-  await expect(fam).toContainText("Hujjat tekshirilmoqda");
+  await expect(fam).toContainText("Tasdiqlandi");
+  await expect(fam).toContainText("Tekshirilmoqda");
   await fits(page);
   await shoot(page, "03-oila");
   await fam.getByRole("button", { name: "Qabul qilish" }).click();
@@ -369,12 +369,12 @@ test("administration: level prices of a service and who a plan covers", async ({
 
   await page.goto("/uz/admin/tariffs");
   const cov = page.locator(".pcov");
-  await expect(cov).toContainText("server ko‘rsatmaydi");
-  await cov.getByRole("button", { name: /Oila a’zolari/ }).click();
-  await page.getByRole("option", { name: "Turmush o‘rtoq", exact: true }).click();
+  await expect(cov).toContainText("Hozirgi tanlov ko‘rinmaydi");
+  await expect(cov.getByRole("radio", { checked: true })).toHaveCount(0);
+  await cov.getByRole("radio", { name: "Turmush o‘rtoq", exact: true }).click();
   await cov.getByRole("button", { name: "Saqlash" }).click();
-  await expect(cov).toContainText("Hozir: turmush o‘rtoq qo‘shiladi");
-  await expect(cov.getByRole("button", { name: "Saqlash" })).toBeDisabled();
+  await expect(cov.getByRole("radio", { checked: true })).toContainText("Hozirgi");
+  await expect(cov.getByRole("button", { name: "Saqlash" })).toHaveCount(0);
   await shoot(page, "10-tarif-oila");
 });
 

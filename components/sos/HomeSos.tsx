@@ -1,6 +1,7 @@
 "use client";
 
 import "./wsos.css";
+import "../portal/dash/clientHome.css";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, ChevronRight, FileText, Gavel, Headset, Phone, RotateCcw, Siren } from "lucide-react";
@@ -12,11 +13,13 @@ import { getRoleNavState, isPathHidden, subscribeRoleNav } from "@/lib/roleNav";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { usePoll } from "@/lib/useSupportEvents";
 import { caseHref } from "./ClientCaseCards";
+import { Tile } from "@/components/ui/fresh";
 import { caseHead } from "./format";
 
 const ICON = { call: Headset, document: FileText, attendance: Gavel } as const;
 const SOS = "/portal/client/sos";
 const SHOWN = 2;
+export const CASE_TONE = { blue: "blue", warn: "amber", ok: "green", gray: "slate" } as const;
 
 // The dashboard's SOS block (2026-12-21 web guide §2): the client's open
 // cases with their state in words, each opening its own page. With none open
@@ -63,46 +66,42 @@ export default function HomeSos() {
     // A failed read never passes for "no open case".
     const unknown = failed && !items;
     return (
-      <section className="lx-card wsx-home" aria-labelledby="wsx-home-h" data-ai-id="home.sos">
-        <span className="wsx-home__ic" aria-hidden><Siren /></span>
-        <div className="wsx-home__m">
-          <h2 id="wsx-home-h" className="cx-h3">{t("home.title")}</h2>
+      <section className="hs" aria-labelledby="wsx-home-h" data-ai-id="home.sos">
+        <span className="hs__ic fx-live" aria-hidden><Siren /></span>
+        <div className="hs__m">
+          <h2 id="wsx-home-h">{t("home.title")}</h2>
           {unknown ? <p role="alert">{t("home.failed")}</p> : <p>{t("home.lead")}</p>}
         </div>
-        <div className="wsx-home__acts">
+        <div className="hs__acts">
+          <a className="hs__b hs__b--call" href={hotlineTel} aria-label={`${t("common.callOperator")} · ${hotline}`} data-ai-id="home.sos.call"><Phone aria-hidden />{hotline}</a>
           {unknown ? (
-            <button type="button" className="btn btn--line btn--sm" onClick={() => void load()}><RotateCcw aria-hidden />{t("common.retry")}</button>
-          ) : null}
-          <a className="btn btn--line btn--sm" href={hotlineTel} aria-label={`${t("common.callOperator")} · ${hotline}`} data-ai-id="home.sos.call"><Phone aria-hidden />{hotline}</a>
-          <Link className="btn btn--pri btn--sm" href={SOS} data-ai-id="home.sos.open">{t("home.open")}</Link>
+            <button type="button" className="hs__b hs__b--open" onClick={() => void load()}><RotateCcw aria-hidden />{t("common.retry")}</button>
+          ) : (
+            <Link className="hs__b hs__b--open" href={SOS} data-ai-id="home.sos.open">{t("home.open")}</Link>
+          )}
         </div>
       </section>
     );
   }
   return (
-    <section className="lx-card cx-works" aria-labelledby="wsx-home-h" data-ai-id="home.sos">
-      <div className="cx-works__h">
-        <h2 id="wsx-home-h" className="cx-h3">
-          {t("home.active")} <span className="cx-count">{live.length}</span>
-        </h2>
+    <section className="hs hs--live" aria-labelledby="wsx-home-h" data-ai-id="home.sos">
+      <div className="ch-h" style={{ margin: 0 }}>
+        <h2 id="wsx-home-h" className="cx-h3">{t("home.active")}</h2>
         <Link href={SOS} className="cx-link">{t("home.all")}<ArrowRight aria-hidden /></Link>
       </div>
-      <ul className="wsx-hist">
+      <ul className="hs__list">
         {live.slice(0, SHOWN).map((r) => {
           const Ic = ICON[r.kind];
           const head = caseHead(t, r);
           return (
             <li key={r.id}>
-              <Link className="wsx-histrow" href={caseHref(r.id)} data-case={r.id} data-status={r.status}>
-                <span className="wsx-case__ic" aria-hidden><Ic /></span>
-                <span className="wsx-case__m">
-                  <span className="wsx-case__top">
-                    <b className="wsx-case__t">{head.title}</b>
-                    <span className={`wsx-pill wsx-pill--${head.tone}`}>{head.status}</span>
-                  </span>
-                  {head.note ? <span className="wsx-case__s">{head.note}</span> : null}
+              <Link className={`hs__case fx-lift t-${CASE_TONE[head.tone]}`} href={caseHref(r.id)} data-case={r.id} data-status={r.status}>
+                <Tile tone="rose" solid px={48} className="fx-live"><Ic /></Tile>
+                <span>
+                  <b>{head.title}</b>
+                  <i>{head.status}</i>
                 </span>
-                <ChevronRight className="wsx-histrow__go" aria-hidden />
+                <ChevronRight className="hs__go" aria-hidden />
               </Link>
             </li>
           );

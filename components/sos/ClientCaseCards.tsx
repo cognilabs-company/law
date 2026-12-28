@@ -1,9 +1,10 @@
 "use client";
 
 import "./wsos.css";
+import "./clientSos.css";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, Check, Clock, Copy, Download, FileText, Gavel, Headset, LifeBuoy, MapPin, MessageSquareText, Phone, PhoneCall, RefreshCw, UserRound } from "lucide-react";
+import { ArrowRight, Car, Check, CircleCheckBig, Clock, Copy, CreditCard, Download, FileText, Gavel, Headset, LifeBuoy, MapPin, MessageSquareText, Phone, PhoneCall, RefreshCw, UserRoundSearch } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
@@ -34,10 +35,34 @@ import CancelReasonDialog from "./CancelReasonDialog";
 import { caseHead, docTitle, faultText, sum } from "./format";
 import { rememberCase } from "./pending";
 import { useNow } from "./useNow";
+import { Face, Tile, type Tone as Shade } from "@/components/ui/fresh";
 
 import { freeText, humanText } from "@/lib/humanText";
 type Tone = "red" | "blue" | "warn" | "ok" | "gray";
-const pill = (tone: Tone) => `wsx-pill wsx-pill--${tone}`;
+const SHADE: Record<Tone, Shade> = { red: "rose", blue: "blue", warn: "amber", ok: "green", gray: "slate" };
+const shade = (tone: Tone) => `t-${SHADE[tone]}`;
+
+// The stops of a case; the lit one is where it stands now (-1: it is over
+// without having arrived). The words are beside it, so the road is a picture.
+const ROADS = {
+  att: [CreditCard, UserRoundSearch, MessageSquareText, Car, CircleCheckBig],
+  doc: [CreditCard, UserRoundSearch, FileText, CircleCheckBig],
+  sos: [Headset, CreditCard, UserRoundSearch, Car, CircleCheckBig],
+} as const;
+function Road({ kind, at }: { kind: keyof typeof ROADS; at: number }) {
+  if (at < 0) return null;
+  const stops = ROADS[kind];
+  return (
+    <span className="sc-road" aria-hidden>
+      {stops.map((Ic, i) => (
+        <i key={i} className={i < at || at === stops.length - 1 ? "done" : i === at ? "now" : undefined}><Ic /></i>
+      ))}
+    </span>
+  );
+}
+const ATT_AT: Record<string, number> = { pay: 0, search: 1, waiting: 1, consult: 2, choose: 3, visitPay: 3, confirmed: 3, travel: 3, arrived: 3, done: 4 };
+const DOC_AT: Record<string, number> = { payment_pending: 0, ready_for_assignment: 1, lawyer_offered: 1, assigned: 2, completed: 3 };
+const SOS_AT: Record<string, number> = { ringing: 0, waiting: 0, operator: 0, open: 0, pay: 1, search: 2, offered: 2, assigned: 2, travel: 3, arrived: 3, done: 4 };
 export const caseHref = (id: string) => `/portal/client/sos/${encodeURIComponent(id)}`;
 
 // The way to the case's own page; the page itself draws the card without it.
@@ -182,13 +207,14 @@ function SosCard({ it, checking, onChanged, own }: { it: SosRecord; checking: bo
   }
 
   return (
-    <article className="wsx-case" data-case={it.id} data-kind="sos" data-status={it.status}>
-      <span className="wsx-case__ic wsx-case__ic--op" aria-hidden><Headset /></span>
+    <article className={`wsx-case sc ${shade(verifying ? "warn" : head.tone)}`} data-case={it.id} data-kind="sos" data-status={it.status}>
+      {it.operator ? <Face name={it.operator} px={52} badge={<Headset />} badgeTone="rose" /> : <Tile tone="rose" px={52}><Headset /></Tile>}
       <div className="wsx-case__m">
         <div className="wsx-case__top">
           <b className="wsx-case__t">{head.title}</b>
-          <span className={pill(head.tone)}>{verifying ? t("doc.checking") : head.status}</span>
+          <span className="sc-state">{verifying ? t("doc.checking") : head.status}</span>
         </div>
+        <Road kind="sos" at={SOS_AT[stage] ?? -1} />
         <span className="wsx-case__meta">
           {it.ref ? <span>{t("op.ref", { ref: it.ref })}</span> : null}
           {it.createdAt ? <span>{t("op.opened", { time: shortDateTime(it.createdAt, locale) })}</span> : null}
@@ -279,13 +305,14 @@ function DocCard({ it, now, checking, onChanged, own }: { it: UrgentDocItem; now
     }
   }
   return (
-    <article className="wsx-case" data-case={it.key} data-kind="doc" data-status={it.status}>
-      <span className="wsx-case__ic" aria-hidden><FileText /></span>
+    <article className={`wsx-case sc ${shade(paying && checking ? "warn" : tone)}`} data-case={it.key} data-kind="doc" data-status={it.status}>
+      {it.advocate ? <Face name={it.advocate} px={52} badge={<FileText />} badgeTone="blue" /> : <Tile tone="blue" px={52}><FileText /></Tile>}
       <div className="wsx-case__m">
         <div className="wsx-case__top">
           <b className="wsx-case__t">{docTitle(t, it.code, it.title)}</b>
-          <span className={pill(paying && checking ? "warn" : tone)}>{paying && checking ? t("doc.checking") : t(`doc.status.${st}`)}</span>
+          <span className="sc-state">{paying && checking ? t("doc.checking") : t(`doc.status.${st}`)}</span>
         </div>
+        <Road kind="doc" at={DOC_AT[st] ?? -1} />
         <span className="wsx-case__meta">
           {it.price !== null ? <span>{sum(t, it.price)}</span> : null}
           {it.deadlineAt && st !== "completed" && !paying ? (
@@ -295,7 +322,7 @@ function DocCard({ it, now, checking, onChanged, own }: { it: UrgentDocItem; now
               {Number.isFinite(left) && left > 0 ? ` · ${t("common.left", { t: fmtCountdown(left) })}` : ""}
             </span>
           ) : null}
-          {it.advocate ? <span><UserRound aria-hidden />{it.advocate}</span> : null}
+          {it.advocate ? <span>{it.advocate}</span> : null}
         </span>
         {paying ? <span className="wsx-case__s">{t("doc.draftNote")}</span> : null}
         {searching ? <span className="wsx-case__s">{t("doc.searchNote")}</span> : null}
@@ -442,29 +469,30 @@ function AttendanceCard({ it, now, providers, checking, onChanged, own }: { it: 
             : t(`att.stage.${stage}.s`);
 
   return (
-    <article className={`wsx-case wsx-case--att${stage === "choose" ? " is-choose" : ""}`} data-case={it.uid} data-kind="att" data-status={it.status}>
-      <span className="wsx-case__ic" aria-hidden><Gavel /></span>
+    <article className={`wsx-case wsx-case--att sc ${shade(tone)}${stage === "choose" ? " is-choose" : ""}`} data-case={it.uid} data-kind="att" data-status={it.status}>
+      {it.advocate ? <Face name={it.advocate} px={52} badge={<Gavel />} badgeTone="violet" /> : <Tile tone="violet" px={52}><Gavel /></Tile>}
       <div className="wsx-case__m">
         <div className="wsx-case__top">
           <b className="wsx-case__t">{t("att.title")}</b>
-          <span className={pill(checking && (stage === "pay" || stage === "visitPay") ? "warn" : tone)}>{checking && (stage === "pay" || stage === "visitPay") ? t("doc.checking") : title}</span>
+          <span className="sc-state">{checking && (stage === "pay" || stage === "visitPay") ? t("doc.checking") : title}</span>
         </div>
+        {(stage === "choose" || stage === "visitPay") && Number.isFinite(hold) ? (
+          <span className={`wsx-hold sc-hold${hold < 120 ? " is-late" : ""}`} role="timer" aria-live="off">
+            <Clock aria-hidden />
+            {holdOver ? t("att.holdOver") : t("att.holdLeft", { t: fmtCountdown(hold) })}
+          </span>
+        ) : null}
+        <Road kind="att" at={ATT_AT[stage] ?? -1} />
         <span className="wsx-case__meta">
           {it.direction ? <span>{t.has(`dir.${it.direction}`) ? t(`dir.${it.direction}`) : humanText(it.direction)}</span> : null}
-          {it.advocate ? <span><UserRound aria-hidden />{it.advocate}</span> : null}
+          {it.advocate && stage !== "choose" && stage !== "confirmed" ? <span>{it.advocate}</span> : null}
           {it.createdAt ? <span>{shortDateTime(it.createdAt, locale)}</span> : null}
         </span>
         {subRaw ? <span className="wsx-case__s">{subRaw}</span> : null}
-        {stage === "confirmed" || stage === "travel" || stage === "arrived" || stage === "choose" || stage === "visitPay" ? (
+        {stage === "confirmed" || stage === "travel" || stage === "arrived" || stage === "visitPay" ? (
           <span className="wsx-case__dest">
             <MapPin aria-hidden />
             {it.destination ? <span><b>{t("att.destination")}:</b> {it.destination}</span> : <span>{t("att.noDestination")}</span>}
-          </span>
-        ) : null}
-        {(stage === "choose" || stage === "visitPay") && Number.isFinite(hold) ? (
-          <span className={`wsx-hold${hold < 120 ? " is-late" : ""}`} role="timer" aria-live="off">
-            <Clock aria-hidden />
-            {holdOver ? t("att.holdOver") : t("att.holdLeft", { t: fmtCountdown(hold) })}
           </span>
         ) : null}
 
@@ -483,6 +511,7 @@ function AttendanceCard({ it, now, providers, checking, onChanged, own }: { it: 
                   disabled={busy || holdOver || it.selected !== null}
                   data-ai-id={`sos.att.option.${i}`}
                 >
+                  <span className="sc-dot" aria-hidden><Check /></span>
                   <span className="wsx-opt__l">{o.label}</span>
                   <b className="wsx-opt__p">{sum(t, o.price)}</b>
                 </button>
@@ -491,10 +520,9 @@ function AttendanceCard({ it, now, providers, checking, onChanged, own }: { it: 
             {tried && option === null ? <span className="wsx-err" role="alert">{t("att.needOption")}</span> : null}
             <label className="wsx-field">
               <span className="wsx-field__l">{t("att.destLabel")}</span>
-              <input className="wsx-input" value={dest} maxLength={DEST_MAX} onChange={(e) => setDest(e.target.value)} placeholder={t("att.destPh")} disabled={busy || holdOver} />
+              <span className="sc-in"><MapPin aria-hidden /><input className="wsx-input" value={dest} maxLength={DEST_MAX} onChange={(e) => setDest(e.target.value)} placeholder={t("att.destPh")} disabled={busy || holdOver} /></span>
             </label>
             {providers && opts.length > 1 ? <PayProviderPicker options={opts} value={chosenProvider} onChange={setProvider} disabled={busy || holdOver} aiId="sos.att.provider" /> : null}
-            <p className="wsx-note">{t("att.lateNote")}</p>
           </div>
         ) : null}
         {err ? <p className="wsx-err" role="alert">{err}</p> : null}

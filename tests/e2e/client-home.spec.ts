@@ -39,7 +39,7 @@ for (const width of [1440, 390])
     await expect(block.locator("[data-case]")).toHaveCount(1);
     await expect(block).not.toContainText("traffic_accident");
     const top = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
-    const order = [await top('.cx [role="search"]'), await top(".cx-areas__grid"), await top('[data-ai-id="home.sos"]'), await top('[data-tour="services"]'), await top('[data-ai-id="home.recent"]'), await top('[data-tour="ai-ask"]')];
+    const order = [await top('.cx [role="search"]'), await top(".ch-areas"), await top('[data-ai-id="home.sos"]'), await top('[data-tour="services"]'), await top('[data-ai-id="home.recent"]'), await top('[data-tour="ai-ask"]')];
     expect(order).toEqual([...order].sort((a, b) => a - b));
     const recent = page.locator('[data-ai-id="home.recent"] a');
     await expect(recent).toHaveCount(2);
