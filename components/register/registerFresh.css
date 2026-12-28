@@ -122,8 +122,11 @@
 .rfx .ppv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;margin-top:22px;padding:0 22px 22px;border:0;border-radius:28px;background:var(--dk-surface,#fff);box-shadow:0 0 0 1px var(--line),0 30px 50px -40px rgba(11,31,69,.6)}
 .rfx .ppv::before{content:"";grid-column:1/-1;height:84px;margin:0 -22px;border-radius:28px 28px 0 0;background:radial-gradient(60% 160% at 88% 0,#5FB2FF 0,transparent 70%),linear-gradient(120deg,#0B3C99,#1668F0)}
 .rfx .ppv__wait{position:absolute;top:14px;right:14px;background:#FFF1D6;color:#8A4700}
-.rfx label.cbx__row .cbx__box{border-color:var(--dk-bd-neutral,#8FA3BF)}
-.rfx input.cbx__in:checked + .cbx__row .cbx__box{border-color:var(--ok)}
+/* the empty box is seen in both themes; the whole tick stays inside it */
+.rfx .cbx:not(.cbx--bad) label.cbx__row .cbx__box{border-color:#8297B8}
+.rfx .cbx input.cbx__in:checked + .cbx__row .cbx__box{border-color:#0A7D57;background:#0A7D57}
+.rfx .cbx input.cbx__in:checked + .cbx__row .cbx__box::before{animation:none;top:calc(var(--cbx-h) * .72);left:calc(var(--cbx-h) * .36);width:calc(var(--cbx-h) * .13);height:calc(var(--cbx-h) * .62);border-radius:1px;background:#fff;box-shadow:none}
+.rfx .cbx input.cbx__in:checked + .cbx__row .cbx__box::after{animation:none;top:calc(var(--cbx-h) * .41);left:calc(var(--cbx-h) * .09);width:calc(var(--cbx-h) * .13);height:calc(var(--cbx-h) * .34);border-radius:1px;background:#fff}
 .ppv__face{margin-top:-30px;box-shadow:0 0 0 5px var(--dk-surface,#fff)}
 .rfx .ppv__id{display:grid;align-content:start;gap:2px;padding-top:12px;min-width:0}
 .rfx .ppv__name{display:block;font-size:1.4rem;overflow-wrap:anywhere;line-height:1.2}

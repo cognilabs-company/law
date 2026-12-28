@@ -44,7 +44,8 @@
 .mk-buy--x.mk-buy--x .mk-seg.mk-seg--speed .mk-seg__b.mk-seg__b{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px}
 .mk-buy--x.mk-buy--x .mk-seg.mk-seg--ch .mk-seg__b.mk-seg__b{min-height:76px;gap:7px;font-size:.82rem}
 .mk-buy--x.mk-buy--x .mk-seg .mk-seg__b.mk-seg__b svg{width:21px;height:21px;color:var(--dk-acc,var(--b600))}
-.mk-buy--x.mk-buy--x .mk-seg .mk-seg__b.mk-seg__b:hover{background:var(--dk-tint-blue,#E3EEFF)}
+/* a tap leaves no hover behind: tinted would read as chosen */
+@media (hover:hover){.mk-buy--x.mk-buy--x .mk-seg .mk-seg__b.mk-seg__b:hover{background:var(--dk-tint-blue,#E3EEFF)}}
 .mk-buy--x.mk-buy--x .mk-seg .mk-seg__b.mk-seg__b[aria-pressed="true"]{background:var(--b600);color:#fff;box-shadow:none}
 .mk-buy--x.mk-buy--x .mk-seg .mk-seg__b.mk-seg__b[aria-pressed="true"] svg{color:#fff}
 
