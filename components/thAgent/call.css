@@ -84,6 +84,7 @@ body:has(.thc-bar) .pbody__in > .ppanel:only-child{padding-bottom:var(--thc-room
   .thc-ring:not(.thc-ring--inline){right:12px;left:12px;bottom:12px;width:auto}
   .thc-bar{left:12px;right:12px;transform:none;width:auto;bottom:12px;flex-wrap:wrap;border-radius:28px;padding:12px 14px}
   .thc-bar .thc-acts{flex:1 1 auto;justify-content:flex-end}
+  .thc-bar .thc-bar__t{flex-basis:110px}
 }
 /* The robot stands where the bar's last button is: it waits until the call ends. */
 .portal:has(.thc-bar) :is(.robot-edge-zone,.ains__launch){display:none}
