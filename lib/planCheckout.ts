@@ -4,7 +4,7 @@
 // discounted or added here.
 
 // Months a billing period runs for (BILLING_PERIODS of the backend).
-const PERIOD_MONTHS: Record<string, number> = { monthly: 1, six_month: 6, yearly: 12, prepaid_yearly: 12 };
+const PERIOD_MONTHS: Record<string, number> = { monthly: 1, three_month: 3, six_month: 6, yearly: 12, prepaid_yearly: 12 };
 export function periodMonths(period: string): number {
   return PERIOD_MONTHS[period] ?? 1;
 }

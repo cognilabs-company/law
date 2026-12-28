@@ -58,6 +58,7 @@
 @media (max-width:640px){
   .ppk__grid{grid-template-columns:minmax(0,1fr)}
   .ppk__terms{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;border-radius:24px;overflow:visible}
+  .ppk__term:last-child:nth-child(odd){grid-column:1/-1}
   .ppk__term{padding:6px 10px;border-radius:19px;font-size:.86rem;white-space:normal;text-align:center;line-height:1.2}
   .ppk__pick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 13px;margin:8px 8px 0;padding:10px 14px 10px 10px;border-radius:21px;background:var(--t-bg)}
   .ppk__top{display:contents}

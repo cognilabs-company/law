@@ -66,7 +66,7 @@ const CLIENT_APPS: Registry = {
   cases: load(() => import("./apps/client/WorksApp")),
   marketplaceOrders: load(() => import("./apps/client/OrdersApp")),
   documentRequests: load(() => import("./apps/client/DocumentsApp")),
-  sos: load(() => import("./apps/client/SosApp")),
+  // SOS opens as its page: the call, the case and its files live there.
   intake: load(() => import("./apps/client/IntakeApp")),
   docAnalysis: load(() => import("./apps/client/DocAnalysisApp")),
   requests: load(() => import("./apps/client/RequestsApp")),

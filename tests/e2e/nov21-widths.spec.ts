@@ -154,12 +154,11 @@ for (const locale of LOCALES) {
     expect(found).toEqual([]);
   });
 
-  test(`SOS minutes and the used-up state fit every width (${locale})`, async ({ page }) => {
+  test(`SOS minutes fit every width (${locale})`, async ({ page }) => {
     await mockBackend(
       page,
       await signIn(page, CLIENT, {
         "/clients/me": { id: CLIENT.id, name: CLIENT.name, subscription: { id: "sub-1", plan_name: "Pro", status: "active", sos_usage: { active: true, limit_seconds: 1800, used_seconds: 420, remaining_seconds: 1380, reset_at: "2026-12-18T09:00:00+00:00" } } },
-        "POST /sos": { status: 402, json: { detail: { code: "feature_limit_exhausted", feature_key: "sos_call_minutes", reset_at: "2026-12-18T09:00:00+00:00" } } },
       }),
     );
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -167,10 +166,6 @@ for (const locale of LOCALES) {
     await hideDev(page);
     await expect(page.locator('[data-ai-id="sos.minutes"]')).toBeVisible();
     const found = await sweep(page, `${locale} minutes`, '[data-ai-id="sos.minutes"]', []);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.locator('[data-ai-target="button:sos-connect"]').click();
-    await expect(page.locator('[data-ai-id="sos.limit"]')).toBeVisible();
-    found.push(...(await sweep(page, `${locale} limit`, '[data-ai-id="sos.limit"]', [])));
     expect(found).toEqual([]);
   });
 

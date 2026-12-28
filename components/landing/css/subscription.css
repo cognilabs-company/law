@@ -140,60 +140,35 @@
 }
 .lhome .lh-sub .head { display: none; }
 
-/* Term switch: a pill with a thumb that slides between equal halves. */
+/* Term switch: one tray, the backend's terms as keys; they wrap on a phone. */
 .lhome .lh-sub .switch {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  width: min(100%, calc(var(--lh-u) * 25));
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--lh-u) * 0.2);
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
   padding: calc(var(--lh-u) * 0.28);
-  border-radius: 999px;
+  border-radius: calc(var(--lh-u) * 1.75);
   background: var(--lh-card);
   box-shadow: inset 0 0 0 1px var(--lh-line);
 }
-.lhome .lh-sub .switch::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--lh-u) * 0.28);
-  bottom: calc(var(--lh-u) * 0.28);
-  left: calc(var(--lh-u) * 0.28);
-  width: calc(50% - var(--lh-u) * 0.28);
-  border-radius: 999px;
-  background: var(--lh-text);
-  transition: transform 0.55s var(--lh-ease);
-}
-.lhome .lh-sub .switch:has(button:last-child[aria-pressed="true"])::before { transform: translateX(100%); }
 .lhome .lh-sub .switch button {
-  position: relative;
-  min-height: calc(var(--lh-u) * 2.9);
-  padding: 0.3em 0.6em;
+  flex: 1 1 28%;
+  min-height: max(44px, calc(var(--lh-u) * 2.9));
+  padding: 0.3em 1.1em;
   border-radius: 999px;
   background: transparent;
   box-shadow: none;
   color: var(--lh-mute);
   font: 500 calc(var(--lh-u) * 0.96) / 1.1 var(--lh-sans);
   letter-spacing: -0.01em;
-  white-space: nowrap;
-  transition: color 0.3s;
+  transition: color 0.3s, background 0.3s;
 }
 .lhome .lh-sub .switch button[aria-pressed="true"] {
-  background: transparent;
+  background: var(--lh-text);
   box-shadow: none;
   color: var(--lh-bg);
-}
-
-.lhome .lh-sub .chkline {
-  --cbx-bg: var(--lh-bg) !important;
-  margin: 0;
-  font-size: calc(var(--lh-u) * 0.96);
-  color: var(--lh-text);
-}
-.lhome .lh-sub .chkline .cbx__tx {
-  font-size: calc(var(--lh-u) * 0.96);
-  line-height: 1.3;
-  color: var(--lh-text);
 }
 
 .lhome .lh-sub .plans {
@@ -452,10 +427,8 @@
   .lhome .lh-sub .plans > .plan--card .plan__p b { font-size: calc(var(--lh-u) * 5.6); }
 }
 
-/* Three across, with the term switch and its checkbox on one line. */
+/* Three across, the term switch above them. */
 @container lh-plans (min-width: 1040px) {
-  .lhome .lh-sub .wrap > .switch,
-  .lhome .lh-sub .wrap > .chkline { grid-column: auto; }
   .lhome .lh-sub .wrap > .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lhome .lh-sub .plans > .plan--card {
     grid-column: auto;

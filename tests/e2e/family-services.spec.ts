@@ -155,6 +155,24 @@ test("an order: level, review of the price, a changed answer, a moved price, the
   expect(JSON.stringify(sent)).not.toMatch(/lawyer|seller/);
 });
 
+test("the plan's discount is a row of its own, and the server's total is confirmed as it is", async ({ page }) => {
+  const mock = await open(page, CLIENT, {
+    ...shop,
+    "POST /service-selection/quote": { quote: { base_price: 180000, total_price: 160000, tier_fee: 20000, currency: "UZS", breakdown: [{ id: "specialist_tier", label: "specialist_tier", amount: 20000 }, { id: "subscription_discount", label: "Obuna chegirmasi", amount: -40000 }], plan_discount: { subscription_id: "sub-1", discount_percent: 20, discount_amount: 40000, subtotal: 200000 } } },
+    "POST /service-selection/checkout": { status: 201, json: { order_id: "11111111-2222-4333-8444-555555555555", status: "awaiting_payment", payment: {} } },
+  }, "/uz/portal/client/services/order/s-ish");
+  const sum = page.locator(".svck__sum");
+  await fill(page);
+  await sum.locator('[data-ai-id="services.checkout.review"]').click();
+  await expect(sum).toContainText("Obuna chegirmasi, 20%");
+  await expect(sum).toContainText(/−40\s000/);
+  await expect(sum).toContainText(/\+20\s000/);
+  await expect(sum.locator(".svck__tot")).toContainText(/160\s000/);
+  await sum.locator('[data-ai-id="services.checkout.order"]').click();
+  await expect.poll(() => mock.count("POST", /checkout$/)).toBe(1);
+  expect(mock.calls.find((c) => c.path === "/service-selection/checkout")!.body).toMatchObject({ confirmed_total: 160000, confirmed_tier_fee: 20000 });
+});
+
 test("no answer to the order: it is looked for before anything is sent again", async ({ page }) => {
   let made = false;
   const order = { id: "99999999-2222-4333-8444-555555555555", service_id: "s-ish", status: "awaiting_payment", created_at: new Date().toISOString() };

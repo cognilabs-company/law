@@ -23,6 +23,7 @@ import { PROVIDER_LIST_STALE, clickErrorOf, type ClickPayment } from "@/lib/serv
 import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckoutProviders";
 import { formatUzSubscriber, isValidUzPhone, normUzPhone, uzSubscriber } from "@/lib/phone";
 import { isDemoUnavailable, isProviderUnavailable } from "@/lib/http";
+import { giftPrice, giftTerms } from "@/lib/planPrice";
 import { useResource } from "@/lib/useResource";
 import { fmtUzs } from "@/lib/money";
 import { Skeleton, EmptyState, ErrorState } from "@/components/portal/DataState";
@@ -33,7 +34,6 @@ import { IconGift, IconArrowRight } from "@/components/icons";
 import { dateOnly } from "@/lib/date";
 
 import { humanText } from "@/lib/humanText";
-const TERMS = [3, 6, 12];
 
 // The dashboard's black line drawings (public/img/xizmatlar), shown in a
 // white circle: the gift box for the tab and a gifted service, the gift box
@@ -46,15 +46,6 @@ const PILL = {
   live: { cls: "cx-pill--blue", Icon: Gift },
   off: { cls: "plx-pill--off", Icon: CircleX },
 } as const;
-
-// The gift's exact price is fixed at checkout by the backend; this is only a
-// preview so the sender isn't guessing before they submit. Uses the plan's
-// own 6/12-month total when the term matches it, else the monthly rate × months.
-function estimateGiftTotal(plan: BackendPlan, months: number): number {
-  if (months === 12 && plan.yearlyPrice) return plan.yearlyPrice;
-  if (months === 6 && plan.sixMonthPrice) return plan.sixMonthPrice;
-  return plan.monthlyPrice * months;
-}
 
 function statusTone(status: string): "ok" | "wait" | "live" | "off" {
   if (status === "claimed" || status === "activated") return "ok";
@@ -83,8 +74,8 @@ export default function ClientGiftsPanel() {
   // CATALOG_OPTIMIZATION_FRONTEND.md) — this dropdown needs every giftable
   // service, not just the first page.
   const services = useResource<BackendService>(() => getAllServices(undefined, locale), [locale]);
-  // Every active paid tariff can be a gift (TSK-342697).
-  const giftable = plans.data.filter(canGiftPlan);
+  // Only what the backend sells as a gift, for a term it has a price for.
+  const giftable = plans.data.filter((p) => canGiftPlan(p) && giftTerms(p).length > 0);
 
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"plan" | "service">("plan");
@@ -107,9 +98,10 @@ export default function ClientGiftsPanel() {
   const planOpts = giftable.map((p) => ({ value: p.id, label: p.name }));
   const serviceOpts = services.data.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.name }));
   const chosenService = serviceId || serviceOpts[0]?.value || "";
-  const terms = chosenPlan?.allowedGiftDurations.length ? chosenPlan.allowedGiftDurations : TERMS;
-  const term = terms.includes(termPick) ? termPick : terms[0];
-  const priced = chosenPlan && chosenPlan.monthlyPrice > 0 ? chosenPlan : null;
+  const terms = giftTerms(chosenPlan);
+  const term = terms.includes(termPick) ? termPick : (terms[0] ?? 0);
+  // The plan's own price for the term (12 months: the prepaid year).
+  const giftTotal = giftPrice(chosenPlan, term);
 
   // Back from the checkout page may restore this page from the bfcache with the
   // button still busy (it stays busy while the browser navigates away).
@@ -443,11 +435,11 @@ export default function ClientGiftsPanel() {
               <input id={`${formId}-note`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={t("messagePh")} />
             </div>
 
-            {kind === "plan" && priced ? (
+            {kind === "plan" && giftTotal !== null ? (
               <div className="gift__price">
                 <div className="pgift__est">
                   <span>{t("estTotal")} · {term} {t("months")}</span>
-                  <b>{fmtUzs(estimateGiftTotal(priced, term))} {t("som")}</b>
+                  <b>{fmtUzs(giftTotal)} {t("som")}</b>
                 </div>
                 <p className="rf__hint">{t("estHint")}</p>
               </div>

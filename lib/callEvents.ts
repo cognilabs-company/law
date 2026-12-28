@@ -12,7 +12,16 @@ export const CALLROOM_FLOAT_EVENT = "lexgo:callroom-float";
 // support call. Returns false when no host took it; the caller then falls
 // back to the chat page's call.
 export const CALLROOM_OPEN_EVENT = "lexgo:callroom-open";
-export type CallRoomOpen = { roomId: string; callId: string; callType: "audio" | "video"; taken?: boolean };
+export type CallRoomOpen = { roomId: string; callId: string; callType: "audio" | "video";
+  /** This side opened the call: hanging up ends it for both. */
+  caller?: boolean;
+  /** An SOS call: audio, the client and the advocate alone. */
+  sos?: SosCallInfo;
+  /** Take the place of a call already on screen (the case went on to the next advocate). */
+  replace?: boolean;
+  taken?: boolean;
+};
+export type SosCallInfo = { until?: string };
 export function openCallRoom(c: Omit<CallRoomOpen, "taken">): boolean {
   if (typeof window === "undefined") return false;
   const detail: CallRoomOpen = { ...c };

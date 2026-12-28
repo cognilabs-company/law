@@ -1,0 +1,14 @@
+/* ── Legal re-consent gate: above modals/drawers (200/201), below the call
+   room and the incoming-call card so a call is never covered ── */
+.cgate{position:fixed;inset:0;z-index:210;background:rgba(3,16,43,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;animation:fade .2s ease both}
+.cgate__c{width:min(600px,100%);max-height:calc(100dvh - 32px);overscroll-behavior:contain;overflow-y:auto;background:var(--dk-surface, #fff);border-radius:var(--rl);box-shadow:var(--s3);padding:22px}
+.cgate__c h2{font-family:var(--fd);font-size:1.2rem;margin:12px 0 6px}
+.cgate__c > p{font-size:.9rem;color:var(--gray);margin:0}
+.cgate__c .rcons.consent{margin-top:18px}
+.cgate__err{margin-top:12px}
+.cgate__actions{display:grid;gap:8px;margin-top:18px}
+.cgate__c:focus{outline:none}
+.cgate__sos{background:var(--dk-tint-err, #fff1f2);color:var(--dk-txt-err, #be123c);border:1px solid var(--dk-bd-err, #fecdd3)}
+.cgate__sos svg{width:18px;height:18px}
+/* Scroll lock while the gate is open (a class, so other overlays writing body.style never fight it). */
+html.cgate-open,html.cgate-open body{overflow:hidden}

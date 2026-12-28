@@ -123,7 +123,7 @@ test("client: an expired reservation closes payment and re-reads the case (W12)"
   await expect(page.locator('[data-case="att-71"]')).toContainText("Tashrif variantini tanlang");
   await expect.poll(() => reads, { timeout: 15_000 }).toBeGreaterThan(1);
   // Off the live cases, and in the history with the reason instead of gone.
-  await expect(page.locator('[data-ai-id="sos.active"] [data-case="att-71"]')).toHaveCount(0);
+  await expect(page.locator('[data-ai-id="sos.active"] [data-row="att-71"]')).toHaveCount(0);
   await expect(page.locator('[data-ai-id="sos.history"] [data-case="att-71"]')).toContainText("Band qilish vaqti tugadi");
 });
 
@@ -213,20 +213,24 @@ test("client: a granted permission counts down to its end, not to an answer", as
   await expect(card.locator('[data-ai-id="sos.consent.revoke"]')).toBeVisible();
 });
 
-test("client: a failed operator request is never shown as sent", async ({ page }) => {
+test("client: the page offers a document and an advocate's presence, and no operator form", async ({ page }) => {
   await noTour(page, CLIENT.id);
-  await mockBackend(page, await signIn(page, CLIENT, { ...clientWorkspaceRoutes({ docs: [], attendance: [] }), "POST /sos": { status: 503, json: { detail: "down" } } }));
-  await page.goto("/uz/portal/client/sos");
+  await mockBackend(page, await signIn(page, CLIENT, clientWorkspaceRoutes({ docs: [], attendance: [] })));
+  // The old address of the operator's tab opens the first journey.
+  await page.goto("/uz/portal/client/sos?tab=operator");
   await hideDev(page);
-  await page.locator('[data-ai-target="button:sos-connect"]').click();
-  await expect(page.locator('[data-ai-id="sos.operator.failed"]')).toContainText("Murojaatni yuborib bo‘lmadi");
-  await expect(page.locator('[data-ai-id="sos.operator.retry"]')).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveText(["Shoshilinch hujjat", "Tergov yoki sudda ishtirok"]);
+  await expect(page.locator('[data-ai-id="sos.doc"]')).toBeVisible();
+  await expect(page.locator(".wsx-hub")).not.toContainText("Operatorga murojaat");
+  await expect(page.locator(".wsx-hub")).not.toContainText("bepul suhbat");
+  await page.getByRole("tab", { name: "Shoshilinch hujjat" }).press("ArrowRight");
+  await expect(page.locator('[data-ai-id="sos.att"]')).toBeVisible();
 });
 
 test("client: every SOS call link has the number the administrator set, or the centre's own when it cannot be read", async ({ page }) => {
   await noTour(page, CLIENT.id);
   let options: unknown = { phone: "+998712000001", hours: "24/7" };
-  await mockBackend(page, await signIn(page, CLIENT, { ...clientWorkspaceRoutes({}), "/service-options": () => options, "POST /sos": { status: 503, json: { detail: "down" } } }));
+  await mockBackend(page, await signIn(page, CLIENT, { ...clientWorkspaceRoutes({}), "/service-options": () => options }));
   await page.goto("/uz/portal/client/sos");
   await hideDev(page);
   const hub = page.locator(".wsx-hub");
@@ -238,8 +242,6 @@ test("client: every SOS call link has the number the administrator set, or the c
   await expect(hub.locator('[data-ai-target="sos:call"]')).toContainText("+998 55 504 01 11");
   expect(await tels()).toEqual(["tel:+998555040111"]);
   if (process.env.LAW_SHOTS) await page.screenshot({ path: `${process.env.LAW_SHOTS}/sos-raqam.png` });
-  await page.locator('[data-ai-target="button:sos-connect"]').click();
-  await expect(page.locator('[data-ai-id="sos.operator.failed"] a')).toHaveAttribute("href", "tel:+998555040111");
 });
 
 test("client: attendance starts with plan minutes and no GPS; the destination is optional text", async ({ page }) => {

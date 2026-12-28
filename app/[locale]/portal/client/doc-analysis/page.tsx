@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/chat/aiPage1920.css";
+import PlanLeft from "@/components/portal/PlanLeft";
 import PlanGateCard from "@/components/ui/PlanGateCard";
 import { docAccessGate, planGateOf, type PlanGate } from "@/lib/planGate";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -277,6 +278,7 @@ export default function ClientDocAnalysis() {
         ) : null}
         {quoteFailed ? <p className="docq__err">{t("quoteError")}</p> : null}
 
+        <PlanLeft keys={["ai_documents", "ai_document_analysis", "doc_analysis"]} />
         <div className="doca__go">
           {fresh ? null : (
             <button className="btn btn--line btn--full" type="button" onClick={() => getQuote()} disabled={quoting || !pagesOk} data-ai-target="doc-analysis:quote">

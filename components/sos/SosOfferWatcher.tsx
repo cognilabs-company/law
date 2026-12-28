@@ -11,6 +11,7 @@ import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { fmtCountdown, getProSos, isDirection, secondsLeft, sosOfferOf, type SosOffer } from "@/lib/services/workspaceSos";
 import OfferActions, { OFFER_CHANNEL } from "./OfferActions";
 import { offerSummary } from "./format";
+import TrialPill from "./TrialPill";
 import { useNow } from "./useNow";
 import { useFloatHeight } from "./useFloatHeight";
 
@@ -83,6 +84,8 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
     listening = true;
     const waiting = [...early.values()].filter((o) => !o.deadlineAt || secondsLeft(o.deadlineAt) > 0);
     early.clear();
+    // The first read may already be out: what came before it answers stays.
+    for (const o of waiting) seenAt.current.set(o.sosId, Date.now() + 1);
     if (waiting.length) void Promise.resolve().then(() => setOffers((cur) => [...cur, ...waiting.filter((w) => !cur.some((x) => x.sosId === w.sosId))].slice(-2)));
     const drop = (sosId: string) => setOffers((cur) => cur.filter((o) => o.sosId !== sosId || o.done));
     const off = subscribeUserEvents((ev) => {
@@ -142,6 +145,7 @@ export default function SosOfferWatcher({ onOpen }: { onOpen?: () => void } = {}
               </button>
             </div>
             {about ? <p className="wsx-offer__s">{about}</p> : null}
+            {o.trial ? <TrialPill /> : null}
             {Number.isFinite(left) && !o.done ? (
               <span className={`wsx-hold${left < 15 ? " is-late" : ""}`} role="timer" aria-live="off">
                 {expired ? t("offer.expired") : t("offer.timeLeft", { t: fmtCountdown(left) })}

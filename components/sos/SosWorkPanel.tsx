@@ -4,13 +4,15 @@ import "./wsos.css";
 import "./work1228.css";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Banknote, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff, FileText, Gavel, Headset, Info, MapPin, MessageSquareText, Navigation, Quote, RefreshCw, RotateCcw, Save, SendHorizontal, Siren, UserCheck, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Banknote, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff, Download, FileText, Gavel, Headset, Info, MapPin, MessageSquareText, Navigation, PhoneIncoming, Quote, RefreshCw, RotateCcw, Siren, UserCheck, type LucideIcon } from "lucide-react";
 import { Ring, Tile, type Tone } from "@/components/ui/fresh";
 import { Link } from "@/i18n/navigation";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { shortDateTime } from "@/lib/date";
 import { isAborted, isRouteMissing, logApiError } from "@/lib/http";
-import { fmtUzs } from "@/lib/money";
+import { fetchAndDeliver } from "@/lib/download";
+import { docFileName, getDocFile } from "@/lib/services/sosDocWork";
+import { joinSosCall } from "@/lib/sosCall";
 import { notify } from "@/lib/toast";
 import { usePoll } from "@/lib/useSupportEvents";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
@@ -19,7 +21,6 @@ import {
   attendanceSupport,
   canSupportAttendance,
   DEST_MAX,
-  DOC_TEXT_MAX,
   faultOf,
   fmtCountdown,
   getAttendance,
@@ -29,7 +30,6 @@ import {
   isDirection,
   isPlainSos,
   nextProStep,
-  saveUrgentDocResult,
   secondsLeft,
   setProStep,
   type AttendanceItem,
@@ -38,13 +38,15 @@ import {
   type ProSosQueue,
   type UrgentDocItem,
 } from "@/lib/services/workspaceSos";
+import DocDesk from "./DocDesk";
 import OfferActions, { SOS_CHANGED } from "./OfferActions";
 import { DUTY_CHANGED, nextShiftText } from "./dutyText";
 import { docTitle, faultText, offerSummary, situation } from "./format";
+import TrialPill from "./TrialPill";
 import { useNow } from "./useNow";
 import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
-const KNOWN = ["payment_pending", "ready_for_assignment", "lawyer_offered", "consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived", "completed", "review_required", "expired", "cancelled"];
+const KNOWN = ["payment_pending", "ready_for_assignment", "lawyer_offered", "calling", "consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived", "completed", "review_required", "expired", "cancelled"];
 const statusKey = (s: string) => (KNOWN.includes(s) ? s : s === "canceled" ? "cancelled" : "other");
 const FINISHED = ["completed", "expired", "cancelled", "canceled"];
 
@@ -57,6 +59,7 @@ export default function SosWorkPanel() {
   const locale = useLocale();
   const [docs, setDocs] = useState<UrgentDocItem[] | null>(null);
   const [att, setAtt] = useState<AttendanceItem[] | null>(null);
+  const [templates, setTemplates] = useState<Record<string, string>>({});
   const [practice, setPractice] = useState<Practice | null>(null);
   // Open offers and the operator's calls for help, from the same queue.
   const [queue, setQueue] = useState<ProSosQueue>({ offers: [], cases: [] });
@@ -73,7 +76,10 @@ export default function SosWorkPanel() {
   const load = useCallback(async (signal?: AbortSignal) => {
     const [d, a, p, q] = await Promise.allSettled([getUrgentDocs(signal), getAttendance(signal), getPractice(signal), getProSos(signal)]);
     if ((d.status === "rejected" && isAborted(d.reason)) || (a.status === "rejected" && isAborted(a.reason))) return;
-    if (d.status === "fulfilled") setDocs(d.value.items);
+    if (d.status === "fulfilled") {
+      setDocs(d.value.items);
+      setTemplates(Object.fromEntries(d.value.catalog.map((c) => [c.code, c.templateUrl])));
+    }
     else logApiError("sos.work.docs", d.reason);
     if (a.status === "fulfilled") setAtt(a.value.items);
     else logApiError("sos.work.att", a.reason);
@@ -91,7 +97,7 @@ export default function SosWorkPanel() {
     void Promise.resolve().then(() => load(ctl.signal));
     const re = () => void load();
     const off = subscribeUserEvents((ev) => {
-      if (/^(sos|workspace|urgent|attendance)[._]/.test(String(ev.event)) || /sos|attendance|urgent/.test(String((ev.notification as { kind?: string } | undefined)?.kind ?? ""))) re();
+      if (/^(sos|workspace|urgent|attendance)[._]|^call\.(ended|answered)$/.test(String(ev.event)) || /sos|attendance|urgent/.test(String((ev.notification as { kind?: string } | undefined)?.kind ?? ""))) re();
     });
     const offSync = onUserSocketResync(re);
     window.addEventListener(SOS_CHANGED, re);
@@ -108,7 +114,8 @@ export default function SosWorkPanel() {
   }, [load]);
 
   // Offers and cases move without an event for this page: look again.
-  usePoll(() => void load(), 20_000, ready && !missing);
+  const hot = !!att?.some((a) => a.status === "calling" || a.status === "consulting");
+  usePoll(() => void load(), hot ? 5_000 : 20_000, ready && !missing);
 
   if (missing) return null;
   const allDocs = docs ?? [];
@@ -117,12 +124,12 @@ export default function SosWorkPanel() {
     const doc = o.kind === "urgent_document";
     const visit = o.kind === "urgent_attendance";
     const title = visit ? t("att.title") : offerSummary(t, o) || t(doc ? "doc.title" : "offer.kind.other");
-    return { kind: doc ? ("doc" as const) : ("att" as const), id: o.sosId, sosId: o.sosId, title, text: isDirection(o.direction) ? t(`dir.${o.direction}`) : "", deadline: o.deadlineAt };
+    return { kind: doc ? ("doc" as const) : ("att" as const), id: o.sosId, sosId: o.sosId, title, text: isDirection(o.direction) ? t(`dir.${o.direction}`) : "", trial: o.trial, deadline: o.deadlineAt };
   });
   const calls = queue.cases.filter((c) => isPlainSos(c) && !FINISHED.includes(c.status));
   const workDocs = allDocs.filter((d) => d.status !== "lawyer_offered" && !FINISHED.includes(d.status));
   const workAtt = allAtt.filter((a) => a.status !== "lawyer_offered" && !FINISHED.includes(a.status));
-  const history = [...allDocs.filter((d) => FINISHED.includes(d.status)).map((d) => ({ id: d.key, title: docTitle(t, d.code, d.title), status: d.status, at: d.createdAt })), ...allAtt.filter((a) => FINISHED.includes(a.status)).map((a) => ({ id: a.uid, title: t("att.title"), status: a.status, at: a.createdAt })), ...queue.cases.filter((c) => isPlainSos(c) && FINISHED.includes(c.status)).map((c) => ({ id: c.sosId, title: c.title || situation(t, c.kind), status: c.status, at: c.createdAt }))];
+  const history = [...allDocs.filter((d) => FINISHED.includes(d.status)).map((d) => ({ id: d.key, title: docTitle(t, d.code, d.title), status: d.status, at: d.createdAt, doc: d.files.docx ? d : null })), ...allAtt.filter((a) => FINISHED.includes(a.status)).map((a) => ({ id: a.uid, title: t("att.title"), status: a.status, at: a.createdAt, doc: null })), ...queue.cases.filter((c) => isPlainSos(c) && FINISHED.includes(c.status)).map((c) => ({ id: c.sosId, title: c.title || situation(t, c.kind), status: c.status, at: c.createdAt, doc: null }))];
   const loading = !ready;
   // Nothing could be read at all: an error block with a retry instead of
   // the list; one list missing (or a refresh that failed over old data): a
@@ -148,8 +155,8 @@ export default function SosWorkPanel() {
   // One job at a time: what runs out first is on top and open.
   const jobs: Job[] = [
     ...calls.map((c): Job => ({ key: c.sosId, kind: "call", title: c.title || situation(t, c.kind), sub: isDirection(c.direction) ? t(`dir.${c.direction}`) : "", status: c.status, from: c.createdAt, until: "", el: <CallWork it={c} onChanged={load} /> })),
-    ...workDocs.map((d): Job => ({ key: d.key, kind: "doc", title: docTitle(t, d.code, d.title), sub: d.client, status: d.status, from: d.createdAt, until: d.deadlineAt, el: <DocWork it={d} onChanged={load} /> })),
-    ...workAtt.map((a): Job => ({ key: a.uid, kind: "visit", title: t("att.title"), sub: a.client || (isDirection(a.direction) ? t(`dir.${a.direction}`) : ""), status: a.status, from: a.createdAt, until: a.holdUntil, el: <VisitWork it={a} onChanged={load} /> })),
+    ...workDocs.map((d): Job => ({ key: d.key, kind: "doc", title: docTitle(t, d.code, d.title), sub: d.client, status: d.status, from: d.createdAt, until: d.deadlineAt, el: <DocWork it={d} templateUrl={templates[d.code] ?? ""} onChanged={load} /> })),
+    ...workAtt.map((a): Job => ({ key: a.uid, kind: "visit", title: t("att.title"), sub: a.client || (isDirection(a.direction) ? t(`dir.${a.direction}`) : ""), status: a.status, from: a.createdAt, until: a.status === "calling" ? a.ringUntil : a.holdUntil, el: <VisitWork it={a} onChanged={load} /> })),
   ].sort((x, y) => (x.until || "9").localeCompare(y.until || "9"));
   const current = jobs.find((j) => j.key === picked) ?? jobs[0];
   const many = jobs.length > 1;
@@ -237,12 +244,36 @@ export default function SosWorkPanel() {
               <li key={h.id}>
                 <Tile tone={h.status === "completed" ? "green" : "slate"} px={34}>{h.status === "completed" ? <Check /> : <ChevronRight />}</Tile>
                 <span><b>{h.title}</b><small>{t(`work.status.${statusKey(h.status)}`)}{h.at ? ` · ${shortDateTime(h.at, locale)}` : ""}</small></span>
+                {h.doc ? <GetDocx it={h.doc} title={h.title} /> : null}
               </li>
             ))}
           </ul>
         </details>
       ) : null}
     </section>
+  );
+}
+
+// The delivered file, from the row it is listed in.
+function GetDocx({ it, title }: { it: UrgentDocItem; title: string }) {
+  const t = useTranslations("wsos");
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      className="swk-ib"
+      aria-label={`${t("doc.getDocx")}: ${title}`}
+      title={t("doc.getDocx")}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        if (!(await fetchAndDeliver(() => getDocFile(it, "docx"), docFileName(title, "docx"), true))) notify.error(t("doc.fileFail"));
+        setBusy(false);
+      }}
+      data-ai-id="sos.work.docx"
+    >
+      <Download />
+    </button>
   );
 }
 
@@ -275,7 +306,7 @@ function JobRow({ j, on, onPick }: { j: Job; on: boolean; onPick: () => void }) 
 }
 
 // The top of a job: what it is, whose it is, where it stands, how long is left.
-function JobHead({ kind, title, meta, status, from, until, timer }: { kind: JobKind; title: string; meta: string[]; status: string; from: string; until: string; timer: (left: number) => string }) {
+function JobHead({ kind, trial, title, meta, status, from, until, timer }: { kind: JobKind; trial?: boolean; title: string; meta: string[]; status: string; from: string; until: string; timer: (left: number) => string }) {
   const t = useTranslations("wsos");
   const { left, share } = useLeft(from, until);
   const [Icon, tone] = JOB[kind];
@@ -286,7 +317,10 @@ function JobHead({ kind, title, meta, status, from, until, timer }: { kind: JobK
       <div className="swk-jh__m">
         <h3>{title}</h3>
         <p>{meta.filter(Boolean).map((m) => <span key={m}>{m}</span>)}</p>
-        <span className={`fx-pill t-${statusTone(status)}`}>{t(`work.status.${statusKey(status)}`)}</span>
+        <span className="swk-jh__p">
+          <span className={`fx-pill t-${statusTone(status)}`}>{t(`work.status.${statusKey(status)}`)}</span>
+          {trial ? <TrialPill /> : null}
+        </span>
       </div>
       {left > 0 ? (
         <div className="swk-jh__time" role="timer">
@@ -328,7 +362,7 @@ function Way({ status }: { status: string }) {
   );
 }
 
-export function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind: "doc" | "att"; sosId: string; title: string; text: string; deadline: string; onDone: () => void }) {
+export function OfferRow({ kind, sosId, title, text, trial, deadline, onDone }: { kind: "doc" | "att"; sosId: string; title: string; text: string; trial?: boolean; deadline: string; onDone: () => void }) {
   const t = useTranslations("wsos");
   const now = useNow(!!deadline);
   const left = deadline ? secondsLeft(deadline, now) : Number.NaN;
@@ -358,6 +392,7 @@ export function OfferRow({ kind, sosId, title, text, deadline, onDone }: { kind:
         <small>{kind === "doc" ? <FileText aria-hidden /> : <Gavel aria-hidden />}{expired ? t("offer.expired") : t("offer.title")}</small>
         <b>{title}</b>
         {text ? <span>{text}</span> : null}
+        {trial ? <TrialPill /> : null}
       </div>
       <div className="swk-offer__a">
         <OfferActions sosId={sosId} expired={expired} onDone={onDone} />
@@ -416,98 +451,15 @@ function CallWork({ it, onChanged }: { it: ProSosCase; onChanged: () => Promise<
   );
 }
 
-// The urgent document editor (§4 B, steps 4–5): drafts are saved with
-// deliver=false and stay private; delivery needs a confirmation; every save
-// sends the item's own revision and takes the new one back. A 409 keeps the
-// text in the editor and refreshes the revision; a reassignment (403/404)
-// locks the editor for good.
-function DocWork({ it, onChanged }: { it: UrgentDocItem; onChanged: () => Promise<void> }) {
+// An urgent document: whose it is and what they wrote, then the desk.
+function DocWork({ it, templateUrl, onChanged }: { it: UrgentDocItem; templateUrl: string; onChanged: () => Promise<void> }) {
   const t = useTranslations("wsos");
   const locale = useLocale();
-  const [text, setText] = useState(it.draft);
-  const [rev, setRev] = useState(it.revision);
-  const [base, setBase] = useState(it.draft);
-  const [busy, setBusy] = useState(false);
-  const [savedAt, setSavedAt] = useState("");
-  const [note, setNote] = useState("");
-  const [locked, setLocked] = useState(false);
-  const lock = useRef(false);
-  // A newer revision from the server (another device saved) is taken in
-  // when nothing is being typed over it.
-  const [seenRev, setSeenRev] = useState(it.revision);
-  if (it.revision !== seenRev) {
-    setSeenRev(it.revision);
-    if (it.revision > rev && text === base) {
-      setRev(it.revision);
-      setText(it.draft);
-      setBase(it.draft);
-    }
-  }
-  const editable = it.status === "assigned" && !locked;
-  const dirty = text !== base;
-  const issue = !text.trim() ? "empty" : text.length > DOC_TEXT_MAX ? "long" : "";
-
-  async function save(deliver: boolean) {
-    if (lock.current || !editable) return;
-    if (deliver && issue) return setNote(issue === "empty" ? t("work.textEmpty") : t("work.textLong", { max: fmtUzs(DOC_TEXT_MAX) }));
-    if (!deliver && text.length > DOC_TEXT_MAX) return setNote(t("work.textLong", { max: fmtUzs(DOC_TEXT_MAX) }));
-    if (deliver && !(await confirmDialog({ title: t("work.deliverTitle"), text: t("work.deliverText"), confirmLabel: t("work.deliver"), cancelLabel: t("common.back"), tone: "primary" }))) return;
-    lock.current = true;
-    setBusy(true);
-    setNote("");
-    try {
-      const saved = await saveUrgentDocResult(it.key, { revision: rev, text, deliver });
-      if (saved.revision) setRev(saved.revision);
-      setBase(text);
-      setSavedAt(new Date().toISOString());
-      if (deliver) {
-        notify.success(t("work.delivered"));
-        await onChanged();
-      }
-    } catch (e) {
-      const f = faultOf(e);
-      if (f === "conflict") {
-        await onChanged();
-        setNote(t("work.conflict"));
-      } else if (f === "denied" || f === "gone") {
-        setLocked(true);
-        setNote(t("work.locked"));
-      } else setNote(faultText(t, e));
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-
   return (
     <article className="swk-job" data-case={it.key}>
-      <JobHead kind="doc" title={docTitle(t, it.code, it.title)} meta={[it.client]} status={it.status} from={it.createdAt} until={it.deadlineAt} timer={() => t("work.deadline", { time: shortDateTime(it.deadlineAt, locale) })} />
+      <JobHead kind="doc" trial={it.trial} title={docTitle(t, it.code, it.title)} meta={[it.client]} status={it.status} from={it.createdAt} until={it.deadlineAt} timer={() => t("work.deadline", { time: shortDateTime(it.deadlineAt, locale) })} />
       <Situation text={it.description} />
-      {it.status === "assigned" ? (
-        <div className="swk-desk">
-          <label className="swk-paper">
-            <span className="sr-only">{t("work.editor")}</span>
-            <textarea rows={14} value={text} onChange={(e) => setText(e.target.value)} disabled={!editable || busy} placeholder={t("work.editor")} data-ai-id="sos.work.editor" />
-          </label>
-          {note ? <p className="wsx-err" role="alert">{note}</p> : null}
-          <div className="swk-bar">
-            <span className={`swk-state${dirty ? " is-dirty" : ""}`}>
-              <span aria-live="polite" data-ai-id="sos.work.saved">
-                {locked ? t("work.locked") : dirty ? t("common.unsaved") : savedAt ? t("work.savedAt", { time: shortDateTime(savedAt, locale) }) : t("work.draftHidden")}
-              </span>
-              {text.length > DOC_TEXT_MAX * 0.8 ? <small className="sx-num">{fmtUzs(text.length)} / {fmtUzs(DOC_TEXT_MAX)}</small> : null}
-            </span>
-            <button type="button" className="btn btn--line" onClick={() => save(false)} disabled={!editable || busy || !dirty} data-ai-id="sos.work.save">
-              <Save aria-hidden />
-              {busy ? t("common.saving") : t("work.saveDraft")}
-            </button>
-            <button type="button" className="btn btn--pri" onClick={() => save(true)} disabled={!editable || busy} data-ai-id="sos.work.deliver">
-              <SendHorizontal aria-hidden />
-              {t("work.deliver")}
-            </button>
-          </div>
-        </div>
-      ) : note ? <p className="wsx-err" role="alert">{note}</p> : null}
+      {it.status === "assigned" ? <DocDesk it={it} templateUrl={templateUrl} onChanged={onChanged} /> : null}
     </article>
   );
 }
@@ -523,10 +475,13 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
   const [note, setNote] = useState("");
   const lock = useRef(false);
   const consulting = it.status === "consulting";
+  const ringing = it.status === "calling";
+  // A decision follows a finished call, never one that is on.
+  const inCall = consulting && !!it.activeCallId;
   const held = it.status === "attendance_hold" || it.status === "attendance_payment";
   // The item may say outright whether a decision is allowed; when it does
   // not, the server's answer decides.
-  const blocked = consulting && it.canDecide === false;
+  const blocked = consulting && (it.canDecide === false || inCall);
 
   async function decide(action: "finish" | "offer") {
     if (lock.current || blocked) return;
@@ -548,6 +503,8 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
     }
   }
 
+  const answer = () => joinSosCall({ roomId: it.roomId, callId: it.activeCallId, until: it.ringUntil, caller: false });
+
   async function askHelp() {
     if (lock.current) return;
     lock.current = true;
@@ -565,11 +522,21 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
 
   return (
     <article className="swk-job" data-case={it.uid}>
-      <JobHead kind="visit" title={t("att.title")} meta={[it.client, it.direction ? (isDirection(it.direction) ? t(`dir.${it.direction}`) : it.direction) : "", it.createdAt ? shortDateTime(it.createdAt, locale) : ""]} status={it.status} from={it.createdAt} until={held ? it.holdUntil : ""} timer={(left) => t("work.holdLeft", { t: fmtCountdown(left) })} />
+      <JobHead kind="visit" trial={it.trial} title={t("att.title")} meta={[it.client, it.direction ? (isDirection(it.direction) ? t(`dir.${it.direction}`) : it.direction) : "", it.createdAt ? shortDateTime(it.createdAt, locale) : ""]} status={it.status} from={it.createdAt} until={held ? it.holdUntil : ringing ? it.ringUntil : ""} timer={(left) => (ringing ? t("offer.timeLeft", { t: fmtCountdown(left) }) : t("work.holdLeft", { t: fmtCountdown(left) }))} />
       <Way status={it.status} />
       <Situation text={it.description} />
       {!consulting ? <Place text={it.destination} /> : null}
-      {consulting ? (
+      {(ringing || inCall) && it.activeCallId ? (
+        <div className="swk-ring" data-ai-id="sos.work.ringing">
+          <Tile tone="green" solid px={52} className="fx-live"><PhoneIncoming /></Tile>
+          <b>{t(ringing ? "work.ringing" : "work.inCall")}</b>
+          <button type="button" className="btn btn--pri" onClick={answer} data-ai-id="sos.work.answer">
+            <PhoneIncoming aria-hidden />
+            {t(ringing ? "work.answer" : "att.backToCall")}
+          </button>
+        </div>
+      ) : null}
+      {consulting && !inCall ? (
         <div className="swk-decide">
           <h4>{t("work.decisionTitle")}</h4>
           <p>{t("work.decisionWait")}</p>
@@ -598,9 +565,9 @@ function VisitWork({ it, onChanged }: { it: AttendanceItem; onChanged: () => Pro
           </button>
         ) : null}
         {it.roomId && ["consulting", "attendance_hold", "attendance_payment", "assigned", "on_the_way", "arrived"].includes(it.status) ? (
-          <Link className={`btn ${consulting ? "btn--pri" : "btn--line"}`} href={`/portal/chat/${it.roomId}`}>
+          <Link className="btn btn--line" href={`/portal/chat/${it.roomId}`}>
             <MessageSquareText aria-hidden />
-            {it.activeCallId ? t("att.backToCall") : t("att.openRoom")}
+            {t("att.openRoom")}
           </Link>
         ) : null}
         <StepButton sosId={it.sosId || it.uid} status={it.status} onChanged={onChanged} />

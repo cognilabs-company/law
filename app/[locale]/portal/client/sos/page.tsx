@@ -5,14 +5,13 @@ import "@/components/sos/wsos.css";
 import "@/components/sos/clientSos.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, CircleCheck, MessageSquareText, PencilLine, Phone, RotateCcw, Siren, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowDown, Phone, Siren } from "lucide-react";
 import { Ring } from "@/components/ui/fresh";
-import { useRouter } from "@/i18n/navigation";
-import { createSosRequest, getClientProfile, type SosRequest, type SosUsage } from "@/lib/services/backend";
-import { ApiError, isAborted, logApiError } from "@/lib/http";
+import { getClientProfile, type SosUsage } from "@/lib/services/backend";
+import { isAborted, logApiError } from "@/lib/http";
 import { fmtDate } from "@/lib/date";
 import { useHotline } from "@/lib/contact";
-import { initials } from "@/lib/lawyers";
+import { syncFollowed } from "@/lib/sosCall";
 import { useUrlTab } from "@/lib/useUrlTab";
 import { getCheckoutProviders } from "@/lib/services/paymentProviders";
 import {
@@ -27,6 +26,7 @@ import { isLiveCase, isSosEvent, listMySos, withPlan, type SosRecord } from "@/l
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { usePoll } from "@/lib/useSupportEvents";
 import type { PickOption } from "@/components/payments/PayProviderPicker";
+import ActiveCases, { type ActiveCase } from "@/components/sos/ActiveCases";
 import ClientCaseCards from "@/components/sos/ClientCaseCards";
 import ClientCaseHistory, { type ClosedCase } from "@/components/sos/ClientCaseHistory";
 import ConsentCards, { useConsents } from "@/components/sos/ConsentCards";
@@ -35,21 +35,16 @@ import AttendanceStart from "@/components/sos/AttendanceStart";
 import { forgetCase, pendingCase } from "@/components/sos/pending";
 import { WsxSkeleton } from "@/components/sos/WsxState";
 
-// The six situations, each with its black line drawing (public/img/sos), shown
-// in a white circle as the dashboard shows its service pictures.
-const CATS = [
-  { key: "arrest", art: "Hibsga_olindi" },
-  { key: "police", art: "Politsiya_chaqirdi" },
-  { key: "court", art: "Sud_jarayoni" },
-  { key: "search", art: "Tintuv" },
-  { key: "contract", art: "Shoshilinch_shartnoma" },
-  { key: "other", art: "Boshqa_holat" },
-] as const;
-const HERO_ART = "/img/xizmatlar/Shoshilinch_yordam.webp";
-// The three SOS journeys of the 2026-12-21 contract (§4); the operator
-// intake (POST /sos, unchanged) stays the first and default one.
-const FLOWS = ["operator", "document", "attendance"] as const;
-const FLOW_ART = { operator: "/img/xizmatlar/Operator.webp", document: "/img/xizmatlar/Hujjat_tayyor.webp", attendance: "/img/sos/Sud_jarayoni.webp" } as const;
+// The two SOS journeys (user, 2026-12-28): an urgent document, and an advocate
+// at an investigation or in court. The call to the operator is the hotline in
+// the banner; the page has no operator form of its own.
+const FLOWS = ["document", "attendance"] as const;
+type Flow = (typeof FLOWS)[number];
+const FLOW_ART = { document: "/img/xizmatlar/Hujjat_tayyor.webp", attendance: "/img/sos/Sud_jarayoni.webp" } as const;
+// A finished document stays beside the page for a day, then it is history.
+const FRESH_MS = 24 * 3600 * 1000;
+// Nobody could take the call: offered again for this long.
+const MISSED_MS = 2 * 3600 * 1000;
 type Load<T> = { state: "loading" | "ready" | "missing"; data: T | null };
 const PAYING = ["payment_pending", "attendance_payment"];
 const artStyle = (src: string) => ({ "--art": `url(${src})` }) as CSSProperties;
@@ -57,19 +52,14 @@ const artStyle = (src: string) => ({ "--art": `url(${src})` }) as CSSProperties;
 export default function ClientSos() {
   const { hotline, hotlineTel } = useHotline();
   const t = useTranslations("portal.client.sos");
-  const router = useRouter();
-  const [cat, setCat] = useState("");
-  const [desc, setDesc] = useState("");
   const tw = useTranslations("wsos");
-  const [flow, pickFlow] = useUrlTab(FLOWS, "operator");
-  const [stage, setStage] = useState<"idle" | "connecting" | "connected" | "sent" | "limit" | "failed">("idle");
-  const [req, setReq] = useState<SosRequest | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [flow, pickFlow] = useUrlTab(FLOWS, "document");
+  // The document the client is looking at; none: the order form.
+  const [openDoc, setOpenDoc] = useState("");
   const locale = useLocale();
   // 2026-11-21 contract §9: the plan's SOS call minutes (30 per 30 days from
   // the plan start; chat does not count), from GET /clients/me.
   const [usage, setUsage] = useState<SosUsage | null>(null);
-  const [resetAt, setResetAt] = useState("");
   useEffect(() => {
     let alive = true;
     getClientProfile()
@@ -83,7 +73,7 @@ export default function ClientSos() {
 
   // The client's cases and catalogs. Each source is read on its own, so a
   // server without one route still shows the others; a missing route is an
-  // "unavailable" state with the operator as the way out.
+  // "unavailable" state with the hotline as the way out.
   const [docs, setDocs] = useState<Load<UrgentDocs>>({ state: "loading", data: null });
   const [att, setAtt] = useState<Load<Attendance>>({ state: "loading", data: null });
   const [records, setRecords] = useState<SosRecord[]>([]);
@@ -106,6 +96,8 @@ export default function ClientSos() {
     try {
       const a = await getAttendance(signal);
       setAtt({ state: "ready", data: a });
+      // The call this client made goes on to the next advocate: so do they.
+      syncFollowed(a.items);
       return a;
     } catch (e) {
       if (isAborted(e)) throw e;
@@ -160,7 +152,9 @@ export default function ClientSos() {
     }, 5000);
     return () => window.clearTimeout(id);
   }, [checking, docItems, attItems, records, loadAll]);
-  const shownDoc = (d: { status: string; result: string }) => isLiveDoc(d.status) || (d.status === "completed" && !!d.result);
+  const [loadedAt] = useState(() => Date.now());
+  const shownDoc = (d: { status: string; result: string; createdAt: string }) =>
+    isLiveDoc(d.status) || (d.status === "completed" && !!d.result && new Date(d.createdAt).getTime() > loadedAt - FRESH_MS);
   const liveDocs = docItems.filter(shownDoc);
   const liveAtt = attItems.filter((a) => isLiveAttendance(a.status));
   // Documents and visits have cards of their own, from their own lists.
@@ -194,156 +188,37 @@ export default function ClientSos() {
       offSync();
     };
   }, [loadAll]);
-  usePoll(() => void loadAll(), 20_000, caseCount > 0 && !checking);
+  // An advocate is being asked, or is on the line: seconds matter.
+  const hot = liveAtt.some((a) => ["calling", "consulting", "lawyer_offered"].includes(a.status)) || liveDocs.some((d) => d.status === "lawyer_offered");
+  usePoll(() => void loadAll(), hot ? 4_000 : 20_000, caseCount > 0 && !checking);
 
-  async function trigger() {
-    if (busy) return;
-    setBusy(true);
-    setStage("connecting");
-    try {
-      const r = await createSosRequest({ category: cat || "other", description: desc.trim() });
-      setReq(r);
-      setStage(r.roomId ? "connected" : "sent");
-      void listMySos().then(setRecords, () => undefined);
-    } catch (e) {
-      // §9: no SOS minutes left this period — say so, and when they return.
-      if (e instanceof ApiError && e.status === 402 && (e.code === "feature_limit_exhausted" || !e.code)) {
-        const d = e.data && typeof e.data.detail === "object" && e.data.detail ? (e.data.detail as Record<string, unknown>) : {};
-        setResetAt(typeof d.reset_at === "string" ? d.reset_at : usage?.resetAt ?? "");
-        setStage("limit");
-        return;
-      }
-      // §4 A: a failed request is "unavailable", with a retry and the hotline —
-      // never shown as sent.
-      setStage("failed");
-    } finally {
-      setBusy(false);
-    }
+  // Come with a call or a visit under way: that is what opens first.
+  const chose = useRef(false);
+  const visiting = liveAtt.length > 0;
+  useEffect(() => {
+    if (chose.current || att.state === "loading") return;
+    chose.current = true;
+    if (visiting && !new URLSearchParams(window.location.search).has("tab")) pickFlow("attendance");
+  }, [att.state, visiting, pickFlow]);
+
+  const missed = attItems.find((a) => a.status === "expired" && a.operatorHelp && new Date(a.createdAt).getTime() > loadedAt - MISSED_MS && a === attItems.reduce((x, y) => (x.createdAt > y.createdAt ? x : y))) ?? null;
+  const docOpen = liveDocs.find((d) => d.key === openDoc) ?? null;
+  const active: ActiveCase[] = [
+    ...liveAtt.map((a): ActiveCase => ({ kind: "att", id: a.uid, rec: { kind: "attendance", status: a.status, category: "", title: "" }, until: a.status === "calling" ? a.ringUntil : a.holdUntil, since: a.createdAt })),
+    ...liveDocs.map((d): ActiveCase => ({ kind: "doc", id: d.key, rec: { kind: "document", status: d.status, category: "", title: d.title }, until: d.status === "completed" || d.status === "payment_pending" ? "" : d.deadlineAt, since: d.createdAt })),
+    ...liveSos.map((x): ActiveCase => ({ kind: "sos", id: x.id, rec: x, until: "", since: x.createdAt })),
+  ];
+  function show(f: Flow, doc = "") {
+    pickFlow(f);
+    setOpenDoc(doc);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.requestAnimationFrame(() => document.getElementById("wsx-flow")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest" }));
   }
-
-  // The page is the dashboard's vocabulary: the shell's header names it, the
-  // banner is the flat SOS red with the emergency picture in a white circle,
-  // the cards are .lx-card cards. Order (§4): an operator's permission
-  // request, the client's live cases, then the three journeys; the side
-  // stays beside every state, so the column never jumps.
-  const operatorForm = (
-    <>
-      {stage === "idle" ? (
-        <div className="sos2__form lx-card sosi-form sf">
-          <div>
-            <p className="sos2__lbl sosi-lbl" id="sosi-cat-l">{t("catLabel")}</p>
-            <div className="sos2__cats sosi-cats" role="group" aria-labelledby="sosi-cat-l" data-ai-target="sos:categories">
-              {CATS.map(({ key, art }) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`sos2__cat sosi-cat${cat === key ? " on" : ""}`}
-                  aria-pressed={cat === key}
-                  onClick={() => setCat(key)}
-                >
-                  <span className="sosi-cat__art" style={artStyle(`/img/sos/${art}.webp`)} aria-hidden />
-                  <span className="sosi-cat__t">{t(`cat.${key}`)}</span>
-                  <span className="sosi-cat__ck" aria-hidden><Check /></span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="sos2__lbl sosi-lbl" htmlFor="sosi-desc">{t("descLabel")}</label>
-            <textarea
-              id="sosi-desc"
-              className="sos2__desc sosi-desc"
-              rows={4}
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-              placeholder={t("descPh")}
-              data-ai-target="sos:description"
-              data-ai-label={t("descLabel")}
-            />
-            <button className="sos2__btn sosi-go" type="button" onClick={trigger} disabled={busy} data-ai-target="button:sos-connect">
-              <Siren />
-              <span>{tw("op.send")}</span>
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {stage === "connecting" ? (
-        <div className="sos2__status lx-card sosi-state" role="status">
-          <span className="sosi-state__art" style={artStyle(HERO_ART)} aria-hidden>
-            <i className="sos2__spin sosi-state__ring" />
-          </span>
-          <b className="sosi-state__t">{tw("op.sending")}</b>
-        </div>
-      ) : null}
-
-      {stage === "connected" && req ? (
-        <div className="sos2__panel lx-card sosi-state" role="status">
-          <span className="sos2__ok sosi-state__ok"><CircleCheck /></span>
-          <b className="sosi-state__t">{t("connectedTitle")}</b>
-          <div className="sos2__duty sosi-duty">
-            <span className="sos2__av cx-av sosi-duty__av">{initials(req.dutyName || t("dutyLawyer"))}</span>
-            <span className="sosi-duty__m">
-              <span className="sosi-duty__n">{req.dutyName || t("dutyLawyer")}</span>
-              <span className="sosi-duty__r">{t("dutyRole")}</span>
-            </span>
-          </div>
-          <button
-            className="btn btn--pri sosi-state__btn"
-            type="button"
-            onClick={() => req.roomId && router.push(`/portal/chat/${req.roomId}`)}
-          >
-            <MessageSquareText />
-            {t("openChat")}
-          </button>
-        </div>
-      ) : null}
-
-      {stage === "limit" ? (
-        <div className="sos2__panel lx-card sosi-state" role="alert" data-ai-id="sos.limit">
-          <b className="sosi-state__t">{t("limitTitle")}</b>
-          <span className="sos2__psub sosi-state__s">{resetAt ? t("limitText", { date: fmtDate(resetAt, locale) }) : t("limitTextNoDate")}</span>
-          <a className="sos2__call sosi-hot" href={hotlineTel}>
-            <span className="sosi-hot__i"><Phone /></span>
-            <span className="sosi-hot__t">
-              <span>{t("callNow")}</span>
-              <b>{hotline}</b>
-            </span>
-          </a>
-        </div>
-      ) : null}
-
-      {stage === "sent" || stage === "failed" ? (
-        <div className="sos2__panel lx-card sosi-state" role={stage === "failed" ? "alert" : "status"} data-ai-id={`sos.operator.${stage}`}>
-          {stage === "sent" ? (
-            <span className="sos2__ok sosi-state__ok"><CircleCheck /></span>
-          ) : (
-            <span className="sos2__ok sosi-state__ok wsx-state-err" aria-hidden><TriangleAlert /></span>
-          )}
-          <b className="sosi-state__t">{stage === "sent" ? tw("op.sentTitle") : tw("op.failTitle")}</b>
-          <span className="sos2__psub sosi-state__s">{stage === "sent" ? tw("op.sentSub") : tw("op.failSub")}</span>
-          {stage === "sent" ? <span className="sosi-state__s wsx-note">{tw("op.notCall")}</span> : null}
-          <a className="sos2__call sosi-hot" href={hotlineTel}>
-            <span className="sosi-hot__i"><Phone /></span>
-            <span className="sosi-hot__t">
-              <span>{t("callNow")}</span>
-              <b>{hotline}</b>
-            </span>
-          </a>
-          {stage === "failed" ? (
-            <button className="btn btn--pri sosi-state__btn" type="button" onClick={trigger} disabled={busy} data-ai-id="sos.operator.retry">
-              <RotateCcw />
-              {tw("common.retry")}
-            </button>
-          ) : null}
-          {/* Back to the form; the situation and the text stay as typed. */}
-          <button className="btn btn--line sosi-state__btn" type="button" onClick={() => setStage("idle")} data-ai-id={`sos.operator.${stage === "failed" ? "edit" : "again"}`}>
-            {stage === "failed" ? <PencilLine /> : null}
-            {stage === "failed" ? tw("op.edit") : t("again")}
-          </button>
-        </div>
-      ) : null}
-    </>
+  const cards = { providers, checking, onChanged: loadAll };
+  const wait = (
+    <div className="lx-card wsx-flow">
+      <WsxSkeleton label={tw("common.loading")} />
+    </div>
   );
 
   return (
@@ -365,102 +240,97 @@ export default function ClientSos() {
 
       <ConsentCards items={consents.items} reload={consents.reload} />
 
-      <div className="wsx-main">
-          {caseCount ? (
-            <section className="sc-list" aria-labelledby="wsx-active-h" data-ai-id="sos.active">
-              <h2 className="sr-only" id="wsx-active-h">{tw("hub.activeTitle")}</h2>
-              <ClientCaseCards
-                docs={liveDocs}
-                att={liveAtt}
-                sos={liveSos}
-                providers={providers}
-                checking={checking}
-                onChanged={async () => {
-                  await loadAll();
-                }}
-              />
-            </section>
-          ) : null}
+      {active.length ? (
+        <a className="sx-jump" href="#sos-active" data-ai-id="sos.jump">
+          <i className="fx-live" aria-hidden />
+          {tw("hub.activeTitle")} · {active.length}
+          <ArrowDown aria-hidden />
+        </a>
+      ) : null}
 
-          <section className="wsx-choices" aria-labelledby="wsx-choice-h">
-            <h2 className="cx-h3 wsx-choices__h" id="wsx-choice-h">{tw("hub.choiceTitle")}</h2>
-            {/* One tab stop; the arrow keys, Home and End move between the journeys. */}
-            <div
-              className="sw"
-              role="tablist"
-              aria-labelledby="wsx-choice-h"
-              onKeyDown={(e) => {
-                const i = FLOWS.indexOf(flow);
-                const n = FLOWS.length;
-                const to = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % n : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
-                if (to < 0) return;
-                e.preventDefault();
-                pickFlow(FLOWS[to]);
-                document.getElementById(`wsx-tab-${FLOWS[to]}`)?.focus();
-              }}
-            >
-              {FLOWS.map((f) => {
-                return (
-                  <button
-                    key={f}
-                    type="button"
-                    role="tab"
-                    id={`wsx-tab-${f}`}
-                    aria-selected={flow === f}
-                    tabIndex={flow === f ? 0 : -1}
-                    aria-controls="wsx-flow"
-                    className={`sw__b sw__b--${f}${flow === f ? " on" : ""}`}
-                    onClick={() => pickFlow(f)}
-                    data-ai-id={`sos.flow.${f}`}
-                  >
-                    <i style={artStyle(FLOW_ART[f])} aria-hidden />
-                    <b>{tw(`hub.${f}.t`)}</b>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+      <div className={`sx-grid${active.length || closed.length ? "" : " is-one"}`}>
+        <div className="wsx-main">
+          {/* One tab stop; the arrow keys, Home and End move between the two. */}
+          <div
+            className="sw"
+            role="tablist"
+            aria-label={tw("hub.choiceTitle")}
+            data-ai-target="sos:journeys"
+            onKeyDown={(e) => {
+              const to = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key) ? FLOWS[1 - FLOWS.indexOf(flow)] : e.key === "Home" ? FLOWS[0] : e.key === "End" ? FLOWS[1] : null;
+              if (!to) return;
+              e.preventDefault();
+              pickFlow(to);
+              document.getElementById(`wsx-tab-${to}`)?.focus();
+            }}
+          >
+            {FLOWS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="tab"
+                id={`wsx-tab-${f}`}
+                aria-selected={flow === f}
+                tabIndex={flow === f ? 0 : -1}
+                aria-controls="wsx-flow"
+                className={`sw__b sw__b--${f}${flow === f ? " on" : ""}`}
+                onClick={() => pickFlow(f)}
+                data-ai-id={`sos.flow.${f}`}
+              >
+                <i style={artStyle(FLOW_ART[f])} aria-hidden />
+                <b>{tw(`hub.${f}.t`)}</b>
+              </button>
+            ))}
+          </div>
 
-          <div id="wsx-flow" role="tabpanel" aria-labelledby={`wsx-tab-${flow}`} className="wsx-flowwrap">
-            {flow === "operator" ? operatorForm : null}
-            {flow === "document" ? (
-              docs.state === "loading" ? (
-                <div className="lx-card wsx-flow">
-                  <WsxSkeleton label={tw("common.loading")} />
-                </div>
-              ) : (
-                <UrgentDocOrder
-                  catalog={docs.data?.catalog ?? []}
-                  providers={providers}
-                  unavailable={docs.state === "missing"}
-                  onReload={async () => (await loadDocs()).catalog}
-                />
-              )
-            ) : null}
+          <div id="wsx-flow" key={`${flow}${docOpen?.key ?? ""}`} role="tabpanel" aria-labelledby={`wsx-tab-${flow}`} className="wsx-flowwrap sx-flow" data-ai-target="sos:flow">
             {flow === "attendance" ? (
               att.state === "loading" ? (
-                <div className="lx-card wsx-flow">
-                  <WsxSkeleton label={tw("common.loading")} />
-                </div>
+                wait
+              ) : liveAtt.length ? (
+                <ClientCaseCards {...cards} docs={[]} att={liveAtt} sos={[]} />
               ) : (
                 <AttendanceStart
                   catalog={att.data?.catalog ?? []}
                   usage={att.data?.usage ?? { active: false, remainingSeconds: null, limitSeconds: null, resetAt: "" }}
                   providers={providers}
                   unavailable={att.state === "missing"}
+                  missed={missed}
                   onReload={async () => (await loadAtt()).catalog}
-                  onStarted={async () => {
-                    await loadAll();
-                    // The new case now leads "Faol ishlarim" at the top: show it.
-                    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                    window.requestAnimationFrame(() => document.querySelector('[data-ai-id="sos.active"]')?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }));
-                  }}
+                  onStarted={loadAll}
                 />
               )
-            ) : null}
+            ) : docs.state === "loading" ? (
+              wait
+            ) : docOpen ? (
+              <>
+                <button type="button" className="sx-back" onClick={() => setOpenDoc("")} data-ai-id="sos.doc.new">
+                  <ArrowLeft aria-hidden />
+                  {tw("hub.newDoc")}
+                </button>
+                <ClientCaseCards {...cards} docs={[docOpen]} att={[]} sos={[]} />
+              </>
+            ) : (
+              <UrgentDocOrder
+                catalog={docs.data?.catalog ?? []}
+                providers={providers}
+                unavailable={docs.state === "missing"}
+                onReload={async () => (await loadDocs()).catalog}
+                onOrdered={async (key) => {
+                  await loadAll();
+                  show("document", key);
+                }}
+              />
+            )}
           </div>
-          <ClientCaseHistory items={closed} />
         </div>
+        {active.length || closed.length ? (
+          <aside className="sx-side">
+            <ActiveCases items={active} current={flow === "attendance" ? liveAtt[0]?.uid : docOpen?.key} onPick={(c) => show(c.kind === "att" ? "attendance" : "document", c.kind === "doc" ? c.id : "")} />
+            <ClientCaseHistory items={closed} />
+          </aside>
+        ) : null}
+      </div>
     </div>
   );
 }

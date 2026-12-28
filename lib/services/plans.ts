@@ -8,6 +8,7 @@
 // localStorage only when there's no subscription id to act on yet (no active
 // subscription) or the backend genuinely doesn't have the route.
 import { http, ApiError } from "@/lib/http";
+import { BILLING_PERIODS, periodPrice, type BillingPeriod } from "@/lib/planPrice";
 import {
   getMySubscription,
   isMissingRoute,
@@ -20,18 +21,12 @@ import {
 export type { PlanAudience };
 
 // ── Billing periods ───────────────────────────────────────────────
-export type BillingPeriod = "monthly" | "six_month" | "yearly" | "prepaid_yearly";
-export const BILLING_PERIODS: BillingPeriod[] = ["monthly", "six_month", "yearly", "prepaid_yearly"];
+export type { BillingPeriod };
+export { BILLING_PERIODS };
 
 // The plan's price for a period (0 when the backend has none).
 export function planPrice(plan: BackendPlan, period: BillingPeriod): number {
-  return period === "monthly"
-    ? plan.monthlyPrice
-    : period === "six_month"
-      ? plan.sixMonthPrice
-      : period === "yearly"
-        ? plan.yearlyPrice
-        : plan.prepaidYearlyPrice;
+  return periodPrice(plan, period) ?? 0;
 }
 // The period an admin edits by default: monthly when priced, else the first
 // period that carries a price.
@@ -46,6 +41,7 @@ export type PlanInput = {
   description?: string;
   audience?: PlanAudience | string;
   monthly_price?: number; // whole so'm (legacy UZS), not tiyin (T0-16)
+  three_month_price?: number;
   six_month_price?: number;
   yearly_price?: number;
   prepaid_yearly_price?: number;
@@ -67,11 +63,12 @@ export type PlanInput = {
 // Build the price fields from one (period, price) pair; other periods keep
 // what the plan already has (edit) or 0 (create — the backend completes
 // 6 / 12 / prepaid-12 from monthly on its own).
-export function pricesFor(period: BillingPeriod, price: number, base?: BackendPlan): Pick<PlanInput, "monthly_price" | "six_month_price" | "yearly_price" | "prepaid_yearly_price"> {
+export function pricesFor(period: BillingPeriod, price: number, base?: BackendPlan): Pick<PlanInput, "monthly_price" | "three_month_price" | "six_month_price" | "yearly_price" | "prepaid_yearly_price"> {
   const cur = (p: BillingPeriod) => (base ? planPrice(base, p) : 0);
   const pick = (p: BillingPeriod) => (p === period ? Math.max(0, Math.round(price)) : cur(p));
   return {
     monthly_price: pick("monthly"),
+    three_month_price: pick("three_month"),
     six_month_price: pick("six_month"),
     yearly_price: pick("yearly"),
     prepaid_yearly_price: pick("prepaid_yearly"),

@@ -274,9 +274,8 @@ export const CLIENT_PAGES: GuidePage[] = [
     tour: [
       { target: "ai-help:current-page", text: "tours.client_sos.title" },
       { target: "sos:call", text: "tours.client_sos.call" },
-      { target: "sos:categories", text: "tours.client_sos.categories" },
-      { target: "sos:description", text: "tours.client_sos.description" },
-      { target: "button:sos-connect", text: "tours.client_sos.connect" },
+      { target: "sos:journeys", text: "tours.client_sos.journeys" },
+      { target: "sos:flow", text: "tours.client_sos.flow" },
     ],
     suggestions: ["suggest.client.urgent", "suggest.client.sosHow"],
   },

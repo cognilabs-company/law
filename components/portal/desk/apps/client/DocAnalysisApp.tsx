@@ -1,5 +1,6 @@
 "use client";
 
+import PlanLeft from "../../../PlanLeft";
 import PlanGateCard from "@/components/ui/PlanGateCard";
 import { planGateOf, type PlanGate } from "@/lib/planGate";
 import { useRef, useState, type DragEvent } from "react";
@@ -221,6 +222,7 @@ export default function DocAnalysisApp({ openLink }: NativeProps) {
             </Btn>
           )}
           {quoteFailed ? <small className="dx-field__e">{t("quoteError")}</small> : null}
+          <PlanLeft keys={["ai_documents", "ai_document_analysis", "doc_analysis"]} />
           <span className="dxci-bar">
             <small>{t("hint")}</small>
             <Btn kind="primary" type="submit" icon={<IconSparkle />} busy={busy} disabled={!canRun}>

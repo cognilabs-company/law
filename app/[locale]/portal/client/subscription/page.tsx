@@ -19,7 +19,7 @@ function PlanTabs() {
   return (
     <Tabs<PlanTab>
       items={[
-        { key: "plans", label: t("subscription"), icon: <CreditCard aria-hidden="true" />, panel: <PlansPanel variant="personal" />, aiId: "client.plans.tabs.plans" },
+        { key: "plans", label: t("subscription"), icon: <CreditCard aria-hidden="true" />, panel: <PlansPanel />, aiId: "client.plans.tabs.plans" },
         { key: "family", label: tf("title"), icon: <Users aria-hidden="true" />, panel: <FamilyPanel />, lazy: true, aiId: "client.plans.tabs.family" },
         { key: "gifts", label: t("gifts"), icon: <Gift aria-hidden="true" />, panel: <ClientGiftsPanel />, lazy: true, aiId: "client.plans.tabs.gifts" },
       ]}
@@ -33,7 +33,7 @@ function PlanTabs() {
 
 export default function ClientSubscription() {
   return (
-    <Suspense fallback={<PlansPanel variant="personal" />}>
+    <Suspense fallback={<PlansPanel />}>
       <PlanTabs />
     </Suspense>
   );

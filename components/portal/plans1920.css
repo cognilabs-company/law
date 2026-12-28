@@ -50,7 +50,7 @@ html[data-theme="dark"] :is(.plx-acct__plate,.plx-intro__plate,.plx-plate-sq,.my
 .portal.lx .plx-emptycard{padding:12px 24px}
 
 /* the term: a chip tray, the chosen term a white key */
-.portal.lx .plx-seg{display:inline-flex;flex:none;align-self:flex-end;gap:4px;padding:4px;margin:0;border-radius:14px;background:var(--lx-chip);box-shadow:inset 0 0 0 1px var(--lx-line-2)}
+.portal.lx .plx-seg{display:inline-flex;flex:none;max-width:100%;align-self:flex-end;gap:4px;padding:4px;margin:0;border-radius:14px;background:var(--lx-chip);box-shadow:inset 0 0 0 1px var(--lx-line-2)}
 .portal.lx .plx-seg button{padding:9px 16px;border-radius:10px;font-size:.88rem;font-weight:600;color:var(--lx-gray);background:transparent;box-shadow:none;white-space:nowrap}
 .portal.lx .plx-seg button:hover{color:var(--lx-ink)}
 .portal.lx .plx-seg button[aria-pressed=true]{background:var(--lx-card);color:var(--lx-ink);box-shadow:0 1px 2px rgba(10,21,38,.08),inset 0 0 0 1px var(--lx-line)}
@@ -374,7 +374,9 @@ html[data-theme="dark"] .portal.lx .plx-course .course__prog{background:#26365A}
 }
 @container plx (max-width:699px){
   .portal.lx .plx-head{flex-direction:column;align-items:stretch}
-  .portal.lx .plx-seg{align-self:flex-start}
+  /* five terms: three keys, then two, each a full 44px target */
+  .portal.lx .plx-seg{display:flex;flex-wrap:wrap;width:100%;align-self:stretch}
+  .portal.lx .plx-seg button{flex:1 1 28%;min-width:0;min-height:44px;padding:6px 8px;white-space:normal;line-height:1.2}
   .portal.lx .plx-side{grid-template-columns:minmax(0,1fr)}
   .portal.lx .plx-steps.ref__steps{grid-template-columns:minmax(0,1fr);gap:14px}
   .portal.lx .plx-step.ref__step{flex-direction:row;align-items:center}

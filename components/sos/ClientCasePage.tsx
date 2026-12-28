@@ -20,6 +20,7 @@ import { getPayment, type PaymentInfo } from "@/lib/services/clickCheckout";
 import { getCheckoutProviders } from "@/lib/services/paymentProviders";
 import { faultOf, getAttendance, getUrgentDocs, isDirection, type AttendanceItem, type UrgentDocItem } from "@/lib/services/workspaceSos";
 import { attendanceReceipts, caseSteps, documentReceipt, getMySos, isLiveCase, isSosEvent, withPlan, type Receipt, type SosRecord } from "@/lib/services/clientSos";
+import { syncFollowed } from "@/lib/sosCall";
 import ClientCaseCards from "./ClientCaseCards";
 import { caseHead, docTitle, sum } from "./format";
 import { forgetCase, pendingCase } from "./pending";
@@ -27,7 +28,7 @@ import { WsxEmpty, WsxSkeleton } from "./WsxState";
 
 type Case = { rec: SosRecord; doc: UrgentDocItem | null; att: AttendanceItem | null; pay: PaymentInfo | null };
 const HAS_ADVOCATE = ["assigned", "on_the_way", "arrived", "consulting", "attendance_hold", "attendance_payment"];
-const PAY_TONE = { plan: "blue", paid: "ok", due: "warn", refunded: "gray", none: "gray" } as const;
+const PAY_TONE = { plan: "blue", paid: "ok", due: "warn", refunded: "gray", none: "gray", trial: "gray" } as const;
 const PAYING = ["payment_pending", "attendance_payment"];
 
 // The client's case page (§2): where it stands with the one next action, the
@@ -91,7 +92,11 @@ export default function ClientCasePage({ id }: { id: string }) {
     };
   }, [load]);
   const live = !!data && isLiveCase(data.rec);
-  usePoll(() => void load(), 20_000, live && !checking);
+  usePoll(() => void load(), data?.att && ["calling", "consulting"].includes(data.att.status) ? 4_000 : 20_000, live && !checking);
+  // The call goes on to the next advocate: so does the client who made it.
+  useEffect(() => {
+    if (data?.att) syncFollowed([data.att]);
+  }, [data]);
 
   // Back from the payment page: "Checking payment" until the server says.
   const polls = useRef(0);

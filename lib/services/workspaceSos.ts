@@ -72,6 +72,9 @@ const listOf = (raw: unknown, ...keys: string[]): unknown[] => {
   for (const k of keys) if (Array.isArray(d[k])) return d[k] as unknown[];
   return [];
 };
+// A trial record is titled "Sinov · …" by the server; the screens say it with
+// a mark of their own (`trial`), so the name is shown without it.
+export const bareTitle = (v: string): string => v.replace(/^\s*sinov\s*·\s*/i, "");
 const optNum = (d: Dict, ...keys: string[]): number | null => {
   for (const k of keys) {
     const v = d[k];
@@ -270,13 +273,17 @@ export const URGENT_DOC_CODES = ["lighter_measure", "prosecutor", "crime_report"
 export const DOC_DESC_MAX = 10_000;
 export const DOC_TEXT_MAX = 200_000;
 
-export type DocOffer = { code: string; title: string; price: number | null; minutes: number | null; enabled: boolean; revision: number; direction: string };
+export type DocOffer = { code: string; title: string; price: number | null; minutes: number | null; enabled: boolean; revision: number; direction: string; trial: boolean; templateUrl: string };
 export type UrgentDocItem = {
   key: string;
   sosId: string;
   code: string;
   title: string;
   status: string;
+  trial: boolean;
+  roomId: string;
+  // Final files (the backend's own routes); "" while there are none.
+  files: { docx: string; pdf: string };
   description: string;
   price: number | null;
   minutes: number | null;
@@ -292,7 +299,7 @@ export type UrgentDocItem = {
   createdAt: string;
   reason: string;
 };
-export type UrgentDocs = { role: string; manage: boolean; catalog: DocOffer[]; items: UrgentDocItem[]; offerTimeout: { seconds: number; revision: number } | null };
+export type UrgentDocs = { role: string; manage: boolean; trial: boolean; catalog: DocOffer[]; items: UrgentDocItem[]; offerTimeout: { seconds: number; revision: number } | null };
 
 function docOfferOf(raw: unknown, catalogRevision: number): DocOffer {
   const d = asDict(raw);
@@ -300,7 +307,9 @@ function docOfferOf(raw: unknown, catalogRevision: number): DocOffer {
   const minutes = optNum(d, "minutes", "preparation_minutes", "prep_minutes");
   return {
     code: asStr(d.code),
-    title: firstStr(d, "title", "name", "label"),
+    title: bareTitle(firstStr(d, "title", "name", "label")),
+    trial: d.trial === true,
+    templateUrl: routeOf(d.template_url),
     price,
     minutes,
     // Placeholders never sell: no price or time means not offered (§6).
@@ -309,20 +318,29 @@ function docOfferOf(raw: unknown, catalogRevision: number): DocOffer {
     direction: firstStr(d, "direction") || "criminal",
   };
 }
+// A file route of the backend itself: read with the session, never opened as
+// a bare link, and nothing else is accepted.
+const routeOf = (v: unknown): string => (typeof v === "string" && /^\/workspace\/urgent-documents\/[\w/.-]+$/.test(v) && !v.includes("..") ? v : "");
 function urlOf(d: Dict, ...keys: string[]): string {
   const u = firstStr(d, ...keys);
   return /^https?:\/\//i.test(u) ? u : "";
 }
 export function urgentDocItemOf(raw: unknown): UrgentDocItem {
   const d = asDict(raw);
+  const trial = d.trial === true;
+  const files = asDict(d.files);
   return {
     key: firstStr(d, "key", "uid", "id"),
     sosId: firstStr(d, "sos_id"),
     code: asStr(d.code),
-    title: firstStr(d, "title", "name"),
+    title: bareTitle(firstStr(d, "title", "name")),
     status: asStr(d.status).toLowerCase(),
+    trial,
+    roomId: firstStr(d, "room_id"),
+    files: { docx: routeOf(files.docx), pdf: routeOf(files.pdf) },
     description: asStr(d.description),
-    price: optNum(d, "price", "amount"),
+    // A trial's amount is 0 because nothing is charged, not because it is free.
+    price: trial ? null : optNum(d, "price", "amount"),
     minutes: optNum(d, "minutes", "preparation_minutes"),
     deadlineAt: time(d.deadline_at),
     paymentUrl: urlOf(d, "payment_url", "checkout_url"),
@@ -344,6 +362,7 @@ export function urgentDocsOf(raw: unknown): UrgentDocs {
   return {
     role: asStr(d.role),
     manage: d.manage === true,
+    trial: d.trial === true,
     catalog: listOf(d.catalog, "items").map((x) => docOfferOf(x, catRev)).filter((c) => c.code),
     items: listOf(d.items).map(urgentDocItemOf).filter((x) => x.key),
     offerTimeout: seconds === null ? null : { seconds, revision: asNum(ot.revision ?? d.offer_timeout_revision) },
@@ -418,11 +437,17 @@ export async function savePracticeReview(userId: string, input: { approved: Dire
 export const ATT_DESC_MAX = 5_000;
 export const DEST_MAX = 500;
 export type VisitOption = { label: string; price: number | null };
-export type AttendanceOffer = { direction: Direction; enabled: boolean; fee: number | null; minutes: number | null; holdMinutes: number | null; options: VisitOption[]; revision: number };
+export type AttendanceOffer = { direction: Direction; trial: boolean; enabled: boolean; fee: number | null; minutes: number | null; holdMinutes: number | null; options: VisitOption[]; revision: number };
 export type AttendanceItem = {
   uid: string;
   sosId: string;
   status: string;
+  trial: boolean;
+  // While the advocate's phone rings: until when this one is asked.
+  ringUntil: string;
+  answeredAt: string;
+  // Nobody answered and nobody is left to ask: an operator is the way on.
+  operatorHelp: boolean;
   direction: string;
   description: string;
   destination: string;
@@ -447,12 +472,12 @@ export type AttendanceItem = {
   canDecide: boolean | null;
 };
 export type Usage = { active: boolean; remainingSeconds: number | null; limitSeconds: number | null; resetAt: string };
-export type Attendance = { catalog: AttendanceOffer[]; items: AttendanceItem[]; usage: Usage };
+export type Attendance = { trial: boolean; catalog: AttendanceOffer[]; items: AttendanceItem[]; usage: Usage };
 
 function optionsOf(raw: unknown): VisitOption[] {
   return asArr(raw).map((x) => {
     const o = asDict(x);
-    return { label: firstStr(o, "label", "title", "name"), price: optNum(o, "price", "amount") };
+    return { label: bareTitle(firstStr(o, "label", "title", "name")), price: optNum(o, "price", "amount") };
   });
 }
 // Three distinct nonblank labels with positive prices (§6).
@@ -470,6 +495,7 @@ function attendanceOfferOf(raw: unknown, catRev: number): AttendanceOffer | null
   const options = optionsOf(d.options);
   return {
     direction,
+    trial: d.trial === true,
     // Never offered with placeholders (§6).
     enabled: d.enabled !== false && fee !== null && fee > 0 && minutes !== null && minutes > 0 && optionsComplete(options),
     fee,
@@ -493,6 +519,10 @@ export function attendanceItemOf(raw: unknown): AttendanceItem {
     uid: firstStr(d, "uid", "key", "id"),
     sosId: firstStr(d, "sos_id"),
     status: asStr(d.status).toLowerCase(),
+    trial: d.trial === true,
+    ringUntil: time(d.ring_until),
+    answeredAt: time(d.answered_at),
+    operatorHelp: d.operator_help === true,
     direction: asStr(d.direction),
     description: asStr(d.description),
     destination: asStr(d.destination),
@@ -506,7 +536,7 @@ export function attendanceItemOf(raw: unknown): AttendanceItem {
     checkoutUrl: urlOf(d, "checkout_url"),
     // The backend's item carries checkout_url and amount (attendance.py show).
     paymentUrl: urlOf(d, "payment_url", "checkout_url"),
-    fee: optNum(d, "fee", "amount"),
+    fee: d.trial === true ? null : optNum(d, "fee", "amount"),
     createdAt: time(d.created_at),
     deadlineAt: time(d.deadline_at),
     reason: firstStr(d, "reason", "status_reason", "cancel_reason", "review_reason"),
@@ -524,6 +554,7 @@ export function attendanceOf(raw: unknown): Attendance {
   const d = asDict(raw);
   const catRev = asNum(d.revision ?? d.catalog_revision);
   return {
+    trial: d.trial === true,
     catalog: listOf(d.catalog, "items").map((x) => attendanceOfferOf(x, catRev)).filter((x): x is AttendanceOffer => !!x),
     items: listOf(d.items).map(attendanceItemOf).filter((x) => x.uid),
     usage: usageOf(d.usage),
@@ -558,9 +589,10 @@ export async function attendanceSupport(uid: string): Promise<void> {
 }
 
 // The client-facing step for each server state (§4 C table).
-export type AttendanceStage = "pay" | "search" | "waiting" | "consult" | "choose" | "visitPay" | "confirmed" | "travel" | "arrived" | "done" | "review" | "closed";
+export type AttendanceStage = "calling" | "pay" | "search" | "waiting" | "consult" | "choose" | "visitPay" | "confirmed" | "travel" | "arrived" | "done" | "review" | "closed";
 export function attendanceStage(status: string): AttendanceStage {
   switch (status) {
+    case "calling": return "calling";
     case "payment_pending": return "pay";
     case "ready_for_assignment": return "search";
     case "lawyer_offered": return "waiting";
@@ -585,7 +617,7 @@ export const isLiveDoc = (s: string) => !["completed", "expired", "cancelled", "
 export const CANCELLABLE = ["payment_pending", "attendance_hold", "attendance_payment"];
 const CANCELLABLE_BY_PLAN = ["ready_for_assignment", "lawyer_offered"];
 export const canCancelAttendance = (it: AttendanceItem) =>
-  it.canCancel !== null ? it.canCancel : CANCELLABLE.includes(it.status) || (it.byPlan && CANCELLABLE_BY_PLAN.includes(it.status));
+  it.canCancel !== null ? it.canCancel : CANCELLABLE.includes(it.status) || ((it.byPlan || it.trial) && CANCELLABLE_BY_PLAN.includes(it.status));
 // "Ask for help" (attendance.py support): during the consultation, and for
 // the client also while the case waits for a lawyer.
 export const canSupportAttendance = (it: AttendanceItem, side: "client" | "advocate") =>
@@ -681,7 +713,7 @@ export const CONSENT_EVENT = "assist.consent";
 // ── SOS offer to a professional (§3) ─────────────────────────────────────
 
 export const OFFER_EVENT = "sos.assignment_offer";
-export type SosOffer = { sosId: string; kind: string; direction: string; summary: string; deadlineAt: string };
+export type SosOffer = { sosId: string; trial: boolean; kind: string; direction: string; summary: string; deadlineAt: string };
 // The event in any of its envelopes: top level, `data`, `payload`, or a
 // notification.created wrapping it.
 export function sosOfferOf(ev: Dict): SosOffer | null {
@@ -693,9 +725,10 @@ export function sosOfferOf(ev: Dict): SosOffer | null {
   if (!sosId) return null;
   return {
     sosId,
+    trial: src.trial === true,
     kind: firstStr(src, "kind", "type"),
     direction: firstStr(src, "direction"),
-    summary: firstStr(src, "summary", "description", "case_summary"),
+    summary: bareTitle(firstStr(src, "summary", "description", "case_summary")),
     deadlineAt: time(src.deadline_at),
   };
 }
@@ -703,7 +736,7 @@ export function sosOfferOf(ev: Dict): SosOffer | null {
 // for an answer, and the cases already accepted. The socket event carries
 // only the id and the deadline; this is where the rest of an offer is read,
 // and what brings it back after a reload or a lost connection.
-export type ProSosCase = { sosId: string; kind: string; status: string; title: string; direction: string; specialty: string; region: string; description: string; destination: string; createdAt: string };
+export type ProSosCase = { sosId: string; trial: boolean; kind: string; status: string; title: string; direction: string; specialty: string; region: string; description: string; destination: string; createdAt: string };
 export type ProSosQueue = { offers: SosOffer[]; cases: ProSosCase[] };
 export function proSosQueueOf(raw: unknown): ProSosQueue {
   const offers: SosOffer[] = [];
@@ -716,10 +749,11 @@ export function proSosQueueOf(raw: unknown): ProSosQueue {
     const status = firstStr(d, "status").toLowerCase();
     // A call for help is titled with its code ("SOS traffic_accident"): the
     // screens name it by its category instead.
-    const title = /^SOS\s+[a-z_]+$/.test(firstStr(d, "title")) ? "" : firstStr(d, "title");
+    const title = /^SOS\s+[a-z_]+$/.test(firstStr(d, "title")) ? "" : bareTitle(firstStr(d, "title"));
+    const trial = d.trial === true;
     const direction = firstStr(d, "direction");
-    if (status === "lawyer_offered") offers.push({ sosId, kind, direction, summary: title, deadlineAt: time(d.lawyer_accept_deadline_at) });
-    else cases.push({ sosId, kind, status, title, direction, specialty: firstStr(d, "specialty"), region: firstStr(d, "region"), description: firstStr(d, "description"), destination: firstStr(d, "destination"), createdAt: time(d.created_at) });
+    if (status === "lawyer_offered") offers.push({ sosId, trial, kind, direction, summary: title, deadlineAt: time(d.lawyer_accept_deadline_at) });
+    else cases.push({ sosId, trial, kind, status, title, direction, specialty: firstStr(d, "specialty"), region: firstStr(d, "region"), description: firstStr(d, "description"), destination: firstStr(d, "destination"), createdAt: time(d.created_at) });
   }
   return { offers, cases };
 }
@@ -784,11 +818,12 @@ export async function saveAttendancePrice(direction: Direction, input: { revisio
 // The few answers the screens treat differently (§13): a stale revision or
 // deadline, a payment requirement, missing permission, a gone record, and an
 // invalid field. Anything else is "retry".
-export type Fault = "conflict" | "payment" | "denied" | "gone" | "invalid" | "consent" | "offline" | "retry";
+export type Fault = "conflict" | "busy" | "payment" | "denied" | "gone" | "invalid" | "consent" | "offline" | "retry";
 export function faultOf(e: unknown): Fault {
   if (!(e instanceof ApiError)) return "retry";
   if (e.code === "client_consent_required") return "consent";
   if (e.status === 409) return "conflict";
+  if (e.status === 423) return "busy";
   if (e.status === 402) return "payment";
   if (e.status === 401 || e.status === 403) return "denied";
   if (e.status === 404 || e.status === 410) return "gone";

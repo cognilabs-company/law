@@ -4,7 +4,7 @@ import { ApiError, type Dict } from "@/lib/http";
 // "subscription usage limits", 2026-10-25): the feature's limit is used up,
 // there is no active subscription, the plan does not include the feature,
 // or the general AI allowance is spent.
-export const PLAN_GATE_CODES = ["feature_limit_exhausted", "active_subscription_required", "feature_not_in_plan", "ai_subscription_required"] as const;
+export const PLAN_GATE_CODES = ["feature_limit_exhausted", "active_subscription_required", "feature_not_in_plan", "ai_subscription_required", "regular_consultation_not_in_plan", "agent_subscription_required"] as const;
 export type PlanGateCode = (typeof PLAN_GATE_CODES)[number];
 
 export type PlanGate = {

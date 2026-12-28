@@ -1,12 +1,13 @@
 import { http, asDict, asStr, asNum, asArr, ApiError, isRouteMissing, type Dict } from "@/lib/http";
 import { uzs } from "@/lib/money";
 import { cleanDocTitle } from "@/lib/docTitle";
+import { BILLING_PERIODS, offeredPeriods, periodPrice, type BillingPeriod } from "@/lib/planPrice";
 import { matchesSearch } from "@/lib/searchText";
 import { getSubscriptionPlan, getSubscriptionPlans, getUrgentCatalog, planForRole, type BackendPlan, type UrgentService, isGiftOnlyPlan } from "@/lib/services/backend";
 import { listMarketplace, normMarketSeller, type MarketSeller } from "@/lib/services/marketplace";
 
-export const ASSIST_BILLING_PERIODS = ["monthly", "six_month", "yearly", "prepaid_yearly"] as const;
-export type AssistBillingPeriod = (typeof ASSIST_BILLING_PERIODS)[number];
+export const ASSIST_BILLING_PERIODS = BILLING_PERIODS;
+export type AssistBillingPeriod = BillingPeriod;
 
 export const ASSIST_DOC_LANGUAGES = ["uz", "ru", "en"] as const;
 export type AssistDocLanguage = (typeof ASSIST_DOC_LANGUAGES)[number];
@@ -44,7 +45,6 @@ export const ASSIST_URGENT_DIRECTIONS: readonly { slug: string; area: string }[]
   { slug: "soliq", area: "tax" },
 ];
 
-const PERIOD_MONTHS: Record<AssistBillingPeriod, number> = { monthly: 1, six_month: 6, yearly: 12, prepaid_yearly: 12 };
 const WORK_ID = /^[A-Z]{2,7}-[0-9A-Z]{5,8}$/;
 const ASSIST_SOURCE = "callcenter_assist";
 const FEATURE_TTL_MS = 10 * 60 * 1000;
@@ -945,14 +945,11 @@ const isGiftPlan = isGiftOnlyPlan;
 const forClient = (p: BackendPlan) => (p.targetRoles.length ? p.targetRoles.includes("client") : planForRole(p, "client"));
 
 export function assistPlanPeriods(plan: BackendPlan): AssistBillingPeriod[] {
-  const allowed = plan.allowedBillingPeriods.filter(isAssistPeriod);
-  return ASSIST_BILLING_PERIODS.filter((p) => !allowed.length || allowed.includes(p));
+  return offeredPeriods([plan]);
 }
 
 export function assistPlanPrice(plan: BackendPlan, period: AssistBillingPeriod): number {
-  const listed =
-    period === "monthly" ? plan.monthlyPrice : period === "six_month" ? plan.sixMonthPrice : period === "yearly" ? plan.yearlyPrice : plan.prepaidYearlyPrice;
-  return listed > 0 ? listed : plan.monthlyPrice * PERIOD_MONTHS[period];
+  return periodPrice(plan, period) ?? 0;
 }
 
 export function clientAssistPlans(plans: BackendPlan[]): BackendPlan[] {

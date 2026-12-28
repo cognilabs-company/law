@@ -130,19 +130,16 @@ test("call center: a stuck refund is decided in its queue — a refusal needs a 
   expect(decisions[0]).toEqual({ action: "reject", note: "Mijoz bilan kelishildi" });
 });
 
-test("SOS: the plan's minutes are shown, and a used-up allowance says when it returns", async ({ page }) => {
+test("SOS: the plan's minutes are shown", async ({ page }) => {
   await mockBackend(
     page,
     await signIn(page, CLIENT, {
       "/clients/me": { id: CLIENT.id, name: CLIENT.name, phone: CLIENT.phone, subscription: { id: "sub-1", plan_id: "p-pro", plan_name: "Pro", status: "active", sos_usage: { active: true, limit_seconds: 1800, used_seconds: 420, remaining_seconds: 1380, reset_at: "2026-12-18T09:00:00+00:00" } } },
-      "POST /sos": { status: 402, json: { detail: { code: "feature_limit_exhausted", feature_key: "sos_call_minutes", reset_at: "2026-12-18T09:00:00+00:00" } } },
     }),
   );
   await page.goto("/uz/portal/client/sos");
   await hideDev(page);
   await expect(page.locator('[data-ai-id="sos.minutes"]')).toContainText("30 daqiqadan 23 daqiqa qoldi");
-  await page.locator('[data-ai-target="button:sos-connect"]').click();
-  await expect(page.locator('[data-ai-id="sos.limit"]')).toContainText("Bu davr uchun SOS daqiqalari tugadi");
 });
 
 test("external advocate: no new meeting and no people search, only the rule and the way to the orders", async ({ page }) => {

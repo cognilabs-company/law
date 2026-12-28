@@ -1,8 +1,8 @@
 "use client";
 
-import { aiPlanKey, isAiPlanSlug, isPremiumAiSlug, isSoldAiPlanSlug } from "@/lib/aiPlans";
+import { aiPlanKey } from "@/lib/aiPlans";
 import "./plans1920.css";
-import { useEffect, useId, useState, type CSSProperties, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useCallback, useEffect, useId, useState, type CSSProperties, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, CalendarDays, ChevronRight, CircleCheck, CircleX, CreditCard, Hourglass, Plus } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -13,15 +13,15 @@ import {
   listPaymentMethods,
   addPaymentMethod,
   isProviderUnsupported,
-  planForRole,
   getPlanQuote,
   type PlanQuote,
-  BILLING_PERIODS,
   type BackendPlan,
-  type ManualDocBillingPeriod,
-  isGiftOnlyPlan
 } from "@/lib/services/backend";
-import { loadAutopay, planPrice, readAutopay, saveAutopay, type AutopayState } from "@/lib/services/plans";
+import { BILLING_PERIODS, offeredPeriods, periodPrice, sellsPeriod, type BillingPeriod } from "@/lib/planPrice";
+import { isTopPlanSlug, plansForRole } from "@/lib/planOffers";
+import { planFaultKey, planFaultOf, planTookEffect } from "@/lib/planPurchase";
+import { planUsageChanged } from "@/lib/planUsage";
+import { loadAutopay, readAutopay, saveAutopay, type AutopayState } from "@/lib/services/plans";
 import { useAuth } from "@/lib/auth";
 import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { aiId } from "@/lib/ai/ids";
@@ -34,7 +34,6 @@ import { fmtUzs } from "@/lib/money";
 import { Skeleton, EmptyState, ErrorState } from "./DataState";
 import Modal from "@/components/admin/Modal";
 import Select from "@/components/Select";
-import CheckBox from "@/components/CheckBox";
 import { notify } from "@/lib/toast";
 import FieldError from "@/components/ui/FieldError";
 import ScrollCue from "@/components/ui/ScrollCue";
@@ -52,11 +51,12 @@ import { dateOnly } from "@/lib/date";
 // (AiPlanUpgradeGate) show the same card, so it lives in one file now:
 // tierIcon and the featured CTA's class moved there with it, the pricing
 // helpers stayed here because they are this PAGE's rules, not the card's.
-import PlanCard, { FEATURED_CTA, planPlate } from "./PlanCard";
+import PlanCard, { planPlate } from "./PlanCard";
+import { usePlanText } from "./usePlanText";
 import MyPlanCard from "./MyPlanCard";
 import { PlanCheckoutReview } from "./PlanPurchaseTerms";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
-import { goToPaymentPage } from "@/lib/services/paymentProviders";
+import { PAYMENT_CONFIRMED_EVENT, goToPaymentPage } from "@/lib/services/paymentProviders";
 import ClickPayDialog from "@/components/payments/ClickPay";
 import { PROVIDER_LIST_STALE, clickErrorOf, purchasePlanWithClick, type ClickPayment } from "@/lib/services/clickCheckout";
 import { refreshCheckoutProviders, useCheckoutProviders } from "@/lib/useCheckoutProviders";
@@ -64,47 +64,18 @@ import { purchasePlanVia } from "@/lib/services/planCheckout";
 import { PAYMENT_PROVIDER_ERRORS, PROVIDER_LIST_ERRORS, marketErrorCode } from "@/lib/services/marketplace";
 
 import { humanText } from "@/lib/humanText";
-type Term = 1 | 6 | 12;
-type Variant = "personal" | "all";
-
-// GM T1-03: the client's Tezkor Himoya AI plans are exactly Free / Lite / Pro; the
-// "Shaxsiy advokatim" plans are Standart / Premium (audience personal).
-// Business subscriptions belong to the B2B module. Sellers additionally see
-// every active tariff whose audience covers their role (planForRole), so an
-// admin-created yurist/advokat tariff shows up without a slug rule.
-// The terms the backend sells (billing_period monthly / six_month / yearly /
-// prepaid_yearly). Every amount on the cards is the backend's — its quote
-// for the period, or the plan's own price for it while the quote loads —
-// and nothing here works a discount out (answers 2026-10-31 §2.5).
-const AI_TERM_ID: Record<Term, string> = {
-  1: "pricing.billing.monthly",
-  6: "pricing.billing.six-month",
-  12: "pricing.billing.yearly",
+// Tariflar (spec 2026-12-28): each role sees the tariffs meant for it
+// (target_roles): a client the two "Shaxsiy advokat" plans, an advocate or a
+// lawyer the two YuridikAI ones. The terms are the backend's, in its order;
+// every amount is its quote for the term, or the plan's own price for it
+// while the quote loads. Nothing here works out a price or a discount.
+const PERIOD_ID: Record<BillingPeriod, string> = {
+  monthly: "pricing.billing.monthly",
+  three_month: "pricing.billing.three-month",
+  six_month: "pricing.billing.six-month",
+  yearly: "pricing.billing.yearly",
+  prepaid_yearly: "pricing.billing.prepaid-yearly",
 };
-
-// A plan's features: the first few, the rest behind one button, so the cards
-// stay short and comparable (owner's PDF 2026-11-27, K8: plans too long).
-const FEATS_SHOWN = 5;
-function FeatList({ items, aiId }: { items: string[]; aiId?: string }) {
-  const t = useTranslations("plans");
-  const [all, setAll] = useState(false);
-  const rest = items.length - FEATS_SHOWN;
-  const shown = all || rest <= 1 ? items : items.slice(0, FEATS_SHOWN);
-  return (
-    <>
-      <ul className="splan__feats" data-ai-id={aiId} data-ai-type={aiId ? "list" : undefined}>
-        {shown.map((f, k) => (
-          <li key={k}><IconCheck />{f}</li>
-        ))}
-      </ul>
-      {rest > 1 ? (
-        <button type="button" className="splan__more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
-          {all ? t("featsLess") : t("featsMore", { n: rest })}
-        </button>
-      ) : null}
-    </>
-  );
-}
 
 function som(n: number): string {
   return fmtUzs(n);
@@ -117,28 +88,15 @@ function fmtDate(s: string, locale: string) {
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? s : dateOnly(s, locale);
 }
-// Backend billing_period for the chosen term.
-function billingPeriod(term: Term, upfront: boolean): string {
-  return term === 6 ? "six_month" : term === 12 ? (upfront ? "prepaid_yearly" : "yearly") : "monthly";
+const PERIOD_WORDS: Record<string, BillingPeriod> = { "1": "monthly", "3": "three_month", "6": "six_month", "12": "yearly" };
+function periodOf(v: string): BillingPeriod | null {
+  const s = v.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return PERIOD_WORDS[s] ?? BILLING_PERIODS.find((p) => p === s) ?? null;
 }
-const AI_PERIODS: Record<string, { term: Term; upfront: boolean }> = {
-  "1": { term: 1, upfront: false },
-  monthly: { term: 1, upfront: false },
-  "6": { term: 6, upfront: false },
-  "six-month": { term: 6, upfront: false },
-  "12": { term: 12, upfront: false },
-  yearly: { term: 12, upfront: false },
-  "prepaid-yearly": { term: 12, upfront: true },
-};
-function aiPeriodOf(v: string): { term: Term; upfront: boolean } | null {
-  return AI_PERIODS[v.trim().toLowerCase().replace(/[\s_]+/g, "-")] ?? null;
-}
-// The same four strings, narrowed for the Telegram approval request (which is
-// the one caller that has to name the period back to the backend).
 // The backend's quote per plan for one period (contract 2026-10-26 §2), so a
-// running promotion shows on the card; free plans are not asked about.
-function usePlanQuotes(plans: BackendPlan[], period: ManualDocBillingPeriod): ReadonlyMap<string, PlanQuote> {
-  const ids = plans.filter((p) => p.monthlyPrice > 0).map((p) => p.id).join(",");
+// running promotion shows on the card; asked only for terms the plan sells.
+function usePlanQuotes(plans: BackendPlan[], period: BillingPeriod): ReadonlyMap<string, PlanQuote> {
+  const ids = plans.filter((p) => sellsPeriod(p, period)).map((p) => p.id).join(",");
   const [got, setGot] = useState<{ key: string; map: Map<string, PlanQuote> }>({ key: "", map: new Map() });
   const key = `${period}|${ids}`;
   useEffect(() => {
@@ -155,43 +113,15 @@ function usePlanQuotes(plans: BackendPlan[], period: ManualDocBillingPeriod): Re
 }
 const EMPTY_QUOTES: ReadonlyMap<string, PlanQuote> = new Map();
 
-function asBillingPeriod(v: string): ManualDocBillingPeriod {
-  return BILLING_PERIODS.includes(v as ManualDocBillingPeriod) ? (v as ManualDocBillingPeriod) : "monthly";
-}
-// Tezkor Himoya AI pricing: the backend's quote for the period (a running promotion
-// already in it), else the plan's own price for that period. The saving is
-// read off those two backend amounts, never a discount table of ours.
-function aiPricing(plan: BackendPlan, term: Term, upfront: boolean, quote: PlanQuote | undefined) {
-  const period = asBillingPeriod(billingPeriod(term, upfront));
-  const months = quote?.months || term;
-  const listed = planPrice(plan, period);
-  const total = quote ? quote.amount : listed;
-  const baseline = plan.monthlyPrice * months;
-  const before = quote ? quote.baseAmount : listed;
-  return { perMonth: months ? Math.round(total / months) : total, total, savePct: months > 1 && baseline && before && before < baseline ? Math.round(((baseline - before) / baseline) * 100) : 0 };
-}
-// "Shaxsiy advokatim" (module 6): the backend's own 6 / 12 / prepaid-12 totals.
-function personalPricing(plan: BackendPlan, term: Term, upfront: boolean) {
-  const monthly = plan.monthlyPrice;
-  const total = term === 12 ? (upfront ? plan.prepaidYearlyPrice : plan.yearlyPrice) || monthly * 12 : plan.sixMonthPrice || monthly * 6;
-  const months = term === 12 ? 12 : 6;
-  const baseline = monthly * months;
-  return { perMonth: Math.round(total / months), total, savePct: baseline && total ? Math.round(((baseline - total) / baseline) * 100) : 0, months };
-}
-
-export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
+export default function PlansPanel() {
   const t = useTranslations("plans");
-  const ts = useTranslations("subscription");
   const tl = useTranslations("lxPlans");
   const locale = useLocale();
   const { session } = useAuth();
-  const personal = variant === "personal";
+  const words = usePlanText();
   const res = useResource<BackendPlan>(() => getSubscriptionPlans(locale), [locale]);
   const payments = useResource(listPayments, []);
-  const [aiTerm, setAiTerm] = useState<Term>(1);
-  const [aiUpfront, setAiUpfront] = useState(false);
-  const [term, setTerm] = useState<6 | 12>(6);
-  const [upfront, setUpfront] = useState(false);
+  const [periodPick, setPeriodPick] = useState<BillingPeriod>("monthly");
   const [busy, setBusy] = useState<string | null>(null);
   const once = useSameTickGuard();
   const [intent, setIntent] = useState<PaymentIntent | null>(null);
@@ -206,7 +136,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
   const payVia = payOptions.some((o) => o.provider === payPick) ? payPick : payOptions.some((o) => o.provider === "click") ? "click" : (payOptions[0]?.provider ?? "");
   // "Choose" first opens the terms (amount now, renewal and its price, the
   // refund rules); only "Pay" there starts the purchase.
-  const [review, setReview] = useState<{ plan: BackendPlan; total: number; listed: number; period: string } | null>(null);
+  const [review, setReview] = useState<{ plan: BackendPlan; total: number; listed: number; period: BillingPeriod } | null>(null);
   const [renew, setRenew] = useState(false);
 
   // Lifted out of AutopayCard so the plan grid can mark the user's own active
@@ -223,7 +153,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       alive = false;
     };
   }, [uid]);
-  const currentPlanName = autopay?.subscription?.planName || "";
+  const currentPlanId = autopay?.subscription?.planId || "";
   const refreshPayments = payments.refresh;
   const refreshPlans = res.refresh;
 
@@ -249,71 +179,52 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
     };
   }, [refreshPayments, refreshPlans, uid]);
 
+  // The provider's page sent the client back and the backend confirmed the
+  // payment: the plan, its limits, the payments and the renewal are re-read.
+  // Coming back is not proof; a subscription that was not there before is.
+  const role = session?.role ?? "client";
+  const ownSubscription = autopay?.subscription?.id || "";
+  const rereadPlan = useCallback(async () => {
+    const read = () => {
+      void refreshPayments();
+      void refreshPlans();
+      if (uid) loadAutopay(uid).then(setAutopay).catch(() => { /* keep what is on screen */ });
+      setPlanKey((k) => k + 1);
+      planUsageChanged();
+    };
+    read();
+    if (await planTookEffect(role, ownSubscription ? [ownSubscription] : [])) read();
+  }, [refreshPayments, refreshPlans, uid, role, ownSubscription]);
+  useEffect(() => {
+    const on = () => void rereadPlan();
+    window.addEventListener(PAYMENT_CONFIRMED_EVENT, on);
+    return () => window.removeEventListener(PAYMENT_CONFIRMED_EVENT, on);
+  }, [rereadPlan]);
+
   // /payments reports kind = Payment.target_type, i.e. "subscription_plan";
   // "subscription" is kept for older rows.
   const bills = payments.data.filter((p) => !p.kind || p.kind === "subscription" || p.kind === "subscription_plan");
-  const active = res.data.filter((p) => p.isActive !== false);
-  const role = session?.role ?? "client";
-  const roleKey = role === "lawyer" ? "yurist" : role === "advocate" ? "advokat" : role;
-  // target_roles (2026-09-19 backend field) no longer decides whether a plan
-  // is VISIBLE — everything non-gift is — but it still decides the order: a
-  // tariff the backend says is meant for this role is listed first.
-  const mine = (p: BackendPlan) => (p.targetRoles?.length ? p.targetRoles.includes(roleKey) : planForRole(p, role)) ? 0 : 1;
-  // A gift tariff is bought FOR someone else on the Gifts page — it can never
-  // be a self-subscription, so it is the one thing this page leaves out. The
-  // backend marks those with is_giftable; billing_type "gift" is the older
-  // signal and today no plan carries it, which is why "shaxsiy-advokat-gift"
-  // used to render here as an ordinary buyable tariff.
-  // Gift on every tariff (TSK-342697): is_giftable plans are ordinary
-  // tariffs that can also be gifted; only a gift-only plan stays off here.
-  const isGift = isGiftOnlyPlan;
-  const byOrder = (a: BackendPlan, b: BackendPlan) => mine(a) - mine(b) || a.sortOrder - b.sortOrder || a.monthlyPrice - b.monthlyPrice;
-  const sellable = active.filter((p) => !isGift(p)).sort(byOrder);
-  // Everything else is shown. The old rule kept a plan out of the page unless
-  // its slug matched /lexgo-ai-(free|lite|pro)/ or its audience string covered
-  // the viewer's role — and the backend canonicalizes audience by slug, so
-  // "lexgo-ai-jismoniy-shaxs" (an individual's tariff) and the three
-  // "biznes-abonent-*" tariffs came back as audience "seller" and were visible
-  // to nobody at all.
-  // Tezkor Himoya AI: the two plans on sale (Standart, Premium); the retired
-  // free tier is never offered.
-  const aiPlans = sellable.filter((p) => isSoldAiPlanSlug(p.slug));
-  const quotes = usePlanQuotes(aiPlans, asBillingPeriod(billingPeriod(aiTerm, aiUpfront)));
-  const otherPlans = sellable.filter((p) => !isAiPlanSlug(p.slug));
-  const giftPlan = active.find(isGift);
+  const plans = plansForRole(res.data, role);
+  const periods = offeredPeriods(plans);
+  const period = periods.includes(periodPick) ? periodPick : (periods[0] ?? "monthly");
+  const quotes = usePlanQuotes(plans, period);
+  // The comparison: every feature the tariffs name, in the backend's order.
+  const compareKeys = Array.from(new Set(plans.flatMap((p) => (p.contract ?? []).map((e) => e.key))));
   const planName = (plan: BackendPlan) => plan.name;
   // The subscriber's own tariff, for its picture in "Mening tarifim" and the
-  // overview card (matched by id, then by name for an older /clients/me).
+  // overview card.
   const slugOf = (id: string) => res.data.find((p) => p.id === id)?.slug || "";
   const currentSlug = autopay?.subscription
-    ? slugOf(autopay.subscription.planId) || res.data.find((p) => p.name === currentPlanName)?.slug || ""
+    ? slugOf(autopay.subscription.planId)
     : "";
   // The cabinet this panel is in (client / lawyer / advocate) for its links.
   const rolePath = role === "lawyer" ? "/portal/lawyer" : role === "advocate" ? "/portal/advocate" : "/portal/client";
-  // The client's Tariflar page shows only the AI tariffs ("Boshqa tariflar"
-  // is gone there); the advocate and lawyer pages keep their other tariffs.
-  const otherShown = role !== "client" && (personal || otherPlans.length > 0);
-  useAiSelection("billing_period", billingPeriod(aiTerm, aiUpfront));
-  useAiSelection("plan_term", aiTerm);
-  useAiSelection("plan_upfront", aiTerm === 12 && aiUpfront ? "true" : "false");
-  useAiSelection("other_billing_period", otherShown ? billingPeriod(term, upfront) : "");
-  useAiSelection("other_plan_term", otherShown ? term : "");
+  useAiSelection("billing_period", period);
   useAiField("pricing.billing", {
-    get: () => billingPeriod(aiTerm, aiUpfront),
+    get: () => period,
     set: (v) => {
-      const p = aiPeriodOf(v);
-      if (!p) return;
-      setAiTerm(p.term);
-      setAiUpfront(p.upfront);
-    },
-  });
-  useAiField(otherShown ? "pricing.other-billing" : "", {
-    get: () => billingPeriod(term, upfront),
-    set: (v) => {
-      const p = aiPeriodOf(v);
-      if (!p || (p.term !== 6 && p.term !== 12)) return;
-      setTerm(p.term);
-      setUpfront(p.upfront);
+      const p = periodOf(v);
+      if (p && periods.includes(p)) setPeriodPick(p);
     },
   });
 
@@ -330,14 +241,37 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
   }, []);
 
   // Renewal starts unticked unless the subscriber already turned auto-pay on.
-  function openReview(plan: BackendPlan, total: number, period: string, listed = total) {
-    if (busy) return;
-    setRenew(autopay?.enabled ?? false);
-    setPayNotice("");
-    setReview({ plan, total, listed, period });
+  // The amount in the terms is the backend's quote; with none on the card yet
+  // it is asked for now.
+  async function openReview(plan: BackendPlan) {
+    if (busy || !once()) return;
+    setBusy(plan.id);
+    try {
+      const q = quotes.get(plan.id) ?? (await getPlanQuote(plan.id, period));
+      setRenew(autopay?.enabled ?? false);
+      setPayNotice("");
+      setReview({ plan, total: q.amount, listed: q.baseAmount || q.amount, period });
+    } catch (e) {
+      if (!(await showFault(e))) notify.error(t("purchaseError"), { id: "plans-buy", error: e });
+    } finally {
+      setBusy(null);
+    }
   }
 
-  async function choose(plan: BackendPlan, total: number, period: string, autoRenew: boolean, via: string) {
+  // A refusal with its own way on: another role's tariff, a term the plan does
+  // not sell, no price; or an answer that never came back, where the payments
+  // are read and nothing is bought again by itself.
+  async function showFault(e: unknown): Promise<boolean> {
+    const fault = await planFaultOf(e, payments.data.map((p) => p.id));
+    if (!fault) return false;
+    if (fault.kind === "period") setPeriodPick(fault.allowed[0]);
+    if (fault.kind === "lost") void refreshPayments();
+    else void refreshPlans();
+    notify[fault.kind === "lost" ? "info" : "error"](t(planFaultKey(fault)), { id: "plans-buy" });
+    return true;
+  }
+
+  async function choose(plan: BackendPlan, total: number, period: BillingPeriod, autoRenew: boolean, via: string) {
     if (busy || !once()) return;
     setBusy(plan.id);
     setIntent(null);
@@ -360,7 +294,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
         // The server prices it (§6); the dialog shows its amount, not ours.
         setReview(null);
         setClickBuy({ title: planName(plan), payment: null });
-        const r = await purchasePlanWithClick(plan.id, { billingPeriod: asBillingPeriod(period), autoRenew });
+        const r = await purchasePlanWithClick(plan.id, { billingPeriod: period, autoRenew });
         if (!r.payment) {
           setClickBuy(null);
           notify.error(t("purchaseError"), { id: "plans-buy" });
@@ -371,11 +305,10 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       }
       // ATMOS, or no provider named (the backend picks): POST
       // /subscription-plans/{id}/purchase, then its payment_url (§1.2).
-      const r = await purchasePlanVia(plan.id, { billingPeriod: asBillingPeriod(period), provider: via, autoRenew });
+      const r = await purchasePlanVia(plan.id, { billingPeriod: period, provider: via, autoRenew });
       if (r.approved) {
         notify.success(t("activated", { plan: planName(plan) }), { id: "plans-buy" });
-        setPlanKey((k) => k + 1);
-        void res.refresh();
+        void rereadPlan();
         return;
       }
       if (r.provider === "click" && r.payment) {
@@ -393,6 +326,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       notify.error(t("purchaseError"), { id: "plans-buy" });
     } catch (e) {
       setClickBuy(null);
+      if (await showFault(e)) return;
       const ce = clickErrorOf(e);
       const stale = PROVIDER_LIST_STALE.includes(ce.key) || PROVIDER_LIST_ERRORS.includes(marketErrorCode(e));
       if (stale) refreshCheckoutProviders();
@@ -423,7 +357,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       {intent ? <div className="ppanel plx-intent"><CheckoutIntent intent={intent} onCancel={() => setIntent(null)} /></div> : null}
       <MyPlanCard
         key={planKey}
-        renewal={autopay?.subscription ? { autoRenew: autopay.source === "backend" ? autopay.enabled : autopay.subscription.autoRenew, renewsAt: autopay.subscription.renewsAt } : null}
+        renewal={autopay?.subscription ? { autoRenew: autopay.source === "backend" ? autopay.enabled : autopay.subscription.autoRenew, renewsAt: autopay.subscription.renewsAt, endsAt: autopay.subscription.endsAt } : null}
         onRenewalChange={(on) => setAutopay((s) => (s ? { ...s, enabled: on, source: "backend" } : s))}
         slugFor={slugOf}
       />
@@ -444,19 +378,10 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
         aiId="plans.click"
         onClose={() => setClickBuy(null)}
         // §6: after payment the subscription itself is re-read (it turns active).
-        onPaid={() => {
-          void payments.refresh();
-          void res.refresh();
-          if (uid) loadAutopay(uid).then(setAutopay).catch(() => { /* keep what is on screen */ });
-          setPlanKey((k) => k + 1);
-        }}
+        onPaid={() => void rereadPlan()}
       />
 
-
-
-      {/* ── ATMOS monthly auto-pay (clients and sellers alike) ─────────── */}
-
-      {/* ── Tezkor Himoya AI: Free / Lite / Pro ─────────────────────────────── */}
+      {/* ── The tariffs of this role ─────────────────────────────── */}
       {/* Headed like the dashboard's "Xizmatlar": the title and its line on
           the left, the term as a segmented control on the right (only while
           there are plans to price). */}
@@ -464,38 +389,29 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       <div className="plx-main">
       <div className="plans__head cx-head plx-head">
         <div className="plx-head__t">
-          <h2 className="psec-h lx-h1">{t("ai.title")}</h2>
+          <h2 className="psec-h lx-h1">{role === "client" ? t("titleClient") : t("titleSeller")}</h2>
         </div>
-        {loading || aiPlans.length ? (
+        {periods.length > 1 ? (
           <div className="switch switch--sm plx-seg" role="group" aria-label={t("ai.term")} data-ai-target="plans:period" data-ai-id="pricing.billing" data-ai-type="select">
-            {([1, 6, 12] as Term[]).map((m) => (
-              <button key={m} type="button" aria-pressed={aiTerm === m} onClick={() => setAiTerm(m)} data-ai-id={AI_TERM_ID[m]}>{t(`ai.term${m}`)}</button>
+            {periods.map((p) => (
+              <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriodPick(p)} data-ai-id={PERIOD_ID[p]}>{t(`periods.${p}`)}</button>
             ))}
           </div>
         ) : null}
       </div>
-      {aiTerm === 12 && aiPlans.length ? (
-        <div className="chkline plx-chk" data-ai-id="pricing.billing.prepaid-yearly" data-ai-type="input">
-          <CheckBox checked={aiUpfront} onChange={setAiUpfront}>
-            {t("ai.upfrontPlain")}
-          </CheckBox>
-        </div>
-      ) : null}
       {loading ? (
         <Skeleton rows={3} />
       ) : failed ? (
         <div className="lx-card plx-emptycard"><ErrorState error={res.error} onRetry={refreshPlans} /></div>
-      ) : !aiPlans.length ? (
+      ) : !plans.length ? (
         <div className="lx-card plx-emptycard"><EmptyState icon={<IconSparkle />} title={tl("emptyTitle")} text={tl("emptyText")} /></div>
       ) : (
         <div className="plans__grid" data-ai-id="pricing.ai-plans" data-ai-type="list">
-          {aiPlans.map((plan, i) => {
+          {plans.map((plan) => {
             const quote = quotes.get(plan.id);
-            const pr = aiPricing(plan, aiTerm, aiUpfront, quote);
-            const hasPro = aiPlans.some((p) => isPremiumAiSlug(p.slug));
-            const featured = hasPro ? isPremiumAiSlug(plan.slug) : aiPlans.length > 1 && i === aiPlans.length - 1;
-            const isCurrent = !!currentPlanName && planName(plan) === currentPlanName;
-            const free = plan.monthlyPrice === 0;
+            const price = sellsPeriod(plan, period) ? (quote ? quote.amount : periodPrice(plan, period)) : null;
+            const featured = plans.length > 1 && isTopPlanSlug(plan.slug);
+            const isCurrent = !!currentPlanId && plan.id === currentPlanId;
             const promo = quote && quote.discountAmount > 0 ? quote : null;
             // Everything below is this page's decision, worked out here and
             // handed over finished — PlanCard is told what to show, never how
@@ -511,40 +427,31 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
                 featsMore={(n) => t("featsMore", { n })}
                 state={isCurrent ? "current" : featured ? "featured" : "plain"}
                 ribbon={isCurrent ? t("current") : featured ? t("recommended") : undefined}
-                saves={[
-                  ...(pr.savePct > 0 && !free ? [`−${pr.savePct}%`] : []),
-                  ...(promo ? [t("promo.chip", { amount: som(promo.discountAmount) })] : []),
-                ]}
-                price={
-                  free
-                    ? { amount: t("freeLabel") }
-                    : { amount: som(pr.perMonth), unit: t("perMonth") }
-                }
+                saves={promo ? [t("promo.chip", { amount: som(promo.discountAmount) })] : []}
+                price={price === null ? { amount: "—" } : { amount: som(price), unit: t(`per.${period}`) }}
                 totalNote={
                   promo
                     ? t("promo.note", { title: promo.campaign?.title || t("promo.title"), amount: som(promo.amount), was: som(promo.baseAmount) })
-                    : !free && aiTerm > 1
-                      ? t("totalNote", { term: aiTerm, total: som(pr.total) })
+                    : price === null
+                      ? t("priceUnavailable")
                       : undefined
                 }
                 cta={
                   isCurrent
                     ? { label: t("current"), variant: "soft", icon: <IconCheck /> }
-                    : free
-                      ? { label: t("ai.included"), variant: "line" }
-                      : {
-                          label: busy === plan.id ? t("processing") : t("choose"),
-                          variant: featured ? "featured" : "line",
-                          disabled: busy === plan.id,
-                          onClick: () => openReview(plan, pr.total, billingPeriod(aiTerm, aiUpfront), quote ? quote.baseAmount : pr.total),
-                        }
+                    : {
+                        label: busy === plan.id ? t("processing") : t("choose"),
+                        variant: featured ? "featured" : "line",
+                        disabled: !!busy || price === null,
+                        onClick: () => void openReview(plan),
+                      }
                 }
               />
             );
           })}
         </div>
       )}
-      {aiPlans.length ? <p className="plans__sub plx-note">{t("ai.rules")}</p> : null}
+      {plans.length ? <p className="plans__sub plx-note">{t("ai.rules")}</p> : null}
       </div>
 
       {/* Why it is safe to subscribe: the dashboard's quiet icons, no tinted tiles. */}
@@ -583,7 +490,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
       </div>
       </div>
 
-      {aiPlans.length ? (
+      {plans.length ? (
         <div className="subs__bottom plx-bottom">
           <div className="ppanel" data-ai-target="plans:compare" data-ai-id="pricing.compare" data-ai-type="table">
             <div className="ppanel__h">
@@ -594,22 +501,22 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
                 <thead>
                   <tr>
                     <th>{t("compare.rowLabel")}</th>
-                    {aiPlans.map((p) => <th key={p.id}>{planName(p)}</th>)}
+                    {plans.map((p) => <th key={p.id}>{planName(p)}</th>)}
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>{t("compare.rowPrice")}</td>
-                    {aiPlans.map((p) => <td key={p.id}>{p.monthlyPrice ? `${som(p.monthlyPrice)} ${t("perMonth")}` : t("freeLabel")}</td>)}
-                  </tr>
-                  <tr>
-                    <td>{t("compare.rowRequests")}</td>
-                    {aiPlans.map((p) => <td key={p.id}>{Number(p.entitlements?.ai_requests ?? 0) || "—"}</td>)}
-                  </tr>
-                  <tr>
-                    <td>{t("compare.rowFeatures")}</td>
-                    {aiPlans.map((p) => <td key={p.id}>{p.features?.length || "—"}</td>)}
-                  </tr>
+                  {periods.map((x) => (
+                    <tr key={x}>
+                      <td>{t("compare.rowPriceFor", { period: t(`periods.${x}`) })}</td>
+                      {plans.map((p) => <td key={p.id}>{sellsPeriod(p, x) ? t("compare.sum", { amount: som(periodPrice(p, x) ?? 0) }) : "—"}</td>)}
+                    </tr>
+                  ))}
+                  {compareKeys.map((key) => (
+                    <tr key={key}>
+                      <td>{words.name(key)}</td>
+                      {plans.map((p) => <td key={p.id}>{words.terms(p.contract?.find((e) => e.key === key))}</td>)}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </ScrollCue>
@@ -629,124 +536,6 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
             ))}
           </div>
         </div>
-      ) : null}
-
-      {/* ── Every tariff that is not Tezkor Himoya AI, for every role ───────── */}
-      {otherShown ? (
-        <>
-          <div className="plans__head cx-head plx-head">
-            <div className="plx-head__t">
-              <h2 className="psec-h lx-h1">{t("otherTitle")}</h2>
-              <p className="plans__sub lx-sub">{personal ? t("subtitlePersonal") : t("otherSubtitle")}</p>
-            </div>
-            {loading || otherPlans.length ? (
-              <div className="switch switch--sm plx-seg" role="group" data-ai-target="plans:other-period" data-ai-id="pricing.other-billing" data-ai-type="select">
-                <button type="button" aria-pressed={term === 6} onClick={() => setTerm(6)} data-ai-id="pricing.other-billing.six-month">{t("term6")}</button>
-                <button type="button" aria-pressed={term === 12} onClick={() => setTerm(12)} data-ai-id="pricing.other-billing.yearly">{t("term12")}</button>
-              </div>
-            ) : null}
-          </div>
-          {term === 12 && otherPlans.length ? (
-            <div className="chkline plx-chk" data-ai-id="pricing.other-billing.prepaid-yearly" data-ai-type="input">
-              <CheckBox checked={upfront} onChange={setUpfront}>
-                {t("upfront")}
-              </CheckBox>
-            </div>
-          ) : null}
-          {loading ? (
-            <Skeleton rows={3} />
-          ) : failed ? null : !otherPlans.length && !personal ? (
-            <div className="lx-card plx-emptycard"><EmptyState icon={<IconCard />} title={tl("emptyTitle")} text={tl("emptyText")} /></div>
-          ) : (
-            <div className="plans__grid" data-ai-id="pricing.other-plans" data-ai-type="list">
-              {otherPlans.map((plan, i) => {
-                const pr = personalPricing(plan, term, upfront);
-                const isCurrent = !!currentPlanName && planName(plan) === currentPlanName;
-                // These tariffs carry no "recommended" flag of their own, so
-                // the second card has always been the highlighted one here.
-                // Naming it says so, and keeps the card and its button in step.
-                const featured = i === 1;
-                const planAi = aiId("pricing.plan", plan.slug);
-                return (
-                  <div
-                    key={plan.id}
-                    className={`splan plx-plan${isCurrent ? " splan--current" : featured ? " splan--feat" : ""}`}
-                    data-ai-target={`plan:${plan.slug}`}
-                    data-ai-id={planAi}
-                    data-ai-type="card"
-                    data-ai-entity-type="subscription_plan"
-                    data-ai-entity-id={plan.id}
-                    data-ai-entity-slug={plan.slug}
-                  >
-                    <span className="plx-plan__art" style={planPlate(plan.slug)}>
-                      {isCurrent ? <span className="splan__ribbon splan__ribbon--current cx-pill cx-pill--ok"><CircleCheck aria-hidden />{t("current")}</span> : null}
-                    </span>
-                    <div className="splan__h">
-                      <b className="splan__name">{planName(plan)}</b>
-                    </div>
-                    {pr.savePct > 0 ? (
-                      <div className="plx-plan__saves">
-                        <span className="splan__save cx-pill cx-pill--ok">−{pr.savePct}%</span>
-                      </div>
-                    ) : null}
-                    <div className="splan__price">
-                      <b>{som(pr.perMonth)}</b>
-                      <span>{t("perMonth")}</span>
-                    </div>
-                    <p className="splan__total">{t("totalNote", { term: pr.months, total: som(pr.total) })}</p>
-                    <FeatList items={plan.features ?? []} aiId={`${planAi}.features`} />
-                    {isCurrent ? (
-                      <span className="btn btn--soft btn--full" aria-disabled><IconCheck />{t("current")}</span>
-                    ) : (
-                    <button
-                      type="button"
-                      className={`btn ${featured ? FEATURED_CTA : "btn--line"} btn--full`}
-                      data-ai-target={`button:buy-plan:${plan.slug}`}
-                      data-ai-id={`${planAi}.buy`}
-                      data-ai-entity-type="subscription_plan"
-                      data-ai-entity-id={plan.id}
-                      data-ai-entity-slug={plan.slug}
-                      disabled={busy === plan.id}
-                      onClick={() => openReview(plan, pr.total, billingPeriod(term, upfront))}
-                    >
-                      {busy === plan.id ? t("processing") : t("choose")}
-                    </button>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Gift tariff (module 6): pay 3/6/12 months up front, send a QR
-                  link. Drawn as the dashboard's navy gift banner, with the
-                  gift-a-plan picture in a white circle, leading to the
-                  Sovg'alar tab the dashboard banner also opens. */}
-              <div
-                className="splan splan--gift cx-gift plx-giftcard"
-                data-ai-target="plans:gift"
-                data-ai-id="pricing.gift"
-                data-ai-type="card"
-                data-ai-entity-type={giftPlan ? "subscription_plan" : undefined}
-                data-ai-entity-id={giftPlan?.id}
-                data-ai-entity-slug={giftPlan?.slug}
-              >
-                <span className="plx-giftcard__art" style={mArt("Sovga_tarif")} aria-hidden />
-                <div className="splan__h">
-                  <b className="splan__name">{giftPlan?.name || ts("plans.gift.name")}</b>
-                </div>
-                <p className="splan__total">{ts("plans.gift.payNote")}</p>
-                <ul className="splan__feats">
-                  {(giftPlan?.features?.length ? giftPlan.features : (ts.raw("plans.gift.features") as string[])).map((f, k) => (
-                    <li key={k}><IconCheck />{f}</li>
-                  ))}
-                </ul>
-                <Link href="/portal/client/subscription?tab=gifts" className="btn cx-gift__cta btn--full" data-ai-id="pricing.gift.cta">
-                  {ts("plans.gift.cta")}
-                  <ArrowRight aria-hidden />
-                </Link>
-              </div>
-            </div>
-          )}
-        </>
       ) : null}
 
       {/* ── Billing history, as the dashboard's "Jarayondagi ishlar" ─── */}
@@ -782,7 +571,7 @@ export default function PlansPanel({ variant = "all" }: { variant?: Variant }) {
                 >
                   <span className="plx-bill__ic" aria-hidden><CreditCard /></span>
                   <div className="creq__m">
-                    <b>{p.description || p.kind || "—"}</b>
+                    <b>{humanText(p.description) || t("billing.invoice")}</b>
                     <span>{[fmtDate(p.createdAt, locale), p.workId].filter(Boolean).join(" · ")}</span>
                   </div>
                   <b className="plx-bill__sum">{som(p.amount)} {p.currency}</b>

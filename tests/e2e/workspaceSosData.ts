@@ -65,10 +65,18 @@ export const clientUrgentDoc = () => ({
   created_at: agoMin(20),
 });
 
+// The shared window of one document (urgent_docs.py workspace): the client sees
+// the case and its room, the advocate the sample, the assistant and the text.
+export const clientDocWindow = () => ({ ...clientUrgentDoc(), room_id: "room-ud-31" });
+export const DOC_TEMPLATE = "Prokuror nomiga SHIKOYAT\n\n[Arizachining F.I.O.] tomonidan\n\nHolat bayoni: [voqea bayoni]\n\nSana va imzo";
+export const advocateDocWindow = (over: Record<string, unknown> = {}) => ({ ...advocateUrgentDoc(), result: advocateUrgentDoc().text, room_id: "room-ud-31", template_text: DOC_TEMPLATE, agent_state: "ready", agent_text: "Prokuror nomiga SHIKOYAT\n\nMijoz tomonidan\n\nHolat bayoni: uchrashuv rad etilgan\n\nSana va imzo", editor_session: null, has_saved_docx: false, ...over });
+
 export function clientWorkspaceRoutes(over: Partial<{ attendance: unknown[]; docs: unknown[]; consents: unknown[]; sos: unknown[] }> = {}): Routes {
   return {
     "/workspace/urgent-documents": { role: "client", manage: false, catalog: URGENT_DOC_CATALOG, items: over.docs ?? [clientUrgentDoc()] },
     "/workspace/attendance": { catalog: ATTENDANCE_CATALOG, items: over.attendance ?? [clientAttendanceHold()], usage: { active: true, remaining_seconds: 1260, limit_seconds: 1800, reset_at: inMin(60 * 24 * 12) } },
+    "/workspace/urgent-documents/ud-31/workspace": clientDocWindow(),
+    "/secure-chats/room-ud-31/messages": { items: [] },
     "/workspace/consents": { items: over.consents ?? [] },
     "/sos/me": { items: over.sos ?? [] },
     "/payments/providers": PROVIDERS,
@@ -126,6 +134,8 @@ export function advocateWorkspaceRoutes(over: Partial<{ attendance: unknown[]; d
   return {
     "/workspace/practice": over.practice ?? advocatePractice(),
     "/workspace/urgent-documents": { role: "advokat", manage: false, catalog: URGENT_DOC_CATALOG, items: over.docs ?? [advocateUrgentDoc()] },
+    "/workspace/urgent-documents/ud-31/workspace": advocateDocWindow(),
+    "/secure-chats/room-ud-31/messages": { items: [] },
     "/workspace/attendance": { catalog: ATTENDANCE_CATALOG, items: over.attendance ?? [advocateAttendance()], usage: {} },
     "/urgent-advokat/requests/assigned": { items: [] },
   };

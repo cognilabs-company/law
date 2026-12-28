@@ -10,6 +10,7 @@
 //   • renews an expired checkout only through POST /payments/{id}/click/checkout.
 import { ApiError, http } from "@/lib/http";
 import type { UserEvent } from "@/lib/userSocket";
+import type { BillingPeriod } from "@/lib/planPrice";
 
 type Dict = Record<string, unknown>;
 const asDict = (v: unknown): Dict => (v && typeof v === "object" && !Array.isArray(v) ? (v as Dict) : {});
@@ -251,7 +252,7 @@ export function clickErrorOf(e: unknown): ClickError {
 export const PROVIDER_LIST_STALE: readonly ClickErrorKey[] = ["notConfigured", "providerInvalid"];
 
 // ── Domain purchases (§6, §7, §9) ────────────────────────────────────
-export type BillingPeriod = "monthly" | "six_month" | "yearly" | "prepaid_yearly";
+export type { BillingPeriod };
 
 // §6: the server prices the plan; nothing the client computed is trusted.
 export type PlanClickPurchase = { workId: string; subscriptionId: string; status: string; payment: ClickPayment | null };
@@ -259,7 +260,7 @@ export async function purchasePlanWithClick(planId: string, input: { billingPeri
   const d = asDict(
     await http(`/subscription-plans/${encodeURIComponent(planId)}/purchase`, {
       method: "POST",
-      body: JSON.stringify({ billing_period: input.billingPeriod, provider: "click", currency: "UZS", auto_renew: input.autoRenew, family_members: [], provider_payload: {} }),
+      body: JSON.stringify({ billing_period: input.billingPeriod, provider: "click", currency: "UZS", auto_renew: input.autoRenew }),
     }),
   );
   return { workId: asStr(d.work_id), subscriptionId: asStr(d.subscription_id), status: asStr(d.status), payment: clickPaymentOf(d) };

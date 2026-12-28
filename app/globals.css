@@ -2965,6 +2965,22 @@ body:has(.auth) .fab{display:none}
 .incall__btn--accept:hover{background:#2bbe88}
 .incall__btn--decline{background:#E5484D}
 .incall__btn--decline:hover{background:#c53a3f}
+/* an SOS call: the red of SOS, and two buttons that say what they do */
+.incall--sos{width:min(440px,94vw)}
+.incall--sos .incall__card{flex-wrap:wrap;gap:14px;padding:18px;border-radius:28px;background:linear-gradient(140deg,#B92620,#7E1512);box-shadow:0 24px 60px -12px rgba(120,16,12,.6)}
+.incall--sos .incall__av{width:56px;height:56px;border-radius:20px;background:#fff}
+.incall--sos .incall__av svg{stroke:#B92620}
+.incall--sos .incall__m b{font-size:1.1rem;overflow-wrap:anywhere}
+.incall--sos .incall__m span{font-size:.88rem;color:#FFE1DE}
+.incall--sos .incall__act{flex:1 1 100%}
+.incall--sos .incall__btn{flex:1;width:auto;height:52px;padding:0 14px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:9px;font:700 .98rem/1.15 inherit;font-family:inherit;color:#fff}
+.incall--sos .incall__btn--accept{background:#0B7A4F}
+.incall--sos .incall__btn--accept:hover{background:#09683F}
+.incall--sos .incall__btn--decline{background:rgba(255,255,255,.16)}
+.incall--sos .incall__btn--decline:hover{background:rgba(255,255,255,.26)}
+.incall__btn:focus-visible,.incall__sound:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.incall__sound{display:block;margin:10px auto 0;padding:10px 18px;border:0;border-radius:999px;background:#fff;color:#0B1B3A;font:700 .88rem/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.mtg__ringleft{font-variant-numeric:tabular-nums;font-weight:700;color:#fff}
 @keyframes incallIn{from{opacity:0;transform:translate(-50%,-16px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes incallPulse{0%{box-shadow:0 0 0 0 rgba(55,211,155,.5)}70%{box-shadow:0 0 0 12px rgba(55,211,155,0)}100%{box-shadow:0 0 0 0 rgba(55,211,155,0)}}
 
@@ -4129,32 +4145,16 @@ html[data-theme="dark"] .giftn:hover{box-shadow:0 24px 48px -18px rgba(0,0,0,.75
 .legal__list .legal__read{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--dk-acc, var(--b600));font-weight:700}
 .legal__read svg{width:15px;height:15px}
 
-/* ── Legal consent checklist (registration + gate) ── */
+/* ── Sign-up documents (components/register/RegistrationConsents.tsx) ── */
 .consent{display:grid;gap:10px;margin-top:18px}
 .consent__t{font-size:.9rem}
 .consent > .rf__hint{margin:0}
 .consent__i{border:1px solid var(--line);border-radius:12px;padding:11px 13px}
 .consent__row{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;cursor:pointer}
 .consent__row input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--b600);cursor:pointer}
-.consent__meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0 28px;font-size:.78rem;color:var(--gray2)}
-.consent__meta a{display:inline-flex;align-items:center;gap:4px;color:var(--dk-acc, var(--b600));font-weight:700}
-.consent__meta svg{width:13px;height:13px}
 .consent__body{margin:6px 0 0 28px;font-size:.8rem;color:var(--gray)}
 .consent__body summary{cursor:pointer;color:var(--dk-acc, var(--b600));font-weight:600}
 .consent__body p{max-height:180px;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;margin:6px 0 0}
-
-/* ── Legal re-consent gate: above modals/drawers (200/201), below the call
-   room and the incoming-call card so a call is never covered ── */
-.cgate{position:fixed;inset:0;z-index:210;background:rgba(3,16,43,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;animation:fade .2s ease both}
-.cgate__c{width:min(520px,100%);max-height:90vh;overflow-y:auto;background:var(--dk-surface, #fff);border-radius:var(--rl);box-shadow:var(--s3);padding:22px}
-.cgate__c h2{font-family:var(--fd);font-size:1.2rem;margin:12px 0 6px}
-.cgate__c > p{font-size:.9rem;color:var(--gray);margin:0}
-.cgate__actions{display:grid;gap:8px;margin-top:18px}
-.cgate__c:focus{outline:none}
-.cgate__sos{background:var(--dk-tint-err, #fff1f2);color:var(--dk-txt-err, #be123c);border:1px solid var(--dk-bd-err, #fecdd3)}
-.cgate__sos svg{width:18px;height:18px}
-/* Scroll lock while the gate is open (a class, so other overlays writing body.style never fight it). */
-html.cgate-open,html.cgate-open body{overflow:hidden}
 
 /* ── Admin audit trail: append-only note, hash chain ── */
 .audit__append{display:flex;align-items:center;gap:6px}

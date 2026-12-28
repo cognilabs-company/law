@@ -14,6 +14,10 @@ const asArr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const asStr = (v: unknown, d = ""): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : d);
 const asNum = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : 0);
 
+// Fired once the backend confirms a payment watched after a return from the
+// provider's page; pages that show payment or plan state refresh on it.
+export const PAYMENT_CONFIRMED_EVENT = "lexgo:payment-confirmed";
+
 // The real checkout providers, in the order the screen shows them.
 // Payme and Telegram manual payment were removed (2026-11-21 contract §0.1).
 export const LIVE_PROVIDERS = ["click", "atmos"] as const;

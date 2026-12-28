@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ADMIN, ADVOCATE, CLIENT, mockBackend, signIn } from "./mock";
-import { adminSosRoutes, advocateWorkspaceRoutes, clientWorkspaceRoutes, inMin } from "./workspaceSosData";
+import { adminSosRoutes, advocateWorkspaceRoutes, clientWorkspaceRoutes, inMin, ATTENDANCE_CATALOG } from "./workspaceSosData";
 
 // The 2026-12-21 SOS screens at every width the product promises, in uz, ru
 // and en: nothing overflows the page or its own box, nothing is cut, and the
@@ -73,14 +73,17 @@ const consent = { key: "cs-1", ticket_id: "t-9", ticket: { work_id: "SUP-120" },
 for (const locale of LOCALES) {
   test(`client SOS hub: consent, cases and the three journeys fit every width (${locale})`, async ({ page }) => {
     await noTour(page, CLIENT.id);
-    await mockBackend(page, await signIn(page, CLIENT, { ...clientWorkspaceRoutes({ consents: [consent] }) }));
+    let visits = true;
+    const routes = clientWorkspaceRoutes({ consents: [consent] });
+    await mockBackend(page, await signIn(page, CLIENT, { ...routes, "/workspace/attendance": () => (visits ? routes["/workspace/attendance"] : { catalog: ATTENDANCE_CATALOG, items: [], usage: {} }) }));
     await page.goto(`/${locale}/portal/client/sos`);
     await hideDev(page);
     await expect(page.locator('[data-consent="cs-1"]')).toBeVisible();
     await expect(page.locator('[data-case="att-71"]')).toBeVisible();
     const found = [
       ...(await sweep(page, `${locale} consents`, '[data-ai-id="sos.consents"]', BTN)),
-      ...(await sweep(page, `${locale} cases`, '[data-ai-id="sos.active"]', BTN)),
+      ...(await sweep(page, `${locale} active`, '[data-ai-id="sos.active"]', BTN)),
+      ...(await sweep(page, `${locale} visit`, '[data-case="att-71"]', BTN)),
     ];
     await page.locator('[data-case="att-71"] [data-ai-id="sos.att.cancel"]').click();
     const dlg = '[role="dialog"]:has([data-ai-id="sos.cancel.submit"])';
@@ -91,6 +94,10 @@ for (const locale of LOCALES) {
     await hideDev(page);
     await page.locator('[data-ai-id="sos.doc"] [data-code="prosecutor"]').click();
     found.push(...(await sweep(page, `${locale} document`, '[data-ai-id="sos.doc"]', BTN)));
+    await page.locator('[data-row="ud-31"]').click();
+    await expect(page.locator('[data-case="ud-31"] [data-ai-id="sos.contact"]')).toBeVisible();
+    found.push(...(await sweep(page, `${locale} doc case`, '[data-case="ud-31"]', BTN)));
+    visits = false;
     await page.goto(`/${locale}/portal/client/sos?tab=attendance`);
     await hideDev(page);
     await page.locator('[data-ai-id="sos.att"] [data-direction="criminal"]').click();

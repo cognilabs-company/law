@@ -58,10 +58,11 @@ import {
   IconVideo,
   IconVideoConsult,
 } from "@/components/icons";
-import { App, Banner, Btn, Dialog, Empty, Field, Input, Loading, Seg, Sidebar, Table, Tag, TextArea, Toolbar, useOs, useToast, type Col, type NavSection } from "../../kit/kit";
+import { App, Banner, Btn, Check, Dialog, Empty, Field, Input, Loading, Seg, Sidebar, Table, Tag, TextArea, Toolbar, useOs, useToast, type Col, type NavSection } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import DeskCall from "../call/DeskCall";
 import DocOrderDialog from "./DocOrder";
+import { useRegularConsultation } from "../../../useRegularConsultation";
 import { StarPicker, toneOf } from "./bits";
 import "./client.css";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
@@ -562,7 +563,8 @@ function OrderSheet({
     n.key === dirScope.unknownKey ? t("dirUnknown") : t.has(`dirKeys.${n.key}`) ? t(`dirKeys.${n.key}`) : humanText(n.title || n.key);
   const channels = urgentChannels(svc);
   const channel = channels.includes(channelPref) ? channelPref : channels[0] || "video";
-  const price = urgentPrice(svc, channel, isGroup ? lawyers : 1);
+  const consult = useRegularConsultation(svc.key, channel);
+  const price = consult.active ? 0 : urgentPrice(svc, channel, isGroup ? lawyers : 1);
   const minutes = urgentMinutes(svc, channel);
   const kindName = (k: string, title = "") => (t.has(`kinds.${k}`) ? t(`kinds.${k}`) : humanText(title || k, "type"));
 
@@ -573,9 +575,11 @@ function OrderSheet({
     setMiss("");
     setBusy(true);
     try {
-      const created = await createUrgentRequest({ serviceKind: svc.key, channel, need: need.trim(), directionPath: dirScope.asks ? [...dirScope.prefix, ...dirs] : undefined, lawyerCount: isGroup ? lawyers : undefined });
+      const created = await createUrgentRequest({ serviceKind: svc.key, channel, need: need.trim(), directionPath: dirScope.asks ? [...dirScope.prefix, ...dirs] : undefined, lawyerCount: isGroup ? lawyers : undefined, subscription: consult.request() });
+      consult.placed();
       onCreated(created, svc.key);
     } catch (e) {
+      if (consult.refusal(e)) return;
       if (directionErrorOf(e)) {
         setDirs([]);
         dirScope.reload();
@@ -696,6 +700,11 @@ function OrderSheet({
       <Field label={t("need")} error={miss === "need" ? t("missNeed", { n: 10 }) : undefined} hint={miss === "need" ? undefined : t("needHint")}>
         <TextArea value={need} onChange={(v) => (setNeed(v), v.trim().length >= 10 && setMiss((m) => (m === "need" ? "" : m)))} placeholder={t("needPh")} rows={4} />
       </Field>
+      {consult.node((checked, onChange, label) => (
+        <Check checked={checked} onChange={onChange} label={label}>
+          {label}
+        </Check>
+      ))}
       <ul className="dxcu-sum">
         {minutes ? (
           <li>

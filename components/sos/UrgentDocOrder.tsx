@@ -3,14 +3,18 @@
 import "./wsos.css";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Clock, CloudOff, FileText, FileX, Phone, RotateCcw } from "lucide-react";
+import { Clock, CloudOff, Download, FileText, FileX, Phone, RotateCcw } from "lucide-react";
 import PayProviderPicker, { type PickOption } from "@/components/payments/PayProviderPicker";
 import { goToPaymentPage } from "@/lib/services/paymentProviders";
 import { useHotline } from "@/lib/contact";
 import { fmtUzs } from "@/lib/money";
+import { fetchAndDeliver } from "@/lib/download";
+import { docFileName, getDocTemplate } from "@/lib/services/sosDocWork";
+import { notify } from "@/lib/toast";
 import { DOC_DESC_MAX, faultOf, orderUrgentDoc, type DocOffer, type Provider } from "@/lib/services/workspaceSos";
 import { docTitle, faultText, minutesText, sum } from "./format";
 import { rememberCase } from "./pending";
+import TrialPill from "./TrialPill";
 import { WsxEmpty } from "./WsxState";
 
 // §4 B: choose a document, describe the situation (nonblank, up to 10,000),
@@ -20,11 +24,14 @@ export default function UrgentDocOrder({
   catalog,
   providers,
   onReload,
+  onOrdered,
   unavailable,
 }: {
   catalog: DocOffer[];
   providers: PickOption[] | null;
   onReload: () => Promise<DocOffer[]>;
+  /** Sent without a payment page: the case is on its way to an advocate. */
+  onOrdered: (key: string) => Promise<void>;
   unavailable: boolean;
 }) {
   const { hotlineTel } = useHotline();
@@ -39,6 +46,8 @@ export default function UrgentDocOrder({
   const [changed, setChanged] = useState(false);
   const lock = useRef(false);
   const offer = catalog.find((c) => c.code === code) ?? null;
+  // Nothing picked yet: the list itself says whether this is a trial.
+  const trial = offer ? offer.trial : catalog.length > 0 && catalog.every((c) => c.trial);
   const opts = providers ?? [];
   const chosen = (provider || opts[0]?.provider || "click") as Provider;
   const descIssue = !desc.trim() ? "empty" : desc.length > DOC_DESC_MAX ? "long" : "";
@@ -64,18 +73,24 @@ export default function UrgentDocOrder({
   async function pay() {
     setTried(true);
     if (!offer || !offer.enabled || descIssue || lock.current) return;
-    if (providers && !opts.length) return setErr(t("doc.noProvider"));
+    if (!offer.trial && providers && !opts.length) return setErr(t("doc.noProvider"));
     lock.current = true;
     setBusy(true);
     setErr("");
     try {
-      const r = await orderUrgentDoc({ code: offer.code, revision: offer.revision, description: desc.trim(), provider: chosen });
-      if (r.paymentUrl) {
+      const r = await orderUrgentDoc({ code: offer.code, revision: offer.revision, description: desc.trim(), provider: offer.trial ? "click" : chosen });
+      if (r.paymentUrl && !offer.trial && !r.item.trial) {
         rememberCase("doc", r.item.key);
         goToPaymentPage(r.paymentUrl);
         return;
       }
-      setErr(t("common.error"));
+      // A case that still waits for its payment has nowhere to go without the page.
+      if (r.item.status === "payment_pending") return setErr(t("common.error"));
+      setDesc("");
+      setCode("");
+      setTried(false);
+      notify.success(t("doc.sent"));
+      await onOrdered(r.item.key);
     } catch (e) {
       if (faultOf(e) === "conflict" || faultOf(e) === "invalid") {
         const fresh = await onReload().catch(() => catalog);
@@ -140,7 +155,7 @@ export default function UrgentDocOrder({
               <span className="wsx-doc__t">{docTitle(t, c.code, c.title)}</span>
               {c.enabled ? (
                 <span className="wsx-doc__s">
-                  <b>{sum(t, c.price)}</b>
+                  {c.trial ? null : <b>{sum(t, c.price)}</b>}
                   <span><Clock aria-hidden />{t("doc.prep", { time: minutesText(t, c.minutes) })}</span>
                 </span>
               ) : (
@@ -176,25 +191,38 @@ export default function UrgentDocOrder({
           <b className="wsx-summary__h">{t("doc.summary")}</b>
           <dl className="wsx-summary__dl">
             <div><dt>{t("doc.title")}</dt><dd>{docTitle(t, offer.code, offer.title)}</dd></div>
-            <div><dt>{t("doc.price")}</dt><dd>{sum(t, offer.price)}</dd></div>
+            <div><dt>{t("doc.price")}</dt><dd>{offer.trial ? <TrialPill /> : sum(t, offer.price)}</dd></div>
             <div><dt>{t("doc.time")}</dt><dd>{minutesText(t, offer.minutes)}</dd></div>
           </dl>
+          {offer.templateUrl ? (
+            <button
+              type="button"
+              className="btn btn--line btn--sm wsx-self"
+              onClick={async () => {
+                if (!(await fetchAndDeliver(() => getDocTemplate(offer.templateUrl), docFileName(docTitle(t, offer.code, offer.title), "docx"), true))) notify.error(t("doc.fileFail"));
+              }}
+              data-ai-id="sos.doc.sample"
+            >
+              <Download />
+              {t("doc.sample")}
+            </button>
+          ) : null}
           {changed ? <p className="wsx-warn" role="alert">{t("doc.priceChanged")}</p> : null}
         </div>
       ) : null}
 
-      {providers && opts.length > 1 ? <PayProviderPicker options={opts} value={chosen} onChange={setProvider} disabled={busy} aiId="sos.doc.provider" /> : null}
-      {providers && !opts.length ? (
+      {!trial && providers && opts.length > 1 ? <PayProviderPicker options={opts} value={chosen} onChange={setProvider} disabled={busy} aiId="sos.doc.provider" /> : null}
+      {!trial && providers && !opts.length ? (
         <div className="wsx-warn wsx-warn--row" role="status">
           <span>{t("doc.noProvider")}</span>
           {call}
         </div>
       ) : null}
       {err ? <p className="wsx-err" role="alert">{err}</p> : null}
-      <button type="button" className="btn btn--pri wsx-go" onClick={pay} disabled={busy || !!(offer && !offer.enabled) || (!!providers && !opts.length)} data-ai-id="sos.doc.pay">
+      <button type="button" className="btn btn--pri wsx-go" onClick={pay} disabled={busy || !!(offer && !offer.enabled) || (!trial && !!providers && !opts.length)} data-ai-id="sos.doc.pay">
         <span>
-          {busy ? t("doc.paying") : t("doc.pay")}
-          {!busy && offer && offer.enabled && offer.price !== null ? <span className="wsx-go__sum"> · {sum(t, offer.price)}</span> : null}
+          {trial ? t(busy ? "doc.sending" : "doc.send") : busy ? t("doc.paying") : t("doc.pay")}
+          {!busy && offer && offer.enabled && !offer.trial && offer.price !== null ? <span className="wsx-go__sum"> · {sum(t, offer.price)}</span> : null}
         </span>
       </button>
     </section>

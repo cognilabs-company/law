@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { giftPrice, giftTerms } from "@/lib/planPrice";
 import { createGift, getAllServices, getSubscriptionPlans, listGifts, type BackendPlan, type BackendService, type GiftResult, canGiftPlan } from "@/lib/services/backend";
 import { isDemoUnavailable, isProviderUnavailable } from "@/lib/http";
 import { fmtUzs } from "@/lib/money";
@@ -20,18 +21,12 @@ import { humanText } from "@/lib/humanText";
 
 type Gift = Awaited<ReturnType<typeof listGifts>>[number];
 type View = "all" | "sent" | "received";
-const TERMS = [3, 6, 12];
 
 function toneOf(status: string): Tone {
   if (status === "claimed" || status === "activated") return "ok";
   if (status === "pending" || status === "unpaid") return "warn";
   if (status === "expired" || status === "canceled" || status === "cancelled") return "neutral";
   return "info";
-}
-function estimate(plan: BackendPlan, months: number) {
-  if (months === 12 && plan.yearlyPrice) return plan.yearlyPrice;
-  if (months === 6 && plan.sixMonthPrice) return plan.sixMonthPrice;
-  return plan.monthlyPrice * months;
 }
 
 export default function GiftsApp() {
@@ -196,11 +191,12 @@ function Give({ onClose, onMade }: { onClose: () => void; onMade: () => void }) 
     };
   }, [locale]);
   // Every active paid tariff can be a gift (TSK-342697).
-  const giftable = (plans ?? []).filter(canGiftPlan);
+  const giftable = (plans ?? []).filter((p) => canGiftPlan(p) && giftTerms(p).length > 0);
   const plan = giftable.find((p) => p.id === planId) || giftable[0] || null;
   const service = serviceId || services[0]?.id || "";
-  const terms = plan?.allowedGiftDurations.length ? plan.allowedGiftDurations : TERMS;
-  const term = terms.includes(termPick) ? termPick : terms[0];
+  const terms = giftTerms(plan);
+  const term = terms.includes(termPick) ? termPick : (terms[0] ?? 0);
+  const total = giftPrice(plan, term);
 
   async function send() {
     if (busy || !once()) return;
@@ -302,11 +298,11 @@ function Give({ onClose, onMade }: { onClose: () => void; onMade: () => void }) 
       <Field label={t("recipient")}>
         <Input value={hint} onChange={setHint} placeholder={t("recipientHintPh")} />
       </Field>
-      {kind === "plan" && plan && plan.monthlyPrice > 0 ? (
+      {kind === "plan" && total !== null ? (
         <dl className="dxcp-bill">
           <div className="is-total">
             <dt>{`${t("estTotal")} · ${term} ${t("months")}`}</dt>
-            <dd>{`${fmtUzs(estimate(plan, term))} ${t("som")}`}</dd>
+            <dd>{`${fmtUzs(total)} ${t("som")}`}</dd>
           </div>
           <div className="is-sub">
             <dt>{t("estHint")}</dt>

@@ -660,7 +660,7 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
           ))}
         </dl>
         {moved ? <StatusNote tone="warn" title={t("moved")}>{t("movedText")}</StatusNote> : null}
-        {quote && quote.breakdown.length ? (
+        {quote && (quote.breakdown.length || quote.planDiscount) ? (
           <dl className="svck__rows svck__rows--money">
             <div>
               <dt>{t("sum.base")}</dt>
@@ -668,10 +668,16 @@ function Checkout({ service, start, onOpenOrder }: { service: BackendService; st
             </div>
             {quote.breakdown.map((l, i) => (
               <div key={`${l.id}-${i}`}>
-                <dt>{l.id === "specialist_tier" && picked ? t("sum.tierFee", { level: tt(`${picked.code}.t`) }) : l.id === "senior" ? t("sum.seniorFee") : l.label}</dt>
-                <dd>+{money(l.amount)}</dd>
+                <dt>{l.id === "subscription_discount" && quote.planDiscount ? t("sum.planDiscount", { n: quote.planDiscount.percent }) : l.id === "specialist_tier" && picked ? t("sum.tierFee", { level: tt(`${picked.code}.t`) }) : l.id === "senior" ? t("sum.seniorFee") : l.label}</dt>
+                <dd>{l.amount < 0 ? "−" : "+"}{money(Math.abs(l.amount))}</dd>
               </div>
             ))}
+            {quote.planDiscount && !quote.breakdown.some((l) => l.id === "subscription_discount") ? (
+              <div>
+                <dt>{t("sum.planDiscount", { n: quote.planDiscount.percent })}</dt>
+                <dd>−{money(quote.planDiscount.amount)}</dd>
+              </div>
+            ) : null}
           </dl>
         ) : null}
         {!quote && stale ? <p className="svck__note" role="status">{t("sum.changed")}</p> : null}
