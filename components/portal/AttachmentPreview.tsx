@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import { IconPlay, IconPause, IconEye, IconFileText, IconImage } from "@/components/icons";
+import { fileKind, viewFile } from "@/lib/viewFile";
 
 // What the client just attached, playable and viewable without leaving the
 // form. These are still local File/Blob objects — nothing has been uploaded
@@ -35,10 +36,6 @@ function useLazyBlobUrl(): { url: string; open: (b: Blob) => void } {
     },
   };
 }
-
-export const isImage = (f: File) => /^image\//i.test(f.type) || /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(f.name);
-export const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
-export const canPreview = (f: File) => isImage(f) || isPdf(f);
 
 // ═══════════════ The voice-note player ═══════════════
 //
@@ -415,49 +412,17 @@ export function VoicePlayer({ blob, label }: { blob: Blob; label: string }) {
   );
 }
 
-// A file the client attached. An image and a PDF open inline, underneath the
-// row; anything else keeps its name and says plainly that it cannot be shown
-// rather than offering a control that does nothing.
+// A file the client attached: its name, and the shared viewer behind "Ko'rish".
 export function FilePreview({ file }: { file: File }) {
   const t = useTranslations("portal.client.newDoc");
-  const [open, setOpen] = useState(false);
-  const blobUrl = useLazyBlobUrl();
-  const img = isImage(file);
-  const pdf = isPdf(file);
-
-  function toggle() {
-    if (!open) blobUrl.open(file);
-    setOpen((v) => !v);
-  }
-
   return (
     <span className="dprev dprev--file">
-      <span className="dprev__i" aria-hidden>{img ? <IconImage /> : <IconFileText />}</span>
+      <span className="dprev__i" aria-hidden>{fileKind(file.name, file.type) === "image" ? <IconImage /> : <IconFileText />}</span>
       <span className="dprev__name" title={file.name}>{file.name}</span>
-      {img || pdf ? (
-        <button type="button" className="dprev__open" onClick={toggle} aria-expanded={open}>
-          <IconEye />
-          {open ? t("previewHide") : t("previewShow")}
-        </button>
-      ) : (
-        <em className="dprev__no">{t("previewNone")}</em>
-      )}
-      {open && blobUrl.url ? (
-        <span className="dprev__body">
-          {img ? (
-            // A blob: URL of a file the client just picked — next/image has
-            // nothing to optimise here and cannot fetch it.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={blobUrl.url} alt={file.name} className="dprev__img" />
-          ) : (
-            // <object> falls back to its children when the browser has no
-            // PDF viewer, which is the honest outcome on most phones.
-            <object data={blobUrl.url} type="application/pdf" className="dprev__pdf" aria-label={file.name}>
-              <span className="dprev__no">{t("previewNone")}</span>
-            </object>
-          )}
-        </span>
-      ) : null}
+      <button type="button" className="dprev__open" onClick={() => viewFile({ name: file.name, load: file, mime: file.type, size: file.size })} aria-label={`${t("previewShow")}: ${file.name}`}>
+        <IconEye />
+        {t("previewShow")}
+      </button>
     </span>
   );
 }

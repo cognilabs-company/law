@@ -15,6 +15,7 @@ if (!/^[a-z]+$/.test(name) || !existsSync(join(dir, "package.json"))) {
   process.exit(1);
 }
 execFileSync(process.execPath, [join(ROOT, "scripts/copy-mediapipe.mjs")], { stdio: "inherit" });
+execFileSync(process.execPath, [join(ROOT, "scripts/copy-pdfjs.mjs")], { stdio: "inherit" });
 
 function put(from, to) {
   mkdirSync(dirname(to), { recursive: true });

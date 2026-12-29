@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import uz from "../../messages/uz.json";
 import { CLIENT, mockBackend, signIn, type Routes } from "./mock";
-import { atLastStep, registrationDocs } from "./registration-docs";
+import { atLastStep, registrationDocs, toMethod } from "./registration-docs";
 import { mocksFor } from "./design1920/data";
 import { ADVOCATE_S } from "./design1920/shots";
 
@@ -257,6 +257,7 @@ test.describe("after registration", () => {
     await expect(boxes.getByRole("checkbox")).toHaveCount(type === "client" ? 2 : 1, { timeout: 30_000 });
     await page.locator('input[type="password"]').fill("Parol12345");
     for (let i = 0; i < (type === "client" ? 2 : 1); i++) await boxes.locator(".cbx__row").nth(i).click();
+    await toMethod(page);
     await page.getByRole("button", { name: "Kod olish" }).click();
     await page.locator(".otp__box").first().fill("123456");
     await page.getByRole("button", { name: uz.register.verify.submit }).click();

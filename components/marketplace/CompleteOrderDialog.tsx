@@ -13,6 +13,8 @@ import { checklistBlockers } from "./order/checklistRules";
 import { noteOrderLock } from "./order/lock";
 import { markRefused, useRefused } from "./order/refused";
 import { isForbidden } from "@/lib/http";
+import FileRules from "@/components/files/FileRules";
+import { SECURE_UPLOAD_ACCEPT, secureUploadAllowed } from "@/lib/secureUpload";
 import { ORDER_FILE_MB, ORDER_FILES_MAX, uploadOrderFile } from "./order/upload";
 import { useMarketError } from "./useMarketError";
 import "./completeOrder.css";
@@ -43,6 +45,7 @@ export default function CompleteOrderDialog({
   const t = useTranslations("marketplace.complete");
   const td = useTranslations("marketplace.orderDetail.complete");
   const tc = useTranslations("copilot");
+  const tr = useTranslations("fileRules");
   const marketErr = useMarketError();
   const refusedFor = useRefused();
   const [text, setText] = useState("");
@@ -108,8 +111,13 @@ export default function CompleteOrderDialog({
     if (!list) return;
     const next = [...files];
     let tooBig = false;
+    let odd = "";
     for (const f of Array.from(list)) {
       if (next.length >= FILES_MAX) break;
+      if (!secureUploadAllowed(f.name)) {
+        odd = f.name;
+        continue;
+      }
       if (f.size > FILE_MB * 1024 * 1024) {
         tooBig = true;
         continue;
@@ -117,7 +125,7 @@ export default function CompleteOrderDialog({
       next.push({ key: `${f.name}-${f.size}-${f.lastModified}`, file: f, state: "wait", uploaded: null });
     }
     setFiles(next);
-    setErr(tooBig ? t("tooBig", { mb: FILE_MB }) : "");
+    setErr(odd ? tr("wrongKind", { name: odd }) : tooBig ? t("tooBig", { mb: FILE_MB }) : "");
     if (input.current) input.current.value = "";
   }
 
@@ -230,9 +238,9 @@ export default function CompleteOrderDialog({
               <IconPaperclip aria-hidden="true" />
               {t("attach")}
             </button>
-            <input ref={input} type="file" multiple hidden onChange={(e) => add(e.target.files)} />
+            <input ref={input} type="file" multiple hidden accept={SECURE_UPLOAD_ACCEPT} onChange={(e) => add(e.target.files)} />
           </div>
-          {!canAttach ? <small className="mkc__hint">{t("noRoom")}</small> : <small className="mkc__hint">{t("filesHint", { n: FILES_MAX, mb: FILE_MB })}</small>}
+          {!canAttach ? <small className="mkc__hint">{t("noRoom")}</small> : <FileRules mb={FILE_MB} files={FILES_MAX} note={t("filesHint", { n: FILES_MAX, mb: FILE_MB })} />}
           {files.length ? (
             <ul className="mkc__list">
               {files.map((p) => (

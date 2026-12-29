@@ -73,9 +73,9 @@
   /* the field names stay for the screen reader (aria-label), as in the
      dashboard's tray the hint inside the field says what it is */
   .portal.lx .lxd-find .uf-card .uf-fld__l,.portal.lx .lxd-find .uf-card .uf-fld > label{display:none}
-  .portal.lx .lxd-find .uf-card .uf-search input{min-height:56px;height:56px;padding-left:46px}
+  .portal.lx .lxd-find .uf-card .uf-search input{min-height:var(--uf-h);height:var(--uf-h);padding-left:46px}
   .portal.lx .lxd-find .uf-card .uf-search > svg{left:16px;width:20px;height:20px}
-  .portal.lx .lxd-find .uf-card .dsel__btn{min-height:56px;padding:0 14px 0 16px}
+  .portal.lx .lxd-find .uf-card .dsel__btn{min-height:var(--uf-h);padding:0 14px 0 16px}
 }
 .portal.lx .lxd-find .uf-search input{
   border:1px solid var(--lx-line);border-radius:12px;background:var(--lx-card);box-shadow:none;
@@ -111,8 +111,8 @@
 /* a phone: the search + "Filtrlar" pair in the same tray, and the sheet */
 @media (max-width:900px){
   .portal.lx .lxd-find .uf-bar{padding:8px;border-radius:18px;background:var(--lx-chip)}
-  .portal.lx .lxd-find .uf-bar .uf-search input{min-height:48px}
-  .portal.lx .lxd-find .uf-toggle{min-height:48px;border-radius:12px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);color:var(--lx-ink);font-weight:600}
+  .portal.lx .lxd-find .uf-bar .uf-search input{min-height:var(--uf-h)}
+  .portal.lx .lxd-find .uf-toggle{min-height:var(--uf-h);border-radius:var(--uf-r);background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);color:var(--lx-ink);font-weight:600}
   .portal.lx .lxd-find .uf-toggle svg{color:var(--lx-ink)}
   .portal.lx .lxd-find .uf-toggle__n{background:var(--lx-blue)}
   .portal.lx .lxd-find .uf-card.is-open{border-radius:24px 24px 0 0;background:var(--lx-card);padding:18px 18px calc(18px + env(safe-area-inset-bottom));gap:14px}
@@ -120,7 +120,7 @@
   .portal.lx .lxd-find .uf-card__head button{width:40px;height:40px;border-radius:12px;background:var(--lx-chip);color:var(--lx-ink)}
   .portal.lx .lxd-find .uf-card.is-open .uf-fld__l{font-size:.86rem;font-weight:600;color:var(--lx-ink)}
   .portal.lx .lxd-find .uf-card.is-open .uf-fld__l svg{display:none}
-  .portal.lx .lxd-find .uf-card.is-open .dsel__btn{min-height:52px}
+  .portal.lx .lxd-find .uf-card.is-open .dsel__btn{min-height:var(--uf-h)}
   .portal.lx .lxd-find .uf-card__apply{min-height:48px;border-radius:12px}
 }
 

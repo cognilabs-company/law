@@ -39,6 +39,7 @@ import IdentityVerify from "@/components/portal/IdentityVerify";
 import { readVacation, writeVacation } from "@/components/portal/SellerMetrics";
 import { EmptyState, ErrorState, Skeleton } from "@/components/portal/DataState";
 import Tabs, { type TabItem } from "@/components/ui/Tabs";
+import type { Tone } from "@/components/ui/fresh";
 import FieldError from "@/components/ui/FieldError";
 import { Notice } from "@/components/admin/AdminBits";
 import { IconEye, IconInfo, IconUser, IconShieldCheck, IconBriefcase, IconClock, IconSun, IconCard, IconEdit, IconAward, IconScale, IconMapPin, IconPhone, IconMail, IconCheck, IconBell } from "@/components/icons";
@@ -66,6 +67,7 @@ const PANEL_TARGET: Record<string, string> = { personal: "seller:profile-edit", 
 const EMAIL = /^[^s@]+@[^s@]+.[^s@]{2,}$/;
 const SELLER_TABS = ["personal", "professional", "work", "security", "notifications"] as const;
 type SellerTab = (typeof SELLER_TABS)[number];
+const TAB_TONE: Record<SellerTab, Tone> = { personal: "blue", professional: "teal", work: "green", security: "violet", notifications: "amber" };
 const TAB_ICON: Record<SellerTab, typeof IconUser> = { personal: IconUser, professional: IconAward, work: IconClock, security: IconShieldCheck, notifications: IconBell };
 const TAB_REVEAL: Record<SellerTab, RegExp> = {
   personal: /^(seller:profile-edit|button:request-verification|profile[.:](identity|verification))/,
@@ -574,83 +576,93 @@ function Editor({ role, initial }: { role: Role; initial: ProfessionalProfile })
   };
   const items: TabItem<SellerTab>[] = SELLER_TABS.map((k) => {
     const Icon = TAB_ICON[k];
-    return { key: k, label: t(`tabs.${k}`), icon: <Icon />, panel: panels[k], lazy: true };
+    return { key: k, label: t(`tabs.${k}`), hint: t(`tabHint.${k}`), tone: TAB_TONE[k], icon: <Icon />, panel: panels[k], lazy: true };
   });
   const status = session?.accountStatus;
   const fullName = (nameFixed && saved.name) || [saved.lastName, saved.firstName, saved.middleName].filter(Boolean).join(" ") || saved.name;
 
   return (
     <div className="advprofile">
-      <section className="cprof cprof--seller" aria-label={t("title")}>
-        <div className="cprof__av" data-ai-private>
-          <PhotoUpload value={saved.photo} name={saved.name} onChange={() => {}} label="" hint="" readOnly />
-        </div>
-        <div className="cprof__main">
-          <div className="cprof__name">
-            <h2>{fullName || "—"}</h2>
-            <VerifiedBadge />
-            <span className="cprof__role">{isAdvocate ? tcm("roleAdvocate") : tcm("roleLawyer")}</span>
-            {status === "active" ? (
-              <span className="tfa__on">
-                <IconShieldCheck />
-                {t("statusActive")}
-              </span>
-            ) : status === "pending" ? (
-              <span className="cprof__pend">
-                <IconClock />
-                {t("statusPending")}
-              </span>
-            ) : null}
-          </div>
-          <ul className="cprof__meta" data-ai-private>
-            {session?.lexgoId ? (
-              <li className="cprof__id" title={t("myId")}>
-                <span>{t("myId")}</span>
-                <b>{session.lexgoId}</b>
-              </li>
-            ) : null}
-            {session?.phone ? (
-              <li>
-                <IconPhone aria-hidden="true" />
-                {session.phone}
-              </li>
-            ) : null}
-            <li className={saved.email ? undefined : "is-miss"}>
-              <IconMail aria-hidden="true" />
-              {saved.email || t("emailMissing")}
-            </li>
-            {saved.region ? (
-              <li>
-                <IconMapPin aria-hidden="true" />
-                {[regionLabel(saved.region), saved.district].filter(Boolean).join(", ")}
-              </li>
-            ) : null}
-          </ul>
-        </div>
-        <div className="cprof__fill" data-ai-target="profile:visibility">
-          <div className="cprof__fillh">
-            <span>{t("completeness")}</span>
-            <b>{livePct}%</b>
-          </div>
-          <div className="meter">
-            <span style={{ width: `${livePct}%` }} />
-          </div>
-          <button className="btn btn--line btn--sm" type="button" onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)} onClick={() => setLive(true)}>
-            <IconEye />
-            {tl("open")}
-          </button>
-        </div>
-        {missing.length ? (
-          <p className="cprof__miss">
-            <IconInfo aria-hidden="true" />
-            <span>{tp("missing")}: {missing.join(", ")}</span>
-          </p>
-        ) : null}
-      </section>
-
       {note && !section ? <Notice ok={note.ok} msg={note.msg} /> : null}
 
-      <Tabs<SellerTab> items={items} value={tab} onChange={pick} label={t("tabsLabel")} aiId="profile" className="cprofile__tabs" reveal={TAB_REVEAL} />
+      <Tabs<SellerTab>
+        variant="side"
+        start={
+          <section className="cprof cprof--seller" aria-label={t("title")}>
+            <div className="cprof__av" data-ai-private>
+              <PhotoUpload value={saved.photo} name={saved.name} onChange={() => {}} label="" hint="" readOnly />
+            </div>
+            <div className="cprof__main">
+              <div className="cprof__name">
+                <h2>{fullName || "—"}</h2>
+                <VerifiedBadge />
+                <span className="cprof__role">{isAdvocate ? tcm("roleAdvocate") : tcm("roleLawyer")}</span>
+                {status === "active" ? (
+                  <span className="tfa__on">
+                    <IconShieldCheck />
+                    {t("statusActive")}
+                  </span>
+                ) : status === "pending" ? (
+                  <span className="cprof__pend">
+                    <IconClock />
+                    {t("statusPending")}
+                  </span>
+                ) : null}
+              </div>
+              <ul className="cprof__meta" data-ai-private>
+                {session?.lexgoId ? (
+                  <li className="cprof__id" title={t("myId")}>
+                    <span>{t("myId")}</span>
+                    <b>{session.lexgoId}</b>
+                  </li>
+                ) : null}
+                {session?.phone ? (
+                  <li>
+                    <IconPhone aria-hidden="true" />
+                    {session.phone}
+                  </li>
+                ) : null}
+                <li className={saved.email ? undefined : "is-miss"}>
+                  <IconMail aria-hidden="true" />
+                  {saved.email || t("emailMissing")}
+                </li>
+                {saved.region ? (
+                  <li>
+                    <IconMapPin aria-hidden="true" />
+                    {[regionLabel(saved.region), saved.district].filter(Boolean).join(", ")}
+                  </li>
+                ) : null}
+              </ul>
+            </div>
+            <div className="cprof__fill" data-ai-target="profile:visibility">
+              <div className="cprof__fillh">
+                <span>{t("completeness")}</span>
+                <b>{livePct}%</b>
+              </div>
+              <div className="meter">
+                <span style={{ width: `${livePct}%` }} />
+              </div>
+              <button className="btn btn--line btn--sm" type="button" onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)} onClick={() => setLive(true)}>
+                <IconEye />
+                {tl("open")}
+              </button>
+            </div>
+            {missing.length ? (
+              <p className="cprof__miss">
+                <IconInfo aria-hidden="true" />
+                <span>{tp("missing")}: {missing.join(", ")}</span>
+              </p>
+            ) : null}
+          </section>
+        }
+        items={items}
+        value={tab}
+        onChange={pick}
+        label={t("tabsLabel")}
+        aiId="profile"
+        className="cprofile__tabs"
+        reveal={TAB_REVEAL}
+      />
 
       {warm || live ? (
         <MarketPreviewModal

@@ -39,14 +39,16 @@ import { useRememberService } from "@/lib/recentServices";
 import { clockOf, useCountdown } from "@/lib/useCountdown";
 import { trackPromoContact } from "@/lib/services/promoEvents";
 import { usePriceOptions, EMPTY_PRICE, type PriceState } from "@/components/marketplace/PriceOptions";
-import { useIntakeAttachments, mmss, type Voice } from "@/components/marketplace/IntakeAttachments";
+import { MAX_FILE_MB, MAX_VOICE_SECONDS, seeAttachment, useIntakeAttachments, mmss, type Voice } from "@/components/marketplace/IntakeAttachments";
+import FileRules from "@/components/files/FileRules";
+import { ATTACH_ACCEPT } from "@/lib/attachRules";
 import { useMarketError } from "@/components/marketplace/useMarketError";
 import { useRuntimeFacts } from "@/components/marketplace/runtime/useRuntimeFacts";
 import { durationParts, guaranteesOf } from "@/components/marketplace/runtime/facts";
 import { useDurationText } from "@/components/marketplace/runtime/DurationChip";
 import { deliveryLabel } from "@/components/marketplace/bits";
 import { CLIENT_ORDERS_HREF, type PackagePurchaseTarget } from "@/components/marketplace/PurchaseDialog";
-import { IconCard, IconExternal, IconChat, IconCheck, IconClock, IconClose, IconHourglass, IconMic, IconPaperclip, IconPhone, IconRecord, IconRefresh, IconSend, IconShieldCheck, IconUsers, IconVideo } from "@/components/icons";
+import { IconCard, IconExternal, IconEye, IconChat, IconCheck, IconClock, IconClose, IconHourglass, IconMic, IconPaperclip, IconPhone, IconRecord, IconRefresh, IconSend, IconShieldCheck, IconUsers, IconVideo } from "@/components/icons";
 import { Banner, Btn, Check, Dialog, Field, Input, Seg, Spinner, TextArea } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import { useGuardedField } from "@/components/ui/ContactGuardNote";
@@ -428,7 +430,7 @@ function Sheet({ sellerUserId, sellerName, service, pkg, openLink, onClose, onSt
             </span>
           </Field>
           <Attachments files={files} voices={voices} onFiles={setFiles} onVoices={setVoices} m={att} onPick={() => pick.current?.click()} />
-          <input ref={pick} type="file" multiple hidden onChange={(e) => (void att.addFiles(e.target.files), (e.target.value = ""))} />
+          <input ref={pick} type="file" multiple hidden accept={ATTACH_ACCEPT} onChange={(e) => (void att.addFiles(e.target.files), (e.target.value = ""))} />
           <Field label={t("time")}>
             <Input value={time} onChange={(v) => setTime(v.slice(0, 120))} placeholder={t("timePh")} maxLength={120} />
           </Field>
@@ -536,6 +538,7 @@ function Options({ m }: { m: ReturnType<typeof usePriceOptions> }) {
 // Files and voice notes sent with the order: the Mac's attachment well /
 // Windows' attachment list, with a record button.
 function Attachments({ files, voices, onFiles, onVoices, m, onPick }: { files: PurchaseAttachment[]; voices: Voice[]; onFiles: (f: PurchaseAttachment[]) => void; onVoices: (v: Voice[]) => void; m: ReturnType<typeof useIntakeAttachments>; onPick: () => void }) {
+  const tp = useTranslations("portal.client.newDoc");
   const t = useTranslations("marketplace.purchase.intake");
   return (
     <div className="dx-field dxcp-att">
@@ -555,7 +558,7 @@ function Attachments({ files, voices, onFiles, onVoices, m, onPick }: { files: P
         )}
         {m.uploading ? <Spinner small label={t("uploading", { n: m.uploading })} /> : null}
       </span>
-      <small className="dx-field__h">{t("hint")}</small>
+      <FileRules mb={MAX_FILE_MB} files={MAX_PURCHASE_FILES} voiceMin={MAX_VOICE_SECONDS / 60} />
       {m.err ? <small className="dx-field__e">{m.err}</small> : null}
       {files.length || voices.length ? (
         <ul className="dxcp-att__list">
@@ -563,6 +566,9 @@ function Attachments({ files, voices, onFiles, onVoices, m, onPick }: { files: P
             <li key={f.fileId}>
               <IconPaperclip aria-hidden />
               <span>{f.title}</span>
+              <button type="button" onClick={() => seeAttachment(f)} aria-label={`${tp("previewShow")}: ${f.title}`}>
+                <IconEye />
+              </button>
               <button type="button" onClick={() => onFiles(files.filter((_, k) => k !== i))} aria-label={t("remove", { name: f.title })}>
                 <IconClose />
               </button>

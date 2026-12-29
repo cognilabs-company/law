@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ADVOCATE, CLIENT, mockBackend, signIn } from "./mock";
-import { registrationDocs } from "./registration-docs";
+import { registrationDocs, toMethod } from "./registration-docs";
 
 // Launch compliance 2026-11-01 (a2): the user's own data in the profile, the terms before a
 // purchase (amount, renewal and its price, refund rules), cancelling in one
@@ -231,7 +231,8 @@ test("sign-up: a region the server no longer takes is asked again under its own 
   await expect(page.locator(".consent")).toBeVisible({ timeout: 30000 });
   await page.locator('input[type="password"]').first().fill("Parol12345");
   await page.locator(".consent__row").click();
-  await page.getByRole("button", { name: "Kod olish" }).dispatchEvent("click");
+  await toMethod(page);
+  await page.getByRole("button", { name: "Kod olish" }).click();
   await expect(page.getByText("Hududni ro‘yxatdan qayta tanlang.")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("region_invalid");
 });

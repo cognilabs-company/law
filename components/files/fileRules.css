@@ -1,0 +1,23 @@
+/* What a file field takes (components/files/FileRules.tsx). */
+.frules{display:grid;gap:9px;margin-top:12px}
+.frules ul{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+.frules li{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 9px;border-radius:999px;background:var(--fr-bg);color:var(--fr);font-size:.84rem;font-weight:650;line-height:1.2;white-space:nowrap}
+.frules svg{width:16px;height:16px;flex:none}
+.frules p{margin:0;font-size:.88rem;line-height:1.45;color:var(--lx-gray,var(--gray))}
+.frules-blue{--fr:#154CB0;--fr-bg:#E7F0FF}
+.frules-red{--fr:#A8261F;--fr-bg:#FFECEA}
+.frules-violet{--fr:#5B33BD;--fr-bg:#F1EBFF}
+.frules-green{--fr:#066545;--fr-bg:#E0F6EC}
+.frules-amber{--fr:#854400;--fr-bg:#FFF2DE}
+.frules-gray{--fr:#41526D;--fr-bg:#EBF0F8}
+html[data-theme="dark"] .frules-blue{--fr:#A3C8FF;--fr-bg:rgba(96,165,250,.15)}
+html[data-theme="dark"] .frules-red{--fr:#FFB0A9;--fr-bg:rgba(248,113,113,.15)}
+html[data-theme="dark"] .frules-violet{--fr:#CDB8FF;--fr-bg:rgba(167,139,250,.17)}
+html[data-theme="dark"] .frules-green{--fr:#7BE8BC;--fr-bg:rgba(52,211,153,.14)}
+html[data-theme="dark"] .frules-amber{--fr:#FFD08F;--fr-bg:rgba(251,191,36,.14)}
+html[data-theme="dark"] .frules-gray{--fr:#C3D0E4;--fr-bg:rgba(148,163,184,.15)}
+@media (max-width:480px){.frules ul{gap:6px}.frules li{padding:5px 10px 5px 8px;font-size:.8rem}}
+.dx .frules{gap:6px;margin:4px 0 2px}
+.dx .frules li{padding:3px 8px 3px 6px;font-size:11px;gap:5px}
+.dx .frules svg{width:12px;height:12px}
+.dx .frules p{font-size:11.5px;color:var(--x-ink2)}

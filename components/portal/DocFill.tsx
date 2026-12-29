@@ -5,7 +5,8 @@ import "./docLive.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { previewDocumentRequest, getServiceTemplateSourceFile, requestServiceDocumentLawyerGated, type DocLawyerFlow, type DocPaymentGate, type DocumentPreview, type DocumentRequest, type ServiceDocumentFields } from "@/lib/services/backend";
-import { preopenTab, showBlob, saveBlob, closeTab } from "@/lib/download";
+import { saveBlob } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { useIsFreeAiTier } from "@/lib/useAiTier";
 import { docxToDoc, type DocPage } from "@/lib/docxParse";
 import {
@@ -554,22 +555,10 @@ export default function DocFill({
   // rendered as ________) is what these two show, not source-file. Falls
   // back to the marked-up source only for a service the backend hasn't
   // wired the clean file for yet, so this never regresses to a dead button.
-  async function viewSource() {
-    if (!sourceFile?.hasSourceFile || sourceBusy) return;
-    setSourceErr(false);
-    const win = preopenTab();
-    setSourceBusy(true);
-    try {
-      const blob = await getServiceTemplateSourceFile(
-        sourceFile.cleanSourceFileInlineUrl || sourceFile.cleanSourceFileUrl || sourceFile.sourceFileInlineUrl || sourceFile.sourceFileUrl,
-      );
-      showBlob(blob, sourceFile.sourceFileName || "template", win);
-    } catch {
-      closeTab(win);
-      setSourceErr(true);
-    } finally {
-      setSourceBusy(false);
-    }
+  function viewSource() {
+    if (!sourceFile?.hasSourceFile) return;
+    const url = sourceFile.cleanSourceFileInlineUrl || sourceFile.cleanSourceFileUrl || sourceFile.sourceFileInlineUrl || sourceFile.sourceFileUrl;
+    viewFile({ name: sourceFile.sourceFileName || "template", load: () => getServiceTemplateSourceFile(url), mime: sourceFile.sourceMimeType });
   }
   // Only a Lite/Pro AI-tier client gets this: filling in is free, but a raw
   // copy of the template still costs a subscription (same rule the services

@@ -4,6 +4,7 @@ import "./registrationConsents.css";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { BookOpenText, Check, FileText, RefreshCw } from "lucide-react";
+import { useBackClose } from "@/lib/useBackClose";
 import Modal from "@/components/admin/Modal";
 import CheckBox from "@/components/CheckBox";
 import StatusNote from "@/components/ui/StatusNote";
@@ -95,10 +96,6 @@ export default function RegistrationConsents({
   );
 }
 
-// The reader's own history entry, taken back a tick after it closes: React's
-// development remount finds it still there and keeps it.
-let leaving: ReturnType<typeof setTimeout> | undefined;
-
 // One document in full, as plain text. On a phone it fills the screen, so
 // Back closes it like a page instead of leaving the sign-up. Accepting here is
 // a press of its own, open once the text has been scrolled to its end.
@@ -106,7 +103,6 @@ function Reader({ doc, onClose, onAccept }: { doc: RegistrationDoc; onClose: () 
   const t = useTranslations("legal");
   const tr = useTranslations("register.docs");
   const tc = useTranslations("common.a11y");
-  const popped = useRef(false);
   const text = useRef<HTMLDivElement>(null);
   const [read, setRead] = useState(0);
   useEffect(() => {
@@ -123,23 +119,7 @@ function Reader({ doc, onClose, onAccept }: { doc: RegistrationDoc; onClose: () 
       box.removeEventListener("scroll", measure);
     };
   }, []);
-  useEffect(() => {
-    popped.current = false;
-    clearTimeout(leaving);
-    if (!window.history.state?.regDoc) window.history.pushState({ ...window.history.state, regDoc: true }, "");
-    const onPop = () => {
-      popped.current = true;
-      onClose();
-    };
-    window.addEventListener("popstate", onPop);
-    return () => {
-      window.removeEventListener("popstate", onPop);
-      if (popped.current) return;
-      leaving = setTimeout(() => {
-        if (window.history.state?.regDoc) window.history.back();
-      }, 0);
-    };
-  }, [onClose]);
+  useBackClose("regDoc", onClose);
   return (
     <Modal
       open

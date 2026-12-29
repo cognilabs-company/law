@@ -448,7 +448,7 @@ function Attachment({ roomId, msg, t }: { roomId: string; msg: LocalMsg; t: Retu
         {busy ? <IconClock /> : <IconDownload />}
       </button>
       {prev && msg.file ? (
-        <ChatFilePreview file={msg.file} size={fmtSize(msg.file.size || 0)} onClose={() => setPrev(false)} />
+        <ChatFilePreview file={msg.file} onClose={() => setPrev(false)} />
       ) : null}
     </span>
   );

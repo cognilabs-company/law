@@ -207,7 +207,7 @@
 .portal.lx.lx--pro.lx--pro .supways__ch .supways__grid > li{border:0}
 .portal.lx.lx--pro.lx--pro .cpl-launch--icon{width:34px;height:34px;border-radius:9px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line);color:var(--lx-link)}
 .portal.lx.lx--pro.lx--pro .cpl-launch--icon .cpl-launch__ic{background:none;color:inherit}
-.portal.lx.lx--pro.lx--pro .promop .promo__filters :is(.dsel__btn,.dpick__btn,.mpick__btn){min-height:38px;border-radius:10px;background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line)}
+.portal.lx.lx--pro.lx--pro .promop .promo__filters :is(.dsel__btn,.dpick__btn,.mpick__btn){min-height:var(--uf-h);border-radius:var(--uf-r);background:var(--lx-card);box-shadow:inset 0 0 0 1px var(--lx-line)}
 
 /* ── profile, the professional tab: a strip, rows instead of tiles ───── */
 .portal.lx.lx--pro.lx--pro .sx.mod[data-view]{width:100%;max-width:none;margin:0;padding:0}

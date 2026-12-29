@@ -59,6 +59,7 @@ next-env.d.ts
 /tools/mdbot/.offset
 
 /public/mediapipe/wasm/
+/public/pdfjs/
 
 # Working notes, briefs and reference material — kept locally, never commit
 /md/

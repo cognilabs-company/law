@@ -181,6 +181,26 @@
    "text": 0
   },
   {
+   "name": "@napi-rs/canvas",
+   "version": "1.2.1",
+   "license": "MIT",
+   "copyright": [
+    "Copyright (c) 2020 lynweklm@gmail.com",
+    "Copyright 2015 The Chromium Authors",
+    "copyright notice, this list of conditions and the following disclaimer"
+   ],
+   "url": "https://github.com/Brooooooklyn/canvas",
+   "text": 3
+  },
+  {
+   "name": "@napi-rs/canvas-linux-x64-gnu",
+   "version": "1.2.1",
+   "license": "MIT",
+   "copyright": [],
+   "url": "https://github.com/Brooooooklyn/canvas",
+   "text": 0
+  },
+  {
    "name": "@next/env",
    "version": "16.3.2",
    "license": "MIT",
@@ -290,7 +310,7 @@
     "Copyright 2024 SWC contributors."
    ],
    "url": "https://swc.rs",
-   "text": 3
+   "text": 4
   },
   {
    "name": "@swc/core-linux-x64-musl",
@@ -303,7 +323,7 @@
     "Copyright 2024 SWC contributors."
    ],
    "url": "https://swc.rs",
-   "text": 3
+   "text": 4
   },
   {
    "name": "@swc/counter",
@@ -513,7 +533,7 @@
     "copyright--then that use is not regulated by the license. Our"
    ],
    "url": "https://github.com/browserslist/caniuse-lite",
-   "text": 4
+   "text": 5
   },
   {
    "name": "client-only",
@@ -664,7 +684,7 @@
     "Copyright (c) 2013-2015 Brightcove"
    ],
    "url": "https://github.com/video-dev/hls.js",
-   "text": 5
+   "text": 6
   },
   {
    "name": "icu-minify",
@@ -684,7 +704,7 @@
     "Copyright 2008 Fair Oaks Labs, Inc."
    ],
    "url": "https://github.com/feross/ieee754",
-   "text": 6
+   "text": 7
   },
   {
    "name": "immediate",
@@ -705,7 +725,7 @@
     "copyright notice and this permission notice appear in all copies."
    ],
    "url": "https://github.com/isaacs/inherits",
-   "text": 7
+   "text": 8
   },
   {
    "name": "intl-messageformat",
@@ -717,7 +737,7 @@
     "copyright notice, this list of conditions and the"
    ],
    "url": "https://github.com/formatjs/formatjs",
-   "text": 8
+   "text": 9
   },
   {
    "name": "is-extglob",
@@ -768,7 +788,7 @@
     "copyright notice and this permission notice appear in all copies."
    ],
    "url": "https://github.com/isaacs/isexe#readme",
-   "text": 7
+   "text": 8
   },
   {
    "name": "its-fine",
@@ -844,7 +864,7 @@
     "Copyright (c) 2013-present Cole Bemis"
    ],
    "url": "https://lucide.dev",
-   "text": 9
+   "text": 10
   },
   {
    "name": "maath",
@@ -864,7 +884,7 @@
     "Copyright (c) 2010-2012 Jeremy Ashkenas, DocumentCloud"
    ],
    "url": "https://machina-js.org/",
-   "text": 10
+   "text": 11
   },
   {
    "name": "meshline",
@@ -957,7 +977,7 @@
     "Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn"
    ],
    "url": "https://github.com/nodeca/pako",
-   "text": 11
+   "text": 12
   },
   {
    "name": "path-key",
@@ -970,6 +990,18 @@
    "text": 0
   },
   {
+   "name": "pdfjs-dist",
+   "version": "6.5.438",
+   "license": "Apache-2.0",
+   "copyright": [
+    "copyright notice that is included in or attached to the work",
+    "copyright license to reproduce, prepare Derivative Works of,",
+    "(c) You must retain, in the Source form of any Derivative Works"
+   ],
+   "url": "https://mozilla.github.io/pdf.js/",
+   "text": 1
+  },
+  {
    "name": "picocolors",
    "version": "1.1.1",
    "license": "ISC",
@@ -978,7 +1010,7 @@
     "copyright notice and this permission notice appear in all copies."
    ],
    "url": "https://github.com/alexeyraspopov/picocolors",
-   "text": 7
+   "text": 8
   },
   {
    "name": "picomatch",
@@ -1019,7 +1051,7 @@
     "Copyright (c) 2018, Mapbox"
    ],
    "url": "https://mapbox.github.io/potpack/",
-   "text": 7
+   "text": 8
   },
   {
    "name": "process-nextick-args",
@@ -1081,7 +1113,7 @@
     "Copyright Joyent, Inc. and other Node contributors. All rights reserved."
    ],
    "url": "https://github.com/nodejs/readable-stream",
-   "text": 12
+   "text": 13
   },
   {
    "name": "require-from-string",
@@ -1155,7 +1187,7 @@
     "copyright notice and this permission notice appear in all copies."
    ],
    "url": "https://github.com/npm/node-semver",
-   "text": 7
+   "text": 8
   },
   {
    "name": "setimmediate",
@@ -1205,7 +1237,7 @@
     "Copyright (c) 2009-2011, Mozilla Foundation and contributors"
    ],
    "url": "https://github.com/7rulnik/source-map-js",
-   "text": 13
+   "text": 14
   },
   {
    "name": "stats-gl",
@@ -1236,7 +1268,7 @@
     "Copyright Joyent, Inc. and other Node contributors. All rights reserved."
    ],
    "url": "https://github.com/nodejs/string_decoder",
-   "text": 12
+   "text": 13
   },
   {
    "name": "styled-jsx",
@@ -1339,7 +1371,7 @@
     "Copyright (c) Microsoft Corporation."
    ],
    "url": "https://www.typescriptlang.org/",
-   "text": 14
+   "text": 15
   },
   {
    "name": "tunnel-rat",
@@ -1430,7 +1462,7 @@
     "Copyright (c) 2018, The adapter.js project authors. All rights reserved."
    ],
    "url": "https://github.com/webrtchacks/adapter",
-   "text": 15
+   "text": 16
   },
   {
    "name": "which",
@@ -1441,7 +1473,7 @@
     "copyright notice and this permission notice appear in all copies."
    ],
    "url": "https://github.com/isaacs/node-which",
-   "text": 7
+   "text": 8
   },
   {
    "name": "zustand",
@@ -1476,6 +1508,10 @@
   {
    "license": "MIT",
    "body": "Licensing\n\ncolor\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\ncolor-convert\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\ncolor-string\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\ncolor-name\n\nThe MIT License (MIT)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+  },
+  {
+   "license": "MIT",
+   "body": "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nsrc/svg_doc/broken_image.png is Chromium's broken-image icon\n(third_party/blink/public/default_100_percent/blink/broken_image.png),\nused under the Chromium license:\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are\nmet:\n\n   * Redistributions of source code must retain the above copyright\nnotice, this list of conditions and the following disclaimer.\n   * Redistributions in binary form must reproduce the above\nin the documentation and/or other materials provided with the\ndistribution.\n   * Neither the name of Google LLC nor the names of its\ncontributors may be used to endorse or promote products derived from\nthis software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS\n\"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT\nLIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR\nA PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT\nOWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,\nSPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT\nLIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
   },
   {
    "license": "Apache-2.0 AND MIT",

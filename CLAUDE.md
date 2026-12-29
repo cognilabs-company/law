@@ -14,3 +14,6 @@
 - The help number is only ever rendered by `components/support/SupportPhone.tsx` (from `/service-options`).
 - Each section is also a project of its own (`apps/<name>`, generated): after adding or removing a page run `npm run apps`; see `docs/SECTION_PROJECTS.md`.
 - Icons in colour tiles, portraits and rings come from `components/ui/fresh.tsx` (tones in `fresh.css`). CRM and HRM keep their own look: don't restyle them, nor a shared component in a way that changes them.
+- Files: every "Ko'rish" opens the one viewer, `viewFile({ name, load })` from `lib/viewFile.ts` (host in the root layout; pdf.js is copied to `/public/pdfjs` by `scripts/copy-pdfjs.mjs` before dev/build). What a form takes is `lib/attachRules.ts` (or `lib/secureUpload.ts` for chats) and is said by `components/files/FileRules.tsx`.
+- Sign-up asks one thing at a time: role → the role's forms (documents under the last) → phone → how the code comes → code (`components/register/RegisterFlow.tsx`; tests pass the last two with `toMethod(page)`).
+- Filter fields have one height, `--uf-h` (radius `--uf-r`); a page may recolour a field, never resize it. Profile sections are `Tabs` with `variant="side"`. A layer that fills a phone's screen closes on Back with `lib/useBackClose.ts`.

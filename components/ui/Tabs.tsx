@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Keyboard
 import { aiSeg } from "@/lib/ai/ids";
 import { registerReveal, revealTarget } from "@/lib/guide/targets";
 import { useScrollEdges } from "@/lib/useScrollEdges";
+import type { Tone } from "./fresh";
+import "./fresh.css";
+import "./sideTabs.css";
 
 export type TabCountTone = "hot" | "warn" | "info";
 
@@ -11,6 +14,9 @@ export type TabItem<K extends string = string> = {
   key: K;
   label: ReactNode;
   icon?: ReactNode;
+  // variant "side": a line under the name, and the colour of the icon tile.
+  hint?: string;
+  tone?: Tone;
   count?: number | null;
   countLabel?: string;
   countTone?: TabCountTone;
@@ -29,7 +35,10 @@ export type TabsProps<K extends string = string> = {
   storeKey?: string;
   label?: string;
   labelledBy?: string;
-  variant?: "pill" | "line";
+  // "side": the tabs are a column beside the panels (the profile pages).
+  variant?: "pill" | "line" | "side";
+  // variant "side": what stands above the tabs in that column.
+  start?: ReactNode;
   idPrefix?: string;
   controls?: string;
   end?: ReactNode;
@@ -114,6 +123,7 @@ export default function Tabs<K extends string = string>({
   label,
   labelledBy,
   variant = "pill",
+  start,
   idPrefix,
   controls,
   end,
@@ -125,6 +135,7 @@ export default function Tabs<K extends string = string>({
   reveal,
 }: TabsProps<K>) {
   const uid = useId();
+  const side = variant === "side";
   const prefix = idPrefix || `tabs-${uid.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const keys = items.filter((it) => !it.disabled).map((it) => it.key);
   const [memo, remember] = useTabMemory(storeKey, keys, defaultValue);
@@ -245,14 +256,14 @@ export default function Tabs<K extends string = string>({
     const n = keys.length;
     if (!n) return;
     const i = keys.indexOf(k);
-    const next = e.key === "ArrowRight" ? keys[(i + 1) % n] : e.key === "ArrowLeft" ? keys[(i - 1 + n) % n] : e.key === "Home" ? keys[0] : e.key === "End" ? keys[n - 1] : undefined;
+    const next = e.key === "ArrowRight" || (side && e.key === "ArrowDown") ? keys[(i + 1) % n] : e.key === "ArrowLeft" || (side && e.key === "ArrowUp") ? keys[(i - 1 + n) % n] : e.key === "Home" ? keys[0] : e.key === "End" ? keys[n - 1] : undefined;
     if (next === undefined) return;
     e.preventDefault();
     if (next !== active) select(next);
     focusTab(next);
   };
 
-  const textOf =(it: TabItem<K>) => it.aiLabel ?? (typeof it.label === "string" ? it.label : undefined);
+  const textOf = (it: TabItem<K>) => it.aiLabel ?? (typeof it.label === "string" ? it.label : undefined);
 
   const list = (
     <div
@@ -260,7 +271,7 @@ export default function Tabs<K extends string = string>({
       role="tablist"
       aria-label={labelledBy ? undefined : label}
       aria-labelledby={labelledBy}
-      className={cx("segs", "utabs", "scue-x", variant === "line" && "utabs--line", listClassName)}
+      className={side ? cx("sidet", listClassName) : cx("segs", "utabs", "scue-x", variant === "line" && "utabs--line", listClassName)}
       data-ai-id={aiId ? `${aiId}.tabs` : undefined}
       data-ai-type={aiId ? "section" : undefined}
       data-ai-label={aiId ? label : undefined}
@@ -280,7 +291,7 @@ export default function Tabs<K extends string = string>({
             aria-controls={hasPanels ? (it.panel !== undefined ? panelDomId(prefix, it.key) : undefined) : controls}
             tabIndex={on ? 0 : -1}
             disabled={it.disabled}
-            className="seg"
+            className={side ? `sidet__b t-${it.tone ?? "blue"}` : "seg"}
             data-tab={it.key}
             onClick={() => {
               if (!on) select(it.key);
@@ -291,11 +302,18 @@ export default function Tabs<K extends string = string>({
             data-ai-label={tabAi ? textOf(it) : undefined}
           >
             {it.icon ? (
-              <span className="seg__ic" aria-hidden="true">
+              <span className={side ? "sidet__ic" : "seg__ic"} aria-hidden="true">
                 {it.icon}
               </span>
             ) : null}
-            <span className="seg__t">{it.label}</span>
+            {side && it.hint ? (
+              <span className="sidet__t">
+                <b>{it.label}</b>
+                <small>{it.hint}</small>
+              </span>
+            ) : (
+              <span className="seg__t">{it.label}</span>
+            )}
             {counted ? <span className={cx("seg__n", it.countTone && `seg__n--${it.countTone}`)}>{it.countLabel ?? it.count}</span> : null}
           </button>
         );
@@ -304,8 +322,13 @@ export default function Tabs<K extends string = string>({
   );
 
   return (
-    <div ref={rootRef} className={cx("utabs-wrap", className)}>
-      {end ? (
+    <div ref={rootRef} className={cx("utabs-wrap", side && "utabs-wrap--side", className)}>
+      {side ? (
+        <div className="utabs-side">
+          {start}
+          {list}
+        </div>
+      ) : end ? (
         <div className="utabs-bar">
           {list}
           <div className="utabs-bar__end">{end}</div>

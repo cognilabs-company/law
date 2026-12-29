@@ -12,7 +12,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useTranslations, useLocale } from "next-intl";
 import { shortDateTime } from "@/lib/date";
 import { ApiError } from "@/lib/http";
-import { preopenTab, showBlob, saveBlob, closeTab } from "@/lib/download";
+import { saveBlob } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { useAiField } from "@/lib/ai/registry";
 import { aiId } from "@/lib/ai/ids";
 import { useAiReveal } from "@/lib/guide/targets";
@@ -377,20 +378,10 @@ export default function FileManager() {
   // action (menu). Both fetch the same bytes through the authed proxy — a
   // plain navigation to the file's URL always forces a download server-side,
   // regardless of which of these two the frontend meant.
-  async function openFile(item: FMItem) {
+  function openFile(item: FMItem) {
     setMenuFor(null);
-    const win = preopenTab();
-    const nid = `fm-file:${item.id}`;
-    try {
-      const blob = await getWorkspaceFileBlob(item.id);
-      // Opened from the agent's pointer: a PDF starts at that page.
-      const page = docHint?.file === item.id && docHint.page && (item.ext ?? "").toLowerCase() === "pdf" ? `#page=${docHint.page}` : "";
-      showBlob(blob, item.name, win, page);
-      notify.dismiss(nid);
-    } catch (e) {
-      closeTab(win);
-      notify.error(t("openFailed"), { id: nid, error: e, action: { label: tn("retry"), onClick: () => void openFile(item) } });
-    }
+    // Opened from the agent's pointer: a PDF starts at that page.
+    viewFile({ name: item.name, load: () => getWorkspaceFileBlob(item.id), page: docHint?.file === item.id ? (Number(docHint.page) || undefined) : undefined });
   }
   async function downloadFile(item: FMItem) {
     setMenuFor(null);

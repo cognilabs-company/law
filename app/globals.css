@@ -5409,8 +5409,6 @@ button.aifile__btn:disabled{opacity:.6;cursor:default}
 .dkv__doc-h{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;border:none;background:transparent;font-size:.86rem;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
 .dkv__doc-h svg{width:15px;height:15px;flex:none}
 .dkv__doc-h span{flex:1;min-width:0}
-.dkv__doc-img{display:block;width:100%;max-height:420px;object-fit:contain;background:var(--dk-surface-2, #f1f4f9)}
-.dkv__doc-frame{display:block;width:100%;height:420px;border:none;border-top:1px solid var(--line)}
 
 /* seller client detail */
 @media (max-width:480px){.pclient{flex-wrap:wrap}.pclient__m{flex:1 1 calc(100% - 53px)}.pclient__av{align-self:flex-start}}
@@ -6859,48 +6857,6 @@ html[data-theme="dark"] .auth__amb-orb{background:radial-gradient(circle,rgba(46
   .slight,.slight__img{animation:none}
 }
 
-.sprev{position:fixed;inset:0;z-index:300;background:rgba(3,16,43,.46);backdrop-filter:blur(3px);
-  opacity:0;transition:opacity .28s ease}
-.sprev--on{opacity:1}
-.sprev__panel{position:absolute;top:0;right:0;bottom:0;width:min(760px,100%);display:flex;flex-direction:column;
-  background:var(--dk-surface, #fff);box-shadow:var(--s3);
-  transform:translateX(100%);transition:transform .32s cubic-bezier(.3,1,.4,1)}
-.sprev--on .sprev__panel{transform:none}
-.sprev__bar{flex:none;display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
-.sprev__name{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.sprev__name b{font-size:.92rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sprev__name small{font-size:.74rem;color:var(--gray)}
-.sprev__btn{flex:none;width:32px;height:32px;border-radius:9px;border:0;cursor:pointer;display:grid;place-items:center;
-  background:var(--b50);color:var(--gray);transition:background .15s,color .15s}
-.sprev__btn:hover:not(:disabled){background:var(--b100);color:var(--dk-acc, var(--b600))}
-.sprev__btn:disabled{opacity:.45;cursor:default}
-.sprev__btn svg{width:16px;height:16px}
-.sprev__body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;padding:18px}
-.sprev__wait{margin:auto;color:var(--gray);font-size:.86rem}
-.sprev__img{margin:auto;max-width:100%;border-radius:10px;background:var(--dk-surface-2, #F1F5FB)}
-.sprev__pdf{flex:1;min-height:420px;width:100%;border:0;border-radius:10px;background:var(--dk-surface-2, #F1F5FB)}
-.sprev__video{margin:auto;max-width:100%;border-radius:10px;background:#000}
-.sprev__audio{margin:auto;width:100%;max-width:420px}
-.sprev__sheet{flex:none}
-.sprev__text{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;line-height:1.6;
-  white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
-.sprev__note{margin:0 0 14px;padding:9px 12px;border-radius:10px;font-size:.8rem;
-  background:var(--dk-tint-warn, #FFF1DE);color:var(--dk-txt-warn, #8F5500)}
-.sprev__fb{margin:auto;width:min(360px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;
-  text-align:center;color:var(--ink)}
-.sprev__fbi{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
-  background:var(--b50);color:var(--dk-acc, var(--b600))}
-.sprev__fbi svg{width:22px;height:22px}
-.sprev__fb b{font-size:.92rem;overflow-wrap:anywhere}
-.sprev__fb p{margin:0;font-size:.84rem;line-height:1.5;color:var(--gray)}
-@media (max-width:640px){
-  .sprev__body{padding:12px}
-  .sprev__bar{padding:12px 14px}
-}
-@media (prefers-reduced-motion:reduce){
-  .sprev,.sprev__panel{transition:none}
-}
-
 /* ── wp-mictoggle: the microphone control in a meeting ─────────────────
    The mic button used to swap one line icon for another with no motion, so a
    mute you did not mean to press looked the same as one you did. Both glyphs
@@ -7817,6 +7773,11 @@ input.cbx__in:checked + .cbx__row .cbx__box::before{height:calc(var(--cbx-h) * 1
 
 /* ── wp-attach: a file or a voice note, two equal buttons ────────── */
 .docpick__row--vp{align-items:center;gap:10px}
+.docpick__row--vp .docpick__add,.docpick__row--vp .vpill{--vp-h:46px}
+.docpick__row--vp .docpick__add,.docpick__row--vp .vpill--wide:not(.vpill--on) .vpill__btn{height:46px;min-height:46px;padding:0 18px;border-radius:14px;font-size:.92rem;font-weight:650;gap:8px}
+.docpick__row--vp .vpill--wide:not(.vpill--on) .vpill__track{display:none}
+.docpick__row--vp .docpick__add svg,.docpick__row--vp .vpill__btn svg{width:18px;height:18px}
+@media (max-width:560px){.docpick__row--vp{gap:8px}.docpick__row--vp :is(.docpick__add,.vpill--wide:not(.vpill--on)){flex:1 1 0;min-width:0;justify-content:center}.docpick__row--vp .docpick__add,.docpick__row--vp .vpill--wide:not(.vpill--on) .vpill__btn{width:100%;justify-content:center;padding-inline:10px;white-space:nowrap}}
 .docpick__row--vp .vpill--wide{margin-left:0}
 /* The labelled resting state of the voice control: the same height, radius
    and hairline as .btn--line.btn--sm beside it, so the two read as a pair.
@@ -8155,31 +8116,11 @@ button.cdact__i{text-align:left;font-family:inherit;border:1px solid var(--line)
 .dprev__i svg{width:15px;height:15px}
 .dprev__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}
 /* Play is the one control on a voice row, so it leads. */
-.dprev__play{flex:none;width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;
-  background:var(--b600);color:#fff;transition:filter .15s,transform .15s}
-.dprev__play svg{width:14px;height:14px}
-.dprev__play:hover{filter:brightness(1.08)}
-.dprev__play:active{transform:scale(.94)}
-.dprev__play:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.dprev__audio{flex:1 1 200px;min-width:160px;max-width:100%;height:34px}
 .dprev__open{flex:none;display:inline-flex;align-items:center;gap:5px;border:0;cursor:pointer;font:inherit;
   font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:var(--pill);
   background:var(--dk-surface-2, #F2F6FC);color:var(--dk-acc, var(--b600));transition:background .15s}
 .dprev__open:hover{background:var(--b100)}
 .dprev__open svg{width:13px;height:13px}
-.dprev__no{flex:none;font-style:normal;font-size:.76rem;color:var(--gray2)}
-/* The preview itself takes the whole row underneath, bounded so a tall scan
-   cannot push the send button off the screen. */
-.dprev__body{flex:0 0 100%;margin-top:4px}
-.dprev__img{display:block;max-width:100%;max-height:340px;border-radius:12px;border:1px solid var(--line);object-fit:contain;
-  background:var(--dk-surface-2, #F7FAFE)}
-.dprev__pdf{display:block;width:100%;height:min(480px,60vh);border:1px solid var(--line);border-radius:12px;
-  background:var(--dk-surface-2, #F7FAFE)}
-@media (max-width:560px){
-  .dprev__audio{flex-basis:100%}
-  .dprev__pdf{height:52vh}
-}
-
 /* ── wp-dgate: the advocate-hold gate on the document constructor ──── */
 /* A lawyer request is a second DocumentRequest row on the same template, and
    the backend has no duplicate guard of its own (two live lawyer_review rows
@@ -9177,8 +9118,8 @@ html[data-theme="dark"]{
 .dprev--voice .dprev__name{flex:0 1 auto}
 .dprev--voice .vnote{flex:1 1 210px}
 @media (max-width:560px){
-  /* Same break the old .dprev__audio took: below this the name and the pill
-     each get their own line rather than squeezing the strip to nothing. */
+  /* Below this the name and the pill each get their own line rather than
+     squeezing the strip to nothing. */
   .dprev--voice .vnote{flex-basis:100%;max-width:none}
 }
 
@@ -14263,6 +14204,14 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .aifill__row b{font-size:.92rem;font-weight:600;line-height:1.45;color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap}
 .uf{display:flex;flex-direction:column;gap:12px;min-width:0}
 .uf-bar{display:none}
+/* The size of every filter field: search, select, date, month and the
+   "Filtrlar" / "Yana" buttons. A page may recolour a field, never resize it. */
+:root{--uf-h:46px;--uf-r:14px}
+.portal.lx{--uf-r:12px}
+.uf :is(.dsel__btn,.dpick__btn,.mpick__btn,.ssel__ctrl),.uf .uf-search input,.uf .uf-moretg,.promo__filters :is(.dsel__btn,.dpick__btn,.mpick__btn){height:auto;min-height:var(--uf-h);padding-block:8px}
+.uf .ssel .ssel__ctrl{padding-block:4px}
+/* few fields: every line of them is filled to its end */
+@media (min-width:901px){.uf--row .uf-card.uf-card{display:flex;flex-wrap:wrap}.uf--row .uf-fld{flex:1 1 190px}.uf--row .uf-fld--search{flex:1 1 100%}}
 .uf-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:end;padding:18px;border-radius:20px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1px var(--line),0 12px 30px -24px rgba(11,31,69,.4)}
 .uf-fld{display:flex;flex-direction:column;gap:6px;min-width:0}
 .uf-fld--wide{grid-column:span 2}
@@ -14270,7 +14219,7 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .uf-fld__l svg,.uf-fld>label svg{width:15px;height:15px;flex:none;color:var(--dk-acc,var(--b600))}
 .uf-search{position:relative;display:flex;align-items:center;min-width:0}
 .uf-search>svg{position:absolute;left:14px;width:17px;height:17px;color:var(--gray2);pointer-events:none}
-.uf-search input{width:100%;min-width:0;min-height:48px;padding:12px 42px 12px 40px;border:0;border-radius:14px;background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.94rem;font-weight:600;color:var(--ink);transition:box-shadow .18s,background .18s;-webkit-appearance:none;appearance:none}
+.uf-search input{width:100%;min-width:0;min-height:var(--uf-h);padding:10px 42px 10px 40px;border:0;border-radius:var(--uf-r);background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.94rem;font-weight:600;color:var(--ink);transition:box-shadow .18s,background .18s;-webkit-appearance:none;appearance:none}
 .uf-search input::placeholder{color:var(--gray2);font-weight:500}
 /* no room kept for the clear button while there is nothing to clear */
 .uf-search input:placeholder-shown{padding-right:14px}
@@ -14280,7 +14229,7 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .uf-search__x{position:absolute;right:10px;width:26px;height:26px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--b100);color:var(--dk-acc,var(--b600));cursor:pointer;transition:background .15s}
 .uf-search__x:hover{background:var(--b200)}
 .uf-search__x svg{width:12px;height:12px}
-.uf-extra{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:48px;min-width:0}
+.uf-extra{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--uf-h);min-width:0}
 .uf-card__head,.uf-card__apply,.uf-sheetbg,.uf-toggle{display:none}
 .uf-chosen{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .uf-chosen__c{display:inline-flex;align-items:center;gap:6px;border:0;cursor:pointer;padding:6px 8px 6px 12px;border-radius:999px;background:var(--dk-tint-blue,#E8F1FF);color:var(--dk-acc-strong,var(--b700));font-size:.8rem;font-weight:700;transition:background .15s}
@@ -14289,7 +14238,7 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
 .uf-chosen__all{border:0;background:none;cursor:pointer;color:var(--gray);font-size:.8rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .uf-chosen__all:hover{color:var(--ink)}
 .uf-count{margin-left:auto;font-size:.84rem;font-weight:700;color:var(--gray)}
-@media (min-width:1281px){.uf-card{gap:12px;padding:16px}.uf-card .dsel__btn{padding:12px 10px 12px 13px;font-size:.88rem}.uf-card .dsel__cv{width:22px;height:22px}}
+@media (min-width:1281px){.uf-card{gap:12px;padding:16px}.uf-card .dsel__btn{padding:10px 10px 10px 13px;font-size:.88rem}.uf-card .dsel__cv{width:22px;height:22px}}
 @media (min-width:901px) and (max-width:1280px){.uf--market .uf-card{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1281px){.uf--market .uf-card{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}}
 /* The specialist filters by the room they have, not by the window: one row
@@ -14297,16 +14246,16 @@ body[data-guide-dock="top"] .gcap{top:max(80px,env(safe-area-inset-top));bottom:
    container would trap the phone's fixed sheet.) */
 @media (min-width:901px){
   .uf--market{container:ufm / inline-size}
-  @container ufm (max-width:1479px){.uf--market .uf-card .dsel__btn{padding:12px 8px 12px 11px;gap:6px;font-size:.82rem}.uf--market .uf-card .dsel__cv{width:18px;height:18px}}
+  @container ufm (max-width:1479px){.uf--market .uf-card .dsel__btn{padding:10px 8px 10px 11px;gap:6px;font-size:.82rem}.uf--market .uf-card .dsel__cv{width:18px;height:18px}}
   @container ufm (max-width:1329px){.uf--market .uf-card{grid-template-columns:repeat(4,minmax(0,1fr))}.uf--market .uf-card .dsel__btn{font-size:.88rem}}
   /* "Advocates and lawyers" is the longest value of the three languages */
-  @container ufm (max-width:1599px){html[lang="en"] .uf--market .uf-card .dsel__btn{padding:12px 6px 12px 10px;gap:4px;font-size:.78rem}}
+  @container ufm (max-width:1599px){html[lang="en"] .uf--market .uf-card .dsel__btn{padding:10px 6px 10px 10px;gap:4px;font-size:.78rem}}
 }
 @media (max-width:900px){
   .uf-bar{display:flex;align-items:center;gap:10px;min-width:0}
   .uf-bar .uf-search{flex:1}
   .uf-bar--solo{justify-content:flex-start}
-  .uf-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-weight:700;font-size:.86rem;color:var(--ink);cursor:pointer}
+  .uf-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:var(--uf-h);padding:0 16px;border:0;border-radius:var(--uf-r);background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-weight:700;font-size:.86rem;color:var(--ink);cursor:pointer}
   .uf-bar--solo .uf-toggle{border-radius:var(--pill);min-height:42px}
   .uf-toggle svg{width:17px;height:17px;color:var(--dk-acc,var(--b600))}
   .uf-toggle__n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--pill);background:var(--b600);color:#fff;font-size:.72rem}
@@ -14432,10 +14381,9 @@ body[data-guide="on"][data-guide-self] .ains__launch{display:inline-flex!importa
 .svfilt__sort .dsel__cv{width:20px;height:20px}
 .cwk-filters{margin-bottom:14px}
 .mkm-filters{display:flex;flex-direction:column;gap:10px;min-width:0}
-.mkm-filters .ssel__ctrl,.auditf .ssel__ctrl,.legalf .ssel__ctrl{min-height:48px}
 @media (min-width:1101px){.mkm-filters .uf-card{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 .uf.tplf{margin-bottom:14px}
-.auditf__in{width:100%;min-width:0;min-height:48px;padding:12px 14px;border:0;border-radius:14px;background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.94rem;font-weight:600;color:var(--ink);transition:box-shadow .18s,background .18s;-webkit-appearance:none;appearance:none}
+.auditf__in{width:100%;min-width:0;min-height:var(--uf-h);padding:10px 14px;border:0;border-radius:var(--uf-r);background:var(--dk-surface-2, #F7FAFE);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.94rem;font-weight:600;color:var(--ink);transition:box-shadow .18s,background .18s;-webkit-appearance:none;appearance:none}
 .auditf__in::placeholder{color:var(--gray2);font-weight:500}
 .auditf__in:hover{box-shadow:inset 0 0 0 1.5px var(--b300)}
 .auditf__in:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--b400);background:var(--dk-surface, #fff)}
@@ -17087,7 +17035,7 @@ button.hrm-cal__cell{cursor:pointer;transition:transform .12s,box-shadow .12s}bu
 .uf-card__grip,.uf-moretg,.uf-more,.uf-card__foot{display:none}
 .uf-card[role="dialog"]:focus,.uf-card__head b:focus{outline:none}
 .lfb-range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;min-width:0}
-.uf-moretg{align-items:center;justify-content:center;gap:8px;flex:none;min-height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.86rem;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;transition:box-shadow .15s ease}
+.uf-moretg{align-items:center;justify-content:center;gap:8px;flex:none;min-height:var(--uf-h);padding:0 16px;border:0;border-radius:var(--uf-r);background:var(--dk-surface, #fff);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:.86rem;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;transition:box-shadow .15s ease}
 .uf-moretg:hover,.uf-moretg[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px var(--b400)}
 .uf-moretg>svg{width:16px;height:16px;flex:none;color:var(--dk-acc, var(--b600))}
 .uf-moretg__n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--b600);color:#fff;font-size:.72rem}
@@ -21190,6 +21138,8 @@ html[data-theme="dark"] .wd-wg--earnings,html[data-theme="dark"] .wd-wg--spendin
 .mk-att__list audio{flex:1;min-width:0;height:32px}
 .mk-att__list small{font-size:.72rem;color:var(--gray)}
 .mk-att__list button{display:grid;place-items:center;flex:none;width:26px;height:26px;border:0;border-radius:8px;background:none;color:var(--gray);cursor:pointer}
+.mk-att__list .mk-att__see{display:inline-flex;align-items:center;gap:6px;width:auto;height:30px;padding:0 11px;border-radius:10px;background:var(--dk-tint-blue,#E7F0FF);color:var(--dk-acc,#154CB0);font-size:.8rem;font-weight:650}
+.mk-att__list .mk-att__see svg{width:15px;height:15px}
 .mk-att__list button:hover{background:var(--line);color:var(--ink)}
 .mk-att__list button svg{width:12px;height:12px}
 /* ── Promotion banner: references and the image check ── */

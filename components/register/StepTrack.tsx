@@ -1,35 +1,31 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { BriefcaseBusiness, Check, FileCheck2, Phone, Scale, ShieldCheck, UserRound, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Check, Phone, Send, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 
-const ICONS: Record<string, LucideIcon> = {
-  phone: Phone,
-  type: UsersRound,
-  clientInfo: UserRound,
-  lawyerBasic: UserRound,
-  personal: UserRound,
-  professional: BriefcaseBusiness,
-  expertise: Scale,
-  pricing: Wallet,
-  review: FileCheck2,
-  verify: ShieldCheck,
-};
+// The sign-up's five stages (owner, 2026-12-28): the role, the role's own
+// form, the phone, how the code is sent, the code.
+const STAGES = ["type", "details", "phone", "method", "verify"] as const;
+export type Stage = (typeof STAGES)[number];
+const ICONS: Record<Stage, LucideIcon> = { type: UsersRound, details: UserRound, phone: Phone, method: Send, verify: ShieldCheck };
 
-/** The one progress of the sign-up: an icon per step, the open one with its name.
-    Before a role is picked the steps every role has are drawn. */
-export default function StepTrack({ steps, idx, label }: { steps: string[]; idx: number; label?: string }) {
+/** The one progress of the sign-up: an icon per stage, the open one with its
+    name. A form of several pages counts them inside its stage (`part`). */
+export default function StepTrack({ stage, part }: { stage: Stage; part?: { n: number; of: number } }) {
   const t = useTranslations("register");
-  const all = steps.length > 2 ? steps : [...steps, "clientInfo", "verify"];
-  const nameOf = (s: string) =>
-    s === "phone" ? t("fields.phone") : s === "type" ? t("stepType") : s === "verify" ? t("stepCode") : t.has(`advocate.steps.${s}`) ? t(`advocate.steps.${s}`) : t("advocate.steps.personal");
+  const at = STAGES.indexOf(stage);
+  const inner = stage === "details" && part && part.of > 1 ? part : null;
   return (
-    <ol className="rfx-track" aria-label={label} data-n={all.length}>
-      {all.map((s, i) => {
-        const Icon = i < idx ? Check : (ICONS[s] ?? UserRound);
+    <ol className="rfx-track" aria-label={t("progress", { n: at + 1, total: STAGES.length })}>
+      {STAGES.map((s, i) => {
+        const Icon = i < at ? Check : ICONS[s];
         return (
-          <li key={s} className={i < idx ? "is-done" : i === idx ? "is-on" : undefined} aria-current={i === idx ? "step" : undefined}>
-            <span><Icon aria-hidden /><b>{nameOf(s)}</b></span>
+          <li key={s} className={i < at ? "is-done" : i === at ? "is-on" : undefined} aria-current={i === at ? "step" : undefined}>
+            <span>
+              <Icon aria-hidden />
+              <b>{t(`stages.${s}`)}</b>
+              {i === at && inner ? <i>{`${inner.n}/${inner.of}`}</i> : null}
+            </span>
           </li>
         );
       })}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, Eye, FileText, ImageOff, Images, LoaderCircle, Paperclip, RotateCcw } from "lucide-react";
 import { saveBlob } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { downloadTaskAttachment, getTaskAttachmentBlob, type TaskAttachment } from "@/lib/services/taskManagement";
 import { sizeOf, useImage } from "./attachmentImages";
 import { STROKE, useTaskText } from "./parts";
@@ -49,56 +50,37 @@ function Thumb({ a, onOpen }: { a: TaskAttachment; onOpen: () => void }) {
 
 function FileRow({ a }: { a: TaskAttachment }) {
   const { t } = useTaskText();
-  const [busy, setBusy] = useState<"" | "get" | "view">("");
-  const [failed, setFailed] = useState<"" | "get" | "view">("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   async function get() {
     if (busy || !a.downloadUrl) return;
-    setBusy("get");
-    setFailed("");
+    setBusy(true);
+    setFailed(false);
     try {
       const r = await downloadTaskAttachment(a.downloadUrl);
       saveBlob(r.blob, r.name || a.fileName);
     } catch {
-      setFailed("get");
+      setFailed(true);
     } finally {
-      setBusy("");
+      setBusy(false);
     }
   }
-  // The inline file is fetched with the token, so the tab is opened first
-  // (inside the click, where browsers allow it) and pointed at the blob.
-  async function view() {
-    if (busy || !a.previewUrl) return;
-    const tab = window.open("", "_blank");
-    setBusy("view");
-    setFailed("");
-    try {
-      const blob = await getTaskAttachmentBlob(a.previewUrl);
-      const url = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: a.mimeType || "application/pdf" }));
-      if (tab) tab.location.href = url;
-      else window.location.assign(url);
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch {
-      tab?.close();
-      setFailed("view");
-    } finally {
-      setBusy("");
-    }
-  }
+  const view = () => viewFile({ name: a.fileName, load: () => getTaskAttachmentBlob(a.previewUrl), mime: a.mimeType, size: a.sizeBytes });
   return (
     <li className="ttk-att__file">
       <FileText aria-hidden strokeWidth={STROKE} />
       <span className="ttk-att__fname">
         <strong title={a.fileName}>{a.fileName}</strong>
-        <small>{failed === "get" ? t("attachments.downloadError") : failed === "view" ? t("attachments.viewError") : [sizeOf(a.sizeBytes), a.note].filter(Boolean).join(" · ")}</small>
+        <small>{failed ? t("attachments.downloadError") : [sizeOf(a.sizeBytes), a.note].filter(Boolean).join(" · ")}</small>
       </span>
       {a.isPdf ? (
-        <button type="button" className="ttk-btn ttk-btn--line ttk-btn--sm" onClick={() => void view()} disabled={!!busy} aria-label={t("attachments.viewName", { name: a.fileName })}>
-          {busy === "view" ? <LoaderCircle aria-hidden strokeWidth={STROKE} className="ttk-spin" /> : <Eye aria-hidden strokeWidth={STROKE} />}
+        <button type="button" className="ttk-btn ttk-btn--line ttk-btn--sm" onClick={view} disabled={!a.previewUrl} aria-label={t("attachments.viewName", { name: a.fileName })}>
+          <Eye aria-hidden strokeWidth={STROKE} />
           <span className="ttk-att__bl">{t("attachments.view")}</span>
         </button>
       ) : null}
-      <button type="button" className="ttk-btn ttk-btn--line ttk-btn--sm" onClick={() => void get()} disabled={!!busy || !a.downloadUrl} aria-label={t("attachments.downloadName", { name: a.fileName })}>
-        {busy === "get" ? <LoaderCircle aria-hidden strokeWidth={STROKE} className="ttk-spin" /> : <Download aria-hidden strokeWidth={STROKE} />}
+      <button type="button" className="ttk-btn ttk-btn--line ttk-btn--sm" onClick={() => void get()} disabled={busy || !a.downloadUrl} aria-label={t("attachments.downloadName", { name: a.fileName })}>
+        {busy ? <LoaderCircle aria-hidden strokeWidth={STROKE} className="ttk-spin" /> : <Download aria-hidden strokeWidth={STROKE} />}
         <span className="ttk-att__bl">{t("attachments.download")}</span>
       </button>
     </li>

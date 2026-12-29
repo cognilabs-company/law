@@ -29,6 +29,7 @@ export default function OtpMethodPicker({
   onChange,
   name,
   legend,
+  ariaLabel,
   hint,
   defaultMethod,
   currentMethod,
@@ -41,6 +42,8 @@ export default function OtpMethodPicker({
   /** Radio group name — unique per page. */
   name: string;
   legend?: string;
+  /** The group's name where the page's own title already asks the question. */
+  ariaLabel?: string;
   hint?: string;
   /** Marked "Standart" (the backend's default channel). */
   defaultMethod?: OtpDeliveryMethod;
@@ -54,7 +57,7 @@ export default function OtpMethodPicker({
   return (
     <fieldset className={`otpm${compact ? " otpm--compact" : ""}`} disabled={disabled}>
       {legend ? <legend className="otpm__lg">{legend}</legend> : null}
-      <div className="otpm__list" role="radiogroup" aria-label={legend}>
+      <div className="otpm__list" role="radiogroup" aria-label={legend || ariaLabel}>
         {methods.map((m) => {
           const Icon = ICONS[m];
           const on = value === m;

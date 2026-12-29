@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { IconFileText, IconPaperclip } from "@/components/icons";
-import { saveBlob } from "@/lib/download";
+import { viewFile } from "@/lib/viewFile";
 import { readServiceFile } from "@/lib/services/serviceFiles";
 
 // A private file of the conversation: it has no public address, so it is
 // asked for with the signed-in request when pressed. A picture, a recording
-// or a video plays right here; a document is saved.
+// or a video plays right here; a document opens in the viewer.
 export default function SupportFile({ fileId, kind }: { fileId: string; kind: string }) {
   const t = useTranslations("svc.help");
   const [src, setSrc] = useState("");
@@ -24,7 +24,7 @@ export default function SupportFile({ fileId, kind }: { fileId: string; kind: st
     setFailed(false);
     try {
       const { blob, name } = await readServiceFile(fileId);
-      if (known === "document") saveBlob(blob, name || "attachment");
+      if (known === "document") viewFile({ name: name || t("file.document"), load: blob });
       else {
         url.current = URL.createObjectURL(blob);
         setSrc(url.current);

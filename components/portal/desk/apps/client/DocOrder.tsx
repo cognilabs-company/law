@@ -7,6 +7,8 @@ import { ApiError, errDetail, isPaymentRequired, logApiError } from "@/lib/http"
 import { VoiceRecorder, canRecordVoice, voiceDuration } from "@/lib/voiceRecorder";
 import { defaultDocLang, docLangOptions } from "@/components/portal/NewDocumentOrder";
 import { IconArrowRight, IconChevronLeft, IconClipboardCheck, IconClose, IconEdit, IconFileText, IconMic, IconPaperclip, IconRecord } from "@/components/icons";
+import FileRules from "@/components/files/FileRules";
+import { ATTACH_ACCEPT, attachAllowed } from "@/lib/attachRules";
 import { Banner, Btn, Dialog, Field, Input, Select, TextArea } from "../../kit/kit";
 import type { NativeProps } from "../../native";
 import { useSameTickGuard } from "@/lib/useSameTickGuard";
@@ -233,6 +235,7 @@ export type VoiceNote = Voice;
 // Files and voice notes to send along: add a file, record a note (with its
 // running time), and the list to take things back out of.
 export function Attach({ files, voices, onFiles, onVoices, onError }: { files: File[]; voices: Voice[]; onFiles: (f: File[]) => void; onVoices: (v: Voice[]) => void; onError: (m: string) => void }) {
+  const tr = useTranslations("fileRules");
   const t = useTranslations("portal.client.newDoc");
   const pick = useRef<HTMLInputElement>(null);
   const recorder = useRef<VoiceRecorder | null>(null);
@@ -265,6 +268,8 @@ export function Attach({ files, voices, onFiles, onVoices, onError }: { files: F
   function addFiles(list: FileList | null) {
     const picked = Array.from(list || []);
     if (!picked.length) return;
+    const odd = picked.find((f) => !attachAllowed(f.name));
+    if (odd) return onError(tr("wrongKind", { name: odd.name }));
     if (picked.some((f) => f.size > MAX_FILE_MB * 1024 * 1024)) return onError(t("fileTooBig", { mb: MAX_FILE_MB }));
     onError("");
     onFiles([...files, ...picked].slice(0, MAX_FILES));
@@ -288,7 +293,8 @@ export function Attach({ files, voices, onFiles, onVoices, onError }: { files: F
           )
         ) : null}
       </span>
-      <input ref={pick} type="file" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
+      <FileRules mb={MAX_FILE_MB} files={MAX_FILES} />
+      <input ref={pick} type="file" multiple hidden accept={ATTACH_ACCEPT} onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
       {files.length || voices.length ? (
         <ul className="dxcp-att__list">
           {files.map((f, i) => (

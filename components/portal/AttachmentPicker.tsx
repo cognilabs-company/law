@@ -6,6 +6,8 @@ import { canRecordVoice, voiceDuration } from "@/lib/voiceRecorder";
 import { IconPaperclip, IconTrash } from "@/components/icons";
 import { VoicePlayer, FilePreview } from "./AttachmentPreview";
 import VoicePill from "@/components/VoicePill";
+import FileRules from "@/components/files/FileRules";
+import { ATTACH_ACCEPT, attachAllowed } from "@/lib/attachRules";
 
 // Files and voice notes attached to a lawyer request, shared by the
 // service-scoped "Advokat bilan tayyorlash" form and the two from-scratch
@@ -32,6 +34,7 @@ export default function AttachmentPicker({
   maxFiles?: number;
 }) {
   const t = useTranslations("portal.client.newDoc");
+  const tr = useTranslations("fileRules");
   const inputRef = useRef<HTMLInputElement>(null);
   // stop() can take up to 2.5s (the Safari fallback), and the list may have
   // changed in the meantime — append to the current value, not the captured one.
@@ -44,6 +47,11 @@ export default function AttachmentPicker({
     const picked = Array.from(list || []);
     if (inputRef.current) inputRef.current.value = "";
     if (!picked.length) return;
+    const odd = picked.find((f) => !attachAllowed(f.name));
+    if (odd) {
+      onError(tr("wrongKind", { name: odd.name }));
+      return;
+    }
     if (picked.some((f) => f.size > maxFileMb * 1024 * 1024)) {
       onError(t("fileTooBig", { mb: maxFileMb }));
       return;
@@ -60,7 +68,7 @@ export default function AttachmentPicker({
           of the same choice. Both are labelled buttons on one row now, and
           the voice one still opens leftward into its recording pill. */}
       <div className="docpick__row docpick__row--vp">
-        <input ref={inputRef} type="file" hidden multiple onChange={(e) => add(e.target.files)} />
+        <input ref={inputRef} type="file" hidden multiple accept={ATTACH_ACCEPT} onChange={(e) => add(e.target.files)} />
         <button type="button" className="btn btn--line btn--sm docpick__add" onClick={() => inputRef.current?.click()} disabled={files.length >= maxFiles}>
           <IconPaperclip />
           {t("addFiles")}
@@ -73,6 +81,7 @@ export default function AttachmentPicker({
           />
         ) : null}
       </div>
+      <FileRules mb={maxFileMb} files={maxFiles} />
 
       {files.length || voices.length ? (
         <ul className="doclist">

@@ -33,9 +33,10 @@ function Rest({ role }: { role: "advocate" | "lawyer" }) {
   const [tab, pick] = useUrlTab(REST, "security");
   return (
     <Tabs<(typeof REST)[number]>
+      variant="side"
       items={[
-        { key: "security", label: t("tabs.security"), icon: <IconShieldCheck />, panel: <SellerSecurity role={role} />, lazy: true },
-        { key: "notifications", label: t("tabs.notifications"), icon: <IconBell />, panel: <SellerNotifications />, lazy: true },
+        { key: "security", label: t("tabs.security"), hint: t("tabHint.security"), tone: "violet", icon: <IconShieldCheck />, panel: <SellerSecurity role={role} />, lazy: true },
+        { key: "notifications", label: t("tabs.notifications"), hint: t("tabHint.notifications"), tone: "amber", icon: <IconBell />, panel: <SellerNotifications />, lazy: true },
       ]}
       value={tab}
       onChange={pick}

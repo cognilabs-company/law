@@ -19,7 +19,7 @@ import { onUserSocketResync, subscribeUserEvents } from "@/lib/userSocket";
 import { getPayment, type PaymentInfo } from "@/lib/services/clickCheckout";
 import { getCheckoutProviders } from "@/lib/services/paymentProviders";
 import { faultOf, getAttendance, getUrgentDocs, isDirection, type AttendanceItem, type UrgentDocItem } from "@/lib/services/workspaceSos";
-import { attendanceReceipts, caseSteps, documentReceipt, getMySos, isLiveCase, isSosEvent, withPlan, type Receipt, type SosRecord } from "@/lib/services/clientSos";
+import { attendanceReceipts, caseSteps, documentReceipt, getMySos, isLiveCase, isSosEvent, sosStage, withPlan, type Receipt, type SosRecord } from "@/lib/services/clientSos";
 import { syncFollowed } from "@/lib/sosCall";
 import ClientCaseCards from "./ClientCaseCards";
 import { caseHead, docTitle, sum } from "./format";
@@ -304,10 +304,13 @@ export default function ClientCasePage({ id }: { id: string }) {
                 {t("att.openRoom")}
               </Link>
             ) : null}
+            {/* A case nobody has answered carries the number in its own card. */}
+            {rec.kind === "call" && ["ringing", "waiting"].includes(sosStage(rec.status)) ? null : (
             <a className="scp-tel" href={hotlineTel} data-ai-id="sos.case.call">
               <span aria-hidden><Phone /></span>
               <b><small>{t("common.callOperator")}</small> {hotline}</b>
             </a>
+            )}
           </section>
         </aside>
       </div>

@@ -26,3 +26,12 @@ export const atLastStep = (page: Page, type: "client" | "advocate" | "lawyer", e
     },
     [type, extra] as const,
   );
+
+// From the last form (the documents under it): the phone, then the way the code comes.
+export const toMethod = async (page: Page, next = "Davom etish") => {
+  const go = page.getByRole("button", { name: next, exact: true });
+  await go.click();
+  await page.locator('input[type="tel"]').waitFor();
+  await go.click();
+  await page.locator(".rfx-ways").waitFor();
+};
